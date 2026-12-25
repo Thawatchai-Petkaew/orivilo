@@ -8,11 +8,11 @@ import {
   type EntryRequest,
   type FoundationNode,
 } from "@orivilo/intent-engine";
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { Badge, Button, Card, Field, Panel, Row, RowList, Textarea } from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
-import { draftedLine, FIELD_NOTE, labelOfKey } from "./business-text";
+import { draftedLine, FIELD_NOTE, labelOfKey, nodeTitle } from "./business-text";
 import { Phrases } from "./color-view";
 import {
   AnswerField,
@@ -26,6 +26,7 @@ import {
   untabbed,
 } from "./foundation-parts";
 import type { FoundationControls, FoundationEditor } from "./foundation-view";
+import { revealSubject } from "./step-panel";
 
 /**
  * The Core idea view and its editor (ORV-291 design section 11, `core-idea-gate-1`), the second
@@ -47,7 +48,7 @@ type Editor = Extract<NonNullable<FoundationEditor>, { node: "core-idea" }>;
 type Option = 1 | 2 | 3;
 
 type Focus =
-  | { target: "first" | "heading" | "arrived" }
+  | { target: "first" | "heading" | "arrived" | "newIdeas" }
   | { target: "opener"; choice: "writeOwn" | "change" | "edit"; option?: Option | undefined }
   | { target: "failing"; paths: string[] };
 
@@ -76,6 +77,11 @@ export function CoreIdeaView({
   const [wasAnswer, setWasAnswer] = useState(answer);
   const [hadOptions, setHadOptions] = useState(node.options !== null);
   const [wasSkipped, setWasSkipped] = useState(node.skipped);
+  // Drafted again under the person's own out of date answer (D28): the engine offers `pick` there
+  // only once the stored draft rests on what holds now.
+  const again = answer !== null && node.controls.includes("pick");
+  const [hadAgain, setHadAgain] = useState(again);
+  const newIdeasLine = useRef<HTMLParagraphElement>(null);
 
   // A new refusal from the caller replaces what is shown and asks for focus on the first field it names.
   if (controls?.problems !== seen) {
@@ -93,6 +99,10 @@ export function CoreIdeaView({
   if (node.skipped && !wasSkipped) {
     setWasSkipped(true);
     setFocus({ target: "opener", choice: "writeOwn" });
+  }
+  if (again !== hadAgain) {
+    setHadAgain(again);
+    if (again) setFocus({ target: "newIdeas" });
   }
   // The ideas arrived after a draft request: focus the heading, as the Draft button is gone.
   if ((node.options !== null) !== hadOptions) {
@@ -117,6 +127,8 @@ export function CoreIdeaView({
         case "heading":
         case "arrived":
           return heading.current;
+        case "newIdeas":
+          return newIdeasLine.current;
         case "failing": {
           // DOM order: the answer first, then the core idea; a row holds the core idea alone.
           const all = textareas();
@@ -124,11 +136,19 @@ export function CoreIdeaView({
         }
       }
     };
-    if (focus.target === "arrived") focusArrived(target());
+    if (focus.target === "arrived" || focus.target === "newIdeas") focusArrived(target());
     else target()?.focus();
+    // The person's own form is read from its top, so its first question stands above the field and
+    // its Save stays in view under the slot. The new ideas are read from the line over them.
+    const shownForm = focus.target === "first" ? editorBox.current : null;
+    const line = focus.target === "newIdeas" ? newIdeasLine.current : null;
+    // Who types or stands elsewhere keeps their place.
+    const subject = shownForm ?? (line === document.activeElement ? line : null);
+    const region = subject?.closest<HTMLElement>('[role="region"]');
+    if (subject && region) revealSubject(region, subject);
   }, [focus]);
 
-  const options = answer === null ? node.options : null;
+  const options = answer === null || again ? node.options : null;
   // An editor whose save landed is no editor.
   const editor =
     controls?.editor?.node === "core-idea" &&
@@ -226,12 +246,13 @@ export function CoreIdeaView({
   };
   const save = () => {
     if (editor === null || controls === undefined || busy) return;
-    // The same answer saved again would be a second row of nothing.
-    if (
+    // The same answer saved again would be a second row of nothing, unless it is out of date: then
+    // saving it says "still right" (D29).
+    const same =
       node.statement !== null &&
       editor.statement.trim() === node.statement.text &&
-      editor.remember.trim() === (node.remember ?? "")
-    ) {
+      editor.remember.trim() === (node.remember ?? "");
+    if (same && node.standing.is !== "changed") {
       close({ target: "opener", choice: "change" });
       return;
     }
@@ -257,7 +278,12 @@ export function CoreIdeaView({
     };
     setPressed("save");
     controls.onChosen?.(editing);
-    controls.onEditor({ ...editor, from: answer ?? undefined, sent: true });
+    // The same words give the same saved answer, so the editor closes with the press: no text can
+    // be lost, and a refusal is said under the controls.
+    if (same) {
+      controls.onEditor(null);
+      setFocus({ target: "opener", choice: "change" });
+    } else controls.onEditor({ ...editor, from: answer ?? undefined, sent: true });
     controls.onEnter(request);
   };
 
@@ -348,9 +374,18 @@ export function CoreIdeaView({
 
   const offers = (control: CoreIdeaNode["controls"][number]) => node.controls.includes(control);
   const drafts = offers("draft") && controls?.onDraft !== undefined;
-  const writeOwnFirst = !drafts && options === null;
+  // While the idea is made, the pressed button stays and loads (D36).
+  const making =
+    controls?.making === true && controls.onDraft !== undefined && answer === null && !options;
+  const writeOwnFirst = !drafts && !making && options === null;
+  // With no personality and no AI button to make the idea, the box says what it waits for (D33).
+  const held = controls !== undefined && offers("draft") && controls.onDraft === undefined;
+  const boxLine =
+    held && !offers("writeOwn") && !offers("skip")
+      ? fill(m.business.state.waiting, { nodes: nodeTitle(m, "identity-frame") })
+      : fallback;
 
-  return (
+  const fieldsBlock = (
     <>
       {bare && node.remember === null ? null : (
         <div className={FIELD_GRID} data-fields>
@@ -366,7 +401,7 @@ export function CoreIdeaView({
               <h3 ref={heading} tabIndex={-1} className={FIELD_NOTE}>
                 {m.business.field.coreIdea}
               </h3>
-              <p className={FIELD_NOTE}>{fallback}</p>
+              <p className={FIELD_NOTE}>{boxLine}</p>
             </Panel>
           ) : (
             <Card variant="emphasis" className={FIELD_WIDE} data-field="coreIdea">
@@ -381,16 +416,21 @@ export function CoreIdeaView({
           )}
         </div>
       )}
+    </>
+  );
+  const optionsBlock = (
+    <>
       {options === null ? null : (
         <div ref={optionsBox} className="min-w-0">
           <Panel role="group" aria-labelledby={`${ids}-intro`} data-drafted-options="">
             <p
               id={`${ids}-intro`}
-              ref={bare ? heading : undefined}
-              tabIndex={bare ? -1 : undefined}
-              className={FIELD_NOTE}
+              ref={again ? newIdeasLine : bare ? heading : undefined}
+              tabIndex={bare || again ? -1 : undefined}
+              className={again ? `${FIELD_NOTE} text-pretty` : FIELD_NOTE}
+              data-new-ideas={again ? "" : undefined}
             >
-              {m.strategy.draftedOptions}
+              {again ? <Phrases text={m.business.coreIdea.newIdeas} /> : m.strategy.draftedOptions}
             </p>
             <RowList as="ul">
               {options.items.map((item) => {
@@ -451,7 +491,7 @@ export function CoreIdeaView({
                               variant="secondary"
                               data-choice="pick"
                               data-option={item.n}
-                              data-next-action={item.n === 1 ? "" : undefined}
+                              data-next-action={item.n === 1 && !again ? "" : undefined}
                               aria-labelledby={`${ids}-pick-${item.n} ${ids}-name-${item.n}`}
                               aria-disabled={inert}
                               loading={saving && pressed === `pick:${item.n}`}
@@ -460,7 +500,7 @@ export function CoreIdeaView({
                             >
                               {m.business.positioning.pick}
                             </Button>
-                            {offers("edit") ? (
+                            {offers("edit") && !again ? (
                               <Button
                                 id={`${ids}-edit-${item.n}`}
                                 variant="ghost"
@@ -497,19 +537,23 @@ export function CoreIdeaView({
           </Panel>
         </div>
       )}
-      {controls === undefined || node.controls.length === 0 ? null : (
+    </>
+  );
+  const controlsBlock = (
+    <>
+      {controls === undefined || (node.controls.length === 0 && !making) ? null : (
         <div className="flex min-w-0 flex-col">
           <div ref={row} className="flex min-w-0 flex-col gap-2">
             {editing !== null ? null : (
               <>
-                {drafts ? (
+                {drafts || making ? (
                   <div className="flex flex-wrap items-center gap-2">
                     <Button
                       variant="intent"
                       data-choice="draft"
                       data-next-action=""
                       aria-disabled={inert}
-                      loading={controls.pending === "drafting" && !controls.elsewhere}
+                      loading={making || (controls.pending === "drafting" && !controls.elsewhere)}
                       loadingLabel={m.business.draft.drafting}
                       onClick={draft}
                     >
@@ -558,6 +602,16 @@ export function CoreIdeaView({
           <FailureRegion line={failedOption === undefined ? controls.failure : undefined} />
         </div>
       )}
+    </>
+  );
+
+  // Under an answer the new ideas come after its "Edit" (D28).
+  return (
+    <>
+      {fieldsBlock}
+      {(again ? ["controls", "options"] : ["options", "controls"]).map((part) => (
+        <Fragment key={part}>{part === "options" ? optionsBlock : controlsBlock}</Fragment>
+      ))}
     </>
   );
 }

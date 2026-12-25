@@ -43,7 +43,7 @@ const FRAMES: Record<RunStepId, { wide: readonly string[]; narrow: string }> = {
  */
 export function heldForMarks(held: RunHeld, stopLost = false): RunHeld {
   if (stopLost) return { halted: null, pending: "stop" };
-  return held.halted === "refused" ? { halted: "unreachable", pending: null } : held;
+  return held.halted === "refused" ? { halted: "unreachable", pending: null, refused: true } : held;
 }
 
 /** The step under way, else the first one the run could still make, else the end. */

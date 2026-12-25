@@ -24,6 +24,11 @@ interface HostProps {
   onOffer?: ((steps: RunStepId[]) => void) | undefined;
   onStep?: ((step: RunStepId) => void) | undefined;
   narrow?: boolean | undefined;
+  /** Why a press was not taken, as the page would say it. */
+  failure?: { step: RunStepId; line: string } | undefined;
+  onEnter?: ((entry: unknown) => void) | undefined;
+  /** AI did not read the form, while the run drafts all the same. */
+  unread?: boolean | undefined;
 }
 
 const FREE: RunHeld = { halted: null, pending: null };
@@ -42,11 +47,19 @@ function Host({
   onOffer = () => {},
   onStep = () => {},
   narrow = false,
+  failure,
+  onEnter = () => {},
+  unread = false,
 }: HostProps) {
   const locale: Locale = useLocale();
   const [at, setAt] = useState(0);
+  // A press of a step is under way until the next moment arrives, as the page keeps it.
+  const [busy, setBusy] = useState<RunStepId | null>(null);
   const now = at === 0 ? moment : (then[at - 1] ?? moment);
-  const view: BusinessView = runFixture(locale, now);
+  const built: BusinessView = runFixture(locale, now);
+  const view: BusinessView = unread
+    ? { ...built, reading: { status: "rule-based", reason: "ai-failed" } }
+    : built;
   const next = at < then.length;
   return (
     <div className={narrow ? "w-[360px] max-w-full" : undefined} data-narrow={narrow || undefined}>
@@ -62,9 +75,20 @@ function Host({
           onDraw: async () => ({ kind: "drawn" }),
           onPick: async () => ({ kind: "picked" }),
         }}
-        foundation={{ pending: null, onEnter: () => {}, onDraft: () => onStep("brand") }}
+        foundation={{ pending: null, onEnter, onDraft: () => onStep("brand") }}
         positioning={{ pending: null, onChoose: () => {}, onDraft: () => onStep("positioning") }}
-        run={{ held, onStop, onGo, onOffer, onStep }}
+        run={{
+          held,
+          failure,
+          busy,
+          onStop,
+          onGo,
+          onOffer,
+          onStep: (step) => {
+            if (then.length > 0) setBusy(step);
+            onStep(step);
+          },
+        }}
       />
       {then.length === 0 ? null : (
         <button
@@ -72,7 +96,10 @@ function Host({
           className="sr-only"
           data-advance=""
           data-every={every}
-          onClick={() => setAt((i) => Math.min(then.length, i + 1))}
+          onClick={() => {
+            setBusy(null);
+            setAt((i) => Math.min(then.length, i + 1));
+          }}
         >
           {next ? "Next moment" : "Last moment"}
         </button>
@@ -399,7 +426,10 @@ export const Limit: Story = {
       const panel = await openStep(canvasElement, "core-idea");
       const slot = panel.querySelector<HTMLElement>("[data-node-slot]") as HTMLElement;
       await expect(textOf(slot)).toContain("14:40");
-      await userEvent.click(within(slot).getByRole("button", { name: th.business.run.retry }));
+      // D33: the button names the price, and the step holds no other AI button.
+      await expect(panel.querySelector('[data-choice="draft"]')).toBeNull();
+      const retry = fill(th.business.run.retryCost, { amount: "US$0.02" });
+      await userEvent.click(within(slot).getByRole("button", { name: retry }));
       await expect(args.onStep).toHaveBeenCalledWith("brand");
     });
   },
@@ -817,4 +847,361 @@ export const NarrowEnglish: Story = {
 /** The run step by step, for looking at by eye: press the hidden button, or drive it from outside. */
 export const StepByStep: Story = {
   args: { moment: "start", then: ["brand", "logo", "done"] },
+};
+
+// ----- when a press or an answer does not get through (spec D19 to D39) -----
+
+const part = (root: ParentNode, selector: string) =>
+  root.querySelector<HTMLElement>(selector) as HTMLElement;
+const slotOf = (panel: HTMLElement) => part(panel, "[data-node-slot]");
+const floatOf = (root: ParentNode) => part(root, "[data-run-float]");
+const planeOf = (root: ParentNode) => part(root, "[data-run-region]");
+const alerts = (root: ParentNode) => root.querySelectorAll(".ds-alert");
+const RETRY_BRAND = fill(th.business.run.retryCost, { amount: "US$0.02" });
+/** Every button of the step that starts an AI call. */
+const aiButtons = (panel: HTMLElement) => [
+  ...panel.querySelectorAll('[data-choice="draft"], [data-choice="draw"]'),
+  ...[...slotOf(panel).querySelectorAll("button")].filter((b) => textOf(b).includes("US$")),
+];
+const wide = async (root: HTMLElement, play: () => Promise<void>) =>
+  atWindow(1440, 900, async () => {
+    await ready(root);
+    await play();
+  });
+const closePanel = async (root: HTMLElement) => {
+  await userEvent.click(root.querySelector("[data-step-close]") as HTMLElement);
+  await waitFor(() => expect(root.querySelector("[data-step-panel]")).toBeNull());
+};
+
+/** D19: the region, the card, the slot and the floating line, after the run has ended too. */
+export const NoAnswerAfterTheRun: Story = {
+  args: { moment: "asked", held: { halted: "unreachable", pending: null, again: "retry" } },
+  play: async ({ canvasElement: root, args }) => {
+    await wide(root, async () => {
+      await expect(region(root)).toHaveAttribute("data-run-region", "offline");
+      await expect(alerts(root)).toHaveLength(1);
+      await expect(ringed(root)).toEqual([]);
+      await expect(textOf(markOf(root, "logo-mark"))).toContain(th.business.run.offline);
+      const main = part(planeOf(root), '[data-run-action="retry"]');
+      await expect(textOf(main)).toBe(th.business.run.retry);
+      await userEvent.click(main);
+      await expect(args.onGo).toHaveBeenCalledTimes(1);
+      const panel = await openStep(root, "logo-mark");
+      await expect(textOf(slotOf(panel))).toContain(th.business.run.offlineLine);
+      await expect(
+        within(slotOf(panel)).getByRole("button", { name: th.business.run.retry }),
+      ).toBeVisible();
+      // The slot says it, so the floating line does not.
+      await expect(floatOf(root)).toBeNull();
+      await closePanel(root);
+      await openStep(root, "positioning");
+      await expect(textOf(floatOf(root))).toContain(th.business.run.offline);
+    });
+  },
+};
+
+/** D21: a stop that did not get through is not a stopped run. */
+export const StopNotTaken: Story = {
+  args: { moment: "brand", held: { halted: null, pending: null, stopLost: true } },
+  play: async ({ canvasElement: root, args }) => {
+    await wide(root, async () => {
+      await expect(region(root)).toHaveAttribute("data-run-region", "notStopped");
+      await expect(textOf(planeOf(root))).toContain(th.business.run.notStoppedLine);
+      await expect(ringed(root).sort()).toEqual(["core-idea", "identity-frame"]);
+      await userEvent.click(
+        within(planeOf(root)).getByRole("button", { name: th.business.run.stop }),
+      );
+      await expect(args.onStop).toHaveBeenCalledTimes(1);
+      await openStep(root, "positioning");
+      await expect(textOf(floatOf(root))).toContain(th.business.run.lineNotStopped);
+    });
+  },
+};
+
+/** D11 and D23: a press the server does not take is said where it was, slot or floating line. */
+export const PressNotTaken: Story = {
+  args: { moment: "failed", failure: { step: "brand", line: "ยังไม่ได้ทำรายการนี้ ลองใหม่" } },
+  play: async ({ canvasElement: root, args }) => {
+    await wide(root, async () => {
+      await expect(textOf(root)).toContain((args.failure as { line: string }).line);
+      const panel = await openStep(root, "core-idea");
+      await expect(textOf(slotOf(panel))).toContain((args.failure as { line: string }).line);
+      await closePanel(root);
+      await openStep(root, "positioning");
+      await expect(textOf(floatOf(root))).toContain((args.failure as { line: string }).line);
+    });
+  },
+};
+
+/** D24: while a step the person asked for is made, the region says what is being made. */
+export const AskedStepInTheRegion: Story = {
+  args: { moment: "asked" },
+  play: async ({ canvasElement: root }) => {
+    await wide(root, async () => {
+      await expect(region(root)).toHaveAttribute("data-run-region", "asked");
+      await expect(textOf(planeOf(root))).toContain(th.business.run.drawing);
+      await expect(root.querySelector("[data-next-step]")).toBeNull();
+      await expect(root.querySelector("[data-next-tile]")).toBeNull();
+      const open = fill(th.business.next.open, { node: nodeTitle(th, "logo-mark") });
+      await userEvent.click(within(planeOf(root)).getByRole("button", { name: open }));
+      await waitFor(() => expect(root.querySelector("[data-step-panel]")).not.toBeNull());
+    });
+  },
+};
+
+/** D27: while AI makes a node only its AI button waits; the person's own work is live. */
+export const OwnWorkWhileItIsMade: Story = {
+  args: { moment: "brand" },
+  play: async ({ canvasElement: root }) => {
+    await wide(root, async () => {
+      const panel = await openStep(root, "identity-frame");
+      const draft = part(panel, '[data-choice="draft"]');
+      await expect(draft).toHaveAttribute("aria-busy", "true");
+      const describe = part(panel, '[data-choice="describe"]');
+      await expect(describe).not.toHaveAttribute("aria-disabled");
+      await userEvent.click(describe);
+      await waitFor(() => expect(panel.querySelector("[data-editor]")).not.toBeNull());
+      await expect(panel.querySelector('[data-choice="save"]')).not.toHaveAttribute(
+        "aria-disabled",
+      );
+    });
+  },
+};
+
+/** D29: one free press keeps an out of date answer, with the same words. */
+const keepPlay = (id: "identity-frame" | "core-idea", node: string): Story => ({
+  args: { moment: "repicked", onEnter: fn() },
+  play: async ({ canvasElement: root, args }) => {
+    await wide(root, async () => {
+      const panel = await openStep(root, id);
+      const keep = within(slotOf(panel)).getByRole("button", { name: th.business.panel.keep });
+      await userEvent.click(keep);
+      await expect(args.onEnter).toHaveBeenCalledWith(expect.objectContaining({ node }), node);
+      // While the step's own editor is open, Save does it.
+      await userEvent.click(part(panel, '[data-choice="change"]'));
+      await waitFor(() => expect(panel.querySelector("[data-slot-keep]")).toBeNull());
+      await userEvent.click(part(panel, '[data-choice="save"]'));
+      await expect(args.onEnter).toHaveBeenCalledTimes(2);
+      await waitFor(() => expect(panel.querySelector("[data-editor]")).toBeNull());
+    });
+  },
+});
+export const KeepThePersonality: Story = keepPlay("identity-frame", "identity-frame");
+export const KeepTheCoreIdea: Story = keepPlay("core-idea", "core-idea");
+
+/** D28, D29: the two buttons take a row of their own, 12 px under the lines, from the start edge. */
+export const TheAnswerButtonsRow: Story = {
+  args: { moment: "repicked" },
+  play: async ({ canvasElement: root }) => {
+    for (const [width, height] of [
+      [1280, 800],
+      [360, 640],
+    ] as const) {
+      await atWindow(width, height, async () => {
+        await ready(root);
+        await userEvent.click(width === 360 ? card(root, "core-idea") : row(root, "core-idea"));
+        const panel = await waitFor(() => {
+          const found = document.querySelector<HTMLElement>(
+            '[data-step-panel], [role="dialog"]',
+          ) as HTMLElement;
+          expect(found?.querySelector("[data-slot-row]")).toBeTruthy();
+          return found;
+        });
+        const slot = slotOf(panel).getBoundingClientRect();
+        const lines = part(slotOf(panel), '[role="status"]').getBoundingClientRect();
+        const buttons = [...panel.querySelectorAll("[data-slot-row] button")].map((b) =>
+          b.getBoundingClientRect(),
+        );
+        await expect(buttons).toHaveLength(2);
+        const [first, second] = buttons as [DOMRect, DOMRect];
+        await expect(Math.round(first.top - lines.bottom), `${width}: under`).toBe(12);
+        await expect(Math.round(first.left - slot.left), `${width}: start`).toBe(0);
+        for (const b of buttons) {
+          await expect(b.right, `${width}: right`).toBeLessThanOrEqual(slot.right + 0.5);
+          await expect(b.bottom, `${width}: bottom`).toBeLessThanOrEqual(slot.bottom + 0.5);
+        }
+        const apart =
+          second.top < first.bottom ? second.left - first.right : second.top - first.bottom;
+        await expect(Math.round(apart), `${width}: apart`).toBe(8);
+        await userEvent.keyboard("{Escape}");
+        await waitFor(() =>
+          expect(document.querySelector('[data-step-panel], [role="dialog"]')).toBeNull(),
+        );
+      });
+    }
+  },
+};
+
+/** D28: the new ideas stand under the answer and its Edit, each with "use this one". */
+export const NewIdeasUnderTheAnswer: Story = {
+  args: { moment: "repickedDrafting", then: ["repickedDrafted"] },
+  play: async ({ canvasElement: root }) => {
+    await wide(root, async () => {
+      const panel = await openStep(root, "core-idea");
+      const words = textOf(card(root, "core-idea"));
+      await expect(words).toContain(th.business.mark.making);
+      await expect(card(root, "core-idea").querySelector("[data-making]")).toBeNull();
+      (root.querySelector("[data-advance]") as HTMLElement).click();
+      await waitFor(() => expect(panel.querySelector("[data-new-ideas]")).not.toBeNull());
+      await expect(textOf(slotOf(panel))).toContain(th.business.panel.newIdeas);
+      await expect(textOf(markOf(root, "core-idea"))).toContain(th.business.mark.choose);
+      await expect(panel.querySelectorAll('[data-choice="pick"]')).toHaveLength(3);
+      await expect(panel.querySelectorAll('[data-choice="edit"]')).toHaveLength(0);
+      await expect(aiButtons(panel)).toHaveLength(0);
+      const edit = part(panel, '[data-choice="change"]').getBoundingClientRect();
+      const ideas = part(panel, "[data-drafted-options]").getBoundingClientRect();
+      await expect(ideas.top).toBeGreaterThanOrEqual(edit.bottom);
+    });
+  },
+};
+
+/** D33: a failed step has one AI button, with its price, and none where no try can work. */
+const oneButton = (moment: RunMoment, count: number): Story => ({
+  args: { moment },
+  play: async ({ canvasElement: root }) => {
+    await wide(root, async () => {
+      const panel = await openStep(root, "core-idea");
+      await expect(aiButtons(panel)).toHaveLength(count);
+      if (count === 1) await expect(textOf(aiButtons(panel)[0] as Element)).toBe(RETRY_BRAND);
+      const writeOwn = panel.querySelector('[data-choice="writeOwn"]');
+      if (writeOwn) await expect(writeOwn).toHaveAttribute("data-variant", "primary");
+      else {
+        const waits = fill(th.business.state.waiting, { nodes: nodeTitle(th, "identity-frame") });
+        await expect(textOf(panel)).toContain(waits);
+      }
+    });
+  },
+});
+export const FailedWithOneButton: Story = oneButton("failedGiven", 1);
+export const FailedWithNoPersonality: Story = oneButton("failed", 1);
+export const BudgetWithNoButton: Story = oneButton("budgetGiven", 0);
+export const NotSetUpWithNoButton: Story = oneButton("notSetUp", 0);
+
+/** D31: a failed step that waits for an earlier one offers no try and says so. */
+export const FailedAndHeld: Story = {
+  args: { moment: "logoHeld" },
+  play: async ({ canvasElement: root }) => {
+    await wide(root, async () => {
+      await expect(textOf(markOf(root, "logo-mark"))).toContain(th.business.mark.before);
+      const panel = await openStep(root, "logo-mark");
+      await expect(textOf(slotOf(panel))).toContain(th.business.mark.before);
+      await expect(aiButtons(panel)).toHaveLength(0);
+    });
+  },
+};
+
+/** D35 and D10: drawing again over a picked logo is seen, and a round that gave nothing says why. */
+export const DrawingOverThePick: Story = {
+  args: { moment: "redrawing" },
+  play: async ({ canvasElement: root }) => {
+    await wide(root, async () => {
+      const panel = await openStep(root, "logo-mark");
+      await expect(textOf(slotOf(panel))).toContain(th.business.run.drawing);
+      await expect(textOf(slotOf(panel))).toContain(th.business.state.picked);
+      await expect(panel.querySelector('[data-choice="draw"]')).toHaveAttribute(
+        "aria-busy",
+        "true",
+      );
+      await expect(ringed(root)).toEqual([]);
+    });
+  },
+};
+
+export const RedrawGaveNothing: Story = {
+  args: { moment: "redrawFailed" },
+  play: async ({ canvasElement: root }) => {
+    await wide(root, async () => {
+      await expect(textOf(root)).toContain(th.business.run.notDrawn);
+      const panel = await openStep(root, "logo-mark");
+      await expect(textOf(slotOf(panel))).toContain(th.business.run.notDrawn);
+      await expect(textOf(slotOf(panel))).toContain(th.business.run.failed);
+      await expect(slotOf(panel).querySelector("button")).toBeNull();
+      await expect(panel.querySelector('[data-choice="draw"]')).not.toBeNull();
+    });
+  },
+};
+
+/** D26: a board the run drafts on does not say that only the person's own words are shown. */
+export const UnreadFormWhileTheRunGoesOn: Story = {
+  args: { moment: "brand", unread: true },
+  play: async ({ canvasElement: root }) => {
+    await wide(root, async () => {
+      await expect(textOf(root)).toContain(th.business.errors.aiFailedRun);
+      await expect(textOf(root)).not.toContain(th.business.errors.aiFailed);
+      await expect(textOf(root)).not.toContain(th.business.label.aiUnavailable);
+    });
+  },
+};
+
+/** D12: the next row of the list keeps its own glyph and word over a draft's. */
+export const NextRowKeepsItsOwnWord: Story = {
+  args: { moment: "done" },
+  play: async ({ canvasElement: root }) => {
+    await wide(root, async () => {
+      await expect(row(root, "positioning")).toHaveAttribute("aria-current", "step");
+      await expect(textOf(row(root, "positioning"))).not.toContain(th.business.next.rail.drafted);
+      await expect(textOf(row(root, "identity-frame"))).toContain(th.business.next.rail.drafted);
+    });
+  },
+};
+
+/** D18: what stopped a brand draft stands in the slot, above the person's own editor too. */
+export const StoppedDraftOverOwnEditor: Story = {
+  args: { moment: "failedGiven" },
+  play: async ({ canvasElement: root }) => {
+    await wide(root, async () => {
+      const panel = await openStep(root, "core-idea");
+      await userEvent.click(part(panel, '[data-choice="writeOwn"]'));
+      await waitFor(() => expect(panel.querySelector("[data-editor]")).not.toBeNull());
+      await expect(textOf(slotOf(panel))).toContain(th.business.run.failed);
+    });
+  },
+};
+
+/** D38: an out of date core idea that is the next step stays clear of the label under it. */
+export const StaleIdeaStaysClear: Story = {
+  args: { moment: "coreIdeaStale" },
+  play: async ({ canvasElement: root }) => {
+    await wide(root, async () => {
+      await framed(root);
+      await expect(card(root, "core-idea").querySelector("[data-next-tile]")).not.toBeNull();
+      await expect(markOf(root, "core-idea")).toHaveAttribute("data-node-mark", "changed");
+      const foot = card(root, "core-idea").getBoundingClientRect().bottom;
+      const label = part(card(root, "name"), ".ds-node__label").getBoundingClientRect();
+      await expect(label.top - foot).toBeGreaterThan(0);
+    });
+  },
+};
+
+/**
+ * D36 and D28: the pressed button stays, loading, until its step ends; the new ideas then take the
+ * focus it held, at the line over them.
+ */
+export const ThePressedButtonStays: Story = {
+  args: { moment: "repicked", then: ["repickedDrafting", "repickedDrafted"] },
+  play: async ({ canvasElement: root, args }) => {
+    await wide(root, async () => {
+      const panel = await openStep(root, "core-idea");
+      const label = fill(th.business.panel.draftAgain, { amount: "US$0.02" });
+      const button = within(slotOf(panel)).getByRole("button", { name: label });
+      await userEvent.click(button);
+      await expect(args.onStep).toHaveBeenCalledWith("brand");
+      // Pressed by script, so the focus stays on the slot's own button.
+      const next = root.querySelector<HTMLElement>("[data-advance]") as HTMLElement;
+      next.click();
+      await waitFor(() =>
+        expect(textOf(markOf(root, "core-idea"))).toContain(th.business.mark.making),
+      );
+      await expect(button.isConnected).toBe(true);
+      await expect(button).toHaveAttribute("aria-busy", "true");
+      await expect(document.activeElement).toBe(button);
+      await expect(slotOf(panel).querySelector('[role="status"] .ds-spin')).toBeNull();
+      next.click();
+      await waitFor(() => expect(panel.querySelector("[data-new-ideas]")).not.toBeNull());
+      await waitFor(() =>
+        expect(document.activeElement).toBe(panel.querySelector("[data-new-ideas]")),
+      );
+      await expect(button.isConnected).toBe(false);
+    });
+  },
 };

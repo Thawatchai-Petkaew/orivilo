@@ -37,7 +37,7 @@ function Sample({ moment, part = "cards", id = "positioning", onRun = () => {} }
       <FixtureNote drafts />
       {part === "slot" ? (
         <div className="w-full max-w-[22rem] min-w-0">
-          <NodeSlot view={view} id={id} held={FREE} onRun={onRun} />
+          <NodeSlot view={view} id={id} held={FREE} onRun={(press) => onRun(press.step)} />
         </div>
       ) : part === "rail" ? (
         <div className="w-full max-w-[22rem] min-w-0">

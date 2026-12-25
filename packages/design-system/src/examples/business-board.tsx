@@ -1,6 +1,12 @@
 "use client";
 
-import type { BusinessView, RunStepId } from "@orivilo/intent-engine";
+import type {
+  AxisValue,
+  BusinessView,
+  EntryRequest,
+  PersonalityAxis,
+  RunStepId,
+} from "@orivilo/intent-engine";
 import { useNodesInitialized, useReactFlow, useStore, useStoreApi } from "@xyflow/react";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -82,8 +88,10 @@ import {
   NodeSlot,
   railMarkOf,
   type RunHeld,
+  type SlotPress,
   standingOf,
   stepOfNode,
+  useMayRetry,
 } from "./node-mark";
 import { heldForMarks, RunFrame, runPhaseOf } from "./run-frame";
 import { RunFailures, RunLine, runLineOf, RunOffer, RunRegion } from "./run-line";
@@ -164,6 +172,8 @@ export interface BoardRunControls {
   onOffer: (steps: RunStepId[]) => void;
   /** Draft again, draw again or try again, asked by the person. */
   onStep: (step: RunStepId) => void;
+  /** A step closed: the refusal of a press for it is over, and no other one is (D23). */
+  onClosed?: ((step: RunStepId | undefined) => void) | undefined;
 }
 
 const NOTHING_HELD: RunHeld = { halted: null, pending: null };
@@ -248,6 +258,37 @@ function gateLineOf(
   return foundation.gatePassed ? m.business.coreIdea.gatePassed : m.business.state.gate;
 }
 
+/** The person's out of date answer as it is, to be stored again (D29); null where there is none. */
+function sameAnswerOf(node: BusinessView["foundation"][number]) {
+  if (node.standing.is !== "changed" || node.standing.by !== "person") return null;
+  if (node.id === "identity-frame" && node.axes !== null) {
+    const axes = Object.fromEntries(node.axes.map((a) => [a.axis, a.value])) as Record<
+      PersonalityAxis,
+      AxisValue
+    >;
+    return {
+      node: node.id,
+      kind: "given",
+      payload: {
+        axes,
+        ...(node.person === null ? {} : { person: node.person }),
+        ...(node.never === null ? {} : { never: node.never }),
+      },
+    } satisfies EntryRequest;
+  }
+  if (node.id === "core-idea" && node.statement !== null) {
+    return {
+      node: node.id,
+      kind: "written",
+      payload: {
+        statement: node.statement.text,
+        ...(node.remember === null ? {} : { remember: node.remember }),
+      },
+    } satisfies EntryRequest;
+  }
+  return null;
+}
+
 export function BusinessBoardScreen(props: BusinessBoardScreenProps) {
   const m = useMessages();
   if (props.access !== "ready") {
@@ -291,7 +332,14 @@ function ReadyBoard({
 }) {
   const m = useMessages();
   const locale = useLocale();
-  const heldNow = heldForMarks(run?.held ?? NOTHING_HELD, run?.stopLost);
+  // What the hook holds back, as the run's own parts read it; the marks read `heldNow`.
+  const said: RunHeld = {
+    ...(run?.held ?? NOTHING_HELD),
+    stopLost: run?.stopLost ?? run?.held.stopLost,
+    again: run?.again ?? run?.held.again,
+    looking: run?.looking ?? run?.held.looking,
+  };
+  const heldNow = heldForMarks(run?.held ?? NOTHING_HELD, said.stopLost);
   // How each of the nine stands, as one string: a read with the same answers changes nothing here.
   const marksKey = PATH_NODES.map((id) => {
     const mark = nodeMarkOf(view, id, heldNow);
@@ -324,11 +372,49 @@ function ReadyBoard({
   // With every step settled and some out of date, the guidebook is not yet the next thing (design 5).
   const allDone = step.kind === "done" && outOfDateOf(view).length === 0;
   // While the run works there is no next step anywhere: the run speaks in its place.
-  const line = run === undefined ? null : runLineOf(view, step, run.held);
-  const quiet = line?.kind === "on" || line?.kind === "stopping";
-  // Once the run has had the say on this page, its last frame stays (design 4).
+  const line = run === undefined ? null : runLineOf(view, step, said);
+  const quiet =
+    line !== null &&
+    (line.kind === "on" ||
+      line.kind === "stopping" ||
+      line.kind === "notStopped" ||
+      line.kind === "asked");
+  // Once the run has had the say on this page, its last frame stays (design 4). A step the person
+  // asked for moves nothing.
   const [runPhase, setRunPhase] = useState<RunStepId | null>(null);
-  const phaseNow = line === null ? null : runPhaseOf(view, heldNow);
+  const phaseNow = line === null || line.kind === "asked" ? null : runPhaseOf(view, heldNow);
+  // Whether a new press of a step could work (D31, D32).
+  const mayRetry = useMayRetry(view.run?.steps.map((s) => s.retryAt) ?? []);
+  const stepRecord = (id: RunStepId | undefined) =>
+    run === undefined ? undefined : view.run?.steps.find((s) => s.id === id);
+  const cannot = (id: RunStepId | undefined) => {
+    const rec = stepRecord(id);
+    if (rec === undefined) return false;
+    if (rec.reason !== null && !mayRetry(rec.reason, rec.retryAt)) return true;
+    return rec.state === "failed" && rec.held;
+  };
+  // While a step has failed its slot holds the one AI button, and where no try can work the step
+  // holds none (D33).
+  const noBodyAi = (id: RunStepId | undefined) => stepRecord(id)?.state === "failed" || cannot(id);
+  // The next step names no act the step does not hold.
+  const nextWords =
+    step.kind !== "next" || !cannot(stepOfNode(step.node))
+      ? undefined
+      : step.node === "positioning"
+        ? m.business.positioning.writeOwn
+        : step.node === "logo-mark"
+          ? m.business.mark.look
+          : undefined;
+  /** The slot's button that was pressed: it stays until its step ends (D36). */
+  const [slotPress, setSlotPress] = useState<(SlotPress & { id: string }) | null>(null);
+  if (
+    slotPress !== null &&
+    run?.busy !== slotPress.step &&
+    stepRecord(slotPress.step)?.state !== "running"
+  )
+    setSlotPress(null);
+  /** The step whose answer the slot's "keep" is saving. */
+  const [kept, setKept] = useState<FoundationId | null>(null);
   if (phaseNow !== null && phaseNow !== runPhase) setRunPhase(phaseNow);
   /** The person moved the board: the run's frames leave it where it is. */
   const moved = useRef(false);
@@ -404,6 +490,9 @@ function ReadyBoard({
   const close = () => {
     returnTo.current = openId ?? null;
     setOpen(null);
+    setSlotPress(null);
+    setKept(null);
+    run?.onClosed?.(openId === undefined ? undefined : stepOfNode(openId));
     positioning?.onDismiss?.();
     foundation?.onDismiss?.();
     setLogoRun((run) => ({ ...run, answer: null, pickFailed: null }));
@@ -431,7 +520,9 @@ function ReadyBoard({
       : null;
     const action =
       open.from === "list"
-        ? (answered ?? shell.current?.querySelector<HTMLElement>("[data-next-action]"))
+        ? (answered ??
+          shell.current?.querySelector<HTMLElement>("[data-next-action]") ??
+          shell.current?.querySelector<HTMLElement>("[data-slot-action]"))
         : null;
     const subject = action?.closest("[data-next-subject]");
     (action ?? region)?.focus({ preventScroll: Boolean(subject || failed) });
@@ -482,13 +573,31 @@ function ReadyBoard({
     return () => document.removeEventListener("keydown", listen, true);
   }, [beside]);
 
-  // The run's region or line left with focus in it: to the step's text, or to the next step's button.
+  // A button of the run left with focus in it: to the step's text, or to the button of the region
+  // that stands in its place.
   const handOver = () =>
     requestAnimationFrame(() => {
-      if (document.activeElement !== document.body) return;
+      const active = document.activeElement;
+      if (active !== document.body && !active?.matches('[role="dialog"]')) return;
       const region = shell.current?.querySelector<HTMLElement>('[role="region"]');
-      (region ?? grid.current?.querySelector<HTMLElement>("[data-next-step-open]"))?.focus();
+      (
+        region ??
+        grid.current?.querySelector<HTMLElement>("[data-next-step-open], [data-run-action]")
+      )?.focus();
     });
+  // The open step changed under the person: a button that left takes its focus nowhere (D36).
+  const openRunStep = stepRecord(openId === undefined ? undefined : stepOfNode(openId));
+  const openKey =
+    openId === undefined
+      ? null
+      : `${openId}:${nodeMarkOf(view, openId, heldNow).kind}:${openRunStep?.state}:${openRunStep?.reason}`;
+  const wasKey = useRef(openKey);
+  useEffect(() => {
+    const was = wasKey.current;
+    wasKey.current = openKey;
+    if (was !== null && openKey !== null && was !== openKey && was.startsWith(`${openId}:`))
+      handOver();
+  }, [openKey]);
 
   const renderBody = (boardNode: BoardNode) => (
     <CardRest
@@ -499,6 +608,7 @@ function ReadyBoard({
       held={heldNow}
       sources={logo?.sources}
       unsaved={unsaved(boardNode.id)}
+      nextWords={nextWords}
     />
   );
 
@@ -509,10 +619,11 @@ function ReadyBoard({
       : {
           ...positioning,
           // A brand draft that runs is not this section's: its buttons are inert, none loads.
-          pending: making.has("positioning")
-            ? "drafting"
-            : (positioning.pending ?? (saving === null ? null : "saving")),
-          elsewhere: !making.has("positioning") && positioning.pending == null && saving !== null,
+          pending: positioning.pending ?? (saving === null ? null : "saving"),
+          elsewhere: positioning.pending == null && saving !== null,
+          // While AI makes the options only that button waits (D27).
+          making: making.has("positioning") && slotPress?.step !== "positioning",
+          onDraft: noBodyAi("positioning") ? undefined : positioning.onDraft,
           editor,
           onEditor: setEditor,
           chosen,
@@ -520,16 +631,17 @@ function ReadyBoard({
         };
   const controlsFor = (id: FoundationId): FoundationControls | undefined => {
     if (foundation === undefined) return undefined;
-    // A node being made shows its own button loading.
-    const own = making.has(id);
     const elsewhere = saving === null ? positioning?.pending != null : asked !== id;
     return {
-      pending: own ? "drafting" : (saving ?? (positioning?.pending != null ? "saving" : null)),
-      elsewhere: own ? false : elsewhere,
+      pending: saving ?? (positioning?.pending != null ? "saving" : null),
+      elsewhere,
+      // While AI makes a node only its AI button waits, loading (D27, D36).
+      making: making.has(id) && slotPress?.step !== stepOfNode(id),
       problems: foundation.outcomes?.[id]?.problems,
-      failure: foundation.outcomes?.[id]?.failure,
+      // A refused "keep" is said in the slot, where it was pressed.
+      failure: kept === id ? undefined : foundation.outcomes?.[id]?.failure,
       onDraft:
-        foundation.onDraft === undefined
+        foundation.onDraft === undefined || noBodyAi(stepOfNode(id))
           ? undefined
           : () => {
               if (saving !== null) return;
@@ -539,6 +651,7 @@ function ReadyBoard({
       onEnter: (entry) => {
         if (saving !== null) return;
         setAsked(id);
+        setKept(null);
         foundation.onEnter(entry, id);
       },
       onDismiss: () => foundation.onDismiss?.(id),
@@ -554,22 +667,55 @@ function ReadyBoard({
   const gateLine = gateLineOf(m, opened, openedFoundation);
   const pathAt = (PATH_NODES as readonly string[]).indexOf(openedId ?? "");
   const openStepId = openedId === undefined ? undefined : stepOfNode(openedId);
+  // "Keep it as it is" stores the person's own words again, with what they rest on now (D29).
+  const keptEntry = openedFoundation === undefined ? null : sameAnswerOf(openedFoundation);
+  const keep =
+    foundation === undefined || keptEntry === null || editors[keptEntry.node] !== undefined
+      ? undefined
+      : () => {
+          if (saving !== null) return;
+          setAsked(keptEntry.node);
+          setKept(keptEntry.node);
+          foundation.onEnter(keptEntry, keptEntry.node);
+        };
+  const keptFailure =
+    openedFoundation !== undefined && kept === openedFoundation.id
+      ? foundation?.outcomes?.[openedFoundation.id]?.failure
+      : undefined;
   const slot =
     openedId === undefined || standingOf(view, openedId) === undefined ? null : (
       <NodeSlot
         view={view}
         id={openedId}
-        held={heldNow}
-        onRun={run?.onStep}
+        held={{ ...heldNow, looking: said.looking }}
+        onRun={
+          run === undefined
+            ? undefined
+            : (press) => {
+                setSlotPress({ ...press, id: openedId });
+                run.onStep(press.step);
+              }
+        }
         busy={run?.busy}
-        failure={run?.failure?.step === openStepId ? run?.failure?.line : undefined}
+        pressed={slotPress?.id === openedId ? slotPress : null}
+        failure={run?.failure?.step === openStepId ? run?.failure?.line : keptFailure}
+        onKeep={keep}
+        keeping={kept !== null && kept === openedId && saving === "saving"}
+        onLook={run?.onGo}
       />
     );
-  // While the slot offers the next round, or one is being made, the logo view draws no button.
+  // While the slot offers the next round, or one is being made, the logo view draws no button. A
+  // round the person asked for from the view keeps its button, loading (D35, D36).
   const openMark = openedId === undefined ? null : nodeMarkOf(view, openedId, heldNow);
+  const drawingNow = run !== undefined && view.run?.asked === "logo" && slotPress?.step !== "logo";
   const slotDraws =
     run !== undefined &&
-    (openMark?.kind === "making" || (openMark?.kind === "changed" && openMark.again === "logo"));
+    (noBodyAi("logo") ||
+      (!drawingNow &&
+        (openMark?.kind === "making" ||
+          (openMark?.kind === "changed" && openMark.again === "logo"))));
+  // A run drafts on this board, so it shows more than the person's own words (D26).
+  const drafted = view.run !== undefined && view.run.state !== "none";
   const body =
     openedId === undefined ? null : (
       <StepBody key={openedId} label={title}>
@@ -584,6 +730,7 @@ function ReadyBoard({
             positioning={view.positioning}
             controls={positioningControls}
             stateLine={slot === null}
+            drafted={drafted}
           />
         )}
         {openedFoundation === undefined ? null : (
@@ -592,6 +739,7 @@ function ReadyBoard({
             heading={false}
             stateLine={false}
             slotDraws={slotDraws}
+            drawingNow={drawingNow}
             logo={logo}
             logoRun={[logoRun, setLogoRun]}
             controls={controlsFor(openedFoundation.id)}
@@ -655,8 +803,8 @@ function ReadyBoard({
         <Alert
           variant="info"
           live="off"
-          title={m.business.label.aiUnavailable}
-          description={readReasonLine(m, view.reading.reason)}
+          title={drafted ? m.business.label.aiUnavailableRun : m.business.label.aiUnavailable}
+          description={readReasonLine(m, view.reading.reason, drafted)}
         />
       ) : null}
       <div
@@ -691,16 +839,23 @@ function ReadyBoard({
                   view={view}
                   guidebookHref={guidebookHref}
                   onOpen={openStep("list")}
+                  nextWords={nextWords}
                 />
                 {run === undefined || view.run?.state === "none" ? null : (
-                  <RunFailures view={view} onRetry={run.onStep} busy={run.busy} />
+                  <RunFailures
+                    view={view}
+                    onRetry={run.onStep}
+                    busy={run.busy}
+                    onFocusLost={handOver}
+                  />
                 )}
               </>
             ) : (
               <RunRegion
                 view={view}
                 step={step}
-                held={run.held}
+                held={said}
+                busy={run.busy}
                 onStop={run.onStop}
                 onGo={run.onGo}
                 onOpen={openStep("list")}
@@ -711,8 +866,10 @@ function ReadyBoard({
             {run === undefined ? null : (
               <RunOffer
                 view={view}
-                held={run.held}
+                held={said}
+                said={line !== null}
                 onGo={() => run.onOffer(view.run?.offer?.steps ?? [])}
+                onFocusLost={handOver}
               />
             )}
             {run?.failure === undefined ? null : (
@@ -770,8 +927,10 @@ function ReadyBoard({
                 <RunLine
                   view={view}
                   step={step}
-                  held={run.held}
+                  held={said}
                   openNode={openedId}
+                  busy={run.busy}
+                  failure={run.failure}
                   onStop={run.onStop}
                   onGo={run.onGo}
                   onRetry={run.onStep}
@@ -908,11 +1067,14 @@ function NextStepRegion({
   view,
   guidebookHref,
   onOpen,
+  nextWords,
 }: {
   step: DraftedNextStep;
   view: BusinessView;
   guidebookHref: string | undefined;
   onOpen: (id: string) => void;
+  /** The action's words where the step does not hold its usual act (D33). */
+  nextWords: string | undefined;
 }) {
   const m = useMessages();
   const locale = useLocale();
@@ -961,7 +1123,7 @@ function NextStepRegion({
             className={step.kind === "next" ? "text-body-lg" : "text-body-md text-pretty"}
             data-next-step-action=""
           >
-            {step.kind === "next" ? lines.line : <Phrases text={lines.line} />}
+            {step.kind === "next" ? (nextWords ?? lines.line) : <Phrases text={lines.line} />}
           </p>
         </div>
       </Card>
@@ -1224,7 +1386,13 @@ function FoundationValue({
  * action's words, on the inverse plane, so the region's button and this tile share one ground. It is
  * static: the card around it is the control (row 14), so the tile holds no button and no Tab stop.
  */
-function NextTile({ step }: { step: Extract<DraftedNextStep, { kind: "next" }> }) {
+function NextTile({
+  step,
+  words,
+}: {
+  step: Extract<DraftedNextStep, { kind: "next" }>;
+  words: string | undefined;
+}) {
   const m = useMessages();
   return (
     <Card variant="inverse" data-next-tile="">
@@ -1232,7 +1400,7 @@ function NextTile({ step }: { step: Extract<DraftedNextStep, { kind: "next" }> }
         <RadioDotIcon />
         {m.business.next.title}
       </p>
-      <p className="text-body-md font-medium">{nextActionLine(m, step)}</p>
+      <p className="text-body-md font-medium">{words ?? nextActionLine(m, step)}</p>
     </Card>
   );
 }
@@ -1250,6 +1418,7 @@ function CardRest({
   held,
   sources,
   unsaved,
+  nextWords,
 }: {
   id: string;
   view: BusinessView;
@@ -1258,9 +1427,13 @@ function CardRest({
   held: RunHeld;
   sources: LogoMarkControls["sources"] | undefined;
   unsaved: boolean;
+  nextWords: string | undefined;
 }) {
   const m = useMessages();
-  const tile = !quiet && step.kind === "next" && step.node === id ? <NextTile step={step} /> : null;
+  const tile =
+    !quiet && step.kind === "next" && step.node === id ? (
+      <NextTile step={step} words={nextWords} />
+    ) : null;
   const note = unsaved ? (
     <p className="text-body-sm text-text-primary" data-unsaved="">
       {m.business.panel.unsavedCard}
@@ -1292,13 +1465,17 @@ function CardRest({
   const stripOnly = mark.kind === "draft" && found?.id === "color" && found.carried === null;
   const drafted = draftReplacesValue(mark) && !stripOnly;
   // A card stands below three of the nodes: there the tile takes the draft's place.
-  const tiled = tile !== null && mark.kind === "draft" && nextTileReplacesDraft(id);
+  // An out of date draft is a draft here too: no card grows over the next label (D38).
+  const tiled =
+    tile !== null &&
+    (mark.kind === "draft" || (mark.kind === "changed" && mark.by === "ai")) &&
+    nextTileReplacesDraft(id);
   const statement = view.positioning.statement;
   return (
     <div className="flex min-w-0 flex-col gap-2" data-card-rest="">
       <NodeFirstLine view={view} id={id} mark={mark} />
       {tiled ? null : drafted ? (
-        <NodeDraft view={view} id={id} mark={mark} sources={sources} />
+        <NodeDraft view={view} id={id} mark={mark} sources={sources} unsaved={unsaved} />
       ) : found !== undefined ? (
         <FoundationValue node={found} sources={sources} unsaved={unsaved} />
       ) : (node?.gatePassed || mark.kind === "changed") && statement !== null ? (

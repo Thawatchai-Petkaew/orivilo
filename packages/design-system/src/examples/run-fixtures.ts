@@ -85,6 +85,14 @@ const ended = (
   retryAt: number | null = null,
 ): RunEvent => ({ kind: "ended", claimId: `claim-${step}`, outcome, retryAt, at: AT });
 const done = (step: string): RunEvent[] => [claimed(step), ended(step)];
+/** A press of the person's own, after every pick of the fixtures. */
+const askedFor = (step: string): RunEvent => ({
+  kind: "claimed",
+  id: `asked-${step}`,
+  step,
+  by: "person",
+  at: AT + 10,
+});
 
 /** 14:40 in Bangkok on the day the fixtures were saved. */
 export const RETRY_AT = Date.parse("2026-11-18T07:40:00.000Z");
@@ -121,7 +129,16 @@ export type RunMoment =
   | "limitAhead"
   | "settled"
   | "logoStale"
-  | "repicked";
+  | "repicked"
+  | "repickedDrafting"
+  | "repickedDrafted"
+  | "logoHeld"
+  | "asked"
+  | "redrawing"
+  | "redrawFailed"
+  | "failedGiven"
+  | "budgetGiven"
+  | "coreIdeaStale";
 
 type Spec = {
   events: RunEvent[];
@@ -131,6 +148,8 @@ type Spec = {
   noValue?: boolean;
   /** The brand step was drafted on the personality the person had given, not on its own. */
   onGiven?: boolean;
+  /** The brand draft rests on the positioning picked now, not on the first option. */
+  draftedNow?: boolean;
   choice?: "own" | "another";
   entries?: (locale: Locale) => StoredEntry[];
   /** The person picked a logo: from the run's own round, or from one drawn on what is agreed now. */
@@ -198,7 +217,15 @@ const MOMENTS: Record<RunMoment, Spec> = {
   stopped: { events: [...afterPositioning, stopped], positioning: true },
   failed: brandEndedWith("ai-failed"),
   limit: brandEndedWith("ai-rate-limited", RETRY_AT),
-  budget: brandEndedWith("ai-spend-cap"),
+  // A budget used up in a month that has not ended: the end of it is worked out from this time.
+  budget: {
+    events: [
+      ...afterPositioning,
+      claimed("brand"),
+      { ...ended("brand", "ai-spend-cap"), at: FAR_AHEAD },
+    ],
+    positioning: true,
+  },
   notSetUp: brandEndedWith("ai-not-configured"),
   logoFailed: {
     events: [...afterBrand, claimed("logo"), ended("logo", "ai-failed")],
@@ -244,6 +271,12 @@ const MOMENTS: Record<RunMoment, Spec> = {
     choice: "own",
     entries: (locale) => [...upToName(locale), nameEntry(INTAKES[locale].name)],
   },
+  // The same person after another positioning was picked: the drafted ideas are out of date.
+  coreIdeaStale: {
+    ...finished,
+    choice: "another",
+    entries: (locale) => [...upToName(locale), nameEntry(INTAKES[locale].name)],
+  },
   // The four rule-made questions answered while the steps before them are still drafts.
   answeredAhead: {
     ...finished,
@@ -274,6 +307,64 @@ const MOMENTS: Record<RunMoment, Spec> = {
   logoStale: { ...finished, choice: "own", entries: agreedAll, picked: "drafts" },
   // Every step settled, then another positioning picked.
   repicked: { ...finished, choice: "another", entries: agreedAll, picked: "drafts" },
+  // Both answers out of date, and the person asked for the core idea again: it is being made.
+  repickedDrafting: {
+    ...finished,
+    events: [...finished.events, askedFor("brand")],
+    choice: "another",
+    entries: agreedAll,
+  },
+  // The same, once the new draft has landed: it rests on the positioning picked now.
+  repickedDrafted: {
+    ...finished,
+    choice: "another",
+    entries: agreedAll,
+    onGiven: true,
+    draftedNow: true,
+  },
+  // The logo failed, and the drafted core idea it rests on is out of date since.
+  logoHeld: {
+    events: [...afterBrand, claimed("logo"), ended("logo", "ai-failed")],
+    positioning: true,
+    brand: true,
+    choice: "another",
+    entries: () => [answeredEntry(false)],
+  },
+  // The run has ended, and a step the person asked for is being made.
+  asked: { ...finished, events: [...finished.events, askedFor("logo")] },
+  // Four more drafts asked for over a picked logo: under way, and a round that gave nothing.
+  redrawing: {
+    ...finished,
+    events: [...finished.events, askedFor("logo")],
+    choice: "own",
+    entries: agreedAll,
+    picked: "agreed",
+  },
+  redrawFailed: {
+    ...finished,
+    events: [
+      ...finished.events,
+      askedFor("logo"),
+      { kind: "ended", claimId: "asked-logo", outcome: "ai-failed", retryAt: null, at: AT + 20 },
+    ],
+    choice: "own",
+    entries: agreedAll,
+    picked: "agreed",
+  },
+  // The brand step failed on a board where the person had given the personality.
+  failedGiven: {
+    ...brandEndedWith("ai-failed"),
+    entries: (locale) => [givenEntry(PERSONALITY_ANSWERS[locale])],
+  },
+  budgetGiven: {
+    events: [
+      ...afterPositioning,
+      claimed("brand"),
+      { ...ended("brand", "ai-spend-cap"), at: FAR_AHEAD },
+    ],
+    positioning: true,
+    entries: (locale) => [givenEntry(PERSONALITY_ANSWERS[locale])],
+  },
   // Stopped with nothing left to make: only positioning waits, for an answer the form did not get.
   stoppedNoValue: {
     events: [started, ...done("brand"), ...done("logo"), stopped],
@@ -294,16 +385,20 @@ export function runFixture(locale: Locale, moment: RunMoment): BusinessView {
   const given = spec.onGiven ? givenEntry(PERSONALITY_ANSWERS[locale]) : null;
   const personality =
     given?.node === "identity-frame" && given.kind === "given" ? given.payload : null;
+  const option = spec.choice === "another" ? 2 : 1;
   const brandDraft = spec.brand
     ? {
         ...brand,
         brand: {
           ...brand.brand,
-          on: { positioning: positioningDraft?.options[0]?.statement ?? null, personality },
+          on: {
+            positioning:
+              positioningDraft?.options[spec.draftedNow ? option - 1 : 0]?.statement ?? null,
+            personality,
+          },
         },
       }
     : null;
-  const option = spec.choice === "another" ? 2 : 1;
   const choice: StoredChoice | null =
     spec.choice === undefined
       ? null

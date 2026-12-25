@@ -1114,7 +1114,30 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
     never,
   };
   const shown = withOffered(withNodes, input);
-  return saved.run === undefined ? shown : { ...shown, run: runViewOf(input) };
+  return saved.run === undefined
+    ? shown
+    : { ...shown, run: withPickedRound(runViewOf(input), input, logo.picked) };
+}
+
+/**
+ * A round asked for over a picked logo that gave nothing keeps its reason until the next press or
+ * pick (ORV-374 D35). The engine says no reason where every node is the person's, so it is read as
+ * for a draft, and only for a claim made after the pick.
+ */
+function withPickedRound(run: RunView, input: RunInput, picked: StoredLogoPick | null): RunView {
+  if (picked === null) return run;
+  const last = input.events.filter((e) => e.kind === "claimed" && e.step === "logo").at(-1);
+  if (last?.kind !== "claimed" || last.at <= Date.parse(picked.createdAt)) return run;
+  const { reason, retryAt } = runStepStateOf(RUN_STEPS.logo, {
+    ...input,
+    standings: { ...input.standings, "logo-mark": "draft" },
+  });
+  return {
+    ...run,
+    steps: run.steps.map((s) =>
+      s.id === "logo" && s.state === "filled" ? { ...s, reason, retryAt } : s,
+    ),
+  };
 }
 
 /**

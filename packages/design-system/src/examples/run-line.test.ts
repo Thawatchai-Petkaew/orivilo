@@ -74,17 +74,32 @@ describe("runLineOf: which state of the table the run is in", () => {
     ["brand", refused, "refused"],
     ["stopped", refused, "refused"],
     ["stopping", refused, "refused"],
-    ["done", refused, "done"],
+    // D19: what did not get through is said in every state, also when the run has ended.
+    ["done", refused, "refused"],
     ["done", free, "done"],
     ["part", free, "part"],
     ["failed", free, "part"],
     ["stoppedNoValue", free, "part"],
     ["chosen", free, null],
     ["nameSaved", free, null],
-    // Ended is ended, whatever the hook holds.
-    ["done", lost, "done"],
+    ["done", lost, "offline"],
   ] as const)("%s %o is %s", (moment, held, kind) => {
     expect(state(moment, held)).toBe(kind);
+  });
+  it("says a lost stop in every state, over a lost look (D21)", () => {
+    for (const moment of ["brand", "done", "offer"] as const)
+      expect(state(moment, { ...lost, stopLost: true })).toBe("notStopped");
+  });
+  it("leaves a lost press on a board with no run to the offer", () => {
+    expect(state("offer", { ...lost, again: "go" })).toBeNull();
+    expect(state("offer", { ...lost, again: "retry" })).toBe("offline");
+  });
+  it("names the step the person asked for where the run has no say (D24)", () => {
+    const { view, step } = at("done");
+    const run = view.run;
+    if (run === undefined) throw new Error("no run");
+    const asked = { ...view, run: { ...run, asked: "logo" as const } };
+    expect(runLineOf(asked, step, free)).toMatchObject({ kind: "asked", node: "logo-mark" });
   });
 });
 
@@ -117,12 +132,19 @@ describe("RunRegion", () => {
       "secondary:ไปที่จุดยืน",
     ]);
   });
+  it("keeps Stop as the button after a stop that did not get through (D21)", () => {
+    const out = region("brand", { ...free, stopLost: true });
+    expect(out).toContain(th.business.run.notStopped);
+    expect(out).toContain(th.business.run.notStoppedLine);
+    expect(buttons(out)).toEqual([`secondary:${th.business.run.stop}`]);
+    expect(out.match(/ds-alert"/g)).toHaveLength(1);
+  });
   it.each([
-    ["no answer", lost, "offline"],
-    ["a refusal", refused, "refused"],
+    ["no answer", lost, "offline", "retry"],
+    ["a refusal", refused, "refused", "go"],
   ] as const)(
     "with %s the plane says the alert's own title, never that the person stopped it",
-    (_, held, key) => {
+    (_, held, key, button) => {
       const out = region("brand", held);
       const plane = text(out.slice(0, out.indexOf("data-run-action")));
       expect(plane).toContain(th.business.run[key]);
@@ -130,7 +152,7 @@ describe("RunRegion", () => {
       expect(plane).not.toContain(th.business.run.stopped);
       expect(text(out)).not.toContain(th.business.run.kept);
       expect(buttons(out).slice(0, 2)).toEqual([
-        `primary:${th.business.run.go}`,
+        `primary:${th.business.run[button]}`,
         "secondary:ไปที่จุดยืน",
       ]);
     },
@@ -205,8 +227,8 @@ describe("RunLine: the floating line", () => {
     ["brand", free, "AI กำลังร่าง เติมแล้ว 4 จาก 9", th.business.run.stop],
     ["stopping", free, th.business.run.stopping, th.business.run.go],
     ["stopped", free, "หยุดไว้ที่ 4 จาก 9", th.business.run.go],
-    ["brand", lost, th.business.run.offline, th.business.run.go],
-    ["failed", free, "ยังร่างไม่ได้: บุคลิกของแบรนด์และแนวคิดหลัก", th.business.run.retry],
+    ["brand", lost, th.business.run.offline, th.business.run.retry],
+    ["failed", free, "ยังร่างไม่ได้: บุคลิกของแบรนด์และแนวคิดหลัก", "ลองอีกครั้ง ราว US$0.02"],
     ["brand", refused, th.business.run.refused, th.business.run.go],
   ] as const)("%s says it in one line", (moment, held, words, button) => {
     const out = line(moment, held);

@@ -11,6 +11,8 @@ import {
   nodeMarkOf,
   railMarkOf,
   type RunHeld,
+  MAX_TIMER_MS,
+  timerDelay,
 } from "./node-mark";
 import { blackRoundOf } from "./logo-mark-fixtures";
 import { runFixture, type RunMoment } from "./run-fixtures";
@@ -39,8 +41,9 @@ const draftHtml = (moment: RunMoment, id: string) => {
   return html(createElement(NodeDraft, { view, id, mark: nodeMarkOf(view, id, free) }));
 };
 
-const slotHtml = (moment: RunMoment, id: string, locale: Locale = "th", onRun = true) =>
-  html(
+/** The markup and its words: a sentence is split into phrase spans, so the tags are taken out too. */
+const slotHtml = (moment: RunMoment, id: string, locale: Locale = "th", onRun = true) => {
+  const markup = html(
     createElement(NodeSlot, {
       view: runFixture(locale, moment),
       id,
@@ -49,6 +52,8 @@ const slotHtml = (moment: RunMoment, id: string, locale: Locale = "th", onRun = 
     }),
     locale,
   );
+  return markup + markup.replace(/<[^>]*>/g, "");
+};
 
 describe("nodeMarkOf: what a node is while the run is on (row 2)", () => {
   it("marks the step the run is about to start as made from the first paint", () => {
@@ -71,7 +76,11 @@ describe("nodeMarkOf: what a node is while the run is on (row 2)", () => {
     expect(kind("start", "positioning", { halted: null, pending: "stop" })).toBe("plain");
   });
   it("stops every ring with no answer from the server, and starts none after a refusal", () => {
-    expect(kind("brand", "core-idea", { halted: "unreachable", pending: null })).toBe("plain");
+    // D19: the card that said it was being made says the server cannot be reached.
+    expect(kind("brand", "core-idea", { halted: "unreachable", pending: null })).toBe("offline");
+    // D26: after a refusal nothing claims to work, and nothing says the server is away.
+    const marks: RunHeld = { halted: "unreachable", pending: null, refused: true };
+    expect(kind("brand", "core-idea", marks)).toBe("plain");
     expect(kind("start", "positioning", { halted: "refused", pending: null })).toBe("plain");
     expect(kind("brand", "core-idea", { halted: "refused", pending: null })).toBe("making");
   });
@@ -235,5 +244,50 @@ describe("NodeSlot: the panel's state line (rows 7, 10)", () => {
   });
   it("shows a spinner while the step is made", () => {
     expect(slotHtml("brand", "core-idea")).toContain("ds-spin");
+  });
+});
+
+describe("a retry time past what one timer holds (D32)", () => {
+  it("waits no longer than a timer can, and the whole way where it can", () => {
+    expect(timerDelay(MAX_TIMER_MS + 1_000, 0)).toBe(2_147_483_647);
+    expect(timerDelay(2_147_483_647, 0)).toBe(2_147_483_647);
+    expect(timerDelay(5_000, 2_000)).toBe(3_000);
+  });
+});
+
+// ORV-374 D34: an out of date logo's card says what there is to do.
+describe("an out of date logo's card", () => {
+  const words = th.business.mark;
+  const said = (change: { round?: boolean; held?: boolean }) => {
+    const view = runFixture("th", "logoStale");
+    const changed = {
+      ...view,
+      foundation: view.foundation.map((n) =>
+        n.id !== "logo-mark" || !change.round || n.round === null
+          ? n
+          : {
+              ...n,
+              round: {
+                ...n.round,
+                drafts: n.round.drafts.map((d) => ({ ...d, id: `new-${d.id}` })),
+              },
+            },
+      ),
+      ...(view.run && {
+        run: {
+          ...view.run,
+          steps: view.run.steps.map((s) =>
+            s.id === "logo" ? { ...s, held: change.held === true } : s,
+          ),
+        },
+      }),
+    };
+    const mark = { kind: "changed", by: "person", again: null } as const;
+    return firstLineOf(th, "th", changed, "logo-mark", mark);
+  };
+  it("asks for a pick, says it waits, or only to look", () => {
+    expect(said({ round: true })).toBe(words.choose);
+    expect(said({ held: true })).toBe(words.before);
+    expect(said({})).toBe(words.look);
   });
 });

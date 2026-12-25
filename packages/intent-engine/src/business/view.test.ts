@@ -2978,6 +2978,75 @@ describe("the brand draft and saved answers in the view (ORV-362)", () => {
     expect(stepOffered(view, "brand")).toBe(true);
   });
 
+  // ORV-373 R14: Personality and Core idea share one stored draft and one record of the run, so
+  // what stopped it is over for both once a later try stores a draft.
+  it("R14: a stored draft ends what the brand step stopped at", () => {
+    const failed = [
+      { kind: "claimed", id: "c", step: "brand", by: "person", at: 1 },
+      { kind: "ended", claimId: "c", outcome: "ai-failed", retryAt: null, at: 2 },
+    ] as const;
+    const brandStepAfter = (more: typeof failed | readonly []) =>
+      toBusinessView(
+        saved(
+          { idea: "i", value: "v" },
+          {
+            positioning: { intakeId: NEWEST, choice: choiceOf("written") },
+            foundation: [],
+            brandDraft: more.length === 0 ? null : brandDraft,
+            run: { now: 10, events: [...failed, ...more] },
+          },
+        ),
+      ).run?.steps.find((s) => s.id === "brand");
+    expect(brandStepAfter([])?.reason).toBe("ai-failed");
+    expect(
+      brandStepAfter([
+        { kind: "claimed", id: "d", step: "brand", by: "person", at: 3 },
+        { kind: "ended", claimId: "d", outcome: "done", retryAt: null, at: 4 },
+      ] as unknown as typeof failed)?.reason,
+    ).toBeNull();
+  });
+
+  // ORV-374 D35: a round over a picked logo that gave nothing keeps its reason until the next press.
+  describe("the logo step's reason over a pick", () => {
+    const picked = (createdAt: number) => ({
+      draftId: "d-1",
+      roundId: "round-1",
+      createdAt: new Date(createdAt).toISOString(),
+      variation: 1 as const,
+      mediaType: "image/png" as const,
+      modelId: "m",
+      promptVersion: "p",
+      frame: { provisionalOn: [], uncheckedAgainst: [] } as never,
+    });
+    const logoStep = (pickAt: number, more: "none" | "running" = "none") =>
+      toBusinessView({
+        ...saved(
+          { idea: "i", value: "v" },
+          {
+            positioning: { intakeId: NEWEST, choice: choiceOf("written") },
+            foundation: [],
+            run: {
+              now: 20,
+              events: [
+                { kind: "claimed", id: "c", step: "logo", by: "person", at: 10 },
+                { kind: "ended", claimId: "c", outcome: "ai-failed", retryAt: null, at: 11 },
+                ...(more === "none"
+                  ? []
+                  : [{ kind: "claimed", id: "d", step: "logo", by: "person", at: 19 } as const]),
+              ],
+            },
+          },
+        ),
+        logo: { newest: null, picked: picked(pickAt) },
+      }).run?.steps.find((s) => s.id === "logo");
+
+    it("is kept for a claim after the pick, and over with a later pick or press", () => {
+      expect(logoStep(5)).toMatchObject({ state: "filled", reason: "ai-failed" });
+      expect(logoStep(15)).toMatchObject({ state: "filled", reason: null });
+      expect(logoStep(5, "running")).toMatchObject({ state: "running", reason: null });
+    });
+  });
+
   it("offers `edit` alone once a step holds an answer", () => {
     const view = viewOf(
       "written",

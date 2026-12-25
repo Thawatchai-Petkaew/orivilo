@@ -262,8 +262,10 @@ export function IdentityFrameView({
   };
   const save = () => {
     if (editor === null || controls === undefined || busy) return;
-    // The same answer saved again would be a second row of nothing.
-    if (unchanged(node, editor)) {
+    // The same answer saved again would be a second row of nothing, unless it is out of date: then
+    // saving it says "still right" (D29).
+    const same = unchanged(node, editor);
+    if (same && node.standing.is !== "changed") {
       close("change");
       return;
     }
@@ -303,7 +305,12 @@ export function IdentityFrameView({
       },
     };
     setPressed("save");
-    controls.onEditor({ ...editor, from: answer ?? undefined, sent: true });
+    // The same words give the same saved answer, so the editor closes with the press: nothing typed
+    // can be lost, and a refusal is said under the controls.
+    if (same) {
+      controls.onEditor(null);
+      setFocus({ target: "opener", choice: "change" });
+    } else controls.onEditor({ ...editor, from: answer ?? undefined, sent: true });
     controls.onEnter(request);
   };
 
@@ -442,11 +449,17 @@ export function IdentityFrameView({
   const offers = (control: IdentityNode["controls"][number]) => node.controls.includes(control);
   const drafts = offers("draft") && controls?.onDraft !== undefined;
   const filled = offers("edit") && answer === null && node.draft !== null;
+  // While the draft is made, the pressed button stays and loads (D36).
+  const making =
+    controls?.making === true &&
+    controls.onDraft !== undefined &&
+    answer === null &&
+    node.draft === null;
   const describeButton = (
     <Button
-      variant={drafts || filled ? "secondary" : "primary"}
+      variant={drafts || making || filled ? "secondary" : "primary"}
       data-choice="describe"
-      data-next-action={drafts || filled ? undefined : ""}
+      data-next-action={drafts || making || filled ? undefined : ""}
       aria-disabled={inert}
       onClick={openEditor}
     >
@@ -503,17 +516,17 @@ export function IdentityFrameView({
           )}
         </Panel>
       </div>
-      {controls === undefined || node.controls.length === 0 ? null : (
+      {controls === undefined || (node.controls.length === 0 && !making) ? null : (
         <div className="flex min-w-0 flex-col">
           <div ref={row} className="flex min-w-0 flex-col gap-2">
-            {drafts ? (
+            {drafts || making ? (
               <div className="flex flex-wrap items-center gap-2">
                 <Button
                   variant="intent"
                   data-choice="draft"
                   data-next-action=""
                   aria-disabled={inert}
-                  loading={controls.pending === "drafting" && !controls.elsewhere}
+                  loading={making || (controls.pending === "drafting" && !controls.elsewhere)}
                   loadingLabel={m.business.draft.drafting}
                   onClick={draft}
                 >
