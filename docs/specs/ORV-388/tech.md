@@ -1,7 +1,7 @@
 ---
 issue: ORV-388
 spec: docs/specs/ORV-388/spec.md v1.2
-version: 1.5
+version: 1.6
 author: strategy thread
 date: 2026-12-25
 ---
@@ -19,6 +19,7 @@ Read on `feature/ORV-374-run-on-board` at `cc2dcc7` and `feature/ORV-369-canvas-
 | C   | The screen: the proposal card, its place in the chat, the page                                     | PR B and ORV-385                                                          | 11               |
 
 - **PR A can be built in the cloud,** as section 0 of `docs/specs/ORV-382/tech.md` says: no PR is opened there, every changed file is named, the guards are followed by hand. The recorded runs are made on the Mac.
+- **PR A enters `develop` in two parts.** A1, A3's code and A4 (a5f81ab, 3f333b0, 71a0730, d9c7c84) at any time: nothing a person meets changes. A2 with the cases (35a02b4, 259255a) holds prompt 3, which makes the chat speak of a change, so it goes in right before PR C, after PR B (release rule of 2026-12-25: a server that changes what a person sees enters `develop` right before its screen). Its test sets are recorded from its branch before that. Until then the chat answers with prompt 2. If the prompt has to go first for another reason, PR C is part of the same release.
 - PR A brings the two functions ORV-381 needs for its rows 2 and 9 (section 8). Whichever card comes first builds them; there is one of each.
 - **No migration.** The two changes of the database this card needs go with PR S of ORV-381 (its section 5): several rows of one job on the same answers, and one option in a row of `business_draft`.
 
@@ -39,7 +40,7 @@ Why the draft is no part of the chat's answer: a model that writes the new text 
 
   | Part             | Rule                                                                                                                                                                                                                                                             |
   | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | Opening          | `[[change:`. Capital letters, and spaces around the two colons, make no difference                                                                                                                                                                               |
+  | Opening          | `[[change:`. Capital letters, and spaces around the two colons, make no difference. At most eight spaces on each side of the word, so a split of the stream changes nothing                                                                                      |
   | Close            | Double brackets inside the line count in pairs, because the prompt teaches the model to name a part by its marker, and a wish may hold one: `[[change:core-idea: closer to [[positioning]]]]`. A run of more than two closing brackets belongs to the line whole |
   | No close         | The line is dropped at the end of the answer                                                                                                                                                                                                                     |
   | Brackets in WISH | A marker of the list stays. The page puts the part's name in its place, in the person's language, before it shows the wish or sends it, so no id is ever on the screen. Any other double bracket loses its brackets                                              |
@@ -410,6 +411,7 @@ Also: `docs/specs/ORV-369/spec.md` and `tech.md` section 12 (slice b lives here 
 
 ## Changelog
 
+- v1.6 (2026-12-25), after the whole of PR A (head 259255a): it enters `develop` in two parts, and prompt 3 only right before its screen (section 0). At most eight spaces on each side of the word `change` in the line (section 2); the other differences of its report stand as built.
 - v1.5 (2026-12-25), after the first part of PR A (head 71a0730): room for thinking in the token bounds, and 300 characters for `person` (section 4); how the wish of a picture has names taken out (section 10).
 - v1.4 (2026-12-25), after the review of the planning documents (ORV-110 comment 11584): the ADR 0009 addition names every pair of jobs, and says that a message counts as the press for a proposal, with its cost told (sections 1, 9, 15; an open default, item 25). "Show on the board" is built here and no longer waits for ORV-381 (sections 0, 11, 13). What a caller hands a picture door (section 10), and how the refusal of ADR 0018 decision 3 reads for the note (section 15).
 - v1.3 (2026-12-25): the rest tried against the pushed code. The line in the answer has its full rules (section 2). The personality is answered in parts, so a person's own sentences stay (section 4). What the page sends with a pick, and what the server compares (section 7). `pictureHoldOf` (sections 3 and 10). A typed yes and the old one back (sections 9, 11 and 12, spec row 15).
