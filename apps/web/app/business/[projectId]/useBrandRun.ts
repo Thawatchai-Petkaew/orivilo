@@ -132,7 +132,8 @@ export function useBrandRun(args: UseBrandRunArgs): BrandRun {
   if (isLost(halted) && run !== halted?.on) setHalted(null);
   // A go on whose answer was lost was taken after all once a newer view reads on (D19).
   const goLost = halted?.from === "press" && halted.why === "unreachable";
-  if (goLost && run !== halted.on && run.state === "on") {
+  // Read against the view the press was made on: the newer one may be here before the loss.
+  if (goLost && hold !== null && run !== hold.on && run.state === "on") {
     setHalted(null);
     setHold(null);
   }

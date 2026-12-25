@@ -23,6 +23,7 @@ import {
   type StoredEntry,
   type TypographyScripts,
   WORKING_NAME_MAX,
+  type NewestByNode,
 } from "./foundation";
 import {
   axisPointOf,
@@ -1263,7 +1264,40 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
   const shown = withOffered(withNodes, input);
   return saved.run === undefined
     ? shown
-    : { ...shown, run: withPickedRound(runViewOf(input), input, logo.picked) };
+    : {
+        ...shown,
+        run: withPickedRound(
+          withAnsweredRounds(runViewOf(input), input, foundation.newest),
+          input,
+          logo.picked,
+        ),
+      };
+}
+
+/**
+ * A try the person has answered since is over (ORV-374 R1): a filled step says no reason where its
+ * newest claim is older than their answer on a node the step would draft, so it does not come back
+ * when that answer is later out of date. A personality of theirs is never drafted (D28), and the
+ * engine already says no reason over a positioning they settled.
+ */
+function withAnsweredRounds(run: RunView, input: RunInput, newest: NewestByNode): RunView {
+  const answeredAt = (node: RunNodeId): number => {
+    if (node !== "identity-frame" && node !== "core-idea") return -Infinity;
+    const is = input.standings[node];
+    const own = node === "identity-frame" && is === "changed" && input.kept?.has(node) === true;
+    const entry = newest[node];
+    return is === "person" || own || entry === null ? -Infinity : Date.parse(entry.createdAt);
+  };
+  return {
+    ...run,
+    steps: run.steps.map((step) => {
+      const claim = input.events.filter((e) => e.kind === "claimed" && e.step === step.id).at(-1);
+      const answered = Math.max(...RUN_STEPS[step.id].fills.map(answeredAt));
+      return step.state === "filled" && claim !== undefined && claim.at <= answered
+        ? { ...step, reason: null, retryAt: null }
+        : step;
+    }),
+  };
 }
 
 /**

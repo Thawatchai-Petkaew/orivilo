@@ -191,7 +191,11 @@ export type RunMoment =
   | "stoppedAsked"
   | "redraftFailed"
   | "pickedNoRun"
-  | "failedThenPicked";
+  | "failedThenPicked"
+  | "answeredAfterFailure"
+  | "retriedRunOn"
+  | "goOnRetried"
+  | "staleRedrawFailed";
 
 type Spec = {
   events: RunEvent[];
@@ -467,6 +471,41 @@ const MOMENTS: Record<RunMoment, Spec> = {
     entries: agreedAll,
     picked: "drafts",
   },
+  // The brand step failed, the person then answered both, the run drew, and another positioning
+  // was picked.
+  answeredAfterFailure: {
+    events: [...afterPositioning, claimed("brand"), ended("brand", "ai-failed"), ...done("logo")],
+    positioning: true,
+    logo: true,
+    choice: "another",
+    entries: agreedAll,
+    picked: "agreed",
+  },
+  // The brand step failed and the person tries it again: the run draws once it lands.
+  retriedRunOn: {
+    events: [...afterPositioning, claimed("brand"), ended("brand", "ai-failed"), askedFor("brand")],
+    positioning: true,
+  },
+  // The same on a stopped run, after "go on".
+  goOnRetried: {
+    events: [
+      ...afterPositioning,
+      claimed("brand"),
+      ended("brand", "ai-failed"),
+      stopped,
+      askedFor("brand"),
+      { ...started, at: AT + 11 },
+    ],
+    positioning: true,
+  },
+  // A picked logo that is out of date, and the new round over it gave nothing.
+  staleRedrawFailed: {
+    ...finished,
+    events: [...finished.events, askedFor("logo"), askedEnded("logo")],
+    choice: "own",
+    entries: agreedAll,
+    picked: "drafts",
+  },
   // Stopped with nothing left to make: only positioning waits, for an answer the form did not get.
   stoppedNoValue: {
     events: [started, ...done("brand"), ...done("color"), ...done("logo"), stopped],
@@ -541,7 +580,8 @@ export function runFixture(locale: Locale, moment: RunMoment): BusinessView {
     brandDraft,
     colorDraft,
     draftModels: { [BRAND_DRAFT_ID]: DRAFT_MODEL_ID },
-    foundation: spec.entries?.(locale) ?? [],
+    // Answered when the business was saved: after the run's own claims, before a later press.
+    foundation: spec.entries?.(locale).map((entry) => ({ ...entry, createdAt: SAVED_AT })) ?? [],
     run: { events: spec.events, now: AT + 1_000 },
   };
   if (!spec.logo) return toBusinessView(saved);

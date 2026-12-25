@@ -585,17 +585,40 @@ describe("a filled step made again", () => {
     expect(view.steps.find((s) => s.id === "brand")?.state).toBe("running");
   });
 
-  it("leaves an ended run ended while the person tries its failed step again", () => {
+  // ORV-374 F1: the run draws the logos once the person's own try lands, so Stop has to stay.
+  it("is on while the person tries the failed step, when the run has a step to take after it", () => {
     const byRun = [started(), claimed("brand"), ended("brand", "ai-failed")];
-    const view = runViewOf(input({ events: [...byRun, person], nodes: AFTER_POSITIONING }));
-    expect(view).toMatchObject({ state: "ended", next: null });
-    expect(view.steps.find((s) => s.id === "brand")?.state).toBe("running");
+    const nodes = AFTER_POSITIONING;
+    // With no stop at all, and after a stop and "go on".
+    for (const events of [
+      [...byRun, person],
+      [...byRun, stopped, person, started()],
+    ]) {
+      const view = runViewOf(input({ events, nodes }));
+      expect(view).toMatchObject({ state: "on", next: null, asked: "brand" });
+      expect(view.steps.find((s) => s.id === "brand")?.state).toBe("running");
+    }
     // What the person's own step then gives the run is its own work again.
     const after = [...byRun, person, ended("brand", "done", { claimId: "again" })];
     expect(runViewOf(input({ events: after, nodes: AFTER_BRAND }))).toMatchObject({
       state: "on",
       next: "logo",
     });
+    // A try that gives nothing leaves the run with nothing to take.
+    expect(runViewOf(input({ events: [...byRun, person, failed], nodes }))).toMatchObject({
+      state: "ended",
+      next: null,
+    });
+  });
+
+  it("is ended while the person tries a step with no agreed step left after it", () => {
+    const byRun = [claimed("brand"), ended("brand", "ai-failed")];
+    for (const events of [
+      [started(["positioning", "brand"]), ...byRun, person],
+      [started(), ...byRun, claimed("logo"), ended("logo", "ai-failed"), person],
+    ]) {
+      expect(runViewOf(input({ events, nodes: AFTER_POSITIONING })).state).toBe("ended");
+    }
   });
 
   it("stays on while the person makes the step the run would have taken", () => {
@@ -709,8 +732,25 @@ describe("every order of events", () => {
         .map((c) => c.id),
     );
     const events = w.events.filter((e) => e.kind !== "claimed" || !theirs.has(e.id));
+    // The world once the person's live steps have filled their nodes.
+    const landed: World = {
+      ...w,
+      events: [
+        ...w.events,
+        ...liveIn(w)
+          .filter((c) => c.by === "person")
+          .map((c) => ({ ...ended(c.step, "done", { claimId: c.id }), at: w.now })),
+      ],
+      nodes: liveIn(w)
+        .filter((c) => c.by === "person")
+        .flatMap((c) => RUN_STEPS[c.step as RunStepId].fills)
+        // Their own nodes only: what a rule makes beside them is not theirs to land.
+        .reduce((nodes, node) => ({ ...nodes, [node]: nodes[node] ?? "draft" }), w.nodes),
+    };
     const own =
-      liveIn(w).some((c) => c.by === "run") || runViewOf(look({ ...w, events })).next !== null;
+      liveIn(w).some((c) => c.by === "run") ||
+      runViewOf(look({ ...w, events })).next !== null ||
+      runViewOf(look(landed)).next !== null;
     if ((view.state === "on") !== own) return "on is not the run's own work";
     const idle = !liveIn(w).some((c) => c.by === "run");
     const left = view.steps.find((s) => s.state === "ready" && !byRun.some((c) => c.step === s.id));

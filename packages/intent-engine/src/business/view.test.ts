@@ -3053,6 +3053,40 @@ describe("the brand draft and saved answers in the view (ORV-362)", () => {
     ).toBeNull();
   });
 
+  // ORV-374 R1: a try the person has answered since is over, whatever the node's standing turns to.
+  describe("the brand step's reason after the person's own answers", () => {
+    const brandStep = (claimAt: number) =>
+      toBusinessView(
+        saved(
+          { idea: "i", value: "v" },
+          {
+            positioning: { intakeId: NEWEST, choice: choiceOf("written") },
+            // Both answers name a positioning that no longer stands, so they are out of date.
+            foundation: [
+              row("identity-frame", "given", { axes: AXES, on: { positioning: "before" } }),
+              row("core-idea", "written", {
+                statement: "s",
+                on: { positioning: "before", personality: { axes: AXES } },
+              }),
+            ],
+            run: {
+              now: claimAt + 10,
+              events: [
+                { kind: "claimed", id: "c", step: "brand", by: "run", at: claimAt },
+                { kind: "ended", claimId: "c", outcome: "ai-failed", retryAt: null, at: claimAt },
+              ],
+            },
+          },
+        ),
+      ).run?.steps.find((s) => s.id === "brand");
+    const answeredAt = Date.parse(row("core-idea", "written", { statement: "s" }).createdAt);
+
+    it("is said for a try after the answer only", () => {
+      expect(brandStep(answeredAt - 1)).toMatchObject({ state: "filled", reason: null });
+      expect(brandStep(answeredAt + 1)).toMatchObject({ state: "filled", reason: "ai-failed" });
+    });
+  });
+
   // ORV-374 D35: a round over a picked logo that gave nothing keeps its reason until the next press.
   describe("the logo step's reason over a pick", () => {
     const picked = (createdAt: number) => ({

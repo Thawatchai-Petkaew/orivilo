@@ -208,6 +208,8 @@ One row where there is room: glyph, strong words, quiet words, meter, button. Sh
 | Every step done                      | check                                                                                                                                                    | `next.doneTitle`, `next.doneSkippedTitle` | `next.done`, `next.doneSkipped`                                                   | `board.openGuidebook`, secondary |
 | This version cannot go on            | dot                                                                                                                                                      | `next.stopped`                            | the node's reason                                                                 | `board.openGuidebook`, secondary |
 
+A step the person asked for while the run has no say (ORV-374 D24) has the spinner and what is being made. On a stopped run with steps left, the quiet words are `run.restStopped` (left out with a node open) and the button is `run.goRest`; else the button is `next.open` for the node being made.
+
 **A second line,** one at most, the first that holds:
 
 - A step that failed, over the run's line: `run.notDrafted` or `run.notDrawn`, the reason, `run.retry`, secondary. Danger for a failure, warning for a limit, the budget or no AI set up; no button when AI is not set up. Several failed: the first one; the others say so on their cards and in the list.

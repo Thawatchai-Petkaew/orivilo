@@ -667,6 +667,7 @@ export const TheMapsButtonIsNoMove: Story = {
       toggle.dataset["command"] = "board.toggle-minimap";
       dock.append(toggle);
       toggle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      toggle.click();
       toggle.remove();
       const first = viewport(canvasElement);
       await advance(canvasElement);
@@ -953,6 +954,59 @@ export const AFailureOnAPhoneStandsUnderTheLines: Story = {
         { timeout: 5_000 },
       );
     });
+  },
+};
+
+/**
+ * A glide the person cuts off never says it ended: a double click, or a press of a dock button that
+ * had focus before it began, still makes the view theirs (ORV-374 R3).
+ */
+async function cutGlidePlay(
+  root: HTMLElement,
+  cut: (root: HTMLElement) => Promise<void>,
+  before: (root: HTMLElement) => void = () => {},
+) {
+  await atWindow(1280, 800, async () => {
+    await ready(root);
+    await framed(root);
+    before(root);
+    const first = viewport(root);
+    // Pressed by script: the focus stays where the person left it.
+    const next = root.querySelector<HTMLElement>("[data-advance]") as HTMLElement;
+    next.click();
+    await waitFor(() => expect(viewport(root)).not.toBe(first), { timeout: 4_000, interval: 10 });
+    await cut(root);
+    await framed(root);
+    const theirs = viewport(root);
+    next.click();
+    await new Promise((done) => setTimeout(done, 3_200));
+    await expect(viewport(root)).toBe(theirs);
+  });
+}
+const zoomButton = (root: HTMLElement) =>
+  root.querySelector<HTMLElement>('[data-command="board.zoom-in"]') as HTMLElement;
+
+export const ADoubleClickCutsAGlide: Story = {
+  args: { moment: "start", then: ["brand", "logo"] },
+  play: async ({ canvasElement }) => {
+    await cutGlidePlay(canvasElement, async (root) => {
+      await userEvent.dblClick(root.querySelector(".react-flow__pane") as HTMLElement);
+    });
+  },
+};
+
+export const ADockKeyCutsAGlide: Story = {
+  args: { moment: "start", then: ["brand", "logo"] },
+  play: async ({ canvasElement }) => {
+    await cutGlidePlay(
+      canvasElement,
+      async (root) => {
+        await expect(document.activeElement).toBe(zoomButton(root));
+        await userEvent.keyboard("{Enter}");
+      },
+      // The dock's first button has the focus before the glide begins, so no `focusin` follows.
+      (root) => zoomButton(root).focus(),
+    );
   },
 };
 
@@ -1825,5 +1879,41 @@ export const NoButtonDrawsOnAfterTheConnectionIsLost: Story = {
       await expect(panel.querySelector('[aria-busy="true"]')).toBeNull();
       await expect(root.querySelector("[data-run-float]")).toBeNull();
     });
+  },
+};
+
+/** On a phone the priced button of a try that gave nothing stands under its words (ORV-374 S4). */
+async function wordsKeepTheWidth(root: HTMLElement, words: Messages) {
+  await atWindow(360, 640, async () => {
+    await ready(root);
+    await userEvent.click(card(root, "logo-mark"));
+    const dialog = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[role="dialog"]');
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    const slot = part(dialog, "[data-node-slot]");
+    await expect(textOf(slot)).toContain(words.business.run.failed);
+    const said = part(slot, '[role="status"]').getBoundingClientRect();
+    const button = part(slot, "[data-slot-action]").getBoundingClientRect();
+    const box = slot.getBoundingClientRect();
+    await expect(Math.abs(said.width - box.width)).toBeLessThanOrEqual(0.5);
+    await expect(button.top).toBeGreaterThanOrEqual(said.bottom - 0.5);
+    await expect(button.right).toBeLessThanOrEqual(box.right + 0.5);
+  });
+}
+
+export const AStaleLogoThatGaveNothingOnAPhone: Story = {
+  args: { moment: "staleRedrawFailed" },
+  decorators: [inEnglish],
+  play: async ({ canvasElement: root }) => {
+    await wordsKeepTheWidth(root, en);
+  },
+};
+
+export const AFailedLogoOnAPhone: Story = {
+  args: { moment: "logoFailed" },
+  play: async ({ canvasElement: root }) => {
+    await wordsKeepTheWidth(root, th);
   },
 };

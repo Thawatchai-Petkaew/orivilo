@@ -271,7 +271,9 @@ export function boardLineOf(
   const act = mainActOf(state, held);
   const loading =
     (act === "go" && held.pending === "go") || (act === "retry" && held.looking === true);
-  const label = act === "stop" ? words.stop : act === "retry" ? words.retry : words.go;
+  // Beside the person's own step on a stopped run, "go" drafts the other steps as well.
+  const go = state.kind === "asked" ? words.goRest : words.go;
+  const label = act === "stop" ? words.stop : act === "retry" ? words.retry : go;
   /** One button in one place; beside an open step it is never the primary one. */
   const button: LineButton = {
     act,
@@ -338,7 +340,7 @@ export function boardLineOf(
       return said({
         glyph: "working",
         strong: made ?? fill(words.lineOn, counts),
-        quiet: null,
+        quiet: state.go ? words.restStopped : null,
         button: state.go ? button : open,
       });
     }
