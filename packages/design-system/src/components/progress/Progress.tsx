@@ -18,6 +18,8 @@ export interface ProgressProps {
   /** `done` fills the bar and `failed` keeps where it stopped; both say so in words. */
   status?: ProgressStatus | undefined;
   size?: "sm" | "md" | undefined;
+  /** Keeps the label, the value and the status for assistive technology but draws the bar alone. */
+  labelHidden?: boolean | undefined;
   className?: string | undefined;
 }
 
@@ -33,6 +35,7 @@ export function Progress({
   max = 100,
   status = "running",
   size = "md",
+  labelHidden = false,
   className,
 }: ProgressProps) {
   const m = useMessages();
@@ -54,7 +57,7 @@ export function Progress({
       data-status={status}
       data-indeterminate={indeterminate ? "" : undefined}
     >
-      <div className="ds-progress__header">
+      <div className={cx("ds-progress__header", labelHidden && "sr-only")}>
         <span id={labelId} className="ds-progress__label">
           {label}
         </span>

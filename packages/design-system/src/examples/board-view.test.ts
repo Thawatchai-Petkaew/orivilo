@@ -1,0 +1,231 @@
+import { describe, expect, it } from "vitest";
+import {
+  boardMove,
+  type BoardState,
+  type Card,
+  type FirstViewInput,
+  firstView as viewOrNone,
+  leastMove,
+  openView,
+  type View,
+  wholeView as wholeOrNone,
+  zoomRound,
+} from "./board-view";
+
+/** ORV-379 design section 5 and ORV-385 design section 2 ("The free part") and V9. */
+
+function there<T>(value: T | null): T {
+  if (value === null) throw new Error("no view");
+  return value;
+}
+const firstView = (input: FirstViewInput) => there(viewOrNone(input));
+const wholeView = (cards: readonly Card[], free: BoardState["free"]) =>
+  there(wholeOrNone(cards, free));
+
+const FREE = { x: 100, y: 68, w: 600, h: 500 };
+const card = (id: string, x: number, y: number, w = 320, h = 200): Card => ({ id, x, y, w, h });
+const AT: View = { x: 0, y: 0, zoom: 1 };
+
+/** Where a card stands on the screen under a view, its name included. */
+const on = (c: Card, v: View, name = 0) => ({
+  left: c.x * v.zoom + v.x,
+  top: c.y * v.zoom + v.y - name,
+  right: (c.x + c.w) * v.zoom + v.x,
+  bottom: (c.y + c.h) * v.zoom + v.y,
+});
+const whole = (c: Card, v: View, free = FREE, name = 0) => {
+  const b = on(c, v, name);
+  return (
+    b.left >= free.x - 1e-6 &&
+    b.top >= free.y - 1e-6 &&
+    b.right <= free.x + free.w + 1e-6 &&
+    b.bottom <= free.y + free.h + 1e-6
+  );
+};
+
+describe("the first view", () => {
+  const pair = [card("named", 0, 0), card("feeder", 400, 0)];
+
+  it("fits the framed set whole, in the middle, at zoom 1 at most", () => {
+    const v = firstView({ cards: [card("a", 1000, 1000)], framed: ["a"], free: FREE });
+    expect(v.zoom).toBe(1);
+    expect(on(card("a", 1000, 1000), v)).toEqual({ left: 240, top: 218, right: 560, bottom: 418 });
+  });
+
+  it("takes all the cards where they fit at the floor", () => {
+    const v = firstView({ cards: pair, framed: ["named"], free: FREE });
+    expect(v.zoom).toBe(0.83);
+    expect(pair.every((c) => whole(c, v))).toBe(true);
+  });
+
+  // Two cards 320 wide in 600 px: 600 / 857 = 0.700 holds, 600 / 858 does not.
+  it.each<[number, number, boolean]>([
+    [537, 0.7, true],
+    [538, 0.7, false],
+  ])("never asks to be read under 0.7: a feeder at %i", (x, zoom, holds) => {
+    const [named, feeder] = [card("named", 0, 0), card("feeder", x, 0)];
+    const v = firstView({
+      cards: [named, feeder],
+      framed: ["named", "feeder"],
+      free: FREE,
+      all: false,
+    });
+    expect(v.zoom).toBe(holds ? zoom : 1);
+    expect(whole(feeder, v)).toBe(holds);
+    expect(whole(named, v)).toBe(true);
+  });
+
+  it("holds fewer cards, the named one first, then what feeds it", () => {
+    const cards = [card("named", 0, 0), card("far", 3000, 0), card("near", 400, 0)];
+    const v = firstView({ cards, framed: ["named", "far", "near"], free: FREE });
+    expect(cards.map((c) => whole(c, v))).toEqual([true, false, true]);
+  });
+
+  it("shows the top start corner of a card too large to read whole", () => {
+    const big = card("a", 0, 0, 2000, 200);
+    const v = firstView({ cards: [big], framed: ["a"], free: FREE });
+    expect(v.zoom).toBe(0.7);
+    expect(on(big, v)).toMatchObject({ left: 100 });
+  });
+
+  it("keeps room for the name a card has over it", () => {
+    const tall = card("a", 0, 0, 320, 600);
+    const name = (zoom: number) => (zoom < 0.9 ? 24 : 12);
+    const v = firstView({ cards: [tall], framed: ["a"], free: FREE, name });
+    // (500 - 24) / 600
+    expect(v.zoom).toBe(0.79);
+    expect(whole(tall, v, FREE, 24)).toBe(true);
+  });
+
+  // The end of a run is seen as a whole: all cards from 0.6, else its set down to 0.3.
+  it.each<[number, number]>([
+    [680, 0.6],
+    [682, 1],
+  ])("takes all cards at the end of a run from 0.6: a far card at %i", (x, zoom) => {
+    const cards = [card("a", 0, 0), card("b", x, 0)];
+    expect(firstView({ cards, framed: ["a"], free: FREE, end: true }).zoom).toBe(zoom);
+  });
+
+  it("goes down to 0.3 at the end of a run and on the whole board", () => {
+    const cards = [card("a", 0, 0), card("b", 1400, 0)];
+    expect(firstView({ cards, framed: ["a", "b"], free: FREE, end: true }).zoom).toBe(0.34);
+    expect(wholeView(cards, FREE).zoom).toBe(0.34);
+    expect(wholeView([card("a", 0, 0), card("b", 9000, 0)], FREE).zoom).toBe(0.3);
+  });
+
+  it("has nothing to frame without cards or room", () => {
+    expect(viewOrNone({ cards: [], framed: [], free: FREE })).toBeNull();
+    expect(viewOrNone({ cards: pair, framed: ["named"], free: { ...FREE, h: 0 } })).toBeNull();
+    expect(wholeOrNone([], FREE)).toBeNull();
+  });
+});
+
+describe("the least move", () => {
+  it.each<[string, Card, number, number]>([
+    ["stays where it is whole", card("a", 200, 100), 0, 0],
+    ["comes from the start", card("a", 0, 100), 100, 0],
+    ["comes from the end", card("a", 500, 100), -120, 0],
+    ["comes from above", card("a", 200, 0), 0, 68],
+    ["comes from under", card("a", 200, 500), 0, -132],
+    ["too large, shows its top start corner", card("a", 400, 300, 900, 900), -300, -232],
+  ])("a card that %s", (_, c, dx, dy) => {
+    expect(leastMove(c, AT, FREE)).toEqual({ x: dx, y: dy, zoom: 1 });
+  });
+
+  it("keeps the zoom and takes the name with the card", () => {
+    const c = card("a", 400, 200);
+    const v = leastMove(c, { x: 0, y: 0, zoom: 0.5 }, FREE, () => 24);
+    expect(v.zoom).toBe(0.5);
+    expect(on(c, v, 24).top).toBeGreaterThanOrEqual(FREE.y);
+    expect(leastMove(card("a", 200, 68), AT, FREE, () => 24).y).toBe(24);
+  });
+
+  it("moves nothing when no part of the board is free", () => {
+    expect(leastMove(card("a", 0, 0), AT, { ...FREE, h: 0 })).toBe(AT);
+  });
+});
+
+describe("a node to the middle", () => {
+  it.each<[number, number]>([
+    [0.4, 0.8],
+    [0.9, 0.9],
+    [1.6, 1],
+  ])("holds the zoom %f between 0.8 and 1", (now, zoom) => {
+    const c = card("a", 1000, 1000);
+    const v = openView(c, { ...AT, zoom: now }, FREE);
+    expect(v.zoom).toBe(zoom);
+    const b = on(c, v);
+    expect((b.left + b.right) / 2).toBeCloseTo(400);
+    expect((b.top + b.bottom) / 2).toBeCloseTo(318);
+  });
+
+  // ORV-385 section 10: the 268 x 214 part of 1280 by 800 with the list holds a card at 0.76.
+  it("goes under 0.8 only when the card would not fit", () => {
+    const c = card("a", 0, 0, 352, 240);
+    const free = { x: 356, y: 68, w: 268, h: 214 };
+    const v = openView(c, AT, free);
+    expect(v.zoom).toBeCloseTo(0.76, 2);
+    expect(whole(c, v, free)).toBe(true);
+    expect(
+      whole(
+        c,
+        openView(c, AT, free, () => 24),
+        free,
+        24,
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("a button of the zoom bar", () => {
+  it("zooms round the middle of the free part, inside the board's limits", () => {
+    expect(zoomRound(AT, 2, FREE)).toEqual({ x: -400, y: -318, zoom: 2 });
+    expect(zoomRound(AT, 10, FREE).zoom).toBe(2);
+    expect(zoomRound(AT, 0.01, FREE).zoom).toBe(0.25);
+  });
+});
+
+describe("what the board does, V1 to V9", () => {
+  const open = card("a", 0, 100);
+  const other = card("b", 2000, 100);
+  const state: BoardState = {
+    view: AT,
+    free: FREE,
+    still: { ...FREE, h: 700 },
+    cards: [open, other],
+  };
+  const first = firstView({ cards: state.cards, framed: ["a"], free: state.still });
+
+  it.each([
+    ["V1 a card pressed", { kind: "press", card: open }, leastMove(open, AT, FREE)],
+    ["V2 opened from the list", { kind: "open", card: open }, openView(open, AT, FREE)],
+    ["V3 a panel or the list closes", { kind: "close" }, null],
+    ["V4 the free part got smaller", { kind: "room", card: open }, leastMove(open, AT, FREE)],
+    ["V5 a card takes focus", { kind: "focus", card: open }, leastMove(open, AT, FREE)],
+    ["V7 a save, a line, a theme", { kind: "redraw" }, null],
+    ["V9 the chat", { kind: "chat" }, null],
+  ] as const)("%s", (_, event, view) => {
+    expect(boardMove(event, state)).toEqual(view);
+  });
+
+  // Both cards would fit, and the folded chat's part is higher: only the part's own card, in `still`.
+  it("V6: a part is framed as a first view of its own cards", () => {
+    const near = { ...state, cards: [open, card("b", 400, 100)] };
+    expect(boardMove({ kind: "part", framed: ["b"] }, near)).toEqual({ x: -160, y: 218, zoom: 1 });
+  });
+
+  it("V8: a first view is framed again, in the free part of a folded chat", () => {
+    const resize = { kind: "resize", theirs: false, open: null, framed: ["a"] } as const;
+    expect(boardMove(resize, state)).toEqual(first);
+  });
+
+  it("V8: the person's view stays, and an open card moves by the least", () => {
+    const theirs = { kind: "resize", theirs: true, framed: ["a"] } as const;
+    expect(boardMove({ ...theirs, open: null }, state)).toBeNull();
+    expect(boardMove({ ...theirs, open }, state)).toEqual(leastMove(open, AT, FREE));
+  });
+
+  it("says nothing moves when the card is whole already", () => {
+    expect(boardMove({ kind: "press", card: card("c", 200, 100) }, state)).toBeNull();
+  });
+});

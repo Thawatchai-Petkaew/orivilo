@@ -135,11 +135,11 @@ Each rule below is defined here once, under its name. Rows and other sections po
   4. a state edge under `uil-state-edge-1`, and Toast's neutral edge (`toast.neutral-edge`, `border.strong`): kept;
   5. the board's drawing, which is content, not an edge: `edge.stroke*`, `port.*`, `canvas.grid`: kept;
   6. a line a page or a component asks for on purpose: `separator.line` (Separator, Q8) and SectionHeader with `data-divider`: kept;
-  7. Professional's light `border.card` (`slate.200` light, `slate.700` dark), which its decision `bordered` needs (main session, comment 10930): kept;
+  7. Professional's light `border.card` (`slate.200` light, `slate.700` dark), which its decision `bordered` needs (main session, comment 10930), on the framed node's edge (`node.border`, ORV-380) too: kept;
   8. the light hairline at rest on checkbox and radio (`checkbox.border`, `radio.border`, reading `border.control-hover`): ends in round 2, where both read `{border.control}` and the `check` rim of `uil-rim-1` carries the edge (design R2-D);
-  9. the hover edge of a control, a card, a node, a tag, a calendar day or, from round 3, a row tile and the shelf's absent block tile (design R3-A.3, R3-B.3): the light hairline `border.control-hover` (through `card.border-hover`, `input.border-hover`, `button.secondary.border-hover`, `node.border-hover`, `tag.border-hover`, `calendar.day-hover-edge`, and from round 3 `row.border-hover` and `shelf.tile-border-hover`) and, on checkbox and radio, `border.strong`; and `switch.edge-on-hover` (`border.strong`, an on switch's hover edge): kept;
+  9. the hover edge of a control, a card, a node (the framed node of ORV-380 too), a tag, a calendar day or, from round 3, a row tile and the shelf's absent block tile (design R3-A.3, R3-B.3): the light hairline `border.control-hover` (through `card.border-hover`, `input.border-hover`, `button.secondary.border-hover`, `node.border-hover`, `tag.border-hover`, `calendar.day-hover-edge`, and from round 3 `row.border-hover` and `shelf.tile-border-hover`) and, on checkbox and radio, `border.strong`; and `switch.edge-on-hover` (`border.strong`, an on switch's hover edge): kept;
   10. the drop zone's dashed edge (`file-upload.zone-border`, the light hairline, drawn dashed from round 2, design R2-C row C8): kept;
-  11. the empty node's dashed frame (`node.border-empty`): kept;
+  11. the empty node's dashed frame (`node.border-empty`), on the framed node the dashed edge of its tray (ORV-380): kept;
   12. the resizable handle (`resizable.handle`): kept;
   13. the node swatch line (`node.swatch-border`): ends in round 3, where every data swatch draws its own swatch edge in its place (design R3-G row G5) and `node.swatch-border` is removed (tech notes section 48.3);
   14. the stage's page bounds (`[data-stage] [data-art-frame]`, the light hairline `border.control-hover`, ORV-290 row 28; main session, comment 10939): kept;
@@ -148,6 +148,7 @@ Each rule below is defined here once, under its name. Rows and other sections po
   17. the evidence quote's start line (`.ds-evidence-quote__text`, `border.control-hover`): ends in round 3, where each quote is a row tile and the tile is its bounds (design R3-B.2);
   18. the temporary line between table rows (`table.row-border` on `surface.sunken`, tech notes section 6): ends in round 3, where `table.row-border` reads `{border.subtle}` again and the row tiles of `uil-row-1` replace it (design R3-B.1);
   19. the five temporary overlay edges (`menu.border`, `popover.border`, `dialog.border`, `command.border`, `side-sheet.border` on `surface.sunken`, tech notes section 6): end in round 2, where the five read `{border.subtle}` again and the `float` rim of `uil-rim-1` carries each edge (design R2-D); the ShortcutSheet's row line, which reads `dialog.border`, ends with this exception.
+  20. the start bar of a quote in a node's tray (`node-quotes.bar`, `border.control-hover`; `.ds-node-quotes dd` and `.ds-node-scales__said`), dashed where the answer is missing (ORV-380): kept.
 - **`uil-state-edge-1`** (P1). A coloured edge means a state (running, stale, or a feedback kind on Alert or Toast), a selection, an error or focus, and nothing else; no coloured edge decorates. State edges take the existing state and feedback groups (`status.*`, `feedback.*.border`, `edge.stroke-stale`) and, for work running, the AI gradient (DESIGN.md §3.3, Motion). Brand accent never stands for a state.
 
 ### Surfaces, rims and radii

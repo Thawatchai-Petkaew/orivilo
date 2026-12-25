@@ -127,10 +127,6 @@ const SPEC_KEYS = [
   "business.positioning.by.picked",
   "business.positioning.by.edited",
   "business.positioning.needsValue",
-  "business.positioning.errors.aiNotConfigured",
-  "business.positioning.errors.aiFailed",
-  "business.positioning.errors.aiRateLimited",
-  "business.positioning.errors.aiSpendCap",
   "business.stillToAsk",
   "business.label.yourWords",
   "business.label.aiUnavailable",
@@ -139,9 +135,9 @@ const SPEC_KEYS = [
   "business.industry.awaitingTaxonomy",
   "business.website.notRead",
   "business.competitors.coloursNotRead",
-  "business.board.lede",
   "business.board.savedAt",
   "business.board.label",
+  "business.board.aiRead",
   "business.signedOut",
   "business.signInLink",
   "business.notAllowed",
@@ -168,7 +164,9 @@ const SPEC_KEYS = [
   "business.axis.premium.low",
   "business.axis.premium.high",
   "business.identity.axisLegend",
-  "business.identity.point",
+  "business.identity.leans",
+  "business.identity.between",
+  "business.identity.pointName",
   "business.identity.hypothesis",
   "business.identity.describe",
   "business.identity.save",
@@ -349,6 +347,11 @@ const LOGO_ROWS = (() => {
     }));
 })();
 const LOGO_KEYS = LOGO_ROWS.map((row) => row.key);
+/** Rows of that table nothing draws since the run gives its own reasons (ORV-374): gone. */
+const GONE_WITH_THE_RUN = ["aiNotConfigured", "aiRateLimited", "aiSpendCap"].map(
+  (key) => `business.logoMark.errors.${key}`,
+);
+const LOGO_LINES = LOGO_ROWS.filter((row) => !GONE_WITH_THE_RUN.includes(row.key));
 
 /**
  * The keys ORV-320 (slice 2 of ORV-314) adds under `business.color`: the Copy table rows of the
@@ -466,11 +469,148 @@ const POINTER_KEYS = ["business.next.inView", "business.state.fromAnswers"];
 /** The label of the brand's colour in a logo's "Drawn from" (ORV-364 tech notes section 2). */
 const LOGO_COLOUR_KEYS = ["business.logoMark.frame.colour"];
 
-/** The mark of a drafted value under "Drawn from" (ORV-368 tech notes section 6, review R2). */
-const DRAFT_MARK_KEYS = ["business.logoMark.frame.draft"];
+/** The keys of the step panel beside the board and of its large picture (ORV-367 design section 12). */
+const PANEL_KEYS = [
+  "label",
+  "allSteps",
+  "stepOf",
+  "back",
+  "unsavedCard",
+  "unsavedRail",
+  "enlarge",
+].map((key) => `business.panel.${key}`);
+
+/** The words of the brand draft on its two nodes and of changing a saved answer (ORV-373). */
+const DRAFT_KEYS = [
+  ...["ask", "see", "drafting", "by", "chosen", "edited"].map((key) => `business.draft.${key}`),
+  "business.panel.edit",
+];
+
+/** The words of the run on the board and on its form (ORV-374; ORV-368 design section 9). */
+const RUN_KEYS = [
+  "business.intake.submitRun",
+  "business.intake.runCost",
+  "business.intake.pendingRun",
+  "business.run.drafting",
+  "business.run.drawing",
+  "business.run.usual.positioning",
+  "business.run.usual.logo",
+  "business.run.note",
+  "business.run.stop",
+  "business.run.stopping",
+  "business.run.stoppingLine",
+  "business.run.kept",
+  "business.run.go",
+  "business.run.doneTitle",
+  "business.run.partTitle",
+  "business.run.doneLine",
+  "business.run.lineOn",
+  "business.run.lineStopped",
+  "business.run.offline",
+  "business.run.offlineLine",
+  "business.run.refused",
+  "business.run.refusedLine",
+  "business.run.notDrafted",
+  "business.run.notDrawn",
+  "business.run.failed",
+  "business.run.limit",
+  "business.run.budget",
+  "business.run.notSetUp",
+  "business.run.retry",
+  "business.run.offerTitle",
+  "business.run.offerPictures",
+  "business.run.offerCost",
+  "business.run.offer",
+  "business.mark.open",
+  "business.mark.openPick",
+  "business.mark.openConfirm",
+  "business.mark.openAnswer",
+  "business.logoType.nameAlone",
+  ...["playful", "expressive", "structured", "warm", "premium"].flatMap((axis) => [
+    `business.identity.end.${axis}.low`,
+    `business.identity.end.${axis}.high`,
+  ]),
+  "business.mark.rules",
+  "business.mark.form",
+  "business.mark.changed",
+  "business.mark.notDrafted",
+  "business.mark.notDrawn",
+  "business.mark.waits",
+  "business.mark.waitsFull",
+  "business.mark.choose",
+  "business.mark.check",
+  "business.mark.confirm",
+  "business.mark.before",
+  "business.mark.draftAgain",
+  "business.mark.drawAgain",
+  "business.mark.look",
+  "business.mark.tryAgain",
+  "business.mark.tryAfter",
+  "business.mark.carried",
+  "business.mark.assumed",
+  "business.mark.assumedColor",
+  "business.mark.assumedColorOwn",
+  "business.run.changedTitle",
+  "business.run.changedTitleOne",
+  "business.run.changedLine",
+  "business.panel.draftChanged",
+  "business.panel.sourceChanged",
+  "business.panel.keeps",
+  "business.panel.draftAgain",
+  "business.panel.drawAgain",
+  // ORV-374 D19 to D39 (design.md section 7), and the lines of D26 without their last clause.
+  "business.panel.keep",
+  "business.panel.newIdeas",
+  "business.coreIdea.newIdeas",
+  "business.run.notStopped",
+  "business.run.notStoppedLine",
+  "business.run.lineNotStopped",
+  "business.run.notStoppedIdleLine",
+  "business.run.lineNotStoppedIdle",
+  "business.run.retryCost",
+  "business.intake.lostTitle",
+  "business.intake.lostLine",
+  "business.intake.lostList",
+  "business.intake.sendAgain",
+  "business.label.aiUnavailableRun",
+  "business.errors.aiNotConfiguredRun",
+  "business.errors.aiFailedRun",
+  "business.errors.aiRateLimitedRun",
+  "business.errors.aiSpendCapRun",
+  "business.next.rail.drafted",
+  "business.next.rail.drafting",
+  "business.next.rail.drawing",
+  "business.next.rail.notDrafted",
+  "business.next.rail.answered",
+  ...[
+    "otherBrands",
+    "allBrands",
+    "answers",
+    "language",
+    "top",
+    "part",
+    "tools",
+    "toLight",
+    "toDark",
+    "book",
+    "line",
+    "closeSteps",
+  ].map((key) => `business.frame.${key}`),
+  "business.next.checkPersonality",
+  "business.next.confirmName",
+];
+
+/** The mark of a drafted value under "Drawn from" (ORV-368 review R2), and the next colour (D16). */
+const DRAFT_MARK_KEYS = ["business.logoMark.frame.draft", "business.logoMark.frame.nextColour"];
 
 /** The reason of the logo type's stand-in (ORV-368 tech notes section 5, R6). */
 const STAND_IN_KEYS = ["business.logoType.because.book"];
+
+/** The Colour card with a draft and both families crowded (ORV-380 R3). */
+const NODE_CARD_KEYS = ["business.color.noSignature"];
+
+/** The rules line under an offered colour of AI (ORV-376 sign-off V6, the colour step's part). */
+const OFFERED_COLOUR_KEYS = ["business.color.byRuleRest"];
 
 describe("business catalog", () => {
   for (const locale of LOCALES) {
@@ -482,9 +622,11 @@ describe("business catalog", () => {
         [
           ...SPEC_KEYS,
           ...GUIDEBOOK_KEYS,
-          ...LOGO_KEYS,
+          ...LOGO_LINES.map((row) => row.key),
           ...DRAFT_MARK_KEYS,
           ...STAND_IN_KEYS,
+          ...NODE_CARD_KEYS,
+          ...OFFERED_COLOUR_KEYS,
           ...PALETTE_KEYS,
           ...OWN_KEYS,
           ...LINEUP_CHANGE_KEYS,
@@ -493,6 +635,9 @@ describe("business catalog", () => {
           ...STAGE_KEYS,
           ...POINTER_KEYS,
           ...LOGO_COLOUR_KEYS,
+          ...PANEL_KEYS,
+          ...DRAFT_KEYS,
+          ...RUN_KEYS,
         ].sort(),
       );
     });
@@ -541,6 +686,15 @@ describe("business catalog", () => {
         m.business.node.positioning,
       ]);
       expect(new Set(titles).size).toBe(5);
+    });
+
+    it(`${locale}: the gate line is the one of ORV-368 design section 9`, () => {
+      expect(m.business.state.gate).toBe(
+        {
+          th: "จุดตัดสินใจ: ขั้นหลังจากนี้ยังไม่นับว่าเสร็จจนกว่าคุณจะเห็นชอบ",
+          en: "A gate: nothing after this counts as done until you agree to it.",
+        }[locale],
+      );
     });
 
     it(`${locale}: spells the {max}, {date} and {value} slots`, () => {
@@ -706,14 +860,6 @@ describe("drafted options, strings", () => {
       "business.positioning.by.edited": "Drafted by AI ({model}) and edited by you.",
       "business.positioning.needsValue":
         "AI can draft options only after you say what customers get from you alone. Write your own, or skip for now.",
-      "business.positioning.errors.aiNotConfigured":
-        "AI is not set up in this environment, so no options were drafted. Write your own, or skip for now.",
-      "business.positioning.errors.aiFailed":
-        "AI could not draft options from your answers. Write your own, or skip for now.",
-      "business.positioning.errors.aiRateLimited":
-        "You have reached the limit for AI requests, so no options were drafted. Write your own, or skip for now.",
-      "business.positioning.errors.aiSpendCap":
-        "This workspace has used its AI budget for this month, so no options were drafted. Write your own, or skip for now.",
       "strategy.draftedOptions":
         "Drafted by AI from your answers. Pick one, edit it, or write your own.",
     },
@@ -729,14 +875,6 @@ describe("drafted options, strings", () => {
       "business.positioning.by.edited": "AI ({model}) ร่าง และคุณเป็นผู้แก้ไข",
       "business.positioning.needsValue":
         "AI จะร่างตัวเลือกได้เมื่อคุณบอกแล้วว่าลูกค้าได้อะไรจากคุณเท่านั้น เขียนเอง หรือข้ามไปก่อน",
-      "business.positioning.errors.aiNotConfigured":
-        "สภาพแวดล้อมนี้ยังไม่ได้ตั้งค่า AI จึงไม่ได้ร่างตัวเลือก เขียนเอง หรือข้ามไปก่อน",
-      "business.positioning.errors.aiFailed":
-        "AI ร่างตัวเลือกจากคำตอบของคุณไม่สำเร็จ เขียนเอง หรือข้ามไปก่อน",
-      "business.positioning.errors.aiRateLimited":
-        "ใช้ AI ครบจำนวนที่กำหนดแล้ว จึงไม่ได้ร่างตัวเลือก เขียนเอง หรือข้ามไปก่อน",
-      "business.positioning.errors.aiSpendCap":
-        "เวิร์กสเปซนี้ใช้งบ AI ของเดือนนี้ครบแล้ว จึงไม่ได้ร่างตัวเลือก เขียนเอง หรือข้ามไปก่อน",
       "strategy.draftedOptions": "AI ร่างจากคำตอบของคุณ เลือกหนึ่งข้อ แก้ไข หรือเขียนเอง",
     },
   } as const;
@@ -759,13 +897,6 @@ describe("drafted options, strings", () => {
       ]) {
         expect(line).toContain("{model}");
       }
-    });
-
-    it(`${locale}: the four stopped-draft lines are distinct and none is a business.errors line`, () => {
-      const stopped = Object.values(m.business.positioning.errors);
-      expect(stopped).toHaveLength(4);
-      expect(new Set(stopped).size).toBe(4);
-      for (const line of stopped) expect(Object.values(m.business.errors)).not.toContain(line);
     });
   }
 });
@@ -797,7 +928,8 @@ describe("brand personality, strings", () => {
       "business.axis.premium.low": "Everyday and easy to reach",
       "business.axis.premium.high": "Premium and exclusive",
       "business.identity.axisLegend": "From {low} to {high}",
-      "business.identity.point": "{n} of 5",
+      "business.identity.leans": "Leans towards {end}",
+      "business.identity.between": "In the middle",
       "business.identity.hypothesis":
         "These five scales are ORIVILO's working words for a brand's personality, not a tested method.",
       "business.identity.describe": "Describe the personality",
@@ -825,7 +957,8 @@ describe("brand personality, strings", () => {
       "business.axis.premium.low": "ใช้ได้ทุกวัน เข้าถึงง่าย",
       "business.axis.premium.high": "หรูหรา พิเศษเฉพาะ",
       "business.identity.axisLegend": "จาก {low} ถึง {high}",
-      "business.identity.point": "ระดับ {n} จาก 5",
+      "business.identity.leans": "ค่อนไปทาง {end}",
+      "business.identity.between": "อยู่ตรงกลาง",
       "business.identity.hypothesis":
         "สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ",
       "business.identity.describe": "บอกบุคลิกของแบรนด์",
@@ -841,7 +974,7 @@ describe("brand personality, strings", () => {
     const m = messagesFor(locale);
 
     it(`${locale}: each line is the spec's, word for word`, () => {
-      expect(Object.keys(LINES[locale])).toHaveLength(25);
+      expect(Object.keys(LINES[locale])).toHaveLength(26);
       for (const [key, line] of Object.entries(LINES[locale])) {
         expect(at(m, key), key).toBe(line);
       }
@@ -860,7 +993,9 @@ describe("brand personality, strings", () => {
     it(`${locale}: spells the {low}, {high}, {n} and {nodes} slots`, () => {
       expect(m.business.identity.axisLegend).toContain("{low}");
       expect(m.business.identity.axisLegend).toContain("{high}");
-      expect(m.business.identity.point).toContain("{n}");
+      expect(m.business.identity.leans).toContain("{end}");
+      // The middle point names no end: the question above it names both already.
+      expect(m.business.identity.between).not.toContain("{");
       expect(m.business.state.waiting).toContain("{nodes}");
       expect(m.business.marks.unchecked).toContain("{nodes}");
     });
@@ -1265,7 +1400,13 @@ describe("guidebook, strings", () => {
       th: th ?? "",
     }));
   // ORV-339 slice S3 took one of these keys out; the table of ORV-302 still lists it.
-  const rows = specRows.filter((row) => row.key !== GONE_IN_S3);
+  // ORV-379 decision D1 gave the book one name.
+  const renamed: Record<string, { en: string; th: string }> = {
+    "business.board.openGuidebook": { en: "Open the Brand Book", th: "เปิด Brand Book" },
+  };
+  const rows = specRows
+    .filter((row) => row.key !== GONE_IN_S3)
+    .map((row) => ({ ...row, ...renamed[row.key] }));
   // ORV-126 "Missing strategy": the line `- guidebook section `unconfirmed`: en "..."; th "..."`.
   const pinned = /- guidebook section `unconfirmed`: en "([^"]+)"; th "([^"]+)"/.exec(
     read("ORV-126"),
@@ -1556,8 +1697,7 @@ describe("logo mark, strings", () => {
     expect(count(th.draftLabel, zw)).toBe(2);
     expect(count(th.imageFailed, zw)).toBe(1);
     expect(count(th.partial, nb)).toBe(1);
-    expect(count(th.errors.aiRateLimited, nb)).toBe(2);
-    for (const text of [en.draftLabel, en.imageFailed, en.partial, en.errors.aiRateLimited]) {
+    for (const text of [en.draftLabel, en.imageFailed, en.partial]) {
       expect(text).not.toMatch(new RegExp(`[${zw}${nb}]`));
     }
   });
@@ -1566,12 +1706,13 @@ describe("logo mark, strings", () => {
     const m = messagesFor(locale);
 
     it(`${locale}: each line is the spec's, word for word`, () => {
-      for (const row of LOGO_ROWS) expect(at(m, row.key), row.key).toBe(row[locale]);
+      for (const row of LOGO_LINES) expect(at(m, row.key), row.key).toBe(row[locale]);
+      for (const key of GONE_WITH_THE_RUN) expect(at(m, key), key).toBeUndefined();
     });
 
     it(`${locale}: no line has a middot or an em dash, and each placeholder is spelled`, () => {
       const banned = new RegExp(`[${String.fromCharCode(0xb7, 0x2014)}]`);
-      for (const row of LOGO_ROWS) expect(String(at(m, row.key)), row.key).not.toMatch(banned);
+      for (const row of LOGO_LINES) expect(String(at(m, row.key)), row.key).not.toMatch(banned);
       expect(m.business.logoMark.model).toContain("{model}");
       expect(m.business.logoMark.estimate).toContain("{amount}");
       expect(m.business.logoMark.estimate).toContain("{count}");
@@ -1580,7 +1721,6 @@ describe("logo mark, strings", () => {
       expect(m.business.logoMark.alt).toContain("{name}");
       expect(m.business.logoMark.partial).toContain("{count}");
       expect(m.business.logoMark.partial).toContain("{total}");
-      expect(m.business.logoMark.errors.aiRateLimited).toContain("{time}");
     });
 
     it(`${locale}: the key S3 took out is gone`, () => {

@@ -1,11 +1,11 @@
 import "server-only";
 import { logStep, runService } from "@orivilo/auth";
 import type { RunOutcome, RunStepId } from "@orivilo/intent-engine";
-import { draftBrand } from "../app/business/brand-draft-actions";
 import { draftColors } from "./color-door";
-import { drawLogoDrafts } from "../app/business/logo-actions";
-import { draftPositioning } from "../app/business/positioning-actions";
 import { accessDeps } from "./auth";
+import { draftBrand } from "./brand-door";
+import { drawLogoDrafts } from "./logo-door";
+import { draftPositioning } from "./positioning-door";
 
 /**
  * The work of a claimed step of the run (ORV-368 tech notes sections 2 and 3), done after the answer:

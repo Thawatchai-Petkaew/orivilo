@@ -55,6 +55,8 @@ The number on the plane and the words in the list change with the data, with no 
 - The first pan, zoom or fit, or an opened step, makes the view the person's until the page is loaded again.
 - Loaded in the middle of a run: the frame of the step under way, no glide. Loaded after the run, with nothing agreed yet: the last frame.
 - A step added later frames what it fills and what feeds it.
+- **The last frame stays.** Once the run has had the say on this page, no other view takes its place when it ends, also when a step was already settled (an old board, or a run that went on after a reload). Only an opened step, the person's own hand or a reload changes it.
+- **Words that can be read.** In a pane under 640 px no frame goes under 60 %. When the frame does not fit at that, its one card stands alone, at about 90 %.
 
 ## 5. The run line
 
@@ -68,21 +70,24 @@ The number on the plane and the words in the list change with the data, with no 
 
 **What it says** (words in section 9)
 
-| State                                  | Plane                                                                | Under it                                                                                                                                       |
-| -------------------------------------- | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
-| On                                     | `title`, `count`, what is being made                                 | Stop, `secondary` `lg` full width. Then `note`                                                                                                 |
-| Stop pressed, a step still under way   | `stopping`, `count`, `stoppingLine`. The ring goes on turning        | the same button is now `go`, `primary`. Under it "ไปที่{next step}", `secondary`                                                               |
-| Stopped                                | `stopped`, `count`, `kept`                                           | the same two buttons                                                                                                                           |
-| No answer from the server, three times | as Stopped. All rings stop: nothing on the page claims to be working | the same two, then an `Alert` `danger`: `offline`                                                                                              |
-| Ended, nothing agreed yet              | `doneTitle`, or `partTitle` when a step has no draft; `doneLine`     | the next step's button and rule line, as today                                                                                                 |
-| Ended, the person has settled a step   | today's next step                                                    | as today                                                                                                                                       |
-| A step failed                          | On, or as ended                                                      | plus an `Alert`: `danger` for a failure, `warning` for a limit, the budget or no AI set up. "ลองอีกครั้ง" in it, but not when AI is not set up |
+| State                                                        | Plane                                                                                                                                         | Under it                                                                                                                                                     |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| On                                                           | `title`, `count`, what is being made                                                                                                          | Stop, `secondary` `lg` full width. Then `note`                                                                                                               |
+| Stop pressed, a step still under way                         | `stopping`, `count`, `stoppingLine`. The ring goes on turning                                                                                 | the same button is now `go`, `primary`. Under it "ไปที่{next step}", `secondary`                                                                             |
+| Stopped                                                      | `stopped`, `count`, `kept`                                                                                                                    | the same two buttons                                                                                                                                         |
+| No answer from the server three times, or the server refuses | as Stopped, but `stopped` gives way to the alert's own title and `kept` is not said. All rings stop: nothing on the page claims to be working | the same two, then the `Alert` `danger`                                                                                                                      |
+| Ended, nothing agreed yet                                    | `doneTitle`, or `partTitle` when a step has no draft; `doneLine`                                                                              | the next step's button and rule line, as today                                                                                                               |
+| Ended, the person has settled a step                         | today's next step                                                                                                                             | as today                                                                                                                                                     |
+| Every step is settled, some are out of date                  | `changedTitle`, `changedLine`                                                                                                                 | "ไปที่{node}", the first of them on the path. The guidebook is the quiet button of the header, and the foot of a step that is out of date is not the primary |
+| A step failed                                                | On, or as ended                                                                                                                               | plus an `Alert`: `danger` for a failure, `warning` for a limit, the budget or no AI set up. "ลองอีกครั้ง" in it, but not when AI is not set up               |
 
 - Stopped with nothing left to make reads as ended.
-- Stop and go are one button in one place, so focus stays and a double press does no harm. If the run ends while it has focus, focus goes to the next step's button; from the floating line, to the step's scroll region.
+- Stop and go are one button in one place, so focus stays. While the run has the say the plane keeps the room of two lines for its sentence, so the button never moves; and for 600 ms after its meaning changed it takes no press, so a double press does no harm. If the run ends while it has focus, focus goes to the next step's button; from the floating line, to the step's scroll region.
+- **"ลองอีกครั้ง" only where it can work.** At a limit it comes once the time has passed; with the month's budget used up there is none. The same holds in the slot of the step.
 - The plane is the page's one live status. Cards and list do not speak.
-- The floating line says the same in one line: On, Stopping, Stopped, no answer, failed. It leaves out a failure that the open step's own slot shows. It goes when the run ends well.
-- "AI has read your answers" (ORV-373 row 7) is not drawn while the run is on, so the board does not start lower.
+- In the alerts Thai breaks between words only (`Phrases`), as everywhere else.
+- The floating line says the same in one line: On, Stopping, Stopped, no answer, failed. A failure has `WarningIcon` where the spinner stands. It leaves out a failure that the open step's own slot shows. It goes when the run ends well.
+- "AI has read your answers" (ORV-373 row 7) is a note of the page's header, beside the saved date. It takes no height of its own, so it stands while the run is on too.
 
 ## 6. A node on the board and in the list
 
@@ -100,7 +105,7 @@ The card's first line says how the node stands and what it waits for from the pe
 - **Who made it:** "AI ร่าง", "ร่างด้วยกฎ", or "จากแบบฟอร์ม" for the name.
 - **What a draft waits for**, first match: a gate before it, "รอคุณเห็นชอบ{gates}"; Positioning, core idea and logo, "รอให้คุณเลือก"; personality, "รอให้คุณตรวจ"; name, "รอให้คุณยืนยัน"; a step whose question is open, "รอคำตอบของคุณ"; else "รอขั้นก่อนหน้า".
 - **The draft that goes on:** option 1, the three words, idea 1, the name, as text in the size the settled value has. Colour: one swatch, 40 px high in a `Panel`, its family, and "ยังไม่ได้เทียบกับสีคู่แข่ง" where so; the strip of five is for a settled colour. Logo: the carried picture large and the others in a column beside it (214 and 66 of 288 px, 8 between). A picked logo fills the card alone, as today.
-- In the list, a draft's and a waiting node's glyph take the secondary ink, what is settled or under way the primary.
+- In the list, a draft's and a waiting node's glyph take the secondary ink, what is settled, under way or failed the primary, its word too. The spinner is as wide as the glyphs (24 px), so a title never moves.
 - **Heights.** Name stands 230 px under Core idea, so Core idea may be 176 px high. Its first line has to stay on one line in both languages (measured: 168 px with three lines of English). On Core idea, Colour and Typography, where a card stands below, the "next step" tile takes the draft's place. On the others it stands under the draft.
 
 ## 7. The slot in the panel
@@ -118,10 +123,14 @@ Between the title block and the body, in the side panel and in the dialog.
 - **One button for one act.** While the slot offers "draw again", the logo step's own estimate and draw button are not drawn. While a step is being made, its own AI button shows its loading state.
 - **In the body:** option 1, idea 1 and picture 1 carry "ใช้ไปก่อน" beside their name until the person picks. A rule-made step shows its drafted value where the settled one stands, with `assumed` in place of the reason. Its question stays open and no answer is chosen for the person.
 - **The gate line** is no longer true: drafts do build on an open gate. New words in section 9.
+- **Out of date and drafted by AI:** the second line says who wrote it, `draftChanged`, in place of "ขั้นก่อนหน้าเปลี่ยนไป".
+- **The drafts come first.** While drafts wait, Positioning and core idea open on them: no box for a statement until there is one, and "สิ่งเดียวที่อยากให้คนจำ" only when it has an answer.
+- **The logo being drawn:** the body holds the card's four grey tiles, and the slot says `drawing` with `usual.logo`.
+- **Colour has no question.** Its set-for-now line is `assumedColor`, once, under the first box; where the personality is the person's own already it is `assumedColorOwn` (ORV-374 D17).
 
 ## 8. The form and an old board
 
-- **Form.** The button's name says what it now does, "บันทึกและให้ AI ร่างแบรนด์". The cost line stands at its end, 16 px away, in the note style, on one line from a 36 rem form; under it on a phone. While saving, the line changes its words in place. No price (`runEstimate` not ok): today's button, no line and no run.
+- **Form.** The button's name says what it now does, "บันทึกและให้ AI ร่างแบรนด์". The cost line stands at its end, 16 px away, in the note style, on one line from a 36 rem form; under it on a phone. While saving, the line changes its words in place and keeps the height it had. No price (`runEstimate` not ok): today's button, no line and no run.
 - **Old board.** Under the next step's rule line, over the list, one white `Card`: title, one text with the cost, a `secondary` button. The next step keeps the one primary. The picture part of the text only when the logo is in the offer. After the press the region is the run's.
 
 ## 9. Words
@@ -150,12 +159,14 @@ Between the title block and the body, in the side panel and in the dialog.
 | `lineStopped`       | หยุดไว้ที่ {filled} จาก {total}                                  | Stopped at {filled} of {total}                                                         |
 | `offline`           | เชื่อมต่อไม่ได้                                                  | Could not connect                                                                      |
 | `offlineLine`       | ที่ร่างไว้ยังอยู่ครบ ตรวจอินเทอร์เน็ตแล้วกดร่างต่อ               | What is drafted stays. Check your internet, then go on.                                |
-| `notDrafted`        | ยังร่าง{nodes}ไม่ได้                                             | Could not draft {nodes}                                                                |
+| `notDrafted`        | ยังร่างไม่ได้: {nodes}                                           | Could not draft {nodes}                                                                |
 | `notDrawn`          | ยังวาดโลโก้ไม่ได้                                                | Could not draw the logos                                                               |
 | `failed`            | ที่ร่างไว้ยังอยู่ครบ ลองอีกครั้งได้เลย                           | What is drafted stays. You can try again.                                              |
 | `limit`             | ใช้ AI ครบจำนวนแล้ว ลองได้หลังเวลา {time} น.                     | AI limit reached. Try again after {time}.                                              |
 | `budget`            | งบ AI ของเดือนนี้หมดแล้ว ที่ร่างไว้ยังอยู่ครบ                    | This month's AI budget is used up. What is drafted stays.                              |
 | `notSetUp`          | ที่นี่ยังไม่ได้ตั้งค่า AI                                        | AI is not set up here.                                                                 |
+| `changedTitle`      | ต้องดูใหม่ {count} ขั้น                                          | {count} steps are out of date; for one: 1 step is out of date                          |
+| `changedLine`       | ขั้นก่อนหน้าเปลี่ยนไป เริ่มที่{node}                             | An earlier step changed. Start with {node}.                                            |
 | `retry`             | ลองอีกครั้ง                                                      | Try again                                                                              |
 | `offerTitle`        | ให้ AI ร่างขั้นที่ยังว่าง                                        | Let AI draft the empty steps                                                           |
 | `offerPictures`     | รวมภาพโลโก้สี่แบบ                                                | Four logo pictures included.                                                           |
@@ -166,28 +177,30 @@ Between the title block and the body, in the side panel and in the dialog.
 
 `business.mark.*`. The pill "AI ร่าง" and "AI ร่าง คุณเป็นคนเลือก" are `business.draft.by` and `chosen` of ORV-373, "รอคำตอบของคุณ" is `business.state.needsAnswer`.
 
-| Key           | Thai                                  | English                                        |
-| ------------- | ------------------------------------- | ---------------------------------------------- |
-| `making`      | กำลังร่างจากคำตอบของคุณ               | Drafting from your answers                     |
-| `rules`       | ร่างด้วยกฎ                            | Drafted by rules                               |
-| `form`        | จากแบบฟอร์ม                           | From your form                                 |
-| `changed`     | ต้องดูใหม่                            | Out of date                                    |
-| `notDrafted`  | ร่างไม่สำเร็จ                         | Not drafted                                    |
-| `notDrawn`    | วาดไม่สำเร็จ                          | Not drawn                                      |
-| `waits`       | รอคุณเห็นชอบ{gates}                   | Waits for {gates}                              |
-| `waitsFull`   | รอคุณเห็นชอบ{gates}                   | Waits for you to agree to {gates}              |
-| `choose`      | รอให้คุณเลือก                         | Waits for your pick                            |
-| `check`       | รอให้คุณตรวจ                          | Waits for your check                           |
-| `confirm`     | รอให้คุณยืนยัน                        | Waits for your yes                             |
-| `before`      | รอขั้นก่อนหน้า                        | Waits for an earlier step                      |
-| `draftAgain`  | เปิดเพื่อร่างใหม่                     | Open to draft again                            |
-| `drawAgain`   | เปิดเพื่อวาดใหม่                      | Open to draw again                             |
-| `look`        | เปิดเพื่อตรวจ                         | Open to check                                  |
-| `tryAgain`    | เปิดเพื่อลองอีกครั้ง                  | Open to try again                              |
-| `tryAfter`    | ลองได้หลังเวลา {time} น.              | Try again after {time}                         |
-| `notCompared` | ยังไม่ได้เทียบกับสีคู่แข่ง            | Not compared with competitors yet              |
-| `carried`     | ใช้ไปก่อน                             | Used for now                                   |
-| `assumed`     | ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน | Set for now. Answer the question to settle it. |
+| Key               | Thai                                                       | English                                                                        |
+| ----------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `making`          | กำลังร่างจากคำตอบของคุณ                                    | Drafting from your answers                                                     |
+| `rules`           | ร่างด้วยกฎ                                                 | Drafted by rules                                                               |
+| `form`            | จากแบบฟอร์ม                                                | From your form                                                                 |
+| `changed`         | ต้องดูใหม่                                                 | Out of date                                                                    |
+| `notDrafted`      | ร่างไม่สำเร็จ                                              | Not drafted                                                                    |
+| `notDrawn`        | วาดไม่สำเร็จ                                               | Not drawn                                                                      |
+| `waits`           | รอคุณเห็นชอบ{gates}                                        | Waits for {gates}                                                              |
+| `waitsFull`       | รอคุณเห็นชอบ{gates}                                        | Waits for you to agree to {gates}                                              |
+| `choose`          | รอให้คุณเลือก                                              | Waits for your pick                                                            |
+| `check`           | รอให้คุณตรวจ                                               | Waits for your check                                                           |
+| `confirm`         | รอให้คุณยืนยัน                                             | Waits for your yes                                                             |
+| `before`          | รอขั้นก่อนหน้า                                             | Waits for an earlier step                                                      |
+| `draftAgain`      | เปิดเพื่อร่างใหม่                                          | Open to draft again                                                            |
+| `drawAgain`       | เปิดเพื่อวาดใหม่                                           | Open to draw again                                                             |
+| `look`            | เปิดเพื่อตรวจ                                              | Open to check                                                                  |
+| `tryAgain`        | เปิดเพื่อลองอีกครั้ง                                       | Open to try again                                                              |
+| `tryAfter`        | ลองได้หลังเวลา {time} น.                                   | Try again after {time}                                                         |
+| `notCompared`     | ยังไม่ได้เทียบกับสีคู่แข่ง                                 | Not compared with competitors yet                                              |
+| `carried`         | ใช้ไปก่อน                                                  | Used for now                                                                   |
+| `assumed`         | ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน                      | Set for now. Answer the question to settle it.                                 |
+| `assumedColor`    | ตั้งต้นไว้ให้ก่อน ตรวจบุคลิกและระบุสีของคู่แข่งเพื่อยืนยัน | Set for now. Check the personality and give competitors' colours to settle it. |
+| `assumedColorOwn` | ตั้งต้นไว้ให้ก่อน ระบุสีของคู่แข่งเพื่อยืนยัน              | Set for now. Give competitors' colours to settle it.                           |
 
 The logo card being made says `business.run.drawing`. `look` is for a node out of date that has nothing to draft again.
 
@@ -199,6 +212,7 @@ Other keys:
 | `business.intake.runCost`          | จากนั้น AI จะร่างแบรนด์ให้ทั้งชุด รวมภาพโลโก้สี่แบบ ใช้งบ AI ของเดือนนี้ราว {amount} | AI then drafts your whole brand, four logo pictures included. It uses about {amount} of this month's AI budget. |
 | `business.intake.pending`, changed | กำลังบันทึก และให้ AI อ่านคำตอบ                                                      | Saving, and AI is reading your answers                                                                          |
 | `business.panel.sourceChanged`     | ขั้นก่อนหน้าเปลี่ยนไป                                                                | An earlier step changed                                                                                         |
+| `business.panel.draftChanged`      | AI ร่างไว้ แต่ขั้นก่อนหน้าเปลี่ยนไปแล้ว                                              | Drafted by AI, but an earlier step has changed.                                                                 |
 | `business.panel.keeps`             | ที่คุณเลือกไว้ยังอยู่                                                                | What you chose stays                                                                                            |
 | `business.panel.draftAgain`        | ร่างใหม่ ราว {amount}                                                                | Draft again, about {amount}                                                                                     |
 | `business.panel.drawAgain`         | วาดใหม่ ราว {amount}                                                                 | Draw again, about {amount}                                                                                      |
@@ -257,7 +271,11 @@ In `docs/specs/ORV-368/mock/`. A mock: scratch copies of the board, the panel an
 
 Not in the pictures: the drafted bodies of the rule-made steps, `assumed`, the longer English of the slot, `partTitle`, and focus moving at the end. The bodies of personality and core idea are the ones from before ORV-373.
 
-## 13. Visual QA
+## 13. What the sign-off of 2026-12-25 changed
+
+`ORV-374-signoff-1` judged the built board. Its tested fixes are now part of sections 4 to 9 above; the pictures, as built beside the fix, are in the record of that task: `f1-` to `f5-` and `s1-` to `s7-`. Left for the full screen canvas (ORV-379, ORV-380): the light on the lines starts again when the page is read in the middle of a step, and no first view under 80 %, which gives words of 11 px.
+
+## 14. Visual QA
 
 - [ ] The run at 1280, 1024, 1023, 360 and 2560, Thai and English, light and dark: start, half, logo, end.
 - [ ] A refresh every 3 s restarts neither ring nor light, and never moves the view.
@@ -268,3 +286,6 @@ Not in the pictures: the drafted bodies of the rule-made steps, `assumed`, the l
 - [ ] Reduced motion: nothing turns but the small spinners, nothing fades or glides.
 - [ ] A step opened while its own draft arrives: typed text stays, the slot changes, the body does not jump.
 - [ ] A form with only a name and an idea: Positioning asks, the rest fills, the plane says 8 of 9.
+- [ ] An old board with a settled step, the offer pressed: the four pictures are whole in view when they land, at 360, 1024, 1280, 1440 and 2560.
+- [ ] Every step settled and one out of date: no "ครบทุกขั้นแล้ว" anywhere, on a phone too.
+- [ ] Stop pressed twice within half a second: the run stays stopped, and the button did not move.

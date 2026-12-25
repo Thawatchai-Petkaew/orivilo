@@ -1776,8 +1776,8 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
       })),
     });
 
-    /** Saves the brand draft of the project's one intake and gives its id. */
-    const drafted = async (a: Awaited<ReturnType<typeof create>>) => {
+    /** Saves a brand draft of the project's one intake and gives its id. */
+    const drafted = async (a: Awaited<ReturnType<typeof create>>, statement = STATEMENT) => {
       const deps = {
         db: t.app,
         getSession: (headers: Headers) => auth.api.getSession({ headers }),
@@ -1790,7 +1790,7 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
         {
           intake: { idea: "Roasted coffee for office workers" },
           intakeId: intake?.id ?? "",
-          positioning: { status: "agreed", statement: STATEMENT },
+          positioning: { status: "agreed", statement },
         },
         { complete: async () => typed, model: "anthropic/claude-sonnet-5.5" },
       );
@@ -1872,6 +1872,52 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
           on: { positioning: STATEMENT, personality },
         },
       ]);
+    });
+
+    // ORV-374 D30: typed over an older draft, saved after a newer one stands.
+    it("reads the draft an entry names, when a newer draft is the one of now", async () => {
+      const a = await create("fe-older@example.com", "Older");
+      const older = await drafted(a, "A positioning agreed before");
+      const now = await drafted(a);
+      expect(older).not.toBe(now);
+      await foundation.enter(
+        a.headers,
+        a.workspaceId,
+        person(a.projectId, older, { never: "loud" }),
+      );
+      await foundation.enter(
+        a.headers,
+        a.workspaceId,
+        written(a.projectId, { statement: IDEAS[2], draft: { id: older, option: 3 } }),
+      );
+      const personality = { axes: DRAFTED, person: WORDS, never: "loud" };
+      expect(await payloads(a.projectId, "identity-frame")).toEqual([
+        { ...personality, draft: { id: older, as: "edited" }, on: { positioning: STATEMENT } },
+      ]);
+      expect(await payloads(a.projectId, "core-idea")).toEqual([
+        {
+          statement: IDEAS[2],
+          draft: { id: older, option: 3, as: "picked" },
+          on: { positioning: STATEMENT, personality },
+        },
+      ]);
+    });
+
+    // The named draft is read in the caller's workspace and on the newest answers only.
+    it("answers not-found for a named draft of another workspace, and writes nothing", async () => {
+      const a = await create("fe-mine@example.com", "Mine");
+      const b = await create("fe-theirs@example.com", "Theirs");
+      const theirs = await drafted(b);
+      const notFound = async (entry: unknown) =>
+        expect((await refusal(foundation.enter(a.headers, a.workspaceId, entry))).reason).toBe(
+          "not-found",
+        );
+      await notFound(person(a.projectId, theirs));
+      expect(await rowsOf(a.projectId)).toEqual([]);
+      // An idea waits for a personality, so one is given first.
+      await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
+      await notFound(written(a.projectId, { statement: "s", draft: { id: theirs, option: 1 } }));
+      expect(await rowsOf(a.projectId)).toHaveLength(1);
     });
 
     it("records a null positioning after a skip", async () => {

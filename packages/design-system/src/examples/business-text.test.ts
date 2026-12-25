@@ -15,6 +15,7 @@ import { fill, messagesFor } from "../i18n/messages/index";
 import { ENGLISH_READ_VIEW, THAI_READ_VIEW, THAI_VIEW } from "./business-fixtures";
 import {
   appIconWord,
+  axisWords,
   canvasWord,
   colorReason,
   crowdedLine,
@@ -1411,7 +1412,7 @@ describe.each(LOCALES)("next step words, %s", (locale) => {
     expect(nextPlaneLines(m, locale, stepOf("D1"), nextStepView("D1", locale))).toEqual({
       eyebrow: null,
       headline: locale === "th" ? "ครบทุกขั้นแล้ว" : "Every step is done",
-      line: locale === "th" ? "ดูทั้งหมดได้ในคู่มือแบรนด์" : "See it all in your brand guidebook.",
+      line: locale === "th" ? "ดูทั้งหมดได้ใน Brand Book" : "See it all in your Brand Book.",
       reason: null,
     });
   });
@@ -1425,8 +1426,8 @@ describe.each(LOCALES)("next step words, %s", (locale) => {
           : "Every step is done or skipped (1 skipped)",
       line:
         locale === "th"
-          ? "เปิดคู่มือแบรนด์ได้เลย ขั้นที่ข้ามไว้กลับมาทำเมื่อไรก็ได้"
-          : "Open your brand guidebook now, or come back to a skipped step any time.",
+          ? "เปิด Brand Book ได้เลย ขั้นที่ข้ามไว้กลับมาทำเมื่อไรก็ได้"
+          : "Open your Brand Book now, or come back to a skipped step any time.",
       reason: null,
     });
   });
@@ -1533,12 +1534,6 @@ describe.each(LOCALES)("railWord, %s (spec row 24)", (locale) => {
 // ----- the catalog's words for PR 1, as the spec's Strings table gives them (ORV-346) -----
 
 const STRINGS: Array<[string, (m: ReturnType<typeof messagesFor>) => string, string, string]> = [
-  [
-    "business.board.lede",
-    (m) => m.business.board.lede,
-    "Built from what you told us. Each step builds on the ones before it.",
-    "สร้างจากสิ่งที่คุณเล่า แต่ละขั้นต่อยอดจากขั้นก่อนหน้า",
-  ],
   ["business.next.title", (m) => m.business.next.title, "Next step", "ขั้นต่อไป"],
   ["business.next.open", (m) => m.business.next.open, "Open {node}", "ไปที่{node}"],
   [
@@ -1568,8 +1563,8 @@ const STRINGS: Array<[string, (m: ReturnType<typeof messagesFor>) => string, str
   [
     "business.next.done",
     (m) => m.business.next.done,
-    "See it all in your brand guidebook.",
-    "ดูทั้งหมดได้ในคู่มือแบรนด์",
+    "See it all in your Brand Book.",
+    "ดูทั้งหมดได้ใน Brand Book",
   ],
   [
     "business.next.doneSkippedTitle",
@@ -1580,8 +1575,8 @@ const STRINGS: Array<[string, (m: ReturnType<typeof messagesFor>) => string, str
   [
     "business.next.doneSkipped",
     (m) => m.business.next.doneSkipped,
-    "Open your brand guidebook now, or come back to a skipped step any time.",
-    "เปิดคู่มือแบรนด์ได้เลย ขั้นที่ข้ามไว้กลับมาทำเมื่อไรก็ได้",
+    "Open your Brand Book now, or come back to a skipped step any time.",
+    "เปิด Brand Book ได้เลย ขั้นที่ข้ามไว้กลับมาทำเมื่อไรก็ได้",
   ],
   [
     "business.next.stopped",
@@ -1592,8 +1587,8 @@ const STRINGS: Array<[string, (m: ReturnType<typeof messagesFor>) => string, str
   [
     "business.next.path",
     (m) => m.business.next.path,
-    "Your path to the guidebook",
-    "ทางสู่คู่มือแบรนด์",
+    "Your path to the Brand Book",
+    "ทางสู่ Brand Book",
   ],
   ["business.next.rail.done", (m) => m.business.next.rail.done, "Done", "เสร็จแล้ว"],
   ["business.next.rail.waiting", (m) => m.business.next.rail.waiting, "Waiting", "รอขั้นก่อนหน้า"],
@@ -1634,5 +1629,36 @@ describe.each(LOCALES)("nodeStateLine, %s (ORV-355 row 7)", (locale) => {
 
   it("Positioning keeps Not confirmed yet", () => {
     expect(nodeStateLine(m, "positioning", "proposed")).toBe(m.business.state.proposed);
+  });
+});
+
+describe("axis-words-1 (ORV-362 row 2)", () => {
+  const words = (locale: "th" | "en") =>
+    ([1, 2, 3, 4, 5] as const).map((n) => axisWords(messagesFor(locale), "expressive", n));
+
+  it("reads the five points in Thai", () => {
+    expect(words("th")).toEqual([
+      "เรียบนิ่ง",
+      "ค่อนไปทาง เรียบนิ่ง",
+      "อยู่ตรงกลาง",
+      "ค่อนไปทาง โดดเด่น",
+      "โดดเด่น",
+    ]);
+  });
+
+  it("reads the five points in English", () => {
+    expect(words("en")).toEqual([
+      "Quiet",
+      "Leans towards quiet",
+      "In the middle",
+      "Leans towards bold",
+      "Bold",
+    ]);
+  });
+
+  it("keeps an end that holds 'and' readable, and a bare end its capital", () => {
+    const m = messagesFor("en");
+    expect(axisWords(m, "structured", 1)).toBe("Free and loose");
+    expect(axisWords(m, "structured", 3)).toBe("In the middle");
   });
 });

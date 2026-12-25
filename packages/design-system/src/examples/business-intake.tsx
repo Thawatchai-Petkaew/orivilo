@@ -7,12 +7,14 @@ import {
   type IntakeField,
   type IntakeProblem,
 } from "@orivilo/intent-engine";
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useEffect, useId, useRef, useState } from "react";
 import { Alert, Button, Field, Input, PageHeader, Textarea } from "../components/index";
-import { useMessages } from "../i18n/LocaleProvider";
+import { formatUsd } from "../i18n/format";
+import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
 import { BusinessAccessNotice, type BusinessAccess } from "./business-access";
 import { FIELD_NOTE, intakeLabel } from "./business-text";
+import { Phrases } from "./color-view";
 
 /**
  * The intake screen (ORV-281 design section 4): eight fields in `intake-fields-1` order, the project
@@ -37,8 +39,18 @@ export interface BusinessIntakeScreenProps {
   problems?: readonly IntakeProblem[] | undefined;
   /** A line already resolved by the caller (signed out, rate limited, failed), kept above no field. */
   failure?: string | undefined;
+  /**
+   * The estimate of the run that starts after the save, in US cents (`runEstimate`). Given, the form
+   * says that AI drafts the brand and about what it costs; absent, the form starts no run.
+   */
+  runCents?: number | undefined;
   /** Called with the checked intake: trimmed, the website as kept. */
   onSubmit?: ((intake: Intake) => void) | undefined;
+  /**
+   * The send got no answer, so the form may have been saved (ORV-374 D25): the screen leads to the
+   * list before it offers to send again. The caller takes it back at the next send.
+   */
+  lost?: boolean | undefined;
 }
 
 type Values = Record<IntakeField, string>;
@@ -90,10 +102,22 @@ export function BusinessIntakeScreen({
   pending = false,
   problems,
   failure,
+  runCents,
   onSubmit,
+  lost,
 }: BusinessIntakeScreenProps) {
   const m = useMessages();
+  const locale = useLocale();
+  const costId = useId();
   const formRef = useRef<HTMLFormElement>(null);
+  // The focus goes to the list's link, so a second Enter opens the list and sends nothing.
+  const lostBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (lost) lostBox.current?.querySelector("a")?.focus();
+  }, [lost]);
+  const costRef = useRef<HTMLParagraphElement>(null);
+  // The cost line's height at the press: the shorter saving words keep it, so nothing below moves.
+  const [costHeight, setCostHeight] = useState<number>();
   const [values, setValues] = useState<Values>(EMPTY);
   const [shown, setShown] = useState<readonly IntakeProblem[]>(problems ?? []);
   const [seen, setSeen] = useState(problems);
@@ -122,6 +146,7 @@ export function BusinessIntakeScreen({
       return;
     }
     setShown([]);
+    if (runCents !== undefined) setCostHeight(costRef.current?.offsetHeight);
     onSubmit?.(check.intake);
   };
 
@@ -180,12 +205,69 @@ export function BusinessIntakeScreen({
                 </Field>
               );
             })}
-            <div className="flex flex-col items-start gap-2">
-              <Button type="submit" variant="primary" loading={pending} disabled={pending}>
-                {m.business.intake.submit}
+            {/* A caller that can lose an answer keeps the box on the page, so the alert is said. */}
+            {lost === undefined ? null : (
+              <div ref={lostBox} role="alert" className="contents">
+                {lost ? (
+                  <Alert
+                    variant="warning"
+                    live="off"
+                    title={m.business.intake.lostTitle}
+                    description={<Phrases text={m.business.intake.lostLine} />}
+                    action={
+                      <Button asChild size="sm" variant="secondary">
+                        {/* In a new tab: in this one the eight answers would be gone. */}
+                        <a href={listHref} target="_blank" rel="noopener">
+                          {m.business.intake.lostList}
+                        </a>
+                      </Button>
+                    }
+                  />
+                ) : null}
+              </div>
+            )}
+            {/* With a cost, its line stands at the button's end from a 36 rem form. */}
+            <div
+              className={
+                runCents === undefined
+                  ? "flex flex-col items-start gap-2"
+                  : "flex flex-col items-start gap-2 @xl:flex-row @xl:items-center @xl:gap-4"
+              }
+            >
+              <Button
+                type="submit"
+                variant={lost ? "secondary" : "primary"}
+                className={runCents === undefined ? undefined : "shrink-0"}
+                loading={pending}
+                disabled={pending}
+                aria-describedby={runCents === undefined ? undefined : costId}
+              >
+                {lost
+                  ? m.business.intake.sendAgain
+                  : runCents === undefined
+                    ? m.business.intake.submit
+                    : m.business.intake.submitRun}
               </Button>
-              <p role="status" className={FIELD_NOTE}>
-                {pending ? m.business.intake.pending : null}
+              <p
+                id={costId}
+                ref={costRef}
+                role="status"
+                className={FIELD_NOTE}
+                style={pending && costHeight !== undefined ? { minHeight: costHeight } : undefined}
+              >
+                {runCents === undefined ? (
+                  pending ? (
+                    m.business.intake.pending
+                  ) : null
+                ) : pending ? (
+                  m.business.intake.pendingRun
+                ) : (
+                  <Phrases
+                    text={fill(m.business.intake.runCost, {
+                      amount: formatUsd(runCents / 100, locale),
+                    })}
+                  />
+                )}
               </p>
             </div>
           </form>

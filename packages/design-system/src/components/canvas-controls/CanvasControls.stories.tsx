@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { commandById, surfaceCommands } from "../../commands/index";
-import { BOARD, BOARD_NODES } from "../canvas-board/fixtures";
+import { BIG_BOARD, BOARD, BOARD_NODES } from "../canvas-board/fixtures";
 import { MatrixBoard, Stateful } from "../canvas-board/story-shell";
 import { Matrix, Narrow } from "../matrix";
 import { expectPillsClear, inVitest, resolvedColor } from "../../testing/visual-asserts";
@@ -475,5 +475,93 @@ export const PresentRecipesAndModes: Story = {
     if (inVitest) await atWindow(LABEL_WINDOW.width, LABEL_WINDOW.height, readLabels);
     else if (window.innerWidth >= LABEL_WINDOW.width && window.innerHeight >= LABEL_WINDOW.height)
       await readLabels();
+  },
+};
+
+/* The view set (ORV-379): the zoom bar of a canvas screen. --------------------------------------- */
+
+const viewArgs = {
+  initial: BIG_BOARD,
+  variant: "present",
+  ground: "window",
+  minimap: "auto",
+} as const;
+
+async function playViewSet(root: HTMLElement) {
+  const region = within(root).getByRole("region");
+  await waitFor(() => expect(nodeEls(region)).toHaveLength(BIG_BOARD.nodes.length));
+  const bar = region.querySelector<HTMLElement>(".ds-controls") as HTMLElement;
+  await expect(bar).toHaveAttribute("data-set", "view");
+  await expect(bar).toHaveAttribute("data-position", "start");
+  // The four view commands and the map's, no divider and no read-only word.
+  await expect(
+    [...bar.querySelectorAll("[data-command]")].map((c) => c.getAttribute("data-command")),
+  ).toEqual([
+    "board.zoom-out",
+    "board.zoom-100",
+    "board.zoom-in",
+    "board.zoom-to-fit",
+    "board.toggle-minimap",
+  ]);
+  await expect(bar.querySelector(".ds-controls__divider")).toBeNull();
+  await expect(bar.querySelector(".ds-controls__mode")).toBeNull();
+  // The map's button reads the selection pair while the map shows, and goes back when it is put away.
+  const toggle = bar.querySelector('[data-command="board.toggle-minimap"]') as HTMLElement;
+  await expect(getComputedStyle(toggle).backgroundColor).toBe(
+    resolvedColor(toggle, "--ds-selection-bg"),
+  );
+  await userEvent.click(toggle);
+  await waitFor(() => expect(region.querySelector(".ds-minimap")).toBeNull());
+  await expect(toggle).toHaveAttribute("aria-pressed", "false");
+  // Read once, outside `waitFor`: the helper adds a probe element, which would call the wait again.
+  const selected = resolvedColor(toggle, "--ds-selection-bg");
+  await waitFor(() => expect(getComputedStyle(toggle).backgroundColor).not.toBe(selected));
+}
+
+/** The view set on the window ground, Thai words, dark. */
+export const ViewSet: Story = {
+  globals: { mode: "dark" },
+  args: viewArgs,
+  play: async ({ canvasElement }) => playViewSet(canvasElement),
+};
+
+/** The view set in English, light. */
+export const ViewSetInEnglish: Story = {
+  globals: { locale: "en", mode: "light" },
+  args: { ...viewArgs, label: "Brand board (sample data)" },
+  play: async ({ canvasElement }) => playViewSet(canvasElement),
+};
+
+/** For a finger the view set's buttons are 44 themselves, without padding, so the bar is 46 high. */
+export const ViewSetForAFinger: Story = {
+  args: viewArgs,
+  play: async ({ canvasElement }) => {
+    const region = within(canvasElement).getByRole("region");
+    await waitFor(() => expect(nodeEls(region)).toHaveLength(BIG_BOARD.nodes.length));
+    if (!inVitest) return;
+    const { cdp } = await import("vitest/browser");
+    const session = cdp();
+    const touch = (enabled: boolean) =>
+      session.send("Emulation.setTouchEmulationEnabled", { enabled, maxTouchPoints: 1 });
+    await touch(true);
+    try {
+      await expect(matchMedia("(pointer: coarse)").matches).toBe(true);
+      const bar = region.querySelector<HTMLElement>(".ds-controls") as HTMLElement;
+      await expect(bar.getBoundingClientRect().height).toBeCloseTo(46, 0);
+      // One width at every zoom: the figure's 4.15em, four buttons of 44 and a 1 px line.
+      await expect(bar.getBoundingClientRect().width).toBeCloseTo(232, 0);
+      await userEvent.click(bar.querySelector('[data-command="board.zoom-100"]') as HTMLElement);
+      await waitFor(() =>
+        expect(bar.querySelector(".ds-controls__zoom")?.textContent).toContain("100"),
+      );
+      await expect(bar.getBoundingClientRect().width).toBeCloseTo(232, 0);
+      for (const control of bar.querySelectorAll<HTMLElement>("button")) {
+        const box = control.getBoundingClientRect();
+        await expect(box.height).toBeGreaterThanOrEqual(44);
+        await expect(box.width).toBeGreaterThanOrEqual(44);
+      }
+    } finally {
+      await touch(false);
+    }
   },
 };

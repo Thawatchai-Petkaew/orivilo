@@ -580,7 +580,7 @@ describe("the contrast script (ORV-322 row 5)", () => {
   it("prints the two lines of tech notes 55.7, with 0 under floor and the no-claim", () => {
     const lines = output().trimEnd().split("\n");
     expect(lines.slice(-2)).toEqual([
-      "117 semantic pairs x 4 sets x 2 modes = 936 checks; 391 recipe pairs x 4 x 2 = 3128 checks; 47 translucent pairs = 236 checks over their worst backdrop; 0 under floor, 0 unexplained; lowest 3.1 (focus.ring on surface.sunken, friendly light)",
+      "117 semantic pairs x 4 sets x 2 modes = 936 checks; 418 recipe pairs x 4 x 2 = 3344 checks; 50 translucent pairs = 248 checks over their worst backdrop; 0 under floor, 0 unexplained; lowest 3.1 (focus.ring on surface.sunken, friendly light)",
       "4 semantic, 29 recipe boundary and 32 rim pairs x 4 x 2 = 520 reported with no floor (ADR 0024); no claim of WCAG 2.2 SC 1.4.11",
     ]);
     // 65 report lines (the stage rim adds two), one blank line and the two closing lines: 68 in all
@@ -788,10 +788,10 @@ describe("the rim report (ORV-322 rounds 2 and 3, uil-contrast-1)", () => {
  * Round 2 (tech notes section 34.2, `uil-translucent-1`): text on a translucent surface holds its
  * floor over its worst backdrop. After round 3 (55.3) a closed list of twelve entries, 30 pairs, 168
  * checks; ORV-347 PR 1 adds "Text on the dark backdrop" (tech notes 4.2): 13 entries, 34 pairs, 184
- * checks; ORV-351 adds the three stage entries (tech notes 4.2): 16 entries, 47 pairs, 236 checks. The command palette has no entry: it is solid (design R2-B.5 row G1, tech notes 32.1).
+ * checks; ORV-351 adds the three stage entries (tech notes 4.2): 16 entries, 47 pairs, 236 checks; ORV-379 names the mini map's own inks: 50 pairs, 248 checks. The command palette has no entry: it is solid (design R2-B.5 row G1, tech notes 32.1).
  */
 describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
-  it("is the sixteen entries of 34.2, 55.3 and ORV-347 4.2, in order, with 47 foregrounds", () => {
+  it("is the sixteen entries of 34.2, 55.3 and ORV-347 4.2, in order, with 50 foregrounds", () => {
     expect(TRANSLUCENT_RULES.map((r) => r.member)).toEqual([
       "NodeToolbar",
       "CanvasControls",
@@ -810,7 +810,7 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
       "Top panel on the stage",
       "Inner layer on the stage",
     ]);
-    expect(TRANSLUCENT_RULES.flatMap((r) => r.fg)).toHaveLength(47);
+    expect(TRANSLUCENT_RULES.flatMap((r) => r.fg)).toHaveLength(50);
     expect(TRANSLUCENT_RULES.map((r) => [r.surface, r.opacity, r.modes.join("+")])).toEqual([
       ["surface.card", "elevation.glass.opacity", "light+dark"],
       ["surface.card", "elevation.glass.opacity", "light+dark"],
@@ -844,7 +844,14 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
         "feedback.success.fg 4.5",
         "feedback.danger.fg 4.5",
       ],
-      ["border.strong 3", "canvas.selection 3", "text.tertiary 3"],
+      [
+        "text.primary 3",
+        "canvas.selection 3",
+        "text.tertiary 3",
+        "status.running 3",
+        "status.stale 3",
+        "feedback.danger.fg 3",
+      ],
       ["text.primary 4.5", "text.secondary 4.5"],
       ["text.primary 4.5", "text.secondary 4.5"],
       ["text.primary 4.5", "text.secondary 4.5", "text.tertiary 4.5", "feedback.danger.fg 4.5"],
@@ -869,8 +876,8 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
 
   const results = checkTranslucent(CONTRAST_SETS);
 
-  it("runs 236 checks and none is under its floor", () => {
-    expect(results).toHaveLength(236);
+  it("runs 248 checks and none is under its floor", () => {
+    expect(results).toHaveLength(248);
     const failed = results.filter((r) => !r.pass);
     expect(
       failed.map((r) => `${r.member} ${r.profile} ${r.mode} ${r.fg} ${r.ratio.toFixed(2)}`),
@@ -935,7 +942,10 @@ describe("text on glass (ORV-322 rounds 2 and 3, uil-translucent-1)", () => {
     ["TaskBar", "status.running", "light", "6.19"],
     ["TaskBar", "feedback.success.fg", "light", "5.35"],
     ["TaskBar", "feedback.danger.fg", "light", "5.62"],
-    ["MiniMap", "border.strong", "light", "14.25"],
+    ["MiniMap", "text.primary", "light", "14.25"],
+    ["MiniMap", "status.running", "light", "6.19"],
+    ["MiniMap", "status.stale", "light", "4.64"],
+    ["MiniMap", "feedback.danger.fg", "light", "5.62"],
     ["MiniMap", "canvas.selection", "light", "6.23"],
     ["MiniMap", "text.tertiary", "light", "4.69"],
     ["Note card", "text.primary", "light", "14.25"],

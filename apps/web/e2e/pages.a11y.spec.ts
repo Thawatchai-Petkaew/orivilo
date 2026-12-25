@@ -174,7 +174,12 @@ for (const s of STATES) {
             viewport: { width, height: HEIGHT },
           });
           try {
-            await context.addCookies([{ name: "orv-locale", value: locale, url: baseURL }]);
+            // ORV-379: the form and the board's address follow this cookie, not the device, so it
+            // is set from the scheme; without it both runs of those two would be dark.
+            await context.addCookies([
+              { name: "orv-locale", value: locale, url: baseURL },
+              { name: "orv-canvas-theme", value: scheme, url: baseURL },
+            ]);
             const page = await context.newPage();
 
             // orv161-wait: five conditions, never a fixed time.

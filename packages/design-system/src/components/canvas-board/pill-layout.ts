@@ -102,7 +102,8 @@ export function layoutPills(root: HTMLElement) {
     if (drawn(el)) add(el, pillTier("edge", el.hasAttribute("data-state")), null, true);
   }
   for (const el of root.querySelectorAll<HTMLElement>(".ds-port__label, .ds-node__source")) {
-    if (!drawn(el)) continue;
+    // A framed node's port name comes when the person asks for it, so it is never hidden (ORV-380).
+    if (!drawn(el) || el.closest(".ds-node__dots")) continue;
     const node = el.closest<HTMLElement>(".react-flow__node");
     const pointed = node?.matches(":hover, :focus-visible") ?? false;
     add(el, pillTier("node", pointed), node?.dataset["id"] ?? null, false);
