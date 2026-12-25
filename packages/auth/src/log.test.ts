@@ -71,6 +71,7 @@ describe("the closed lists", () => {
       "business/readRun",
       "api/logo-drafts",
       "api/chat",
+      "api/board",
       "account/signInWithGoogle",
       "account/signOut",
       "i18n/setLocale",
@@ -164,6 +165,8 @@ describe("the closed lists", () => {
         "spend-cap",
         "unavailable",
       ],
+      // ORV-382 tech notes section 4: a stored row that no longer parses.
+      board: ["stored-invalid"],
       "better-auth": [
         "INVALID_CALLBACK_REQUEST",
         "State not found",

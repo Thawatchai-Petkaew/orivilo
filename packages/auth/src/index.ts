@@ -1,4 +1,6 @@
 export { authRoute } from "./auth-route.ts";
+export { boardService } from "./board.ts";
+export type { BoardService } from "./board.ts";
 export { brandDraftService } from "./brand-draft.ts";
 export type { BrandDraftService } from "./brand-draft.ts";
 export { clientIp } from "./client-ip.ts";

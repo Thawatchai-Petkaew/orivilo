@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, businessIntake, businessReading, desc, eq, project, sql } from "@orivilo/db";
 import {
+  type BoardItem,
   BUSINESS_READ_JOB,
   type BusinessReading,
   businessReadingSchema,
@@ -15,6 +16,7 @@ import {
   storedIntakeSchema,
 } from "@orivilo/intent-engine";
 import { type AccessDeps, withWorkspace } from "./access.ts";
+import { readBoard } from "./board.ts";
 import { brandBasisOf, readBrandDraft, readDraftModels } from "./brand-draft.ts";
 import { readFoundation } from "./foundation.ts";
 import { logStep } from "./log.ts";
@@ -124,6 +126,11 @@ export interface OpenedProject {
    * view.
    */
   run: { events: RunEvent[]; count: number; now: number };
+  /**
+   * What a person arranged on the board (ORV-382): the saved places and the notes, parsed again.
+   * Empty unless the caller asked for it, so that no door that calls a model ever holds a note.
+   */
+  board: BoardItem[];
 }
 
 export function businessService(deps: AccessDeps) {
@@ -225,9 +232,15 @@ export function businessService(deps: AccessDeps) {
      * model: a project with no saved reading opens with `reading: null`, and one with no draft with
      * `draft: null`. A saved reading that no longer parses opens the same way as no reading, with
      * one `warn` step line (`orv287-unparsed-reading-1`); the row is left as it is. An intake that
-     * no longer parses is `invalid-stored`, and the project is not shown.
+     * no longer parses is `invalid-stored`, and the project is not shown. The board is read only for
+     * `board: true`, which the page that shows it sends and nobody else (ORV-382).
      */
-    async open(headers: Headers, workspaceId: string, projectId: string): Promise<OpenedProject> {
+    async open(
+      headers: Headers,
+      workspaceId: string,
+      projectId: string,
+      options: { board?: boolean } = {},
+    ): Promise<OpenedProject> {
       return withWorkspace(deps, headers, workspaceId, "member", async ({ tx }) => {
         const [found] = await tx
           .select({ id: project.id, name: project.name, createdAt: project.createdAt })
@@ -320,6 +333,7 @@ export function businessService(deps: AccessDeps) {
           foundation,
           logo,
           run,
+          board: options.board === true ? await readBoard(tx, workspaceId, found.id) : [],
         };
       });
     },

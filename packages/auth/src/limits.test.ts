@@ -46,6 +46,10 @@ describe("LIMITS", () => {
   it("write is 60 per 10 minutes", () => {
     expect(LIMITS.write.windows).toEqual([{ seconds: 600, max: 60 }]);
   });
+  // ORV-382 tech notes section 3: arranging by hand, at most one save every 2 seconds.
+  it("board-save is 300 per 10 minutes", () => {
+    expect(LIMITS["board-save"].windows).toEqual([{ seconds: 600, max: 300 }]);
+  });
   it("import is 10 per hour", () => {
     expect(LIMITS.import.windows).toEqual([{ seconds: 3_600, max: 10 }]);
   });
