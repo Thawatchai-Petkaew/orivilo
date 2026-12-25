@@ -13,54 +13,67 @@ import { WELL_KNOWN } from "./well-known-names";
 const NAME_MIN = 3;
 
 const LATIN_CHAR = "[\\p{Script=Latin}\\p{N}\\u0300-\\u036f]";
-/** Ignored inside a name: spaces, hyphens, apostrophes, stops and the sign &. */
-const IGNORED = "[\\s\\p{Pd}'’‘ʼ.&]";
+/**
+ * The signs of a name: spaces, hyphens, stops, the sign &, and the apostrophe with what is typed
+ * for it, the accent key, the back tick and the prime among them.
+ */
+const SIGN = "[\\s\\p{Pd}'’‘ʼ\\u00b4\\u0060\\u2032\\uff07.&]";
 const escape = (text: string) => text.replace(/[\\^$.*+?()[\]{}|/]/gu, "\\$&");
 
 /**
- * Unseen characters evened out: a soft hyphen, which only marks where a word may break, goes; every
- * other control or format character becomes a space. Both Thai spellings of แ and ำ read as one,
- * and runs of spaces and new lines become one, so the time a search takes grows with the length.
+ * Unseen characters evened out: a soft hyphen, which only marks where a word may break, and a
+ * variation selector go; every other control or format character becomes a space. Both Thai
+ * spellings of แ and ำ read as one, and runs of spaces and new lines become one, so the time a
+ * search takes grows with the length.
  */
 const evened = (text: string) =>
   thaiSpelled(
     text
       .normalize("NFC")
-      .replace(/\u00ad/gu, "")
+      .replace(/\u00ad|\p{Variation_Selector}/gu, "")
       .replace(/[\p{Cc}\p{Cf}\p{Co}]/gu, " ")
       .replace(/\s+/gu, " "),
   );
 
 /**
- * A name as a pattern: letter case and the ignored characters do not count, and Latin letters are
- * found as whole words only. A name of two characters beside its signs, as "H&M", is found only
- * with a sign or a space where it has one.
+ * A name as a pattern: letter case does not count, and Latin letters are found as whole words
+ * only. In a name of our table a sign may stand, or be left out, only where the table writes one;
+ * in a name of the person's list it may stand between any two characters, for they typed it for
+ * this. A name of two characters beside its signs, as "H&M", needs its sign where it has one: the
+ * sign & for the table.
  */
-function namePattern(name: string): RegExp | null {
+function namePattern(name: string, ofTable: boolean): RegExp | null {
   const parts = evened(name)
-    .split(new RegExp(`${IGNORED}+`, "u"))
+    .split(new RegExp(`${SIGN}+`, "u"))
     .filter((part) => part !== "");
   const chars = parts.flatMap((part) => [...part]);
   let body: string;
-  if (chars.length >= NAME_MIN) body = chars.map(escape).join(`${IGNORED}*`);
-  else if (parts.length > 1) body = parts.map(escape).join(`${IGNORED}+`);
-  else return null;
+  if (chars.length >= NAME_MIN) {
+    body = (ofTable ? parts : chars).map(escape).join(`${SIGN}*`);
+  } else if (parts.length > 1) {
+    body = parts.map(escape).join(ofTable ? "\\s*&\\s*" : `${SIGN}+`);
+  } else return null;
   const latin = /\p{Script=Latin}/u.test(name);
   return new RegExp(latin ? `(?<!${LATIN_CHAR})${body}(?!${LATIN_CHAR})` : body, "giu");
 }
 
 type Listed = { length: number; pattern: RegExp; word: string };
 
-const listed = (name: string, word: string): Listed[] => {
-  const pattern = namePattern(name);
+const listed = (name: string, word: string, ofTable: boolean): Listed[] => {
+  const pattern = namePattern(name, ofTable);
   if (pattern === null) return [];
-  return [{ length: [...name.replace(new RegExp(IGNORED, "gu"), "")].length, pattern, word }];
+  return [{ length: [...name.replace(new RegExp(SIGN, "gu"), "")].length, pattern, word }];
 };
 
-/** The table, ready to search; a Thai name gives the Thai word, a Latin one the English word. */
-const KNOWN: readonly Listed[] = WELL_KNOWN.flatMap(({ en, th, names }) =>
-  names.flatMap((name) => listed(name, /\p{Script=Thai}/u.test(name) ? th : en)),
-);
+/**
+ * The table, ready to search; a Thai name gives the Thai word, a Latin one the English word. Built
+ * at the first call, so a page that only loads this module builds nothing.
+ */
+let known: readonly Listed[] | undefined;
+const knownNames = () =>
+  (known ??= WELL_KNOWN.flatMap(({ en, th, names }) =>
+    names.flatMap((name) => listed(name, /\p{Script=Thai}/u.test(name) ? th : en, true)),
+  ));
 
 /**
  * Where a name stood, one private-use character holds its word until every name has been looked
@@ -72,9 +85,9 @@ const MARK = /\p{Co}/gu;
 export function withoutNames(text: string, competitors: readonly string[]): string {
   const theirs = competitors
     .filter((name) => [...name.replace(/\s+/gu, "")].length >= NAME_MIN)
-    .flatMap((name) => listed(name, " "));
+    .flatMap((name) => listed(name, " ", false));
   // The longest first, so a name that holds another goes whole; of two alike, the person's.
-  const all = [...theirs, ...KNOWN].sort((a, b) => b.length - a.length);
+  const all = [...theirs, ...knownNames()].sort((a, b) => b.length - a.length);
   const words: string[] = [];
   let out = evened(text);
   for (const { pattern, word } of all) {

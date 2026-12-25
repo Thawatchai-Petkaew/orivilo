@@ -294,6 +294,12 @@ describe.runIf(HAS_TEST_DATABASE)("mood pictures", () => {
     const found = await read(who);
     expect(found.picks.map((p) => p.pictureId)).toEqual([second]);
     expect(found.pictures.map((p) => p.id).sort()).toEqual([first, second, ...newer].sort());
+
+    // Pressed twice, the second put back is still one picture: the one before it is read.
+    await putBack(second);
+    const again = await read(who);
+    expect(again.picks.map((p) => p.pictureId)).toEqual([second]);
+    expect(again.pictures.map((p) => p.id).sort()).toEqual([first, second, ...newer].sort());
   });
 
   it("keeps the picture that stood by an equal frame, after it is drawn again", async () => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { WELL_KNOWN } from "./well-known-names";
 import { withoutNames } from "./without-names";
 
@@ -34,7 +34,7 @@ describe("a name on the competitors list", () => {
       ["doi chaang", "doi chaang farm"],
       "at  ",
     ],
-    ["a name of digits after a name of the table", "nike 100 shop", ["100"], "sports shoes   shop"],
+    ["a name of digits after a name of the table", "nike 100 shop", ["100"], "sports brand   shop"],
     ["a name that our table holds too", "like starbucks", ["Starbucks"], "like  "],
   ])("takes out %s", (_name, text, names, expected) => {
     expect(withoutNames(text, names)).toBe(expected);
@@ -56,7 +56,7 @@ describe("a name on the competitors list", () => {
 describe("a well-known name of our table", () => {
   it.each([
     ["ซ่อม iPhone", "ซ่อม smartphone"],
-    ["อะไหล่โตโยต้า", "อะไหล่รถยนต์"],
+    ["อะไหล่โตโยต้า", "อะไหล่รถ"],
     ["เสื้อผ้าแบบ Zara", "เสื้อผ้าแบบ fashion"],
     ["ร้านเสื้อผ้าแบบ H&M", "ร้านเสื้อผ้าแบบ fashion"],
     ["clothes like H & M", "clothes like fashion"],
@@ -66,11 +66,10 @@ describe("a well-known name of our table", () => {
     ["กาแฟแบบStarbucksแท้", "กาแฟแบบcoffee shopแท้"],
     ["เบอร์เกอร์แบบ McDonald’s", "เบอร์เกอร์แบบ restaurant"],
     ["a case for my iPhone 15", "a case for my smartphone 15"],
-    ["โต โยต้า มือสอง", "รถยนต์ มือสอง"],
     ["ร้านแบบคาเฟ่อเมซอน", "ร้านแบบร้านกาแฟ"],
-    ["ขายเเฟนต้า", "ขายเครื่องดื่ม"],
+    ["ขายเเมคบุ๊ค", "ขายคอมพิวเตอร์"],
     ["like Cafe\nAmazon", "like coffee shop"],
-    ["รองเท้า Nike และอาดิดาส", "รองเท้า sports shoes และรองเท้ากีฬา"],
+    ["รองเท้า Nike และอาดิดาส", "รองเท้า sports brand และแบรนด์กีฬา"],
   ])("%s", (text, expected) => {
     expect(withoutNames(text, [])).toBe(expected);
   });
@@ -153,7 +152,7 @@ galaxy messenger bolt tinder discord telegram pandora citizen triumph`.split(/\s
   });
 });
 
-describe("the time grows with the length of the answer alone", () => {
+describe("the time grows with the length of the answer and of the list", () => {
   it.each([
     ["new lines", `ab${"\n".repeat(1996)}x`],
     ["spaces between the letters of a name", "s t a r b u c k  ".repeat(118)],
@@ -165,6 +164,279 @@ describe("the time grows with the length of the answer alone", () => {
     withoutNames(text, ["starbucky", "นกฮูกสามตา"]);
     // Sized for a slow runner; the growth it guards against took seconds.
     expect(performance.now() - start).toBeLessThan(500);
+  });
+
+  // The form takes 20 competitors of 60 characters, and each is looked for by itself.
+  it.each([
+    ["a Thai letter", "ก"],
+    ["a letter that normalisation writes as three", "\ufb2c"],
+  ])("and with the list's: 20 names of 60 of %s", (_name, letter) => {
+    const names = Array.from(
+      { length: 20 },
+      (_, i) => letter.repeat(59) + String.fromCharCode(0xe10 + i),
+    );
+    const start = performance.now();
+    withoutNames(letter.repeat(2000), names);
+    expect(performance.now() - start).toBeLessThan(2000);
+  });
+});
+
+// Whole ordinary answers, those of the second review among them: names across two words, two
+// ordinary words that look like a name, common nicknames and brands of more than one trade.
+describe("an ordinary answer goes on whole", () => {
+  const answers = [
+    "ขายหมูจิ้มจุ่ม",
+    "ร้านหมูจิ้มจุ่มริมทาง",
+    "ลูกชิ้นหมูจิ้มแจ่ว",
+    "เนื้อ หมู จิ้มจุ่ม",
+    "ขายผักดองกิมจิ",
+    "ขายของดอง กิมจิ",
+    "ผักดอง กิมจิ โฮมเมด",
+    "ซาลาเปาหมูมินิ",
+    "ซาลาเปาไส้หมู มินิเบอร์เกอร์",
+    "กำไลหินสายมู มินิมอล",
+    "เครื่องประดับสายมูมินิมอล",
+    "ฟิตเนส กาแฟ และอาหารคลีน",
+    "โฮสเทลมีฟิตเนส กาแฟ และอาหารเช้า",
+    "ต้นคริสต์มาส ดาว และของแต่งบ้าน",
+    "เค้กคริสต์มาส ดาร์กช็อกโกแลต",
+    "เค้กคริสต์มาสดาร์กช็อกโกแลต",
+    "รถตู้อุดรธานี-เวียงจันทน์",
+    "ทัวร์อุดรธานี เวียงจันทน์ วังเวียง",
+    "โฮมสเตย์สุราษฎร์ธานี เวียงสระ",
+    "อาหารอุดรธานี เวียดนาม",
+    "คลินิคอนามัย",
+    "สอนเทคนิคอนิเมชัน",
+    "เทคนิคอนุรักษ์ผ้าโบราณ",
+    "ทำไมโลกต้องรีบ",
+    "โซฟาเชสเตอร์ฟิลด์",
+    "รับเทสลายผ้า",
+    "กาแฟเทสลาเต้",
+    "ห้องพักแอร์พอดี ไม่หนาว",
+    "ชุดประกวดมิสทีน",
+    "ถังบิ๊กซีฟู้ด",
+    "แป้งอะไมโลส",
+    "ข้าวแกงพี่เบนซ์",
+    "ขนมไทยน้องแฟนต้า",
+    "หมูกระทะน้องเป๊ปซี่",
+    "ล้างแอร์มิตซูบิชิ",
+    "รับล้างแอร์ Mitsubishi",
+    "จำหน่ายและติดตั้งแอร์มิตซูบิชิ",
+    "ขายเปียโน Yamaha มือสอง",
+    "ขายเปียโนยามาฮ่ามือสอง",
+    "สอนไวโอลินแบบซูซูกิ",
+    "สอนไวโอลิน Suzuki Method",
+    "ซ่อมตู้เย็นซัมซุง",
+    "เฟอร์นิเจอร์สไตล์มูจิ",
+    "คาเฟ่สไตล์มูจิ",
+    "เลนส์แว่นตา Nikon",
+    "Yoga and massage to find a new balance in life",
+    "A new balance between work and rest",
+    "Dresses for the real me",
+    "Be the real me, every day",
+    "Clothes for parents as tired as us",
+    "Homes for families the same size as us",
+    "Biscuits to dunk in tea",
+    "Cookies made to dunk in milk",
+    "Where office workers grab food before the train",
+    "Breakfast at our inn is free",
+    "Thai silk in modern form",
+    "Traditional craft in a modern form",
+    "Cute press-on nails for students",
+    "Cute press on nails",
+    "Indoor play station for toddlers",
+    "Gift set: 1 x box of tea, 2 x mugs",
+    "Handmade rings by D",
+    "We've spa rooms for two",
+    "We make your dream works",
+    "Cakes made mini so kids can finish them",
+    "Violin lessons, Suzuki method",
+    "Used Yamaha pianos",
+    "Mitsubishi air conditioner cleaning",
+    "S.P. Auto Parts",
+    "Unicorn cakes",
+    "Acer trees and bonsai",
+    "Dress shoes by Marshall",
+    "ปูดองกิโลละ 200 บาท",
+    "ผลไม้ดอง กิโลละ 80",
+    "ซักพรม บันได โซฟา ที่นอน",
+    "ขายส่ง คลังโคมไฟ",
+    "คลังโคมไฟราคาโรงงาน",
+    "วอลเปเปอร์ เช่น ลายดอกไม้",
+    "ท็อปเปอร์ เช่น หนา 3 นิ้ว",
+    "สอนเทนนิส สันกำแพง เชียงใหม่",
+    "สอนเทนนิสสันทราย",
+    "สลัดผัก ดิ ออร์แกนิก",
+    "ดิ ออร์คิด รีสอร์ท",
+    "เค้กยูนิคอน",
+    "ถ่านโค้กสำหรับช่างตีเหล็ก",
+    "กำไลก้ามปู",
+    "เคลือบนาโน เกียร์ ช่วงล่าง",
+    "ซาลาเปาหมู มินิพิซซ่า",
+    "หมูจิ๋วทอด",
+    "ขนมปังไส้หมู จิ๊บจิ๊บ",
+    "ขายดอกไม้ คริสต์มาส ดาวเรือง",
+    "ของขวัญคริสต์มาส ด้ายถัก",
+    "หมูกระทะ",
+    "จิ้มจุ่ม",
+    "กิมจิ",
+    "ผักดอง",
+    "ฟิตเนส",
+    "กาแฟ",
+    "ดาร์กช็อกโกแลต",
+    "เวียงจันทน์",
+    "new shoes, good balance",
+    "คลังโคมไฟราคาส่ง",
+    "Yoga to find a new balance in life",
+    "Cute press-on nails",
+    "A place to grab food before the train",
+    "Gift set: 1 x box of tea",
+    "Piano lessons, my melody and yours",
+    "find a new balance in life",
+    "the real me",
+    "as tired as us",
+    "biscuits to dunk in tea",
+    "grab food before the train",
+    "breakfast at our inn is free",
+    "thai silk in modern form",
+    "cute press-on nails",
+    "indoor play station for toddlers",
+    "2 x box of tea",
+    "rings by d",
+    "s.p. auto parts",
+    "ร้านกาแฟคั่วเองหน้าปากซอย",
+    "ขายส่งเสื้อผ้าเด็กมือสอง",
+    "รับจัดดอกไม้งานแต่งและงานศพ",
+    "ร้านก๋วยเตี๋ยวเรือสูตรคุณตา",
+    "สอนทำขนมไทยวันเสาร์อาทิตย์",
+    "คลินิกกายภาพบำบัดใกล้บ้าน",
+    "โรงงานเย็บกระเป๋าผ้าตามสั่ง",
+    "อาบน้ำตัดขนสุนัขและแมว",
+    "A small bakery that bakes before sunrise",
+    "We repair old radios and clocks",
+    "Hand dyed cotton from our village",
+    "Tax help for people who sell online",
+  ];
+
+  it("is tried over at least 120 answers", () => {
+    expect(answers.length).toBeGreaterThanOrEqual(120);
+  });
+
+  it.each(answers)("%s", (answer) => {
+    expect(withoutNames(answer, [])).toBe(answer.toLowerCase());
+    const joined = answer.replace(/ /g, "");
+    expect(withoutNames(joined, [])).toBe(joined.toLowerCase());
+  });
+});
+
+// What the second review found at fault and no answer above holds, and the other names that
+// ordinary words make or people are nicknamed.
+describe("a name that ordinary words make, or a common nickname, stays off the table", () => {
+  it.each([
+    "หมู จิ้มจุ่ม",
+    "my melody",
+    "new balance",
+    "cute press",
+    "สไตล์มูจิ",
+    "muji style",
+    "พี่โค้ก",
+    "น้องเป๊ปซี่",
+    "โซฟา เชสเตอร์ ฟิลด์",
+    "แฟน ต้าเหนิง",
+    "ซ่อมไอโฟน",
+    "a big c clamp",
+    "s&p 500",
+    "sizzler plate",
+    "milo the cat",
+    "in vivo testing",
+    "clinique dentaire",
+    "bonsai of acer",
+    "fire marshall",
+  ])("%s", (text) => {
+    expect(withoutNames(text, [])).toBe(text);
+  });
+});
+
+describe("the word for the kind is right for every trade of its brand", () => {
+  it.each([
+    ["ติดตั้งแอร์มิตซูบิชิ ตามบ้าน", "ติดตั้งแอร์มิตซูบิชิ ตามบ้าน"],
+    ["ขายเปียโนยามาฮ่ามือสอง", "ขายเปียโนยามาฮ่ามือสอง"],
+    ["สอนไวโอลินแบบซูซูกิ", "สอนไวโอลินแบบซูซูกิ"],
+    ["เลนส์แว่นตา nikon", "เลนส์แว่นตา nikon"],
+    ["กล้องสำรวจ leica", "กล้องสำรวจ leica"],
+    ["เครื่องถ่ายเอกสาร fujifilm", "เครื่องถ่ายเอกสาร fujifilm"],
+    ["รถขุดฮิตาชิ", "รถขุดฮิตาชิ"],
+    ["ปั๊มน้ำเครื่อง subaru", "ปั๊มน้ำเครื่อง subaru"],
+    ["ไม้แบด kawasaki", "ไม้แบด kawasaki"],
+    ["ติดตั้งที่ชาร์จ tesla", "ติดตั้งที่ชาร์จ tesla"],
+    ["รับยิงแอด google", "รับยิงแอด google"],
+    ["ซ่อมตู้เย็น Samsung", "ซ่อมตู้เย็น electronics"],
+    ["อินเวอร์เตอร์ Huawei", "อินเวอร์เตอร์ electronics"],
+    ["อินเวอร์เตอร์ หัวเว่ย", "อินเวอร์เตอร์ เครื่องใช้ไฟฟ้า"],
+    ["เครื่องคิดเลข Casio", "เครื่องคิดเลข electronics"],
+    ["ซ่อมมือถือ Asus และ Xiaomi", "ซ่อมมือถือ electronics และ electronics"],
+    ["ซ่อมเครื่องตัดหญ้าฮอนด้า", "ซ่อมเครื่องตัดหญ้าเครื่องยนต์"],
+    ["ซ่อมมอเตอร์ไซค์ BMW", "ซ่อมมอเตอร์ไซค์ vehicle"],
+    ["โฟล์คลิฟท์โตโยต้า", "โฟล์คลิฟท์รถ"],
+    ["น้ำหอม Hermes", "น้ำหอม fashion"],
+    ["หูฟัง JBL", "หูฟัง electronics"],
+    ["เสื้อ adidas", "เสื้อ sports brand"],
+    ["รองเท้า Birkenstock", "รองเท้า shoes"],
+  ])("%s", (text, expected) => {
+    expect(withoutNames(text, [])).toBe(expected);
+  });
+});
+
+describe("a space or a sign counts only where the table writes one", () => {
+  it.each([
+    ["7-Eleven", "convenience store"],
+    ["7eleven", "convenience store"],
+    ["H & M", "fashion"],
+    ["McDonalds", "restaurant"],
+    ["McDonald\u00b4s", "restaurant"],
+    ["McDonald\u0060s", "restaurant"],
+    ["McDonald\u2032s", "restaurant"],
+    ["McDonald\uff07s", "restaurant"],
+    ["Levi\u0060s", "fashion"],
+    ["Star\ufe0fbucks", "coffee shop"],
+    ["Dr. Martens", "shoes"],
+    ["Coca-Cola", "drinks"],
+  ])("finds %s", (text, expected) => {
+    expect(withoutNames(text, [])).toBe(expected);
+  });
+
+  it.each(["h m", "h.m.", "star bucks", "i phone", "สตาร์ บัคส์", "โต โยต้า", "dream works"])(
+    "leaves %s",
+    (text) => {
+      expect(withoutNames(text, [])).toBe(text);
+    },
+  );
+
+  it("reads น้ำ with its tone mark typed between the two parts of ำ", () => {
+    expect(withoutNames("แบบบ้านน\u0e4d\u0e49\u0e32ใส", ["บ้านน้ำใส"])).toBe("แบบ ");
+    expect(withoutNames("แบบบ้านน้ำใส", ["บ้านน\u0e4d\u0e49\u0e32ใส"])).toBe("แบบ ");
+  });
+});
+
+describe("the table's patterns", () => {
+  it("are built at the first call and not when the module loads", async () => {
+    let built = 0;
+    class Counted extends RegExp {
+      constructor(pattern: string | RegExp, flags?: string) {
+        super(pattern, flags);
+        built += 1;
+      }
+    }
+    vi.resetModules();
+    vi.stubGlobal("RegExp", Counted);
+    try {
+      const fresh = await import("./without-names");
+      expect(built).toBe(0);
+      fresh.withoutNames("a", []);
+      expect(built).toBeGreaterThan(200);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
 

@@ -36,7 +36,7 @@ import { logStep } from "./log.ts";
 
 /**
  * How many of a shot's newest pictures are read, and how many of the newest drawn from what holds
- * now, beside those of the last two put backs. Two of each, so the picture that stood before a
+ * now, beside the last two different pictures put back. Two of each, so the picture that stood before a
  * press is among them, also when the press puts one back over an earlier put back.
  */
 const NEWEST_PER_SHOT = 5;
@@ -93,7 +93,7 @@ export type StoredMoodPicture = MoodStored & {
 };
 
 export interface StoredMood {
-  /** For each shot: the newest five, the two newest from what holds now and the last two put back. */
+  /** For each shot: the newest five, the two newest from what holds now and two put back. */
   pictures: StoredMoodPicture[];
   picks: MoodPick[];
 }
@@ -131,8 +131,8 @@ const readableOf = (row: typeof moodPicture.$inferSelect): StoredMoodPicture | n
 
 /**
  * What `mood-carry-1` needs of a project, and no more, however many rows are stored: for each shot
- * the pictures of the last two put backs (also once that shot was drawn again by itself after them,
- * though a pick then counts no longer; only the last counts as the pick), the two newest drawn from
+ * the last two different pictures that were put back (also once that shot was drawn again by itself
+ * after them, though a pick then counts no longer; only the last counts as the pick), the two newest drawn from
  * a frame equal to `frame` but for `drafts`, and the newest five. At most 27 rows, asked for
  * together. A row that no longer parses is left out,
  * with one `stored-invalid` line: an optional picture never closes the project. Must run inside
@@ -188,6 +188,8 @@ export async function readMood(
               eq(moodPick.projectId, projectId),
               eq(moodPick.workspaceId, workspaceId),
               eq(moodPicture.shot, shot),
+              // Only the last put back of each picture, so one pressed twice is read once.
+              sql`not exists (select 1 from ${moodPick} as again where again.project_id = ${projectId} and again.workspace_id = ${workspaceId} and again.picture_id = ${moodPick.pictureId} and (again.created_at, again.id) > (${moodPick.createdAt}, ${moodPick.id}))`,
             ),
           )
           .orderBy(desc(moodPick.createdAt), desc(moodPick.id))

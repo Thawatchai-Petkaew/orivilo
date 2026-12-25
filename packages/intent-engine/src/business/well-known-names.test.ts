@@ -47,7 +47,7 @@ describe("the table of well-known names", () => {
   it("holds no Thai name under four characters and no name under two beside its signs", () => {
     expect(names.filter((n) => THAI.test(n) && [...found(n)].length < 4)).toEqual([]);
     // A name of two letters is found only with the sign it is written with, as "h&m".
-    expect(names.filter((n) => [...found(n)].length < 3)).toEqual(["h&m", "s&p"]);
+    expect(names.filter((n) => [...found(n)].length < 3)).toEqual(["h&m"]);
   });
 
   it.each(["apple", "target", "shell", "line", "ช้าง", "สิงห์"])(
