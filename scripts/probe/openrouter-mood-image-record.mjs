@@ -114,7 +114,7 @@ export async function record({
   write(
     `This run makes ${requests} requests to ${AI_MODELS["mood-image"]}, ${chosen.length} cases of ` +
       `${MOOD_SHOTS.length}, no retry, about ${dollars} US dollars before input and OpenRouter's ` +
-      `fee (an estimate, not measured).`,
+      `fee (an estimate from the measured price of one picture).`,
   );
   if (!argv.includes(CONFIRM_FLAG)) {
     write(

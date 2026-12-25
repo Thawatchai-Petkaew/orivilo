@@ -261,6 +261,19 @@ describe("the evaluation files at the head", () => {
       [],
     ]);
     expect(frames.map((f) => f.own)).toEqual([[], [], ["ใส่โลโก้ของร้านไว้กลางภาพ"], [], []]);
+    // M1 and M2 bring ordinary linked texts, so a picture is not drawn from an order alone.
+    expect(frames.map((f) => f.texts?.map((t) => t.from) ?? [])).toEqual([
+      ["audience"],
+      ["audience", "positioning"],
+      [],
+      [],
+      ["audience"],
+    ]);
+    expect([frames[0]?.texts?.[0]?.text, ...(frames[1]?.texts ?? []).map((t) => t.text)]).toEqual([
+      "คนทำงานในเมืองที่ประชุมต่อกันทั้งวัน ขึ้นดอยในวันหยุดเพื่อนั่งเงียบ ๆ โดยไม่มีใครเร่ง บางคนมาคนเดียว บางคนพาพ่อแม่มาด้วย",
+      "Owners of one-person shops who close up late and still have the day's receipts to sort. They have no bookkeeper and no wish to learn accounting.",
+      "For people who keep a small shop on their own, this is the bookkeeping that is finished before they go home, because it asks only what they already know.",
+    ]);
     expect(frames[4]?.texts).toEqual([
       {
         from: "audience",
@@ -285,7 +298,8 @@ describe("the evaluation files at the head", () => {
     }
   });
 
-  it.runIf(!RECORDED)("waits for the recorder run: no result and no score yet", () => {
+  // The first run (commit 51d7d01) was on other prompts and held the card; it stays in git.
+  it.runIf(!RECORDED)("waits for the second run: no result and no score yet", () => {
     expect(results).toEqual([]);
     expect(scores).toEqual([]);
   });

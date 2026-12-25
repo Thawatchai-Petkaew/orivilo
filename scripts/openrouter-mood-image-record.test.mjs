@@ -154,6 +154,21 @@ describe("a confirmed run", () => {
     );
   });
 
+  it("would send the 15 prompts of cases.json, one each, for the whole set", async () => {
+    const { out, evalDir } = folders();
+    const { fetch, calls } = fakeFetch();
+    const { code, lines } = await run(argv(out, "M1,M2,M3,M4,M5"), { fetch, evalDir });
+    assert.equal(code, 0);
+    assert.match(lines[0], /makes 15 requests .* about 0\.78 US dollars .*measured price/);
+    const sent = COMMITTED.flatMap((c) => c.prompts.map((p) => p.prompt));
+    assert.equal(sent.length, 15);
+    assert.deepEqual(
+      calls.map((c) => JSON.parse(c.init.body).prompt),
+      sent,
+    );
+    assert.deepEqual(json(evalDir, "cases.json"), COMMITTED);
+  });
+
   it("writes the rows with their size, and no key, header or base64", async () => {
     const { out, evalDir } = folders();
     const { fetch } = fakeFetch();
