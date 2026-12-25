@@ -274,3 +274,176 @@ describe("innocent sentences are kept", () => {
     expect(claimsIn(text, PLAIN_EN, null)).toEqual([]);
   });
 });
+
+// The owner's own words, copied letter for letter, are held however they are glued together.
+describe("the owner's words copied from a hyphen or a digit", () => {
+  it.each([
+    ["Two-hour pottery class", "Two-hour pottery class for adults"],
+    ["น้ำผึ้งขวด 250ml", "น้ำผึ้งขวด 250ml"],
+    ["น้ำผึ้งขวด 250 ml", "น้ำผึ้งขวด 250ml"],
+    ["งานตามแบบ ISO9001", "โรงงาน ISO9001"],
+    ["we are ISO9001 here", "our ISO9001 shop"],
+    ["two hours at the wheel", "a Two-hour class"],
+    ["made in Bangkok", "a Bangkok-based shop"],
+    ["halal snacks", "Halal-certified snacks"],
+    ["eggs for free-range farms", "for free-range farms"],
+    // A rank is not read with the hyphens taken out, so only the whole run holds it.
+    ["our best-loved bread", "Best-loved bread"],
+  ])("keeps %s", (text, idea) => {
+    expect(claimsIn(text, { idea }, null)).toEqual([]);
+  });
+
+  it.each([
+    ["organic bread", "Non-organic flour", "certificate"],
+    ["halal bread", "a no-halal menu", "certificate"],
+    ["the best", "Best-loved bread", "rank"],
+  ])("still drops %s", (text, idea, kind) => {
+    expect(claimsIn(text, { idea }, null)).toEqual([kind]);
+  });
+});
+
+// The closed table of pairs, written out again: a name that leaves the module's table turns red.
+const PLACE_PAIRS =
+  `กระบี่=Krabi;กาญจนบุรี=Kanchanaburi;กาฬสินธุ์=Kalasin;กำแพงเพชร=Kamphaeng Phet;ขอนแก่น=Khon Kaen;จันทบุรี=Chanthaburi;ฉะเชิงเทรา=Chachoengsao;ชลบุรี=Chonburi;ชัยนาท=Chai Nat;ชัยภูมิ=Chaiyaphum;ชุมพร=Chumphon;เชียงราย=Chiang Rai;เชียงใหม่=Chiang Mai;ตรัง=Trang;ตราด=Trat;นครนายก=Nakhon Nayok;นครปฐม=Nakhon Pathom;นครพนม=Nakhon Phanom;นครราชสีมา=Nakhon Ratchasima;นครศรีธรรมราช=Nakhon Si Thammarat;นครสวรรค์=Nakhon Sawan;นนทบุรี=Nonthaburi;นราธิวาส=Narathiwat;บึงกาฬ=Bueng Kan;บุรีรัมย์=Buriram;ปทุมธานี=Pathum Thani;ประจวบคีรีขันธ์=Prachuap Khiri Khan;ปราจีนบุรี=Prachinburi;ปัตตานี=Pattani;อยุธยา=Ayutthaya;พะเยา=Phayao;พังงา=Phang Nga;พัทลุง=Phatthalung;พิจิตร=Phichit;พิษณุโลก=Phitsanulok;เพชรบุรี=Phetchaburi;เพชรบูรณ์=Phetchabun;ภูเก็ต=Phuket;มหาสารคาม=Maha Sarakham;มุกดาหาร=Mukdahan;แม่ฮ่องสอน=Mae Hong Son;ยโสธร=Yasothon;ยะลา=Yala;ร้อยเอ็ด=Roi Et;ระนอง=Ranong;ระยอง=Rayong;ราชบุรี=Ratchaburi;ลพบุรี=Lopburi;ลำปาง=Lampang;ลำพูน=Lamphun;ศรีสะเกษ=Sisaket;สกลนคร=Sakon Nakhon;สงขลา=Songkhla;สมุทรปราการ=Samut Prakan;สมุทรสงคราม=Samut Songkhram;สมุทรสาคร=Samut Sakhon;สระแก้ว=Sa Kaeo;สระบุรี=Saraburi;สิงห์บุรี=Sing Buri;สุโขทัย=Sukhothai;สุพรรณบุรี=Suphan Buri;สุราษฎร์ธานี=Surat Thani;สุรินทร์=Surin;หนองคาย=Nong Khai;หนองบัวลำภู=Nong Bua Lamphu;อ่างทอง=Ang Thong;อำนาจเจริญ=Amnat Charoen;อุดรธานี=Udon Thani;อุตรดิตถ์=Uttaradit;อุทัยธานี=Uthai Thani;อุบลราชธานี=Ubon Ratchathani;กรุงเทพ=Bangkok;กทม=Bangkok;ญี่ปุ่น=Japan,Japanese;เกาหลี=Korea,Korean;จีน=China,Chinese;ไต้หวัน=Taiwan,Taiwanese;อินเดีย=India,Indian;เวียดนาม=Vietnam,Vietnamese;ฝรั่งเศส=France,French;อิตาลี=Italy,Italian;เยอรมัน=Germany,German;สวิส=Switzerland,Swiss;อังกฤษ=England,English,Britain,British;อเมริกา=America,American;ออสเตรเลีย=Australia,Australian`
+    .split(";")
+    .flatMap((row) => {
+      const [thaiName, latin] = row.split("=") as [string, string];
+      return latin.split(",").map((name): [string, string] => [thaiName, name]);
+    });
+const NUMBER_PAIRS: [string | null, string | null, string][] = [
+  ["หนึ่ง", null, "1"],
+  ["สอง", "two", "2"],
+  ["สาม", "three", "3"],
+  ["สี่", "four", "4"],
+  ["ห้า", "five", "5"],
+  ["หก", "six", "6"],
+  ["เจ็ด", "seven", "7"],
+  ["แปด", "eight", "8"],
+  ["เก้า", "nine", "9"],
+  ["สิบ", "ten", "10"],
+  [null, "eleven", "11"],
+  [null, "twelve", "12"],
+  [null, "twenty", "20"],
+  [null, "thirty", "30"],
+  [null, "forty", "40"],
+  [null, "fifty", "50"],
+  [null, "sixty", "60"],
+  [null, "seventy", "70"],
+  [null, "eighty", "80"],
+  [null, "ninety", "90"],
+];
+
+describe("a fact written in the other script", () => {
+  const both = (a: string, inA: string, b: string, inB: string) => {
+    expect(claimsIn(inA, { idea: inB }, null), `${a} held by ${b}`).toEqual([]);
+    expect(claimsIn(inB, { idea: inA }, null), `${b} held by ${a}`).toEqual([]);
+  };
+
+  it.each(PLACE_PAIRS)("%s and %s", (thaiName, latin) => {
+    both(thaiName, `ขนมจาก ${thaiName}`, latin, `our bread from ${latin}`);
+    expect(claimsIn(`ขนมจาก ${latin}`, { idea: `ที่ร้าน ${thaiName}` }, null)).toEqual([]);
+  });
+
+  it.each([
+    ["ออร์แกนิก", "organic"],
+    ["ฮาลาล", "halal"],
+    ["ฟรี", "for free"],
+    ["ฟรี", "free of charge"],
+  ])("%s and %s", (thaiForm, latin) => {
+    both(thaiForm, `ผัก ${thaiForm} ของเรา`, latin, `greens ${latin} here`);
+  });
+
+  it("holds Bangkok's short name by its other names", () => {
+    expect(claimsIn("ส่งทั่ว กรุงเทพ", { idea: "ส่งใน กทม." }, null)).toEqual([]);
+  });
+
+  it.each(["Sugar free snacks", "no free time"])(
+    "does not let a bare free hold a free offer: %s",
+    (idea) => {
+      expect(claimsIn("ส่งฟรีถึงบ้าน", { idea }, null)).toEqual(["guarantee"]);
+    },
+  );
+
+  it.each(NUMBER_PAIRS)("%s, %s and %s", (thaiWord, english, digits) => {
+    if (english !== null) {
+      expect(claimsIn(`for ${english} years`, { idea: `${digits} years` }, null)).toEqual([]);
+      expect(claimsIn(`for ${digits} years`, { idea: `${english} years` }, null)).toEqual([]);
+    }
+    if (thaiWord !== null) {
+      expect(claimsIn(`อบมา${thaiWord}ปี`, { idea: `ทำมา ${digits} ปี` }, null)).toEqual([]);
+      expect(claimsIn(`อบมา ${digits} ปี`, { idea: `ทำมา${thaiWord}ปี` }, null)).toEqual([]);
+    }
+  });
+
+  it("holds a Thai number only by the same counting word, and not by a longer number", () => {
+    expect(claimsIn("อบมาสามปี", { idea: "มี 3 คน" }, null)).toEqual(["number"]);
+    expect(claimsIn("อบมาสามปี", { idea: "ทำมา 13 ปี" }, null)).toEqual(["number"]);
+    expect(claimsIn("อบมา 3 ปี", { idea: "มีสามคน" }, null)).toEqual(["number"]);
+  });
+});
+
+describe("an answer holds only the claim it makes", () => {
+  it.each([
+    ["ทุกวันนี้คนไม่มีเวลา", "ต้มใหม่ทุกวัน", "often"],
+    ["ในที่สุดก็ได้พัก", "หวานที่สุด", "rank"],
+    ["เราเชื่อในความเสมอภาค", "หอมเสมอ", "often"],
+    ["ทำมาสิบสามปี", "ทำมาสามปี", "number"],
+    ["ฉันเป็นฟรีแลนซ์", "ส่งฟรีถึงบ้าน", "guarantee"],
+    ["ขายผลไม้ฟรีซดราย", "ส่งฟรีถึงบ้าน", "guarantee"],
+    ["ลูกค้าใช้ฟรีซเซอร์", "ส่งฟรีถึงบ้าน", "guarantee"],
+  ])("%s does not hold %s", (problem, text, kind) => {
+    expect(claimsIn(text, { ...PLAIN_TH, problem }, null)).toEqual([kind]);
+  });
+
+  it.each([
+    ["ได้มาตรฐานสากล", "ครัว มาตรฐานสากล"],
+    ["เราสัญญาว่าอบใหม่", "คำ สัญญาว่า จะอบใหม่"],
+    ["เปิดทุกวัน นี้คือร้านเรา", "เปิดทุกวัน"],
+    ["รับซ่อมฟรีซ่อม", "ฟรีซ่อม"],
+    ["ซักฟรีซัก", "ฟรีซัก"],
+  ])("%s holds %s", (problem, text) => {
+    expect(claimsIn(text, { problem }, null)).toEqual([]);
+  });
+});
+
+describe("everyday Thai is no claim", () => {
+  it.each([
+    "ผ้าทอล้านนาที่ย้อมเอง",
+    "ปลูกข้าวสองนาที่บ้าน",
+    "ผ้าทอล้านนาของเรา",
+    "มากกว่าล้านนาที่เคยเห็น",
+    "ข้าวหลายพันธุ์",
+    "ข้าวพันธุ์ดีจากบ้าน",
+    "ข้าวเหนียวพันใบตอง",
+    "ด้ายพันรอบแกน",
+    "ความสะอาดมาเป็นอันดับแรก",
+    "วันหนึ่งคนทำงานก็ได้พัก",
+    "อบให้สุกสม่ำเสมอ",
+    "ร้านของผู้นำเข้าชา",
+    "งานของฟรีแลนซ์",
+  ])("%s", (text) => {
+    expect(claimsIn(text, PLAIN_TH, null)).toEqual([]);
+  });
+
+  it.each([
+    ["สองพันใบ", "number"],
+    ["หนึ่งพันรอบ", "number"],
+    ["สิบล้านคน", "number"],
+    ["อันดับหนึ่งของซอย", "rank"],
+  ])("still finds %s", (text, kind) => {
+    expect(claimsIn(text, PLAIN_TH, null)).toContain(kind);
+  });
+});
+
+// เ twice reads as แ, and ำ may arrive as two characters.
+describe("two spellings that look the same", () => {
+  it("holds a place typed with the other spelling, either way round", () => {
+    expect(claimsIn("ขนม แม่ฮ่องสอน", { idea: "ร้านจาก เเม่ฮ่องสอน" }, null)).toEqual([]);
+    expect(claimsIn("ขนม เเม่ฮ่องสอน", { idea: "ร้านจาก แม่ฮ่องสอน" }, null)).toEqual([]);
+    expect(claimsIn("ขนม ลำปาง", { idea: "ร้านจาก ลําปาง" }, null)).toEqual([]);
+  });
+
+  it("finds a form typed with the other spelling in the text", () => {
+    expect(claimsIn("ขนม เเม่ฮ่องสอน", PLAIN_TH, null)).toEqual(["place"]);
+  });
+});

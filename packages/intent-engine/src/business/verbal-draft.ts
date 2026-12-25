@@ -9,6 +9,7 @@ import {
   VERBAL_KEPT,
   VERBAL_QUOTE_MAX,
   VERBAL_SAMPLE_KEYS,
+  verbalBasisName,
   verbalOnSchema,
   verbalQuoteSchema,
   type PersonalityOn,
@@ -18,6 +19,7 @@ import { axisPointOf } from "./foundation-marks";
 import type { IntakeAnswers } from "./intake";
 import { linkedTextsSchema, type LinkedText } from "./linked-texts";
 import { BUSINESS_ANSWER_KEYS, givenAnswers, type BusinessAnswers } from "./reading";
+import { thaiSpanOf } from "./thai-spelling";
 import { claimsIn } from "./verbal-claims";
 
 /**
@@ -332,12 +334,12 @@ function partsOf({ name, positioning, personality, coreIdea, texts }: VerbalSour
 }
 
 function basisOf(
-  answers: string,
+  answers: BusinessAnswers,
   { name, positioning, personality, coreIdea, texts }: ReturnType<typeof partsOf>,
 ): VerbalBasis {
   return {
-    answers,
-    name: name?.text ?? null,
+    answers: fingerprintOf(answers),
+    name: verbalBasisName(name, answers),
     positioning: positioning?.statement ?? null,
     personality: personality?.settled ?? null,
     coreIdea: coreIdea?.statement ?? null,
@@ -352,7 +354,8 @@ function basisOf(
  * spaces the database writes.
  */
 export function verbalDraftFits(sources: VerbalSources): boolean {
-  const on = basisOf("00000000", partsOf(sources));
+  // With no answers the name is recorded whatever it is, the longest the record can be.
+  const on = basisOf({}, partsOf(sources));
   return JSON.stringify({ on }, null, 1).length <= BRAND_MAX_CHARS;
 }
 
@@ -383,9 +386,11 @@ const POLITE_ENDING = /(?:ครับ|ค่ะ|คะ)(?!\p{M}|[\u0E01-\u0E30\
 // A stand-in such as "x". A Thai vowel or tone mark is a mark, not a letter, and counts with it:
 // without that, a short whole word such as นิ่ง would be taken for one.
 const LETTERS = /[\p{L}\p{M}]/gu;
-const formOk = (text: string, max: number) =>
+const LETTERS_MIN = 3;
+const lettersIn = (text: string) => text.match(LETTERS)?.length ?? 0;
+const formOk = (text: string, max: number, letters = LETTERS_MIN) =>
   text.length <= max &&
-  (text.match(LETTERS)?.length ?? 0) >= 3 &&
+  lettersIn(text) >= letters &&
   !FORBIDDEN.test(text) &&
   !POLITE_ENDING.test(text);
 /** A text as a repeat is found: case, spaces and punctuation taken out. */
@@ -394,8 +399,8 @@ const plain = (text: string) => text.toLowerCase().replace(/[\s\p{P}]/gu, "");
 /** One item of the answer, with what each check reads of it. */
 type Item<T> = {
   kept: T;
-  /** Every text with its bound; each must be there. */
-  texts: [string, number][];
+  /** Every text with its bound, and the letters it needs where not three; each must be there. */
+  texts: [string, number, number?][];
   /** A value or a message: whether a quote is over its length, and whether the quotes stand. */
   longQuote?: boolean;
   quoted?: boolean;
@@ -478,7 +483,9 @@ export function readVerbalAnswer(
   }
 
   function faultOf<T>(item: Item<T>, own: Set<string>): VerbalItemFault | null {
-    const misshaped = item.texts.some(([text, max]) => text === "" || !formOk(text, max));
+    const misshaped = item.texts.some(
+      ([text, max, letters]) => text === "" || !formOk(text, max, letters),
+    );
     if (misshaped || item.longQuote) return "form";
     if (item.quoted === false) return "quote";
     const { word } = item;
@@ -495,16 +502,18 @@ export function readVerbalAnswer(
 
   /**
    * The quotes of one value or message. A quote is the owner's own words, so of the form checks only
-   * its length applies; without one or two that stand in the answers they name there is no quote.
+   * its length applies; without one or two that stand in the answers they name, each with three
+   * letters, there is no quote. It is found in either Thai spelling and kept in the owner's letters.
    */
   function quoted(quotes: (typeof answer.messages)[number]["quotes"]) {
     const texts = quotes.map((q) => ({ answer: q.answer, text: q.text.trim() }));
     const spans = texts.flatMap(({ answer: key, text }) => {
-      const start = text === "" ? -1 : (answers[key]?.indexOf(text) ?? -1);
-      return start < 0 ? [] : [{ answer: key, start, end: start + text.length, text }];
+      const typed = answers[key] ?? "";
+      const span = lettersIn(text) < LETTERS_MIN ? null : thaiSpanOf(typed, text);
+      return span ? [{ answer: key, ...span, text: typed.slice(span.start, span.end) }] : [];
     });
     return {
-      tooLong: texts.some((q) => q.text.length > MAX.quote),
+      tooLong: [...texts, ...spans].some((q) => q.text.length > MAX.quote),
       ok: quotes.length >= 1 && quotes.length <= QUOTES_MAX && spans.length === quotes.length,
       spans,
     };
@@ -579,10 +588,11 @@ export function readVerbalAnswer(
       return {
         kept: { word, sounds, avoid },
         texts: [
-          [word, MAX.word],
+          // Thai has whole words of two letters, and the word is checked against the personality.
+          [word, MAX.word, 0],
           [sounds, MAX.sounds],
           [avoid, MAX.avoid],
-        ] as [string, number][],
+        ] as Item<Line>["texts"],
         word,
         mayRecur: true,
         claimed: [sounds],
@@ -675,6 +685,6 @@ export async function draftVerbal(
     adapter: { ...VERBAL_DRAFT_ADAPTER },
     promptVersion: VERBAL_PROMPT_VERSION,
     options: parts,
-    brand: { on: basisOf(fingerprintOf(answers), sources) },
+    brand: { on: basisOf(answers, sources) },
   };
 }

@@ -215,12 +215,11 @@ describe("out of date", () => {
     expect(verbalRowRestsOn(draft.brand, draft.options, NOW)).toBe(true);
     expect(verbalRowRestsOn(draft.brand, draft.options, { ...NOW, coreIdea: null })).toBe(false);
     expect(verbalRowRestsOn(draft.brand, draft.options, renamed)).toBe(false);
-    expect(verbalRowRestsOn(draft.brand, [{ junk: "no name here" }], renamed)).toBe(true);
-    expect(verbalRowRestsOn(draft.brand, [{ junk: "Morning Mist" }], renamed)).toBe(false);
-    // The owner's own words in a quote are no text of the draft.
-    expect(verbalRowRestsOn(draft.brand, [{ quotes: [{ text: "Morning Mist" }] }], renamed)).toBe(
-      true,
-    );
+    // A row that no longer parses holds the key of its name alone.
+    expect(verbalRowRestsOn(draft.brand, [{ junk: "no name here" }], NOW)).toBe(true);
+    expect(verbalRowRestsOn(draft.brand, [{ junk: "no name here" }], renamed)).toBe(false);
+    const unnamed = { on: { ...NOW, name: null } };
+    expect(verbalRowRestsOn(unnamed, [{ junk: "x" }], renamed)).toBe(false);
     expect(verbalRowRestsOn({ on: {} }, draft.options, NOW)).toBe(false);
     expect(verbalRowRestsOn(null, draft.options, NOW)).toBe(false);
     // Texts of other nodes, which a record may hold beside the basis, move nothing.
@@ -452,5 +451,132 @@ describe("the entry to store", () => {
       values: [{ title: "My title", line: first.line }, words.values[1]],
     };
     expect(itemsOf(retitled)[0]).not.toHaveProperty("quotes");
+  });
+});
+
+describe("a name that is an ordinary word of the owner's", () => {
+  const INTAKE_WORD = { idea: "Tea from one farm", value: "Dried in the shade" };
+  const basis = (projectName: string, entries: StoredEntry[] = []) =>
+    verbalBasisNow(INTAKE_WORD, projectName, null, newestByNode(entries), null);
+  const saved = entry("name", { name: "Evening Rain" });
+
+  it("is not recorded while nobody has saved it, whatever its case", () => {
+    expect(basis("tea").name).toBeNull();
+    expect(basis("SHADE").name).toBeNull();
+    expect(basis("Morning Mist").name).toBe("Morning Mist");
+    expect(basis("tea", [entry("name", { name: "Tea" })]).name).toBe("Tea");
+  });
+
+  it("marks no part when the first name is saved, and matches the draft's own record", async () => {
+    const before = basis("tea");
+    const record = await draftVerbal(
+      {
+        intake: INTAKE_WORD,
+        intakeId: "intake-1",
+        sources: {
+          name: { status: "draft", text: "tea" },
+          positioning: null,
+          personality: null,
+          coreIdea: null,
+        },
+      },
+      {
+        complete: async () =>
+          JSON.stringify({
+            ...ANSWER,
+            vision: "A calm cup of tea",
+            mission: "",
+            values: [],
+            messages: [],
+          }),
+        model: "m",
+      },
+    );
+    expect(record.brand.on).toEqual(before);
+    const draft = { ...record, id: DRAFT_ID };
+    const after = basis("tea", [saved]);
+    expect(verbalDraftMoved(draft, after)).toBe(false);
+    expect(verbalPartsOf(newestByNode([saved]), draft, after).map((p) => p.is)).not.toContain(
+      "changed",
+    );
+  });
+});
+
+describe("a brand named as a piece of a part's id", () => {
+  it.each(["sage", "ice", "ion", "value"])("reads the row as the draft: %s", async (name) => {
+    const draft = await draftOn({ ...NOW, name });
+    const now = { ...NOW, name: "Garden Door" };
+    expect(verbalDraftMoved(draft, now)).toBe(false);
+    expect(verbalRowRestsOn(draft.brand, draft.options, now)).toBe(true);
+  });
+});
+
+describe("a new name that holds the old one", () => {
+  const on = { ...NOW, name: "หมอก" };
+  const now = { ...NOW, name: "หมอกเช้า" };
+
+  it("marks no words that already hold the new name", () => {
+    expect(verbalMoved(on, now, ["หมอกเช้าคั่วกาแฟ"])).toBe(false);
+    expect(verbalMoved(on, now, ["หมอกเช้าคั่วกาแฟ", "จากร้านหมอก"])).toBe(true);
+  });
+
+  it("still marks a longer old name when the new one is a piece of it", () => {
+    expect(verbalMoved(now, on, ["หมอกเช้าคั่วกาแฟ"])).toBe(true);
+  });
+});
+
+describe("own words written before a source was there", () => {
+  const BARE: VerbalOn = { ...NOW, positioning: null, personality: null, coreIdea: null };
+  const arrivals: [string, Partial<VerbalOn>][] = [
+    ["the positioning", { positioning: NOW.positioning }],
+    ["the personality", { personality: NOW.personality }],
+    ["the core idea", { coreIdea: NOW.coreIdea }],
+    ["all three", NOW],
+  ];
+
+  it.each(arrivals)("are not marked when %s arrives", (_name, arrival) => {
+    expect(partsOf(saved(BARE), null, { ...BARE, ...arrival }).map((p) => p.is)).toEqual(
+      Array(4).fill("person"),
+    );
+  });
+
+  it.each(arrivals)(
+    "are marked when %s arrives for words that came from a draft, and a draft",
+    async (_name, arrival) => {
+      const now = { ...BARE, ...arrival };
+      const agreed = entry("verbal-vision", {
+        vision: "Agreed words",
+        draft: { id: DRAFT_ID, as: "picked" },
+        on: BARE,
+      });
+      expect(partsOf([agreed], null, now)[0]?.is).toBe("changed");
+      expect(partsOf([], await draftOn(BARE), now)[0]?.is).toBe("changed");
+    },
+  );
+
+  it.each(CHANGES)("are still marked when %s changed or went", (_name, change) => {
+    expect(partsOf(saved(NOW), null, { ...NOW, ...change })[0]?.is).toBe("changed");
+  });
+});
+
+describe("the draft's words offered beside the person's", () => {
+  it("are not offered once they rest on earlier values", async () => {
+    const draft = await draftOn();
+    const entries = [entry("verbal-vision", { vision: "Our own vision", on: NOW })];
+    expect(partsOf(entries, draft, NOW)[0]?.drafted).not.toBeNull();
+    const now = { ...NOW, coreIdea: "Another idea" };
+    expect(partsOf(entries, draft, now)[0]?.drafted).toBeNull();
+  });
+});
+
+describe("a voice with a sample that is there with no value", () => {
+  it("is refused, as a voice with no sample is", () => {
+    const checked = checkEntry({
+      projectId: DRAFT_ID,
+      node: "verbal-voice",
+      kind: "given",
+      payload: { lines: [], samples: { hello: undefined } },
+    });
+    expect(checked.ok).toBe(false);
   });
 });

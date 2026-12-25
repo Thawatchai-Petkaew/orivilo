@@ -2,6 +2,7 @@ import { fingerprintOf } from "../resolver";
 import {
   draftedWords,
   sameVerbalWords,
+  verbalBasisName,
   verbalOnSchema,
   verbalTextsOf,
   verbalWordsOf,
@@ -15,7 +16,12 @@ import { givenAnswers } from "./reading";
 import { colourBasisNow, colourMoved } from "./standing";
 import type { StoredBrandDraft } from "./brand-draft";
 import type { SourceStatus } from "./color-draft";
-import { VERBAL_PARTS, type StoredVerbalDraft, type VerbalPartId } from "./verbal-draft";
+import {
+  VERBAL_PARTS,
+  verbalDraftSchema,
+  type StoredVerbalDraft,
+  type VerbalPartId,
+} from "./verbal-draft";
 
 /**
  * What the brand words rest on, when they are out of date and the four parts with their state
@@ -41,9 +47,10 @@ export function verbalBasisNow(
   newest: NewestByNode,
   brandDraft: StoredBrandDraft | null,
 ): VerbalOn {
+  const answers = givenAnswers(intake);
   return {
-    answers: fingerprintOf(givenAnswers(intake)),
-    name: verbalNameNow(newest, projectName)?.text ?? null,
+    answers: fingerprintOf(answers),
+    name: verbalBasisName(verbalNameNow(newest, projectName), answers),
     ...colourBasisNow(positioning, newest, brandDraft),
   };
 }
@@ -51,14 +58,20 @@ export function verbalBasisNow(
 /**
  * Whether words that rested on `on` are out of date. The answers and the colour's three sources
  * count as they are; the name counts only where the old name stands in one of the texts, so a name
- * saved for the first time never marks words it is not in.
+ * saved for the first time never marks words it is not in. A new name that holds the old one is
+ * taken out first, so words that already hold it are not marked.
  */
 export function verbalMoved(on: VerbalOn, now: VerbalOn, texts: readonly string[]): boolean {
   const { name } = on;
+  const next = now.name;
   return (
     on.answers !== now.answers ||
     colourMoved(on, now) ||
-    (name !== null && name !== now.name && texts.some((text) => text.includes(name)))
+    (name !== null &&
+      name !== next &&
+      texts.some((text) =>
+        (next?.includes(name) ? text.replaceAll(next, " ") : text).includes(name),
+      ))
   );
 }
 
@@ -66,21 +79,21 @@ export function verbalDraftMoved(draft: StoredVerbalDraft, now: VerbalOn): boole
   return verbalMoved(draft.brand.on, now, draft.options.flatMap(verbalTextsOf));
 }
 
-/** Every text of a stored `options` value, whatever its shape, but for the owner's quoted words. */
-function rawTexts(value: unknown): string[] {
-  if (typeof value === "string") return [value];
-  if (typeof value !== "object" || value === null) return [];
-  return Object.entries(value).flatMap(([key, held]) => (key === "quotes" ? [] : rawTexts(held)));
-}
+const readable = verbalDraftSchema.pick({ options: true, brand: true });
 
 /**
  * Whether a stored row rests on what holds now. Asked of the raw columns, so a row that no longer
- * parses as a draft still counts.
+ * parses as a draft still counts. Such a row holds no text to search, and the name is part of the
+ * key it holds, so any other name moves it.
  */
 export function verbalRowRestsOn(brand: unknown, options: unknown, now: VerbalOn): boolean {
+  const draft = readable.safeParse({ brand, options });
+  if (draft.success) {
+    return !verbalMoved(draft.data.brand.on, now, draft.data.options.flatMap(verbalTextsOf));
+  }
   // A record may hold the texts of other nodes beside the basis; they move nothing.
   const on = verbalOnSchema.loose().safeParse((brand as { on?: unknown } | null)?.on);
-  return on.success && !verbalMoved(on.data, now, rawTexts(options));
+  return on.success && on.data.name === now.name && !verbalMoved(on.data, now, []);
 }
 
 export type VerbalPartState = {
@@ -93,6 +106,20 @@ export type VerbalPartState = {
   drafted: VerbalWords | null;
 };
 
+/**
+ * What a person's words rest on. Words written with no draft rest only on the sources that were
+ * there when they were saved: one that was missing or skipped then never marks them.
+ */
+function restedOn({ on, draft }: { on: VerbalOn; draft?: unknown }, now: VerbalOn): VerbalOn {
+  if (draft !== undefined) return on;
+  return {
+    ...on,
+    positioning: on.positioning ?? now.positioning,
+    personality: on.personality ?? now.personality,
+    coreIdea: on.coreIdea ?? now.coreIdea,
+  };
+}
+
 /** The four parts, always, in page order. */
 export function verbalPartsOf(
   newest: NewestByNode,
@@ -103,15 +130,21 @@ export function verbalPartsOf(
     const node = `verbal-${id}` as const;
     const offered = draftedWords(draft, node) ?? null;
     const entry = newest[node];
+    // The draft's words are out of date by what that draft rested on.
+    const stale =
+      draft !== null && offered !== null
+        ? verbalMoved(draft.brand.on, now, verbalTextsOf(offered))
+        : false;
     if (entry !== null) {
-      const { on } = entry.payload;
       const words = verbalWordsOf(entry.payload, "draft", "on");
       return {
         id,
-        is: verbalMoved(on, now, verbalTextsOf(words)) ? "changed" : "person",
+        is: verbalMoved(restedOn(entry.payload, now), now, verbalTextsOf(words))
+          ? "changed"
+          : "person",
         by: "person",
         words,
-        drafted: offered !== null && !sameVerbalWords(words, offered) ? offered : null,
+        drafted: offered !== null && !stale && !sameVerbalWords(words, offered) ? offered : null,
       };
     }
     if (offered === null || draft === null) {
@@ -119,7 +152,7 @@ export function verbalPartsOf(
     }
     return {
       id,
-      is: verbalMoved(draft.brand.on, now, verbalTextsOf(offered)) ? "changed" : "draft",
+      is: stale ? "changed" : "draft",
       by: "ai",
       words: offered,
       drafted: null,

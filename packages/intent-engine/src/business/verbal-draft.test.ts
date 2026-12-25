@@ -948,3 +948,54 @@ describe("whether the record fits", () => {
     expect(JSON.stringify({ on }, null, 1)).toHaveLength(12_000);
   });
 });
+
+describe("a quote copied in the other spelling", () => {
+  const value2 = "กาแฟคั่วเองเเละส่งถึงบ้าน ใช้น้ํานมสด";
+  const quoted = (text: string) =>
+    readVerbalAnswer(
+      raw({ messages: [message("คั่วเอง", [{ answer: "value", text }]), MESSAGES[1]] }),
+      { ...ANSWERS, value: value2 },
+      AGREED,
+    );
+
+  it.each([
+    ["และส่งถึงบ้าน", "เเละส่งถึงบ้าน"],
+    ["ใช้น้ำนมสด", "ใช้น้ํานมสด"],
+    ["เเละส่งถึงบ้าน", "เเละส่งถึงบ้าน"],
+  ])("finds %s and stores the owner's own letters", (sent, owned) => {
+    const [first] = partOf(quoted(sent), "messages").messages;
+    const start = value2.indexOf(owned);
+    expect(first.quotes).toEqual([
+      { answer: "value", start, end: start + owned.length, text: owned },
+    ]);
+  });
+
+  it("drops a quote whose own letters are over the bound", () => {
+    const owned = "เเ".repeat(61);
+    const answer = readVerbalAnswer(
+      raw({ messages: [message("Kept dry", [{ answer: "idea", text: "แ".repeat(61) }])] }),
+      { idea: owned },
+      AGREED,
+    );
+    expect(faults(answer.items.messages.dropped)).toEqual({ form: 1 });
+  });
+});
+
+describe("a personality word of two letters", () => {
+  it.each(["ไว", "คม", "สด", "ใส"])("has its line: %s", (word) => {
+    const sources = { ...AGREED, personality: { ...PERSONALITY, person: "ไว คม สด ใส" } };
+    const answer = read(voice({ lines: [line(word)] }), sources);
+    expect(partOf(answer, "voice").lines).toEqual([line(word)]);
+  });
+});
+
+describe("a quote of fewer than three letters", () => {
+  it.each(["o", "om", "...", "ร", "12"])("is no quote: %s", (text) => {
+    const answer = readVerbalAnswer(
+      raw({ messages: [message("Kept dry", [{ answer: "idea", text }])] }),
+      { idea: `from 12 ร ... ${INTAKE.idea}` },
+      AGREED,
+    );
+    expect(faults(answer.items.messages.dropped)).toEqual({ quote: 1 });
+  });
+});

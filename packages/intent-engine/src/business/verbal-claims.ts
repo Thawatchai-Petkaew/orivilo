@@ -1,4 +1,6 @@
 import { BUSINESS_ANSWER_KEYS, type BusinessAnswers } from "./reading";
+import { thaiSpelled } from "./thai-spelling";
+import { LONG_PLACE_NAMES, OTHER_NAMES } from "./verbal-pairs";
 
 /**
  * `verbal-claims-1` (ORV-376 tech notes section 4): a closed list of the claims that only the
@@ -21,10 +23,14 @@ export const CLAIM_KINDS = [
 export type ClaimKind = (typeof CLAIM_KINDS)[number];
 
 const DIGITS = "[0-9๐-๙]+(?:[.,][0-9๐-๙]+)*";
-const THAI_NUMBER =
-  "(?:หนึ่ง|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า|สิบ|ยี่|ร้อย|พัน|หมื่น|แสน|ล้าน|ครึ่ง)";
+// พัน of พันธุ์ (a variety) is no thousand, and ล้านนา (Lanna) is no million.
+const PHAN = "พัน(?!ธุ์)";
+const LAN = "ล้าน(?!นา)";
+// วันหนึ่ง is "one day", so หนึ่ง after วัน counts nothing.
+const THAI_NUMBER = `(?:(?<!วัน)หนึ่ง|สอง|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า|สิบ|ยี่|ร้อย|${PHAN}|หมื่น|แสน|${LAN}|ครึ่ง)`;
+// นาที่ is นา with ที่ and no minute.
 const THAI_COUNTING =
-  "(?:ปี|เดือน|สัปดาห์|วัน|ชั่วโมง|นาที|คน|ราย|ครั้ง|รอบ|เท่า|สาขา|แห่ง|ร้าน|บาท|เปอร์เซ็นต์|ชิ้น|ใบ|คู่|แก้ว|ขวด|กล่อง|จาน|ตัว|ดาว|ประเทศ|จังหวัด)";
+  "(?:ปี|เดือน|สัปดาห์|วัน|ชั่วโมง|นาที(?!่)|คน|ราย|ครั้ง|รอบ|เท่า|สาขา|แห่ง|ร้าน|บาท|เปอร์เซ็นต์|ชิ้น|ใบ|คู่|แก้ว|ขวด|กล่อง|จาน|ตัว|ดาว|ประเทศ|จังหวัด)";
 
 /** The provinces but for เลย, ตาก, แพร่, น่าน and สตูล, which are everyday words; then Bangkok. */
 const THAI_PLACES = [
@@ -43,8 +49,10 @@ const THAI_PLACES = [
 const FORMS: Record<ClaimKind, RegExp[]> = {
   number: [
     new RegExp(DIGITS, "g"),
-    new RegExp(`${THAI_NUMBER}+\\s?${THAI_COUNTING}`, "g"),
-    /(?:หลาย|นับ|กว่า)(?:สิบ|ร้อย|พัน|หมื่น|แสน|ล้าน)/g,
+    // A number is read from its first word, so a longer one never holds a shorter. พัน alone before
+    // ใบ or รอบ is "wrap around" and no thousand.
+    new RegExp(`(?<!${THAI_NUMBER})(?!พัน\\s?(?:ใบ|รอบ))${THAI_NUMBER}+\\s?${THAI_COUNTING}`, "g"),
+    new RegExp(`(?:หลาย|นับ|กว่า)(?:สิบ|ร้อย|${PHAN}|หมื่น|แสน|${LAN})`, "g"),
     /\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|dozens?|twice)\b/gi,
   ],
   award: [
@@ -56,12 +64,13 @@ const FORMS: Record<ClaimKind, RegExp[]> = {
     /\b(?:certified|certificates?|certification|accredited|licen[cs]ed|patented|organic|halal)\b/gi,
   ],
   rank: [
-    // ในที่สุด is "at last" and claims nothing.
-    /(?<!ใน)ที่สุด|อันดับ|เบอร์หนึ่ง|ที่หนึ่ง|หนึ่งเดียว|ชั้นนำ|แถวหน้า|ผู้นำ|เหนือกว่า|ไม่มีใครเทียบ|กว่า(?:ใคร|ที่อื่น|เจ้าอื่น|ร้านอื่น)|(?:เจ้า|ราย|แห่ง)(?:แรก|เดียว)/g,
+    // ในที่สุด is "at last", อันดับแรก "comes first" and ผู้นำเข้า "importer": none claims a rank.
+    /(?<!ใน)ที่สุด|อันดับ(?!แรก)|เบอร์หนึ่ง|ที่หนึ่ง|หนึ่งเดียว|ชั้นนำ|แถวหน้า|ผู้นำ(?!เข้า)|เหนือกว่า|ไม่มีใครเทียบ|กว่า(?:ใคร|ที่อื่น|เจ้าอื่น|ร้านอื่น)|(?:เจ้า|ราย|แห่ง)(?:แรก|เดียว)/g,
     /\b(?:best|finest|greatest|fastest|cheapest|freshest|largest|biggest|safest|number one|leading|leaders?|top-rated|world[- ]class|first[- ]class|unrivall?ed|unmatched|the only|better than)\b/gi,
   ],
   guarantee: [
-    /รับประกัน|การันตี|คืนเงิน|ส่วนลด|ลดราคา|ฟรี|สัญญาว่า|เราสัญญา/g,
+    // ฟรีแลนซ์, ฟรีซดราย and ฟรีซเซอร์ are freelance, freeze-dry and freezer.
+    /รับประกัน|การันตี|คืนเงิน|ส่วนลด|ลดราคา|ฟรี(?!แลนซ์|ซดราย|ซเซอร์)|สัญญาว่า|เราสัญญา/g,
     /\b(?:guarante\w*|warrant(?:y|ies)|money[- ]back|refund\w*|discount\w*|free of charge|for free|risk[- ]free|promise[sd]?)\b/gi,
   ],
   testimonial: [
@@ -72,8 +81,8 @@ const FORMS: Record<ClaimKind, RegExp[]> = {
   ],
   place: [new RegExp(THAI_PLACES.join("|"), "g"), /\b(?:branch(?:es)?|nationwide|worldwide)\b/gi],
   often: [
-    // ทุกวันนี้ is "these days" and เสมอภาค is "equal": neither says how often.
-    /ทุกวัน(?!นี้)|ทุกครั้ง|ทุกเช้า|ทุกคืน|เสมอ(?!ภาค)|ตลอดเวลา|ตลอด\s?24\s?ชั่วโมง/g,
+    // ทุกวันนี้ is "these days", เสมอภาค "equal" and สม่ำเสมอ "evenly": none says how often.
+    /ทุกวัน(?!นี้)|ทุกครั้ง|ทุกเช้า|ทุกคืน|(?<!สม่ำ)เสมอ(?!ภาค)|ตลอดเวลา|ตลอด\s?24\s?ชั่วโมง/g,
     /\b(?:every (?:day|time|morning|night)|always|never|around the clock)\b/gi,
   ],
 };
@@ -91,10 +100,18 @@ const arabic = (text: string) =>
 const numbersIn = (text: string) =>
   (arabic(text).match(new RegExp(DIGITS, "g")) ?? []).map((n) => n.replaceAll(",", ""));
 const unspaced = (text: string) => arabic(text).toLowerCase().replace(/\s/g, "");
+/** Latin words, one space apart; a digit glued to a letter is read apart from it (250ml). */
 const latinWords = (text: string) =>
   text
     .toLowerCase()
+    .replace(/(?<=\d)(?=[a-z])|(?<=[a-z])(?=\d)/g, " ")
     .replace(/[^a-z0-9'-]+/g, " ")
+    .trim();
+/** The same words with each hyphen a space, but for a word after "non-" or "no-". */
+const unhyphened = (words: string) =>
+  words
+    .replace(/\bnon?-[a-z0-9'-]+/g, " ")
+    .replace(/[- ]+/g, " ")
     .trim();
 /** A Latin form and what it is as a singular: a plural is held by its singular. */
 const singularsOf = (word: string) =>
@@ -105,19 +122,136 @@ const singularsOf = (word: string) =>
     word.replace(/(ch|sh|ss|x)es$/, "$1"),
   ].filter((form) => form !== "");
 
-/** Whether an answer holds the form that was found (tech notes section 4, "How a form is held"). */
-function holderOf(answers: BusinessAnswers): (form: string) => boolean {
-  const given = BUSINESS_ANSWER_KEYS.flatMap((key) => answers[key] ?? []);
-  const numbers = new Set(given.flatMap(numbersIn));
-  const thai = given.map(unspaced);
-  const latin = given.map((text) => ` ${latinWords(text)} `);
-  return (form) => {
-    if (/^[0-9๐-๙]/.test(form)) return numbers.has(arabic(form).replaceAll(",", ""));
-    if (THAI.test(form)) return thai.some((text) => text.includes(unspaced(form)));
-    const word = latinWords(form);
-    if (word === "") return false;
-    return singularsOf(word).some((one) => latin.some((text) => text.includes(` ${one} `)));
+/** The small numbers, as words and as digits: the Thai word, the English word, the digits. */
+const SMALL_NUMBERS: [string | null, string | null, string][] = [
+  ["หนึ่ง", null, "1"],
+  ["สอง", "two", "2"],
+  ["สาม", "three", "3"],
+  ["สี่", "four", "4"],
+  ["ห้า", "five", "5"],
+  ["หก", "six", "6"],
+  ["เจ็ด", "seven", "7"],
+  ["แปด", "eight", "8"],
+  ["เก้า", "nine", "9"],
+  ["สิบ", "ten", "10"],
+  [null, "eleven", "11"],
+  [null, "twelve", "12"],
+  [null, "twenty", "20"],
+  [null, "thirty", "30"],
+  [null, "forty", "40"],
+  [null, "fifty", "50"],
+  [null, "sixty", "60"],
+  [null, "seventy", "70"],
+  [null, "eighty", "80"],
+  [null, "ninety", "90"],
+];
+const COUNTED = new RegExp(`^\\s?(${THAI_COUNTING})`);
+const THAI_COUNTED = new RegExp(`^(\\D+?)\\s?(${THAI_COUNTING})$`);
+
+/** A form that was found in a text, and what stands around it there. */
+type Found = {
+  form: string;
+  /** The hyphenated run the form was cut from, else the form. */
+  run: string;
+  /** For digits: the Thai counting word that follows them. */
+  unit: string | undefined;
+};
+
+function foundAt(text: string, form: string, at: number): Found {
+  const before = /[A-Za-z0-9'-]*$/.exec(text.slice(0, at))?.[0] ?? "";
+  const after = /^[A-Za-z0-9'-]*/.exec(text.slice(at + form.length))?.[0] ?? "";
+  const run = `${before}${form}${after}`;
+  return {
+    form,
+    run: run.includes("-") ? run : form,
+    unit: COUNTED.exec(text.slice(at + form.length))?.[1],
   };
+}
+
+/** Whether an answer holds the form that was found (tech notes section 4, "How a form is held"). */
+function holderOf(answers: BusinessAnswers): (found: Found, kind: ClaimKind) => boolean {
+  const given = BUSINESS_ANSWER_KEYS.flatMap((key) => answers[key] ?? []).map(thaiSpelled);
+  const numbers = new Set(given.flatMap(numbersIn));
+  const latin = given.map((text) => ` ${latinWords(text)} `);
+  const apart = latin.map((text) => ` ${unhyphened(text)} `);
+  /** As typed, so a space can end a word, and with the spaces taken out. */
+  const thai = given.flatMap((text) => [arabic(text), unspaced(text)]);
+
+  const cache = new Map<ClaimKind, Set<string>>();
+  /**
+   * Every Thai form of the kind that stands anywhere in an answer. Each pattern is tried at every
+   * place, so one match never swallows the next, and its exceptions count as they do in a text.
+   */
+  function thaiForms(kind: ClaimKind): Set<string> {
+    let forms = cache.get(kind);
+    if (forms) return forms;
+    forms = new Set();
+    for (const pattern of FORMS[kind].filter((one) => THAI.test(one.source))) {
+      const here = new RegExp(pattern.source, "y");
+      for (const text of thai) {
+        for (let at = 0; at < text.length; at += 1) {
+          here.lastIndex = at;
+          const match = here.exec(text);
+          if (match) forms.add(unspaced(match[0]));
+        }
+      }
+    }
+    cache.set(kind, forms);
+    return forms;
+  }
+
+  /** Whether an answer holds this name as it is written, in its own script. */
+  function written(name: string, kind: ClaimKind): boolean {
+    if (THAI.test(name)) return thaiForms(kind).has(unspaced(name));
+    const word = latinWords(name);
+    if (word === "") return false;
+    // A rank is not read with the hyphens taken out: "Best-loved" is no "best".
+    const texts = kind === "rank" ? latin : [...latin, ...apart];
+    return singularsOf(word).some((one) => texts.some((text) => text.includes(` ${one} `)));
+  }
+
+  const named = (name: string, kind: ClaimKind) =>
+    [name, ...(OTHER_NAMES.get(name.toLowerCase()) ?? [])].some((one) => written(one, kind));
+
+  /** A small number in its other forms; in Thai only with the same counting word. */
+  function numberHeld({ form, unit }: Found): boolean {
+    const counted = THAI_COUNTED.exec(form);
+    if (counted) {
+      const digits = SMALL_NUMBERS.find(([word]) => word === counted[1])?.[2];
+      if (digits === undefined) return false;
+      const same = new RegExp(`(?<![0-9.,])${digits}\\s?${counted[2]}`);
+      return given.some((text) => same.test(arabic(text)));
+    }
+    if (/^[0-9๐-๙]/.test(form)) {
+      const digits = arabic(form);
+      const [thaiWord, english] = SMALL_NUMBERS.find((pair) => pair[2] === digits) ?? [];
+      if (english && written(english, "number")) return true;
+      return !!thaiWord && unit !== undefined && thaiForms("number").has(`${thaiWord}${unit}`);
+    }
+    const english = form.toLowerCase();
+    const digits = SMALL_NUMBERS.find((pair) => pair[1] === english)?.[2];
+    return digits !== undefined && numbers.has(digits);
+  }
+
+  return (found, kind) => {
+    const { form, run } = found;
+    if (/^[0-9๐-๙]/.test(form) && numbers.has(arabic(form).replaceAll(",", ""))) return true;
+    if (kind === "number" && numberHeld(found)) return true;
+    if (/^[0-9๐-๙]/.test(form)) return false;
+    return named(form, kind) || (run !== form && written(run, kind));
+  };
+}
+
+/** `text` without the long Latin place names that an answer holds in either script. */
+function withoutHeldPlaces(text: string, held: (found: Found, kind: ClaimKind) => boolean) {
+  return LONG_PLACE_NAMES.reduce((rest, name) => {
+    const stands = new RegExp(`\\b${name}\\b`, "gi");
+    if (!stands.test(rest) || !held({ form: name, run: name, unit: undefined }, "place")) {
+      return rest;
+    }
+    // A small letter stays in its place, so the next capital word is still read as inside a sentence.
+    return rest.replace(stands, "x");
+  }, text);
 }
 
 /**
@@ -125,12 +259,22 @@ function holderOf(answers: BusinessAnswers): (form: string) => boolean {
  * is taken out of the text first. Only the six answers can hold a claim.
  */
 export function claimsIn(text: string, answers: BusinessAnswers, name: string | null): ClaimKind[] {
-  const own = name ? text.split(name).join(" ") : text;
+  const read = thaiSpelled(text);
+  const own = name ? read.split(thaiSpelled(name)).join(" ") : read;
   const held = holderOf(answers);
-  const named = own.match(THAI.test(own) ? LATIN_IN_THAI : NAMED_IN_ENGLISH) ?? [];
+  const names = withoutHeldPlaces(own, held);
+  const capitals = [...names.matchAll(THAI.test(own) ? LATIN_IN_THAI : NAMED_IN_ENGLISH)];
   return CLAIM_KINDS.filter((kind) => {
-    const found = FORMS[kind].flatMap((form) => own.match(form) ?? []);
-    if (kind === "place") found.push(...named.filter((word) => !DAY_OR_MONTH.test(word)));
-    return found.some((form) => !held(form));
+    const found = FORMS[kind].flatMap((form) =>
+      [...own.matchAll(form)].map((match) => foundAt(own, match[0], match.index)),
+    );
+    if (kind === "place") {
+      found.push(
+        ...capitals
+          .filter((match) => !DAY_OR_MONTH.test(match[0]))
+          .map((match) => foundAt(names, match[0], match.index)),
+      );
+    }
+    return found.some((one) => !held(one, kind));
   });
 }
