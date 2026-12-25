@@ -43,6 +43,7 @@ export * from "./business/foundation";
 export * from "./business/expression";
 export * from "./business/foundation-marks";
 export * from "./business/view";
+export * from "./business/board";
 export * from "./business/reading";
 export * from "./business/read";
 export * from "./business/positioning-draft";
