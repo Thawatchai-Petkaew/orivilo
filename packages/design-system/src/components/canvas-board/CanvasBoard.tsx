@@ -218,6 +218,10 @@ const ZOOM_STEP = 1.2;
 const ZOOM_KEYS = ["Meta", "Control"];
 /** A scroll of this many pixels straight up or down is a turn of a mouse wheel, not two fingers. */
 const WHEEL_NOTCH = 100;
+/** What a browser adds to `wheelDeltaY` for one step of a mouse wheel. */
+const WHEEL_STEP = 120;
+/** A scroll with no event for this long has ended: the next one is read anew. */
+const GESTURE_GAP = 150;
 /** How the window board takes the hand (ORV-379 design 5). */
 const WINDOW_FEEL = {
   panOnScroll: true,
@@ -225,6 +229,8 @@ const WINDOW_FEEL = {
   paneClickDistance: PRESS_SLIP,
   nodeClickDistance: PRESS_SLIP,
   autoPanOnNodeFocus: false,
+  // No selection box, also not with Shift: the board only shows.
+  selectionKeyCode: null,
 };
 
 const NODE_TYPES: NodeTypes = { orivilo: CanvasNode, group: NodeGroup };
@@ -933,32 +939,55 @@ function Board({
   };
 
   // A turn of a mouse wheel zooms round the pointer. React Flow cannot tell it from two fingers that
-  // scroll, so this one case is taken before React Flow sees the event.
+  // scroll, so this one case is taken before React Flow sees the event. One gesture keeps the answer
+  // its first event got, so the fast middle of a flick does not turn into a zoom.
+  const gesture = useRef({ at: -Infinity, zooms: false });
   const wheel = useRef<(event: WheelEvent) => void>(() => undefined);
   wheel.current = (event) => {
     if (event.ctrlKey || event.metaKey) return;
-    const lines = event.deltaMode === 1;
-    const notch = lines || (event.deltaX === 0 && Math.abs(event.deltaY) >= WHEEL_NOTCH);
     const target = event.target as Element;
-    if (!notch || !target.closest(".react-flow__renderer") || target.closest(".nowheel")) return;
+    if (target.closest(".nowheel")) return;
+    const lines = event.deltaMode === 1;
+    // Not in the standard, and every engine sends it: a wheel's steps are 120 each, two fingers
+    // send three times `deltaY`.
+    const legacy = (event as WheelEvent & { wheelDeltaY?: number }).wheelDeltaY ?? 0;
+    const step =
+      event.deltaX === 0 &&
+      legacy !== 0 &&
+      legacy % WHEEL_STEP === 0 &&
+      Math.abs(legacy) !== 3 * Math.abs(event.deltaY);
+    if (event.timeStamp - gesture.current.at >= GESTURE_GAP) {
+      gesture.current.zooms =
+        lines || step || (event.deltaX === 0 && Math.abs(event.deltaY) >= WHEEL_NOTCH);
+    }
+    gesture.current.at = event.timeStamp;
+    if (!gesture.current.zooms) return;
     const rect = wrapper.current?.getBoundingClientRect();
     if (!rect) return;
     event.preventDefault();
     event.stopPropagation();
+    // A step the engine reports small (a zoomed page, a slow first notch) zooms as a full one.
+    const by = step && Math.abs(event.deltaY) < WHEEL_NOTCH ? -legacy : event.deltaY;
     zoomAround(
       { x: event.clientX - rect.left, y: event.clientY - rect.top },
-      flow.getViewport().zoom * 2 ** (-event.deltaY * (lines ? 0.05 : 0.002)),
+      flow.getViewport().zoom * 2 ** (-by * (lines ? 0.05 : 0.002)),
       0,
     );
   };
+  // On the renderer, inside `.react-flow`: whatever listens there hears the wheel first, so a host
+  // learns that the person took the view.
   useEffect(() => {
-    const root = wrapper.current;
-    if (!windowed || !root) return;
+    const renderer = wrapper.current?.querySelector<HTMLElement>(`.react-flow__renderer${OWN}`);
+    if (!windowed || !renderer) return;
     const onWheel = (event: WheelEvent) => wheel.current(event);
     const stop = new AbortController();
-    root.addEventListener("wheel", onWheel, { capture: true, passive: false, signal: stop.signal });
+    renderer.addEventListener("wheel", onWheel, {
+      capture: true,
+      passive: false,
+      signal: stop.signal,
+    });
     return () => stop.abort();
-  }, [windowed]);
+  }, [windowed, chrome]);
 
   const jumpToNode = (id: string, options?: JumpOptions) => {
     const g = graphRef.current;
@@ -1025,6 +1054,15 @@ function Board({
         return canRedo;
       case "board.toggle-minimap":
         return !noMap;
+      // On the window ground a drag always moves, and no menu, search or sheet is mounted until the
+      // cards that bring something to hold (ORV-381, ORV-382).
+      case "board.pan-mode":
+      case "board.select-mode":
+      case "board.command-menu":
+      case "board.search":
+      case "board.shortcut-sheet":
+      case "app.open-context-menu":
+        return !windowed;
       case "board.paste":
         return clipboard !== null && clipboard.nodes.length > 0;
       case "board.zoom-to-selection":
@@ -1468,6 +1506,14 @@ function Board({
       return;
     }
 
+    // Escape on a card or a link of the window board does nothing: React Flow would select the card,
+    // then drop the focus.
+    if (windowed && event.key === "Escape" && (nodeId || edgeId)) {
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+
     // A node that opens something takes Enter and Space itself, before command routing, so neither
     // `node.open` nor the pan key runs (ORV-274). Only the focused node card, plain keys.
     if (
@@ -1618,7 +1664,7 @@ function Board({
       data-connecting={connecting ? "" : undefined}
       data-snap={snap ? "" : undefined}
       onKeyDownCapture={onKeyDownCapture}
-      onContextMenuCapture={chrome ? onContextMenuCapture : undefined}
+      onContextMenuCapture={chrome && !windowed ? onContextMenuCapture : undefined}
       onDoubleClick={onDoubleClick}
     >
       {/* The AI gradient for icons of the engine at work, in 24-unit icon space (ORV-57). */}
@@ -1638,14 +1684,14 @@ function Board({
         </defs>
       </svg>
       <BoardContext.Provider value={context}>
-        {chrome ? (
+        {chrome && !windowed ? (
           <CanvasContextMenu target={menuTarget} disabled={readOnly}>
             <div className="ds-board__surface">{flowElement}</div>
           </CanvasContextMenu>
         ) : (
           flowElement
         )}
-        {chrome ? (
+        {chrome && !windowed ? (
           <>
             <CommandMenu
               open={commandMenu !== null}

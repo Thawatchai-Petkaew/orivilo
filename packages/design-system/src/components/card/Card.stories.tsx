@@ -24,6 +24,7 @@ import {
 import { atWindow } from "../../testing/window";
 import { Backdrop } from "../backdrop/Backdrop";
 import { Matrix, Narrow } from "../matrix";
+import { Panel as RecordsPanel } from "../panel/Panel";
 import { Card, CardFooter, CardTitle, CardValue } from "./Card";
 import {
   BrandBookIcon,
@@ -575,7 +576,12 @@ function FloatTopRow({ lang, long = false }: { lang: FloatLang; long?: boolean }
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Card variant="float" shape="bar" data-testid="brand">
-        <Button variant="ghost" className="max-w-[232px] min-w-0">
+        <Button
+          variant="ghost"
+          className="max-w-[232px] min-w-0"
+          aria-haspopup="menu"
+          aria-expanded
+        >
           <Logo kind="mark" decorative />
           <span className="min-w-0 truncate" data-testid="brand-name">
             {long ? words.longBrand : words.brand}
@@ -584,7 +590,7 @@ function FloatTopRow({ lang, long = false }: { lang: FloatLang; long?: boolean }
         </Button>
       </Card>
       <Card variant="float" shape="bar" data-testid="parts">
-        <Button variant="ghost" iconOnly aria-label={words.all}>
+        <Button variant="ghost" iconOnly aria-label={words.all} aria-expanded>
           <StepsIcon className="size-5" />
         </Button>
         {words.parts.map((part, index) => (
@@ -613,17 +619,21 @@ function FloatTopRow({ lang, long = false }: { lang: FloatLang; long?: boolean }
           )}
         </Button>
       </Card>
-      <Card variant="float" shape="bar" data-testid="book">
-        <Button variant="primary" iconLeading={<BrandBookIcon />}>
-          Brand Book
-        </Button>
-      </Card>
+      {/* A pill of its own, outside every bar: no ring round the one primary action. */}
+      <Button
+        variant="primary"
+        className="min-h-11!"
+        iconLeading={<BrandBookIcon />}
+        data-testid="book"
+      >
+        Brand Book
+      </Button>
     </div>
   );
 }
 
 /** The line while AI works: the live edge, the strong words, the quiet words, the meter, stop. */
-function FloatLine({ lang }: { lang: FloatLang }) {
+function FloatLine({ lang, pressed = false }: { lang: FloatLang; pressed?: boolean }) {
   const words = FLOAT[lang];
   return (
     <div className="flex">
@@ -643,7 +653,7 @@ function FloatLine({ lang }: { lang: FloatLang }) {
         <span className="me-1 w-18 shrink-0">
           <Progress label={words.meter} labelHidden value={4} max={9} size="sm" />
         </span>
-        <Button variant="secondary" size="sm">
+        <Button variant={pressed ? "primary" : "secondary"} size="sm" loading={pressed}>
           {words.stop}
         </Button>
       </Card>
@@ -675,7 +685,18 @@ function FloatList({ lang }: { lang: FloatLang }) {
             />
           ))}
         </RowList>
+        <RecordsPanel title={words.meter} titleAs="h4">
+          <RowList density="compact">
+            <Row title={<span data-testid="in-panel">{words.what}</span>} />
+          </RowList>
+        </RecordsPanel>
       </Card>
+      {/* The list in the dialog that covers the board, under 1024 px. */}
+      <div data-chrome-rows="">
+        <RowList density="compact">
+          <Row title={<span data-testid="in-dialog">{words.all}</span>} />
+        </RowList>
+      </div>
     </div>
   );
 }
@@ -689,7 +710,19 @@ async function playTopRow(root: HTMLElement, lang: FloatLang) {
   const canvas = within(root);
   const words = FLOAT[lang];
   await document.fonts.ready;
-  for (const id of ["brand", "parts", "theme", "book"]) {
+  const book = canvas.getByTestId("book");
+  await expect(heightOf(book)).toBeCloseTo(44, 0);
+  await expect(book.closest(".ds-card")).toBeNull();
+  // The open list button has the selection look; the menu's trigger, open too, does not.
+  const list = canvas.getByRole("button", { name: words.all });
+  await expect(getComputedStyle(list).backgroundColor).toBe(
+    resolvedColor(list, "--ds-selection-bg"),
+  );
+  await expect(getComputedStyle(list).color).toBe(resolvedColor(list, "--ds-selection-fg"));
+  const brand = canvas.getByTestId("brand-name").closest("button") as HTMLElement;
+  await expect(brand).toHaveAttribute("aria-expanded", "true");
+  await expect(getComputedStyle(brand).backgroundColor).toBe("rgba(0, 0, 0, 0)");
+  for (const id of ["brand", "parts", "theme"]) {
     const bar = canvas.getByTestId(id);
     await expect(heightOf(bar), id).toBeCloseTo(44, 0);
     await expect(getComputedStyle(bar).borderTopLeftRadius).toBe("22px");
@@ -781,6 +814,20 @@ export const FloatLiveLine: Story = {
   play: async ({ canvasElement }) => playLine(canvasElement),
 };
 
+/** A press on the line's button is under way: its ring keeps the button's ink, not the line's. */
+export const FloatLiveLinePressed: Story = {
+  globals: { mode: "dark" },
+  render: () => <FloatLine lang="th" pressed />,
+  play: async ({ canvasElement }) => {
+    const line = within(canvasElement).getByTestId("line");
+    const button = line.querySelector<HTMLElement>(".ds-button") as HTMLElement;
+    const ringIn = (el: Element) =>
+      getComputedStyle(el.querySelector(".ds-spinner__ring") as Element).color;
+    await expect(ringIn(button)).toBe(getComputedStyle(button).color);
+    await expect(ringIn(line)).toBe(resolvedColor(line, "--ds-ai-gradient-start"));
+  },
+};
+
 /** The live line in English, light. */
 export const FloatLiveLineInEnglish: Story = {
   globals: { locale: "en", mode: "light" },
@@ -798,10 +845,15 @@ async function playList(root: HTMLElement) {
   await expect(style.boxShadow).not.toBe("none");
   expectGround(list, "--cmp-card-float-bg");
   expectRimAtRest(list, "--cmp-card-border");
-  const rows = [...list.querySelectorAll<HTMLElement>(".ds-row")];
+  const rows = [...list.querySelectorAll<HTMLElement>(".ds-row")].filter(
+    (row) => row.closest(".ds-panel") === null,
+  );
   // A row straight on it takes the card's own value: its rim alone sets it off.
   expectGround(rows[1] as HTMLElement, "--cmp-row-bg");
   for (const row of rows) await expect(family(row)).toMatch(CHROME_STACK);
+  // A row in a panel on the card is text to read; the dialog's list is chrome.
+  await expect(family(canvas.getByTestId("in-panel"))).toMatch(BODY_STACK);
+  await expect(family(canvas.getByTestId("in-dialog"))).toMatch(CHROME_STACK);
   // The note is text to read.
   await expect(family(list.querySelector("p") as Element)).toMatch(BODY_STACK);
 }
@@ -857,13 +909,38 @@ async function withFinger(check: () => Promise<void>) {
   }
 }
 
+/** For a finger the X at the head of a side card takes a press 44 px high and wide. */
+export const FloatSideCardForAFinger: Story = {
+  render: () => <FloatList lang="th" />,
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    await withFinger(async () => {
+      const close = within(canvasElement).getByRole("button", { name: FLOAT.th.close });
+      const box = close.getBoundingClientRect();
+      await expect(box.height).toBeCloseTo(32, 0);
+      const x = box.left + box.width / 2;
+      const y = box.top + box.height / 2;
+      for (const [dx, dy] of [
+        [-21.5, 0],
+        [21.5, 0],
+        [0, -21.5],
+        [0, 21.5],
+      ] as const) {
+        const hit = document.elementFromPoint(x + dx, y + dy);
+        await expect(close.contains(hit), `${dx}, ${dy}`).toBe(true);
+      }
+    });
+  },
+};
+
 /** For a finger the look stays and each control's hit area is 44 high, out to its bar's edges. */
 export const FloatBarForAFinger: Story = {
   render: () => <FloatTopRow lang="th" />,
   play: async ({ canvasElement }) => {
     await document.fonts.ready;
     await withFinger(async () => {
-      for (const id of ["brand", "parts", "theme", "book"]) {
+      await expect(heightOf(within(canvasElement).getByTestId("book"))).toBeCloseTo(44, 0);
+      for (const id of ["brand", "parts", "theme"]) {
         const bar = within(canvasElement).getByTestId(id);
         await expect(heightOf(bar), id).toBeCloseTo(44, 0);
         const outer = bar.getBoundingClientRect();

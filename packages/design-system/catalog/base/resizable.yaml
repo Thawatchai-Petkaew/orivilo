@@ -15,7 +15,7 @@ states: [default, handle-hover, handle-focus-visible, dragging, collapsed, float
 recipes: [neutral, professional, friendly]
 examples: []
 rules:
-  - "Width and collapsed state persist in this browser under `storageKey`; a collapsed panel keeps a reopen control visible"
+  - "Width and collapsed state persist in this browser under `storageKey`; a collapsed panel keeps a reopen control visible. Only what the person sets is saved: a smaller `maxSize` cuts the drawn width and leaves the saved one"
   - "Bounds come from the resizable tokens (240, 320, 480 px) unless the props set them"
   - "Built in house (a window splitter for one side panel), no dependency"
   - "`floating` (ORV-379): the handle stands in the 12 px beside the panel and takes none of its width; its line shows on hover, focus and drag only, 24 px short of both ends"

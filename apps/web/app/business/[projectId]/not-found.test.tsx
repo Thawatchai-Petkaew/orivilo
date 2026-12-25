@@ -4,36 +4,36 @@ import { webMessages } from "../../../i18n/messages";
 
 vi.mock("server-only", () => ({}));
 vi.mock("../../../i18n/LocaleSwitch", () => ({ LocaleSwitch: () => null }));
-const state = vi.hoisted(() => ({ locale: "en" as "en" | "th", path: "" }));
-vi.mock("next/navigation", () => ({ usePathname: () => state.path }));
+const state = vi.hoisted(() => ({ locale: "en" as "en" | "th", theme: "" }));
+vi.mock("next/headers", () => ({
+  cookies: async () => ({ get: () => (state.theme === "" ? undefined : { value: state.theme }) }),
+}));
 vi.mock("../../../i18n/locale", async () => {
   const { webMessages: all } = await import("../../../i18n/messages");
   return { getWebMessages: async () => ({ locale: state.locale, m: all[state.locale] }) };
 });
 
-const { default: ProjectNotFound } = await import("./not-found");
+const { default: ProjectNotFound, generateViewport } = await import("./not-found");
 
-const ID = "11111111-1111-4111-8111-111111111111";
-
-// ORV-379 design section 10: the board's route draws no shell header, so its 404 brings it; the
-// guidebook under it keeps the shell's own and must not get a second.
-describe.each(["th", "en"] as const)("a project's not-found page in %s", (locale) => {
-  const render = async (path: string) => {
+// ORV-379 design section 10: the board's route draws no shell header, so its 404 brings it.
+describe.each(["th", "en"] as const)("a board's not-found page in %s", (locale) => {
+  it("shows the app header over today's 404", async () => {
     state.locale = locale;
-    state.path = path;
-    return renderToStaticMarkup(await ProjectNotFound());
-  };
-
-  it("shows the app header over today's 404 on the board's address", async () => {
-    const html = await render(`/business/${ID}`);
+    const html = renderToStaticMarkup(await ProjectNotFound());
     expect(html.match(/<header[\s>]/g)).toHaveLength(1);
     expect(html.indexOf("<header")).toBeLessThan(html.indexOf("<main"));
     expect(html).toContain(webMessages[locale].notFound.heading);
   });
+});
 
-  it("adds no header under the guidebook's address", async () => {
-    const html = await render(`/business/${ID}/guidebook`);
-    expect(html).not.toContain("<header");
-    expect(html).toContain(webMessages[locale].notFound.heading);
+// ORV-379 design section 21, 4: the empty document of the 404 is in the board's theme.
+describe("the not-found page's viewport", () => {
+  it.each([
+    ["", { colorScheme: "dark", themeColor: "#060606" }],
+    ["light", { colorScheme: "light", themeColor: "#F1F1F1" }],
+  ])("with the cookie %j is the board's", async (theme, viewport) => {
+    state.theme = theme;
+    expect(await generateViewport()).toEqual(viewport);
+    state.theme = "";
   });
 });

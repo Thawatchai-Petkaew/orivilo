@@ -209,6 +209,11 @@ describe("ORV-379 section 3: what gives way, on both sides of each threshold", (
     expect(at(w - 1, 800, input).partsShow).toBe(less);
   });
 
+  it("gives the parts of the board their own room, between the brand and the theme", () => {
+    // 1280: theme at 1280 - 12 - 139 - 8 - 44 = 1077; brand 12 to 169; 8 on each side.
+    expect(at(1280, 800, { brand: 157 }).partsRoom).toBe(1077 - 8 - (169 + 8));
+  });
+
   it("cuts the brand so the list button and the tools keep their place", () => {
     expect(at(360, 780, { brand: 232 }).brand?.w).toBe(180);
     expect(at(1280, 800, { brand: 300 }).brand?.w).toBe(232);

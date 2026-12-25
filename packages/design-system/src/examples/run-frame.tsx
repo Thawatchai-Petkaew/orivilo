@@ -116,8 +116,9 @@ export function RunFrame({
     };
     let from: { x: number; y: number } | null = null;
     const down = (event: PointerEvent) => {
-      // A press on the dock's buttons zooms or fits.
-      if ((event.target as Element).closest(".react-flow__panel button")) mine();
+      // A press on a zoom or fit button of the dock; showing the small map moves nothing.
+      if ((event.target as Element).closest('.react-flow__panel [data-command^="board.zoom"]'))
+        mine();
       from = { x: event.clientX, y: event.clientY };
     };
     const move = (event: PointerEvent) => {

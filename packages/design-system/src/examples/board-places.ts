@@ -68,6 +68,8 @@ export interface Places {
   brand: Box | null;
   strip: Box | null;
   partsShow: "names" | "numbers" | "button";
+  /** The room the parts of the board have, which a container query of that width reads. */
+  partsRoom: number;
   theme: Box | null;
   book: Box | null;
   lines: Box[];
@@ -173,7 +175,7 @@ function topRow(input: PlacesInput) {
     room >= PARTS_ROOM.names ? "names" : room >= PARTS_ROOM.numbers ? "numbers" : "button";
   const stripW = { names, numbers, button }[partsShow];
   const strip: Box = { x: from, y: EDGE, w: stripW, h: ROW };
-  return { brand, strip, partsShow, theme, book };
+  return { brand, strip, partsShow, partsRoom: room, theme, book };
 }
 
 function lay(input: PlacesInput, mapWanted: boolean): { places: Places; talkRoom: number } {

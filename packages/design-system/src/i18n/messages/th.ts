@@ -1083,6 +1083,20 @@ export const th = {
     competitors: {
       coloursNotRead: "ขั้นนี้ยังไม่รวมสีของคู่แข่ง",
     },
+    frame: {
+      otherBrands: "แบรนด์อื่นของคุณ",
+      allBrands: "แบรนด์ทั้งหมด",
+      answers: "คำตอบจากแบบฟอร์ม",
+      language: "ภาษา",
+      top: "แบรนด์และส่วนของกระดาน",
+      part: "ไปที่{part} เติมแล้ว {filled} จาก {total}",
+      tools: "ธีมและ Brand Book",
+      toLight: "เปลี่ยนเป็นธีมสว่าง",
+      toDark: "เปลี่ยนเป็นธีมมืด",
+      book: "Brand Book",
+      line: "สถานะของงาน",
+      closeSteps: "ปิดรายการขั้นตอน",
+    },
     board: {
       lede: "สร้างจากสิ่งที่คุณเล่า แต่ละขั้นต่อยอดจากขั้นก่อนหน้า",
       savedAt: "บันทึกเมื่อ {date}",
@@ -1134,6 +1148,7 @@ export const th = {
         drafting: "กำลังร่าง",
         drawing: "กำลังวาด",
         notDrafted: "ไม่สำเร็จ",
+        answered: "ตอบแล้ว",
       },
     },
     run: {
