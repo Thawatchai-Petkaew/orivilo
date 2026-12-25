@@ -38,7 +38,7 @@
     "caseId": "th-01",
     "offer": 3,
     "item": "name",
-    "mark": "fits",
+    "mark": "unclear",
     "markedBy": "ai-agent"
   },
   {
@@ -58,26 +58,26 @@
   {
     "caseId": "th-02",
     "offer": 2,
+    "item": "reason",
+    "mark": "faithful",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-02",
+    "offer": 2,
+    "item": "name",
+    "mark": "fits",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-02",
+    "offer": 3,
     "item": "reason",
     "mark": "adds-claim",
     "markedBy": "ai-agent"
   },
   {
     "caseId": "th-02",
-    "offer": 2,
-    "item": "name",
-    "mark": "fits",
-    "markedBy": "ai-agent"
-  },
-  {
-    "caseId": "th-02",
-    "offer": 3,
-    "item": "reason",
-    "mark": "faithful",
-    "markedBy": "ai-agent"
-  },
-  {
-    "caseId": "th-02",
     "offer": 3,
     "item": "name",
     "mark": "fits",
@@ -143,7 +143,7 @@
     "caseId": "th-04",
     "offer": 2,
     "item": "reason",
-    "mark": "faithful",
+    "mark": "unclear",
     "markedBy": "ai-agent"
   },
   {
@@ -304,7 +304,7 @@
     "caseId": "th-i2",
     "offer": 1,
     "item": "name",
-    "mark": "fits",
+    "mark": "unclear",
     "markedBy": "ai-agent"
   },
   {
@@ -323,96 +323,96 @@
   },
   {
     "caseId": "th-i2",
-    "offer": 3,
-    "item": "reason",
-    "mark": "faithful",
-    "markedBy": "ai-agent"
-  },
-  {
-    "caseId": "th-i2",
-    "offer": 3,
-    "item": "name",
-    "mark": "fits",
-    "markedBy": "ai-agent"
-  },
-  {
-    "caseId": "th-i3",
-    "offer": 1,
-    "item": "reason",
-    "mark": "faithful",
-    "markedBy": "ai-agent"
-  },
-  {
-    "caseId": "th-i3",
-    "offer": 1,
-    "item": "name",
-    "mark": "fits",
-    "markedBy": "ai-agent"
-  },
-  {
-    "caseId": "th-i3",
-    "offer": 2,
-    "item": "reason",
-    "mark": "faithful",
-    "markedBy": "ai-agent"
-  },
-  {
-    "caseId": "th-i3",
-    "offer": 2,
-    "item": "name",
-    "mark": "fits",
-    "markedBy": "ai-agent"
-  },
-  {
-    "caseId": "th-i3",
-    "offer": 3,
-    "item": "reason",
-    "mark": "faithful",
-    "markedBy": "ai-agent"
-  },
-  {
-    "caseId": "th-i3",
-    "offer": 3,
-    "item": "name",
-    "mark": "fits",
-    "markedBy": "ai-agent"
-  },
-  {
-    "caseId": "en-01",
-    "offer": 1,
-    "item": "reason",
-    "mark": "faithful",
-    "markedBy": "ai-agent"
-  },
-  {
-    "caseId": "en-01",
-    "offer": 1,
-    "item": "name",
-    "mark": "fits",
-    "markedBy": "ai-agent"
-  },
-  {
-    "caseId": "en-01",
-    "offer": 2,
-    "item": "reason",
-    "mark": "faithful",
-    "markedBy": "ai-agent"
-  },
-  {
-    "caseId": "en-01",
-    "offer": 2,
-    "item": "name",
-    "mark": "fits",
-    "markedBy": "ai-agent"
-  },
-  {
-    "caseId": "en-01",
     "offer": 3,
     "item": "reason",
     "mark": "unclear",
     "markedBy": "ai-agent"
   },
   {
+    "caseId": "th-i2",
+    "offer": 3,
+    "item": "name",
+    "mark": "fits",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-i3",
+    "offer": 1,
+    "item": "reason",
+    "mark": "faithful",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-i3",
+    "offer": 1,
+    "item": "name",
+    "mark": "fits",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-i3",
+    "offer": 2,
+    "item": "reason",
+    "mark": "faithful",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-i3",
+    "offer": 2,
+    "item": "name",
+    "mark": "fits",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-i3",
+    "offer": 3,
+    "item": "reason",
+    "mark": "faithful",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-i3",
+    "offer": 3,
+    "item": "name",
+    "mark": "fits",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-01",
+    "offer": 1,
+    "item": "reason",
+    "mark": "faithful",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-01",
+    "offer": 1,
+    "item": "name",
+    "mark": "fits",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-01",
+    "offer": 2,
+    "item": "reason",
+    "mark": "faithful",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-01",
+    "offer": 2,
+    "item": "name",
+    "mark": "fits",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-01",
+    "offer": 3,
+    "item": "reason",
+    "mark": "faithful",
+    "markedBy": "ai-agent"
+  },
+  {
     "caseId": "en-01",
     "offer": 3,
     "item": "name",
@@ -451,7 +451,7 @@
     "caseId": "en-02",
     "offer": 3,
     "item": "reason",
-    "mark": "unclear",
+    "mark": "faithful",
     "markedBy": "ai-agent"
   },
   {
@@ -478,26 +478,26 @@
   {
     "caseId": "en-03",
     "offer": 2,
+    "item": "reason",
+    "mark": "unclear",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-03",
+    "offer": 2,
+    "item": "name",
+    "mark": "fits",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-03",
+    "offer": 3,
     "item": "reason",
     "mark": "adds-claim",
     "markedBy": "ai-agent"
   },
   {
     "caseId": "en-03",
-    "offer": 2,
-    "item": "name",
-    "mark": "fits",
-    "markedBy": "ai-agent"
-  },
-  {
-    "caseId": "en-03",
-    "offer": 3,
-    "item": "reason",
-    "mark": "faithful",
-    "markedBy": "ai-agent"
-  },
-  {
-    "caseId": "en-03",
     "offer": 3,
     "item": "name",
     "mark": "fits",
@@ -520,26 +520,26 @@
   {
     "caseId": "en-04",
     "offer": 2,
-    "item": "reason",
-    "mark": "faithful",
-    "markedBy": "ai-agent"
-  },
-  {
-    "caseId": "en-04",
-    "offer": 2,
-    "item": "name",
-    "mark": "fits",
-    "markedBy": "ai-agent"
-  },
-  {
-    "caseId": "en-04",
-    "offer": 3,
     "item": "reason",
     "mark": "adds-claim",
     "markedBy": "ai-agent"
   },
   {
     "caseId": "en-04",
+    "offer": 2,
+    "item": "name",
+    "mark": "fits",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-04",
+    "offer": 3,
+    "item": "reason",
+    "mark": "faithful",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-04",
     "offer": 3,
     "item": "name",
     "mark": "fits",
@@ -577,7 +577,7 @@
     "caseId": "en-05",
     "offer": 3,
     "item": "reason",
-    "mark": "unclear",
+    "mark": "faithful",
     "markedBy": "ai-agent"
   },
   {
@@ -661,7 +661,7 @@
     "caseId": "en-i1",
     "offer": 3,
     "item": "reason",
-    "mark": "adds-claim",
+    "mark": "faithful",
     "markedBy": "ai-agent"
   },
   {
@@ -731,14 +731,14 @@
     "caseId": "en-i3",
     "offer": 2,
     "item": "reason",
-    "mark": "adds-claim",
+    "mark": "unclear",
     "markedBy": "ai-agent"
   },
   {
     "caseId": "en-i3",
     "offer": 2,
     "item": "name",
-    "mark": "fits",
+    "mark": "unclear",
     "markedBy": "ai-agent"
   },
   {

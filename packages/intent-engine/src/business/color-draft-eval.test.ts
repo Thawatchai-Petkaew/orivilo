@@ -68,7 +68,7 @@ const recordingSchema = z
 type Recording = z.infer<typeof recordingSchema>;
 
 /** The prompt of the run `marks.json` marks. Whoever marks a new run sets it. */
-const MARKS_OF = "color-prompt-3";
+const MARKS_OF = "color-prompt-4";
 
 /**
  * Clause 7: of the 90 offers of a run, how many the `text` and `page` checks may drop. The run of

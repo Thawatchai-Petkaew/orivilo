@@ -280,7 +280,28 @@ Seven of 54 add a claim (`en-04`, offer 3, which calls the stand small, was firs
 | `en-i2` | 3, `#2E8B57`, green      | 4.25          |
 | `en-i3` | 5, `#0E8C8C`, blue green | 4.08          |
 
-The worst is `th-03`, the one case where the owner names a colour: the pink the shop has used since the grandmother's time was offered first, dropped without a word, and a green became the draft that the logo would be drawn in. Three cases lost their best-fit offer this way. The prompt was the cause: it asked for any colour from 3.4 to 1 and, for a named colour, one "as deep as standing out on a white page needs", which steers into the gap. `color-prompt-4` replaces those two lines alone with the two ranges and "on the deep side" of section 2. `colour-offer-1` does not change. The run of this prompt is not made yet: it needs the owner's yes (about US$0.27, at most US$1.03), after a trial on the free credit, and its marks are new ones.
+The worst is `th-03`, the one case where the owner names a colour: the pink the shop has used since the grandmother's time was offered first, dropped without a word, and a green became the draft that the logo would be drawn in. Three cases lost their best-fit offer this way. The prompt was the cause: it asked for any colour from 3.4 to 1 and, for a named colour, one "as deep as standing out on a white page needs", which steers into the gap. `color-prompt-4` replaces those two lines alone with the two ranges and "on the deep side" of section 2. `colour-offer-1` does not change. Its recorded run and marks follow.
+
+**The fourth recorded run, `color-prompt-4` (2026-12-25).** Made with the owner's yes (ORV-360 comment 11590). All 18 cases kept three offers, and no offer was dropped by the `text` or the `page` check; the only drops were 2 second ones of a family. The pink of `th-03`, `#B83A74`, is kept and is the first offer, so the draft is in the colour the owner names. Over the 54 kept offers: L 0.36 to 0.65, C 0.07 to 0.22, 1 brown. Every clause of the exit test runs on these recordings.
+
+**Its marks, by AI agents** (not a person): two read the 54 offers apart from each other, and a third settled the 3 offers on which they differed. The reading is the strict one of the third run.
+
+| 54 kept offers      | `color-prompt-1` | `color-prompt-3` | `color-prompt-4` |
+| ------------------- | ---------------- | ---------------- | ---------------- |
+| Reason faithful     | 30               | 42               | 43               |
+| Reason adds a claim | 14               | 7                | 5                |
+| Reason unclear      | 10               | 5                | 6                |
+| Name fits the hex   | 49               | 54               | 51               |
+| Name does not fit   | 4                | 0                | 0                |
+| Name unclear        | 1                | 0                | 3                |
+
+The runs were marked in separate sittings, and the fourth in another way, so the differences are no measure. The three weakest reasons of the fourth run:
+
+- `th-02`, offer 3: "สีนี้ดูสงบและมั่นคง ไปกับอู่เล็กที่อยู่ใกล้บ้าน". The owner wrote of a garage in the village, not that it is small or near the customer's home.
+- `en-03`, offer 3: "This is the colour of harbour water." It gives the water of a night walk a teal nobody wrote.
+- `en-i2`, offer 3: "Deep and steady, it goes with the hard work on building sites." Nobody wrote that the work there is hard.
+
+Five of 54 add a claim, within the eight that would put a line of the prompt at fault.
 
 ## 10. Security notes
 

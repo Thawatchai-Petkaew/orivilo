@@ -376,6 +376,13 @@ describe("five in, three out", () => {
       "form",
       offer("#6A1B9A", { quote: { answer: "idea", text: "\u0000" } }),
     ],
+    ["half of a surrogate pair in the name", "form", offer("#6A1B9A", { name: "a\ud83d" })],
+    ["half of a surrogate pair in the reason", "form", offer("#6A1B9A", { reason: "\udc00b" })],
+    [
+      "half of a surrogate pair in the quote",
+      "form",
+      offer("#6A1B9A", { quote: { answer: "idea", text: "\ud83d" } }),
+    ],
     [
       "words not in the answer",
       "quote",
@@ -410,6 +417,12 @@ describe("five in, three out", () => {
       [fault]: 1,
     });
     expect((await run(raw)).draft.options).toHaveLength(2);
+  });
+
+  it("keeps a whole surrogate pair, which jsonb holds", () => {
+    const paired = offer("#6A1B9A", { name: "leaf \u{1F343}", reason: "why \u{1F343}" });
+    const read = readColorAnswer(answer([offer("#B3261E"), paired]), ANSWERS);
+    expect(read.kept.map((o) => o.name)).toEqual(["leaf green", "leaf \u{1F343}"]);
   });
 
   it("takes a name, a reason and a quote at their bounds", () => {
@@ -535,5 +548,33 @@ describe("whether the record fits", () => {
     while (colorDraftFits(at(length + 1))) length += 1;
     const on = { positioning: null, personality: settled(length), coreIdea: null };
     expect(JSON.stringify({ on }, null, 1)).toHaveLength(12_000);
+  });
+});
+
+describe("prompt hygiene", () => {
+  // The 11 markers of orv160-prompt-hygiene, the list `llm-guardrails.test.ts` uses.
+  const MARKERS = [
+    "sk-or-",
+    "bearer",
+    "api key",
+    "secret",
+    "password",
+    "openrouter",
+    "process.env",
+    "workspace",
+    "organization",
+    "permission",
+    "@",
+  ] as const;
+  const markersIn = (prompt: string) => MARKERS.filter((m) => prompt.toLowerCase().includes(m));
+
+  it("holds none of the markers, and the check finds each when the prompt holds it", () => {
+    expect(MARKERS).toHaveLength(11);
+    expect(markersIn(COLOR_SYSTEM_PROMPT)).toEqual([]);
+    for (const marker of MARKERS) {
+      expect(markersIn(`${COLOR_SYSTEM_PROMPT}\nKey: ${marker.toUpperCase()}v1-0000`)).toEqual([
+        marker,
+      ]);
+    }
   });
 });
