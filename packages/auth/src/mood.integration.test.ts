@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { eq, member, moodPick, moodPicture, sql } from "@orivilo/db";
 import { inWorkspace } from "@orivilo/db/client";
 import { createTestDatabase, HAS_TEST_DATABASE, type TestDatabase } from "@orivilo/db/testing";
@@ -14,6 +15,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { BusinessError, businessService } from "./business.ts";
 import { createAuth } from "./config.ts";
 import { foundationService } from "./foundation.ts";
+import { captureLines, expectLineShape } from "./log-testing.ts";
 import { moodService, type NewMoodPictures, readMood } from "./mood.ts";
 
 // ORV-370 tech notes sections 5 and 15 ("Storage"): the mood pictures at the service, against a
@@ -207,7 +209,7 @@ describe.runIf(HAS_TEST_DATABASE)("mood pictures", () => {
     expect(moodStandsOf(found.pictures, found.picks, FRAME).place?.id).toBe(old);
   });
 
-  it("drops a picture put back once that shot is drawn again by itself, however many follow", async () => {
+  it("ends a put back once that shot is drawn again by itself, and keeps the picture", async () => {
     const who = await start("mood-superseded@example.com");
     const [first = ""] = await save(who);
     await mood.putBack(who.headers, who.workspaceId, {
@@ -222,6 +224,8 @@ describe.runIf(HAS_TEST_DATABASE)("mood pictures", () => {
     for (let n = 0; n < 6; n++) await save(who, { frame: OTHER });
     const found = await read(who, OTHER);
     expect(found.picks).toEqual([]);
+    // Older than the newest five and of another frame: it is read because it was put back last.
+    expect(found.pictures.map((p) => p.id)).toContain(first);
     expect(moodStandsOf(found.pictures, found.picks, OTHER).place?.id).not.toBe(first);
     // Put back after that drawing, it stands again.
     await mood.putBack(who.headers, who.workspaceId, {
@@ -245,7 +249,7 @@ describe.runIf(HAS_TEST_DATABASE)("mood pictures", () => {
         createdAt: new Date(1_700_000_000_000 + n++ * 1000),
         shot,
         alone: false,
-        frame: i === 0 ? FRAME : OTHER,
+        frame: i === 0 || i === 2 || i === 3 ? FRAME : OTHER,
         job: "mood-image",
         modelId: "google/gemini-nano-banana-2.1",
         adapterId: "openrouter-image",
@@ -261,8 +265,8 @@ describe.runIf(HAS_TEST_DATABASE)("mood pictures", () => {
         estimateMicroUsd: 52_320,
       }));
       await t.admin.insert(moodPicture).values(rows);
-      // The oldest holds the frame now, the second oldest is put back: neither is in the newest six.
-      kept.push(rows[0]?.id ?? "", rows[1]?.id ?? "");
+      // Three old ones hold the frame now, of which the two newest are read, and one is put back.
+      kept.push(rows[1]?.id ?? "", rows[2]?.id ?? "", rows[3]?.id ?? "");
       await mood.putBack(who.headers, who.workspaceId, {
         projectId: who.projectId,
         pictureId: rows[1]?.id ?? "",
@@ -274,13 +278,101 @@ describe.runIf(HAS_TEST_DATABASE)("mood pictures", () => {
     expect(found.picks).toHaveLength(3);
   });
 
-  it("refuses a stored frame that no longer parses", async () => {
-    const who = await start("mood-stored@example.com");
-    const [id = ""] = await save(who);
-    await t.admin.execute(
-      sql`update mood_picture set frame = frame || '{"name":"x"}'::jsonb where id = ${id}`,
+  it("keeps the picture that stood by an equal frame, after it is drawn again", async () => {
+    const who = await start("mood-standing@example.com");
+    const [first = ""] = await save(who);
+    for (let n = 0; n < 5; n++) await save(who, { frame: OTHER });
+    const before = await read(who);
+    expect(moodStandsOf(before.pictures, before.picks, FRAME).place?.id).toBe(first);
+    await save(who, { alone: true });
+    const after = await read(who);
+    expect(after.pictures.map((p) => p.id)).toContain(first);
+    expect(after.pictures).toHaveLength(6);
+  });
+
+  it("dates a picture drawn again from its press, so a later put back stays", async () => {
+    const who = await start("mood-press@example.com");
+    const [first = ""] = await save(who);
+    await save(who, { frame: OTHER });
+    const { run } = await service.open(who.headers, who.workspaceId, who.projectId);
+    await t.admin.execute(sql`select pg_sleep(0.01)`);
+    await mood.putBack(who.headers, who.workspaceId, {
+      projectId: who.projectId,
+      pictureId: first,
+    });
+    const [redrawn = ""] = await save(who, { alone: true, pressedAt: run.now });
+    const found = await read(who);
+    expect(found.picks.map((p) => p.pictureId)).toEqual([first]);
+    expect(moodStandsOf(found.pictures, found.picks, FRAME).place?.id).toBe(first);
+    expect(found.pictures.find((p) => p.id === redrawn)?.createdAt).toBe(
+      new Date(run.now).toISOString(),
     );
-    expect(await reasonOf(read(who))).toBe("invalid-stored");
+  });
+
+  it("leaves out a stored picture that no longer parses, with one line, and still opens", async () => {
+    const who = await start("mood-stored@example.com");
+    const [good = ""] = await save(who);
+    const [bad = ""] = await save(who);
+    await mood.putBack(who.headers, who.workspaceId, { projectId: who.projectId, pictureId: bad });
+    await t.admin.execute(
+      sql`update mood_picture set frame = frame || '{"name":"x"}'::jsonb where id = ${bad}`,
+    );
+    const capture = captureLines();
+    let opened: Awaited<ReturnType<typeof service.open>>;
+    try {
+      opened = await service.open(who.headers, who.workspaceId, who.projectId);
+    } finally {
+      capture.restore();
+    }
+    expect(opened.mood.pictures.map((p) => p.id)).toEqual([good]);
+    expect(opened.mood.picks).toEqual([]);
+    const lines = capture.lines
+      .map((line) => expectLineShape(line))
+      .filter((line) => line["step"] === "mood-round");
+    expect(lines).toMatchObject([{ level: "warn", outcome: "stored-invalid" }]);
+  });
+
+  it("starts its nine queries together, six while the frame waits", async () => {
+    const counted = async (frame: Parameters<typeof readMood>[3]) => {
+      let started = 0;
+      const settle: Array<() => void> = [];
+      // A query that stays open until every other has had its chance to start.
+      const query = () => {
+        const chain: Record<string, unknown> = {
+          then: (done: (rows: unknown[]) => void) => {
+            started++;
+            settle.push(() => done([]));
+          },
+        };
+        for (const name of ["from", "innerJoin", "where", "orderBy", "limit"]) {
+          chain[name] = () => chain;
+        }
+        return chain;
+      };
+      const tx = { select: query } as unknown as Parameters<typeof readMood>[0];
+      const done = readMood(tx, "w", "p", frame);
+      await new Promise((tick) => setImmediate(tick));
+      const atOnce = started;
+      for (const end of settle) end();
+      await done;
+      return atOnce;
+    };
+    expect(await counted(FRAME)).toBe(9);
+    expect(await counted({ status: "waiting", waitingFor: ["core-idea"] })).toBe(6);
+  });
+
+  it("names, on the way back, the row of 0031 in drizzle's own table", () => {
+    const migrations = new URL("../../db/migrations/", import.meta.url);
+    const sqlText = readFileSync(new URL("0031_mood_board.sql", migrations), "utf8");
+    const journal = JSON.parse(readFileSync(new URL("meta/_journal.json", migrations), "utf8")) as {
+      entries: { tag: string; when: number }[];
+    };
+    const when = journal.entries.find((e) => e.tag === "0031_mood_board")?.when;
+    const header = sqlText
+      .slice(0, sqlText.indexOf("CREATE TABLE"))
+      .replace(/^-- ?/gm, "")
+      .replace(/\s+/g, " ");
+    expect(header).toContain(`delete from drizzle.__drizzle_migrations where created_at = ${when}`);
   });
 
   it("saves the person's look words again and again, and the frame takes the newest", async () => {

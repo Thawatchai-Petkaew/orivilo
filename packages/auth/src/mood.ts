@@ -21,19 +21,25 @@ import {
   mediaTypeOf,
   UUID_FORM,
 } from "./logo.ts";
+import { logStep } from "./log.ts";
 
 /**
- * The mood pictures of a business project (ORV-370 tech notes section 5), every call through the one
- * door (ADR 0002). A picture is one inserted row with its own frame, estimate and cost; a picture put
- * back is one inserted row. No row is changed or deleted: the app role may insert and select only
- * (migration 0031). The frame is parsed by the engine's `moodFrameSchema` before every insert and
- * after every read. A storage key never leaves the server: only `pictureForRead` returns one, to the
- * route that reads the object. Every failure is a `BusinessError` with a closed word, so no frame or
- * key rides in a driver message.
+ * The mood pictures of a business project (ORV-370 tech notes section 5), every call through the
+ * one door (ADR 0002). A picture is one inserted row with its own frame, estimate and cost; a
+ * picture put back is one inserted row. No row is changed or deleted: the app role may insert and
+ * select only (migration 0031). The frame is parsed by the engine's `moodFrameSchema` before every
+ * insert and after every read, and a row that no longer parses is left out of the read. A storage
+ * key never leaves the server: only `pictureForRead` returns one, to the route that reads the
+ * object. Every failure is a `BusinessError` with a closed word, so no frame or key rides in a
+ * driver message.
  */
 
-/** How many of a shot's newest pictures are read, beside the one put back and the current one. */
-const NEWEST_PER_SHOT = 6;
+/**
+ * How many of a shot's newest pictures are read, and how many of the newest drawn from what holds
+ * now, beside the one put back. Two, so the picture that stood before a press is among them.
+ */
+const NEWEST_PER_SHOT = 5;
+const CURRENT_PER_SHOT = 2;
 
 const uuid = z.string().regex(UUID_FORM);
 const cost = z.number().int().nonnegative();
@@ -55,6 +61,11 @@ const newPicturesSchema = z
     frame: moodFrameSchema,
     /** The person asked for this one by itself. */
     alone: z.boolean(),
+    /**
+     * The database's time of the press, in milliseconds: the pictures count from it and not from
+     * their arrival, so one put back meanwhile stays. The door sends it for a picture drawn again.
+     */
+    pressedAt: z.number().int().positive().optional(),
     modelId: z.string().min(1).max(200),
     adapter: z
       .object({ id: z.string().min(1).max(40), version: z.string().min(1).max(40) })
@@ -80,7 +91,7 @@ export type StoredMoodPicture = MoodStored & {
 };
 
 export interface StoredMood {
-  /** Newest first. For each shot: the one put back, the current one and the newest six. */
+  /** For each shot: the newest five, the two newest from what holds now and the one put back. */
   pictures: StoredMoodPicture[];
   picks: MoodPick[];
 }
@@ -106,12 +117,24 @@ const pictureOf = (row: typeof moodPicture.$inferSelect): StoredMoodPicture => (
   mediaType: mediaTypeOf(row.mediaType),
 });
 
+/** A row as a picture, or null when it no longer parses. */
+const readableOf = (row: typeof moodPicture.$inferSelect): StoredMoodPicture | null => {
+  try {
+    return pictureOf(row);
+  } catch (error) {
+    if (error instanceof BusinessError) return null;
+    throw error;
+  }
+};
+
 /**
  * What `mood-carry-1` needs of a project, and no more, however many rows are stored: for each shot
- * the picture put back last (left out once that shot was drawn again by itself after it, so the
- * newest six need not hold that drawing), the newest drawn from a frame equal to `frame` but for
- * `drafts`, and the newest six. At most 24 rows. Must run inside `withWorkspace`; the workspace
- * condition is the helper's row security's second wall (security rule 2).
+ * the picture put back last (also once that shot was drawn again by itself after it, though its pick
+ * then counts no longer), the two newest drawn from a frame equal to `frame` but for `drafts`, and
+ * the newest five. At most 24 rows, asked for together. A row that no longer parses is left out,
+ * with one `stored-invalid` line: an optional picture never closes the project. Must run inside
+ * `withWorkspace`; the workspace condition is the helper's row security's second wall (security
+ * rule 2).
  */
 export async function readMood(
   tx: Tx,
@@ -119,56 +142,72 @@ export async function readMood(
   projectId: string,
   frame: MoodFrame,
 ): Promise<StoredMood> {
-  const pictures = new Map<string, StoredMoodPicture>();
-  const picks: MoodPick[] = [];
   const now = frame.status === "ready" ? JSON.stringify(frame) : null;
-  for (const shot of MOOD_SHOTS) {
-    const ofShot = and(
-      eq(moodPicture.projectId, projectId),
-      eq(moodPicture.workspaceId, workspaceId),
-      eq(moodPicture.shot, shot),
-    );
-    const newestFirst = [desc(moodPicture.createdAt), desc(moodPicture.id)] as const;
-    const newest = await tx
-      .select()
-      .from(moodPicture)
-      .where(ofShot)
-      .orderBy(...newestFirst)
-      .limit(NEWEST_PER_SHOT);
-    const current =
-      now === null
-        ? []
-        : await tx
-            .select()
-            .from(moodPicture)
-            .where(
-              and(ofShot, sql`${moodPicture.frame} - 'drafts' = (${now}::text)::jsonb - 'drafts'`),
-            )
-            .orderBy(...newestFirst)
-            .limit(1);
-    const [put] = await tx
-      .select({ pick: moodPick, picture: moodPicture })
-      .from(moodPick)
-      // The key of the table proves the picture sits in the pick's project and workspace.
-      .innerJoin(moodPicture, eq(moodPicture.id, moodPick.pictureId))
-      .where(
-        and(
-          eq(moodPick.projectId, projectId),
-          eq(moodPick.workspaceId, workspaceId),
-          eq(moodPicture.shot, shot),
-          sql`not exists (select 1 from ${moodPicture} as later where later.project_id = ${projectId} and later.workspace_id = ${workspaceId} and later.shot = ${shot} and later.alone and later.created_at > ${moodPick.createdAt})`,
-        ),
-      )
-      .orderBy(desc(moodPick.createdAt), desc(moodPick.id))
-      .limit(1);
-    if (put) {
+  const shots = await Promise.all(
+    MOOD_SHOTS.map((shot) => {
+      const ofShot = and(
+        eq(moodPicture.projectId, projectId),
+        eq(moodPicture.workspaceId, workspaceId),
+        eq(moodPicture.shot, shot),
+      );
+      const newestFirst = [desc(moodPicture.createdAt), desc(moodPicture.id)] as const;
+      return Promise.all([
+        tx
+          .select()
+          .from(moodPicture)
+          .where(ofShot)
+          .orderBy(...newestFirst)
+          .limit(NEWEST_PER_SHOT),
+        now === null
+          ? []
+          : tx
+              .select()
+              .from(moodPicture)
+              .where(
+                and(
+                  ofShot,
+                  sql`${moodPicture.frame} - 'drafts' = (${now}::text)::jsonb - 'drafts'`,
+                ),
+              )
+              .orderBy(...newestFirst)
+              .limit(CURRENT_PER_SHOT),
+        tx
+          .select({
+            pick: moodPick,
+            picture: moodPicture,
+            ended: sql<boolean>`exists (select 1 from ${moodPicture} as later where later.project_id = ${projectId} and later.workspace_id = ${workspaceId} and later.shot = ${shot} and later.alone and later.created_at > ${moodPick.createdAt})`,
+          })
+          .from(moodPick)
+          // The key of the table proves the picture sits in the pick's project and workspace.
+          .innerJoin(moodPicture, eq(moodPicture.id, moodPick.pictureId))
+          .where(
+            and(
+              eq(moodPick.projectId, projectId),
+              eq(moodPick.workspaceId, workspaceId),
+              eq(moodPicture.shot, shot),
+            ),
+          )
+          .orderBy(desc(moodPick.createdAt), desc(moodPick.id))
+          .limit(1),
+      ]);
+    }),
+  );
+  const read = new Map<string, StoredMoodPicture | null>();
+  const picks: MoodPick[] = [];
+  for (const [newest, current, [put]] of shots) {
+    for (const row of [...newest, ...current, ...(put ? [put.picture] : [])]) {
+      if (read.has(row.id)) continue;
+      const picture = readableOf(row);
+      read.set(row.id, picture);
+      if (picture === null) {
+        logStep({ step: "mood-round", outcome: "stored-invalid", level: "warn", durationMs: 0 });
+      }
+    }
+    if (put && !put.ended && read.get(put.picture.id)) {
       picks.push({ pictureId: put.picture.id, createdAt: put.pick.createdAt.toISOString() });
     }
-    for (const row of [...newest, ...current, ...(put ? [put.picture] : [])]) {
-      if (!pictures.has(row.id)) pictures.set(row.id, pictureOf(row));
-    }
   }
-  return { pictures: [...pictures.values()], picks };
+  return { pictures: [...read.values()].filter((p) => p !== null), picks };
 }
 
 export function moodService(deps: AccessDeps) {
@@ -200,7 +239,8 @@ export function moodService(deps: AccessDeps) {
               workspaceId,
               projectId,
               createdBy: userId,
-              createdAt: sql`clock_timestamp()`,
+              createdAt:
+                saved.pressedAt === undefined ? sql`clock_timestamp()` : new Date(saved.pressedAt),
               shot: p.shot,
               alone: saved.alone,
               frame: saved.frame,

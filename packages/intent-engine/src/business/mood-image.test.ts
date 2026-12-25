@@ -111,6 +111,29 @@ describe("the frame, moodFrameOf", () => {
     expect(frame.texts).toEqual([{ from: "audience", text: "คน ทำงาน" }]);
   });
 
+  it("stands the typed words in one fixed order, so another order is the same frame", () => {
+    const look = (...words: string[]) => ready({ look: words.map((text) => ({ text })) });
+    const drawn = look("ใบไม้เปียกฝน", "ไม้เก่า");
+    expect(drawn.own).toEqual(["ใบไม้เปียกฝน", "ไม้เก่า"].sort());
+    expect(look("ไม้เก่า", "ใบไม้เปียกฝน")).toEqual(drawn);
+  });
+
+  it("keeps what the business sells in an answer written in capitals", () => {
+    expect(ready({ offer: "Ice Cream Shop" }).offer).toBe("ice cream shop");
+    expect(ready({ offer: "CrossFit" }).offer).toBe("crossfit");
+    const idea = { state: "written", statement: "KOMBUCHA" } as const;
+    expect(ready({ coreIdea: idea }).coreIdea).toBe("kombucha");
+  });
+
+  it("applies the capitals rule to no typed look and no linked text", () => {
+    const frame = ready({
+      look: [{ text: "Wes Anderson" }],
+      texts: [{ from: "audience", text: "KOMBUCHA BREWERS" }],
+    });
+    expect(frame.own).toEqual(["Wes"]);
+    expect("texts" in frame).toBe(false);
+  });
+
   it("cuts each value to its bound at a whole character", () => {
     const long = `${"ก".repeat(299)}กำ`;
     const word = `${"a".repeat(39)}กำ`;

@@ -148,7 +148,8 @@ export const STEP_OUTCOMES = {
     "unavailable",
     "save-failed",
   ],
-  // ORV-370: what happened to a press of mood pictures, in the words of a logo round.
+  // ORV-370: what happened to a press of mood pictures, in the words of a logo round, and
+  // `stored-invalid`: a stored picture that no longer parses was left out of a read.
   "mood-round": [
     "drawn",
     "partial",
@@ -159,6 +160,7 @@ export const STEP_OUTCOMES = {
     "spend-cap",
     "unavailable",
     "save-failed",
+    "stored-invalid",
   ],
   // ORV-339: what happened to one object in the private bucket; no key, URL or byte reaches a line.
   "logo-storage": ["put-failed", "get-failed", "integrity"],

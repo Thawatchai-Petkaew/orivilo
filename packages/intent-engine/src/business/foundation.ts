@@ -11,6 +11,7 @@ import {
   LOOK_WORDS_MAX,
   type LookWordId,
 } from "./look-table";
+import { thaiSpelled } from "./thai-spelling";
 import { POSITIONING_STATEMENT_MAX } from "./positioning";
 import { BUSINESS_ANSWER_KEYS, type BusinessAnswers } from "./reading";
 import type { StoredVerbalDraft } from "./verbal-draft";
@@ -314,8 +315,9 @@ const verbalEntries = [
 export type LookEntryWord = { id: LookWordId } | { text: string };
 
 const ONE_LINE = /^[^\n\r\u2028\u2029]*$/;
-const lookKeyOf = (text: string) => text.replace(/\s+/g, " ").toLowerCase();
-/** The table's word for a typed one, in either language, case and runs of spaces aside. */
+/** Case, runs of spaces and the two Thai spellings of แ and ำ aside. */
+const lookKeyOf = (text: string) => thaiSpelled(text).replace(/\s+/g, " ").toLowerCase();
+/** The table's word for a typed one, in either language, by that key. */
 const LOOK_ID_OF = new Map(
   LOOK_WORDS.flatMap((w) => [
     [lookKeyOf(w.th), w.id],

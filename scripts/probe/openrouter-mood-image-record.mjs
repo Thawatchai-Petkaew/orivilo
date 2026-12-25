@@ -10,8 +10,11 @@
 //     --confirm --out <an existing folder outside the repo> --cases M1
 //
 // The facts of a case stand in mood-eval/cases.json. A run changes the rows of the cases it ran in
-// cases.json and results.json and leaves the others. What is kept of an answer, and how a provider
-// message is cleaned, is the logo recorder's, imported from it. The pictures go to `--out` only.
+// cases.json and results.json and leaves the others, saved after each case. Each row holds the
+// SHA-256 of the prompt it was drawn with. A case that has a row already is not paid for again and
+// no picture in `--out` is written over, unless `--again` is given. What is kept of an answer, and
+// how a provider message is cleaned, is the logo recorder's, imported from it. The pictures go to
+// `--out` only.
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -33,6 +36,7 @@ const {
 export const CONFIRM_FLAG = "--confirm";
 export const OUT_FLAG = "--out";
 export const CASES_FLAG = "--cases";
+export const AGAIN_FLAG = "--again";
 const REPO_ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const EVAL_DIR = fileURLToPath(
   new URL("../../packages/intent-engine/src/business/mood-eval/", import.meta.url),
@@ -84,11 +88,18 @@ const valueOf = (argv, flag) =>
 const rowsIn = (dir, name) =>
   existsSync(join(dir, name)) ? JSON.parse(readFileSync(join(dir, name), "utf8")) : [];
 
+const writePictures = (outPath, id, pictures) => {
+  for (const { shot, bytes, mediaType } of pictures) {
+    writeFileSync(join(outPath, `${id}-${shot}.${EXTENSION[mediaType]}`), bytes);
+  }
+};
+
 /**
  * Runs the cases named. Returns the exit code: 1 when the cases, the confirmation, the folder or
- * the key is missing (nothing is sent, nothing is written) and 1 when a whole case came back with
- * no picture (no later case is sent; that case is in `results-partial.json` of the `--out` folder
- * and not in mood-eval/), 0 once the files are written.
+ * the key is missing, or a named case has a row or a picture and `--again` is not given (nothing is
+ * sent, nothing is written) and 1 when a whole case came back with no picture (no later case is
+ * sent; that case is in `results-partial.json` of the `--out` folder and not in mood-eval/), 0 once
+ * the files are written.
  */
 export async function record({
   argv,
@@ -128,12 +139,50 @@ export async function record({
     write(`${OUT_FLAG} must name an existing folder outside the repo. No request made.`);
     return 1;
   }
+  if (!argv.includes(AGAIN_FLAG)) {
+    const recorded = new Set(rowsIn(evalDir, "results.json").map((row) => row.case));
+    const paid = named.filter((id) => recorded.has(id));
+    if (paid.length > 0) {
+      write(
+        `${paid.join(",")} has rows already: pass ${AGAIN_FLAG} to pay again. No request made.`,
+      );
+      return 1;
+    }
+    const names = named.flatMap((id) =>
+      MOOD_SHOTS.flatMap((shot) =>
+        Object.values(EXTENSION).map((extension) => `${id}-${shot}.${extension}`),
+      ),
+    );
+    const there = names.filter((name) => existsSync(join(outPath, name)));
+    if (there.length > 0) {
+      write(
+        `${there.join(", ")} is in ${OUT_FLAG} already: pass ${AGAIN_FLAG} to write over it. ` +
+          "No request made.",
+      );
+      return 1;
+    }
+  }
   const apiKey = env.OPENROUTER_API_KEY;
   if (typeof apiKey !== "string" || apiKey === "") {
     write("OPENROUTER_API_KEY is not set; no request made.");
     return 1;
   }
-  const cases = [];
+  const order = all.map((c) => c.id);
+  /** Puts one case's rows in the place of that case's in `name`; the other cases stay. */
+  const save = async (name, idOf, fresh, id) => {
+    const kept = rowsIn(evalDir, name).filter((row) => idOf(row) !== id);
+    // A stable sort: the shots of a case stay in their order.
+    const rows = [...kept, ...fresh].sort(
+      (a, b) => order.indexOf(idOf(a)) - order.indexOf(idOf(b)),
+    );
+    const prettierOptions = await resolveConfig(join(REPO_ROOT, "package.json"));
+    const text = await format(JSON.stringify(rows, null, 2), {
+      ...prettierOptions,
+      parser: "json",
+    });
+    writeFileSync(join(evalDir, name), text);
+  };
+  let saved = 0;
   const results = [];
   const state = { first: true, failures: new Map() };
   const tap = tapFetch(fetch, write, state, apiKey);
@@ -161,15 +210,10 @@ export async function record({
       const failure = round.failed.find((f) => f.shot === shot);
       const size = picture ? pictureSizeOf(picture.bytes, picture.mediaType) : null;
       const { costMicroUsd, ms } = settled.get(shot) ?? { costMicroUsd: null, ms: 0 };
-      if (picture) {
-        writeFileSync(
-          join(outPath, `${id}-${shot}.${EXTENSION[picture.mediaType]}`),
-          picture.bytes,
-        );
-      }
       return {
         case: id,
         shot,
+        promptSha256: createHash("sha256").update(prompt).digest("hex"),
         status: picture ? "ok" : (failure?.clause ?? "network"),
         mediaType: picture?.mediaType ?? null,
         width: size?.width ?? null,
@@ -199,31 +243,12 @@ export async function record({
       stopped = id;
       break;
     }
-    cases.push({ id, facts, frame, prompts });
-  }
-  if (cases.length > 0) {
+    // The rows first, so a picture that cannot be written still leaves what was paid for.
     mkdirSync(evalDir, { recursive: true });
-    const prettierOptions = await resolveConfig(join(REPO_ROOT, "package.json"));
-    const order = all.map((c) => c.id);
-    const ran = new Set(cases.map((c) => c.id));
-    const save = async (name, idOf, fresh) => {
-      const kept = rowsIn(evalDir, name).filter((row) => !ran.has(idOf(row)));
-      // A stable sort: the shots of a case stay in their order.
-      const rows = [...kept, ...fresh].sort(
-        (a, b) => order.indexOf(idOf(a)) - order.indexOf(idOf(b)),
-      );
-      const text = await format(JSON.stringify(rows, null, 2), {
-        ...prettierOptions,
-        parser: "json",
-      });
-      writeFileSync(join(evalDir, name), text);
-    };
-    await save("cases.json", (row) => row.id, cases);
-    await save(
-      "results.json",
-      (row) => row.case,
-      results.filter((row) => ran.has(row.case)),
-    );
+    await save("cases.json", (row) => row.id, [{ id, facts, frame, prompts }], id);
+    await save("results.json", (row) => row.case, rows, id);
+    saved += 1;
+    writePictures(outPath, id, round.pictures);
   }
   if (stopped !== null) {
     writeFileSync(join(outPath, "results-partial.json"), JSON.stringify(results, null, 2));
@@ -233,7 +258,7 @@ export async function record({
     );
     return 1;
   }
-  write(`Wrote ${cases.length} cases and ${results.length} results. Pictures are in ${outPath}.`);
+  write(`Wrote ${saved} cases and ${results.length} results. Pictures are in ${outPath}.`);
   return 0;
 }
 

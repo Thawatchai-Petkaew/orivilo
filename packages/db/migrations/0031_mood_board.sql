@@ -4,7 +4,9 @@
 -- open one that holds a `look-feel` entry, because the stored schemas are strict. Taking the
 -- migration back needs a data step first: delete the `look-feel` rows, put the pair check back
 -- without them, drop `business_foundation_entry_look`, then drop `mood_pick` and `mood_picture`
--- (the pictures' objects stay in the bucket, with no row).
+-- (the pictures' objects stay in the bucket, with no row). Last, take this migration's row out of
+-- drizzle's own table, or it is never applied again:
+-- delete from drizzle.__drizzle_migrations where created_at = 1798165149687;
 CREATE TABLE "mood_pick" (
 	"id" text PRIMARY KEY NOT NULL,
 	"workspace_id" text NOT NULL,

@@ -27,6 +27,7 @@ const state = vi.hoisted(() => ({
   objects: new Map<string, Uint8Array>(),
   failPut: false,
   saveThrows: false,
+  now: 1_798_000_000_000,
   saved: [] as { workspaceId: string; record: NewMoodPictures }[],
 }));
 
@@ -103,6 +104,7 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
           foundation: state.foundation,
           brandDraft: state.brandDraft,
           mood: { pictures: state.pictures, picks: [] },
+          run: { events: [], count: 0, now: state.now },
         };
       },
     }),
@@ -187,7 +189,8 @@ const network = (...replies: Array<() => Response>) => {
 };
 const prompts = () =>
   fetchSpy.mock.calls.map(([, init]) => (JSON.parse(init.body) as { prompt: string }).prompt);
-const draw = (input: object = { projectId: PROJECT }) => drawMoodPictures(input);
+const ALL = ["place", "making", "light"];
+const draw = (input: object = { projectId: PROJECT, shots: ALL }) => drawMoodPictures(input);
 
 let capture: ReturnType<typeof captureLines>;
 const written = () => capture.lines.map((line) => expectLineShape(line));
@@ -285,6 +288,26 @@ describe("mood-chain-1", () => {
     expect(state.saved[0]?.record.pictures.map((p) => p.shot)).toEqual(["making", "light"]);
   });
 
+  it("never pays for a shot the press did not name, though it has none", async () => {
+    network(imageReply);
+    const out = await draw({ projectId: PROJECT, shots: ["making"] });
+    expect(out).toMatchObject({ ok: true, value: { status: "drawn" } });
+    expect(prompts()).toEqual(engine.moodPromptsOf(frameNow(), ["making"]).map((p) => p.prompt));
+    expect(state.estimates).toEqual([52_320]);
+    expect(state.saved[0]?.record).toMatchObject({ alone: false, pictures: [{ shot: "making" }] });
+    expect(state.saved[0]?.record.pressedAt).toBeUndefined();
+  });
+
+  it("is held when each named shot has one, though another has none", async () => {
+    const place = picture("place");
+    state.pictures = [place];
+    expect(await draw({ projectId: PROJECT, shots: ["place"] })).toEqual({
+      ok: true,
+      value: { status: "held", pictureIds: [place.id] },
+    });
+    expect(state.consumed).toEqual([]);
+  });
+
   it("is held when every shot has one: no unit, no request and no row", async () => {
     const all = [picture("light"), picture("place"), picture("making")];
     state.pictures = all;
@@ -298,22 +321,26 @@ describe("mood-chain-1", () => {
     expect(state.saved).toEqual([]);
   });
 
-  it("draws the named shot alone, even over a current picture, and leaves the others", async () => {
+  it("draws the shot named by again alone, even over a current picture, from its press", async () => {
     state.pictures = [picture("place"), picture("making"), picture("light")];
     network(imageReply);
-    await draw({ projectId: PROJECT, shot: "making" });
+    await draw({ projectId: PROJECT, again: "making" });
     expect(prompts()).toEqual(engine.moodPromptsOf(frameNow(), ["making"]).map((p) => p.prompt));
     expect(state.consumed).toEqual(["mood-image:P"]);
     expect(state.estimates).toEqual([52_320]);
     expect(state.saved[0]?.record).toMatchObject({
       alone: true,
+      pressedAt: state.now,
       pictures: [{ shot: "making" }],
     });
   });
 
   it("refuses a waiting frame as invalid-input and counts nothing", async () => {
     state.foundation = [];
-    for (const input of [{ projectId: PROJECT }, { projectId: PROJECT, shot: "place" }]) {
+    for (const input of [
+      { projectId: PROJECT, shots: ALL },
+      { projectId: PROJECT, again: "place" },
+    ]) {
       expect(await draw(input)).toMatchObject({ ok: false, error: "invalid-input" });
     }
     expect(state.consumed).toEqual([]);
@@ -331,13 +358,21 @@ describe("the door's refusals", () => {
     state.session = person;
     for (const input of [
       {},
-      { projectId: "x" },
-      { projectId: PROJECT, shot: "portrait" },
-      { projectId: PROJECT, prompt: "a" },
+      { projectId: "x", shots: ALL },
+      { projectId: PROJECT },
+      { projectId: PROJECT, shot: "place" },
+      { projectId: PROJECT, shots: [] },
+      { projectId: PROJECT, shots: ["portrait"] },
+      { projectId: PROJECT, shots: ["place", "place"] },
+      { projectId: PROJECT, again: "portrait" },
+      { projectId: PROJECT, again: ["place"] },
+      { projectId: PROJECT, shots: ALL, again: "place" },
+      { projectId: PROJECT, shots: ALL, prompt: "a" },
+      { projectId: PROJECT, again: "place", prompt: "a" },
     ]) {
       expect(await draw(input)).toMatchObject({ ok: false, error: "invalid-input" });
     }
-    expect(await draw({ projectId: randomUUID() })).toMatchObject({
+    expect(await draw({ projectId: randomUUID(), shots: ALL })).toMatchObject({
       ok: false,
       error: "not-found",
     });

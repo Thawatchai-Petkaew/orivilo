@@ -4,13 +4,22 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it, mock } from "node:test";
 import { fileURLToPath } from "node:url";
 import { format, resolveConfig } from "prettier";
 import {
+  AGAIN_FLAG,
   CASES_FLAG,
   CONFIRM_FLAG,
   OUT_FLAG,
@@ -74,6 +83,7 @@ async function run(argv, { fetch, evalDir, env = { OPENROUTER_API_KEY: FAKE_KEY 
   return { code, lines };
 }
 const argv = (out, cases = "M1") => [CONFIRM_FLAG, OUT_FLAG, out, CASES_FLAG, cases];
+const again = (out, cases) => [...argv(out, cases), AGAIN_FLAG];
 const json = (dir, name) => JSON.parse(readFileSync(join(dir, name), "utf8"));
 
 describe("the recorder refuses to start", () => {
@@ -125,6 +135,7 @@ describe("the recorder refuses to start", () => {
   it("run as a command with no flag exits 1 with no env at all", () => {
     const done = spawnSync(process.execPath, [SCRIPT], { env: {}, encoding: "utf8" });
     assert.equal(done.status, 1, done.stderr);
+    assert.match(done.stdout, /No request made\./);
   });
 });
 
@@ -188,6 +199,7 @@ describe("a confirmed run", () => {
     assert.deepEqual(row, {
       case: "M1",
       shot: "place",
+      promptSha256: createHash("sha256").update(COMMITTED[0].prompts[0].prompt).digest("hex"),
       status: "ok",
       mediaType: "image/png",
       width: 1264,
@@ -221,9 +233,63 @@ describe("a confirmed run", () => {
     );
     assert.deepEqual(both.slice(3), first);
     assert.deepEqual(json(evalDir, "cases.json"), [COMMITTED[0], COMMITTED[1]]);
-    await run(argv(out, "M2"), { fetch: fakeFetch().fetch, evalDir });
+    await run(again(out, "M2"), { fetch: fakeFetch().fetch, evalDir });
     assert.equal(json(evalDir, "results.json").length, 6);
   });
+
+  it("has saved the rows of a case before the first request of the next", async () => {
+    const { out, evalDir } = folders();
+    const inner = fakeFetch();
+    let seen = null;
+    const fetch = async (url, init) => {
+      if (inner.calls.length === 3) {
+        seen = {
+          results: json(evalDir, "results.json").map((r) => r.case),
+          cases: json(evalDir, "cases.json").map((c) => c.id),
+          pictures: readdirSync(out).length,
+        };
+      }
+      return inner.fetch(url, init);
+    };
+    await run(argv(out, "M1,M2"), { fetch, evalDir });
+    assert.deepEqual(seen, { results: ["M1", "M1", "M1"], cases: ["M1"], pictures: 3 });
+  });
+
+  it("keeps the rows of a case whose pictures could not be written", async () => {
+    const { out, evalDir } = folders();
+    mkdirSync(join(out, "M1-place.png"));
+    await assert.rejects(run(again(out, "M1"), { fetch: fakeFetch().fetch, evalDir }));
+    assert.equal(json(evalDir, "results.json").length, 3);
+  });
+
+  it("pays for no case that has a row already, unless --again is given", async () => {
+    const { out, evalDir } = folders();
+    await run(argv(out, "M1"), { fetch: fakeFetch().fetch, evalDir });
+    const other = folders().out;
+    const { fetch, calls } = fakeFetch();
+    const refused = await run(argv(other, "M2,M1"), { fetch, evalDir });
+    assert.equal(refused.code, 1);
+    assert.equal(calls.length, 0);
+    assert.match(refused.lines.at(-1), /M1 .*--again.*No request made\./);
+    assert.equal(json(evalDir, "results.json").length, 3);
+    assert.equal((await run(again(other, "M2,M1"), { fetch, evalDir })).code, 0);
+    assert.equal(calls.length, 6);
+  });
+
+  for (const extension of ["png", "jpg", "webp"]) {
+    it(`writes over no ${extension} picture, unless --again is given`, async () => {
+      const { out, evalDir } = folders();
+      writeFileSync(join(out, `M1-light.${extension}`), "kept");
+      const { fetch, calls } = fakeFetch();
+      const refused = await run(argv(out, "M1"), { fetch, evalDir });
+      assert.equal(refused.code, 1);
+      assert.equal(calls.length, 0);
+      assert.match(refused.lines.at(-1), /M1-light.*--again.*No request made\./);
+      assert.equal(readFileSync(join(out, `M1-light.${extension}`), "utf8"), "kept");
+      assert.equal((await run(again(out, "M1"), { fetch, evalDir })).code, 0);
+      assert.equal(calls.length, 3);
+    });
+  }
 
   it("keeps a failed request with its status and message, and goes on", async () => {
     const { out, evalDir } = folders();

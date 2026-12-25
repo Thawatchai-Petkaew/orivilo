@@ -179,7 +179,7 @@ describe("the closed lists", () => {
         "unavailable",
         "save-failed",
       ],
-      // ORV-370: a press of mood pictures, in the words of a logo round.
+      // ORV-370: a press of mood pictures, in the words of a logo round, and `stored-invalid`.
       "mood-round": [
         "drawn",
         "partial",
@@ -190,6 +190,7 @@ describe("the closed lists", () => {
         "spend-cap",
         "unavailable",
         "save-failed",
+        "stored-invalid",
       ],
       "logo-storage": ["put-failed", "get-failed", "integrity"],
       "better-auth": [

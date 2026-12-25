@@ -23,6 +23,11 @@ describe("rule 1: a name on the competitors list", () => {
     ["a name of three characters", "the abc shop", ["abc"], "the   shop"],
     ["a name with a sign of a pattern", "a c++ class", ["c++"], "a   class"],
     ["a Latin name beside Thai letters", "ร้านmalee อร่อย", ["malee"], "ร้าน  อร่อย"],
+    ["a name split by a zero width space", "แบบนกฮูก\u200bสามตา", ["นกฮูกสามตา"], "แบบ "],
+    ["a listed name that holds a zero width space", "แบบนกฮูกสามตา", ["นกฮูก\u200bสามตา"], "แบบ "],
+    ["a name split by a soft hyphen", "like mal\u00adee here", ["malee"], "like   here"],
+    ["a listed name that holds a soft hyphen", "like malee here", ["mal\u00adee"], "like   here"],
+    ["a name split by a control character", "แบบนกฮูก\u0007สามตา", ["นกฮูกสามตา"], "แบบ "],
   ])("takes out %s", (_name, text, names, expected) => {
     expect(withoutNames(text, names)).toBe(expected);
   });
@@ -49,6 +54,9 @@ describe("rule 2: a word in Latin letters that holds a capital", () => {
     ["first word of a text with Thai", "Starbucks สาขาใกล้บ้าน", "  สาขาใกล้บ้าน"],
     ["inside Thai letters", "กาแฟแบบStarbucksแท้", "กาแฟแบบ แท้"],
     ["a capital with a mark", "near Éclair road", "near   road"],
+    ["after a title and its stop", "a clinic by Dr. Somchai", "a clinic by  .  "],
+    ["after St. and its stop", "shoes like those of St. Laurent", "shoes like those of  .  "],
+    ["split by a soft hyphen", "we love Star\u00adbucks here", "we love   here"],
   ])("takes out a word %s", (_name, text, expected) => {
     expect(withoutNames(text, [])).toBe(expected);
   });
@@ -59,15 +67,30 @@ describe("rule 2: a word in Latin letters that holds a capital", () => {
       "the Thai BAKERY, Loft style",
       "the thai bakery, loft style",
     ],
-    ["the word I", "when I bake", "when I bake"],
-    ["the first word of a text with no Thai", "Fresh at your door", "Fresh at your door"],
+    [
+      "a single letter, put in small letters",
+      "when I bake a T-shirt in size L",
+      "when i bake a t-shirt in size l",
+    ],
+    ["the first word of a text with no Thai", "Kanom at your door", "Kanom at your door"],
     [
       "the first word of each sentence",
       "Daily. Come early! Why not? Stay",
       "Daily. Come early! Why not? Stay",
     ],
-    ["the first word of a line, after a quote", 'one\n"Fresh" bread', 'one\n"Fresh" bread'],
+    ["the first word of a line, after a quote", 'one\n"Kanom" bread', 'one\n"Kanom" bread'],
     ["an everyday word that opens a sentence", "Bicycle repair", "bicycle repair"],
+    [
+      "the product words of a Thai answer",
+      "ร้านขาย Matcha Latte และ Skincare",
+      "ร้านขาย matcha latte และ skincare",
+    ],
+    [
+      "the short forms of a Thai answer",
+      "รับทำ SEO, CCTV, 3D, LED, Y2K",
+      "รับทำ seo, cctv, 3d, led, y2k",
+    ],
+    ["the words of a look", "Golden Hour, OLD MONEY", "golden hour, old money"],
     ["a word in small letters", "we love starbucks", "we love starbucks"],
   ])("keeps %s", (_name, text, expected) => {
     expect(withoutNames(text, [])).toBe(expected);
@@ -78,22 +101,147 @@ describe("rule 2: a word in Latin letters that holds a capital", () => {
   });
 });
 
-describe("the everyday words", () => {
-  it("is this closed list: trades, styles and kitchens", () => {
-    expect([...EVERYDAY_WORDS]).toEqual(
-      `bakery bread cake coffee cafe café tea restaurant kitchen food noodle noodles rice bar shop
-  store market clinic dental care spa massage salon hair nail nails beauty yoga pilates fitness gym
-  studio school class hotel hostel resort homestay garden flower flowers florist farm organic
-  handmade craft crafts pottery ceramic ceramics leather wood furniture clothing clothes fashion bag
-  bags shoes jewelry candle candles soap perfume pet dog cat bicycle bike car repair laundry
-  cleaning delivery online app software service design photo printing accounting
-  loft minimal minimalist vintage retro modern classic cozy natural rustic industrial boho zen
-  luxury premium casual simple warm
-  thai japanese chinese korean italian french indian vietnamese mexican western isan lanna
-  halal vegan vegetarian`.split(/\s+/),
-    );
-    expect(new Set(EVERYDAY_WORDS).size).toBe(EVERYDAY_WORDS.length);
+describe("the short forms whose stop ends no sentence", () => {
+  it.each(["Dr", "Mr", "Mrs", "Ms", "St", "Mt", "Prof", "Jr", "Sr"])("%s.", (form) => {
+    expect(withoutNames(`Ask ${form}. Somchai`, [])).not.toContain("Somchai");
   });
+});
+
+describe("rule 3: capitals as a way of writing, in the offer and the core idea", () => {
+  const whole = (text: string, names: string[] = []) => withoutNames(text, names, { whole: true });
+
+  it.each([
+    ["title case", "Ice Cream Shop", "ice cream shop"],
+    ["all capitals", "WEDDING PHOTOGRAPHY", "wedding photography"],
+    ["words on no list", "Kombucha Brewery", "kombucha brewery"],
+    ["a single small letter beside them", "Kombucha x Brewery", "kombucha x brewery"],
+    ["a number beside them", "Kombucha 24 Brewery", "kombucha 24 brewery"],
+    ["a longer word of two letters", "Kombucha Qi", "kombucha qi"],
+  ])("goes on whole in small letters: %s", (_name, text, expected) => {
+    expect(whole(text)).toBe(expected);
+  });
+
+  it("still takes the listed names out", () => {
+    expect(whole("Kombucha Like Acme", ["acme"])).toBe("kombucha like  ");
+  });
+
+  it.each([
+    ["one longer word has no capital", "Kombucha like Starbucks", "Kombucha like  "],
+    ["there is one longer word alone", "Zumba x", "Zumba x"],
+    ["there is Thai in the text", "แบบ Wes Anderson", "แบบ    "],
+  ])("does not hold when %s", (_name, text, expected) => {
+    expect(whole(text)).toBe(expected);
+  });
+
+  it("does not hold for a typed look or a linked text", () => {
+    expect(withoutNames("แบบ Wes Anderson", [])).toBe("แบบ    ");
+    expect(withoutNames("Wes Anderson", [])).toBe("Wes  ");
+  });
+});
+
+describe("rule 4: an offer or a core idea never comes out empty", () => {
+  const whole = (text: string, names: string[] = []) => withoutNames(text, names, { whole: true });
+
+  it.each([
+    ["one word in capitals", "KOMBUCHA", "kombucha"],
+    ["one word with a capital inside", "CrossFit", "crossfit"],
+    ["a single letter and a capital word stay as rule 2 has them", "a CrossFit.", "a  ."],
+    ["capital words and signs alone", "KOMBUCHA!", "kombucha!"],
+  ])("goes on after rule 1 alone, in small letters: %s", (_name, text, expected) => {
+    expect(whole(text)).toBe(expected);
+  });
+
+  it("stays empty of a listed name", () => {
+    expect(whole("KOMBUCHA Acme", ["acme"])).toBe("kombucha  ");
+    expect(whole("Acme", ["acme"])).toBe(" ");
+  });
+
+  it("does not hold for a typed look or a linked text", () => {
+    expect(withoutNames("KOMBUCHA", [])).toBe(" ");
+  });
+});
+
+describe("the everyday words", () => {
+  it("is this closed list, in its order", () => {
+    expect([...EVERYDAY_WORDS]).toEqual(
+      `accessories apparel art bag bags bakeware balm basket bathroom bed bedding belt bike bicycle
+blanket board book books bottle bouquet box bracelet brush camera candle candles cap car card
+cards case ceramic ceramics chair charm cloth clothes clothing coat cosmetics cotton craft crafts
+cup cushion decor denim desk device dress earring earrings electronics fabric fashion fertilizer
+figure flower flowers footwear frame furniture gadget gift gifts glass goods hat helmet herb herbs
+hoodie instrument jacket jeans jewellery jewelry kit knit lamp lantern leather lens linen lipstick
+lotion machine mask mat material mattress mirror mug necklace notebook ornament package packaging
+pants paper part parts perfume phone pillow plant plants plate pot pottery print product products
+ring rug sandals scarf seed seeds serum set shampoo shirt shoe shoes silk skincare skirt soap sock
+socks sofa stationery sticker suit sunglasses supplies table tile tool tools towel toy toys tray
+uniform vase wallet watch wear wood wool yarn almond americano avocado bacon bagel banana barbecue
+basil bbq bean beans beef beer berry beverage bingsu biscuit boba bowl bread breakfast brew broth
+brownie bubble buffet bun burger butter cake candy cappuccino caramel catering cheese chef chicken
+chili chips chocolate cider cocktail cocoa coconut coffee cold cookie cookies crab cream crepe
+croissant cuisine cupcake curry custard dairy deli dessert dim dinner dip dish donut drink drinks
+drip dumpling durian egg eggs espresso fish food foods fries frozen fruit fruits gelato ginger
+grain grill grilled ham herbal honey hotpot ice iced jam jelly juice latte kebab lemon lime lobster
+lunch macaron matcha mayo meal meat menu milk mint mocha mochi muffin mushroom mussel noodle
+noodles nut nuts oat oil olive omelette pancake pasta pastry peach peanut pepper pickle pie pizza
+pork porridge pudding ramen recipe rice roast roasted roll rolls salad salmon salt sandwich
+sashimi sauce sausage seafood sesame shabu shake shrimp skewer smoked smoothie snack snacks soda
+soft sorbet soup sourdough soy spice spices spicy squid steak strawberry sugar sushi sweet sweets
+syrup taco taro tart tea toast tofu tomato topping tuna vanilla vegetable vegetables vinegar
+waffle water wine wrap yakiniku yogurt accounting advertising agency analytics app application
+booking branding care cleaning clinic coaching consultant consulting content course courses
+creative dating delivery dental design development digital editing education engineering event
+events exchange finance fitness freelance grooming hosting installation insurance interior laundry
+lesson lessons logistics loan maintenance makeover management marketing massage media moving
+nursing online painting photo photographer photography planner planning platform plumbing printing
+production program recruitment rental repair repairs research retail review security seo service
+services shipping software solution solutions spa storage streaming studio styling subscription
+support system tailor tailoring tattoo tech technology therapy tour tours trading training
+translation transport travel tutoring video web website wedding wholesale workshop writing academy
+apartment arcade bakery bar barber barbershop barn beach beauty bistro boutique brewery cabin cafe
+café camp camping campus canteen center centre club cottage counter court coworking creamery
+dentist diner district doctor factory farm farmers farming florist forest fund gallery garage
+garden gym hair hall home homemade homestay hospital hostel hotel house island kindergarten kiosk
+kitchen laboratory lake library lodge lounge mall market mountain museum nail nails nursery office
+park parlor parlour pet pets pharmacy plaza pool pub resort restaurant river roaster roastery room
+salon school sea shop shophouse space stall station store street supermarket temple terrace
+theater theatre town village villa warehouse yard yoga zoo adult adults baby bride business cat
+community couple customer customers diet dog exercise family friend friends health healthy kid
+kids lifestyle men mom people pilates skin sleep sport sports student students team wellness women
+work worker workers abstract aesthetic airy american antique artisan asian authentic autumn beige
+black bloom blue bold botanical bright brown calm casual cheerful chic city classic clean clear
+cool cosy cozy craftsman cute dark daylight dreamy earthy eco elegant european fancy fine floral
+fresh friendly fun gentle gold golden gray green grey handcrafted handmade happy heritage hour
+industrial light local lovely luxe luxury matte mellow metal midnight minimal minimalist modern
+money moody morning natural nature neon night nordic nostalgic old organic outdoor pastel peaceful
+pink playful premium pure purple quality quiet rainy raw red relaxing retro rich romantic rustic
+scandinavian season seasonal silver simple slow small smart smooth spring style summer sunny
+sunset traditional tropical urban vintage warm white wild winter wooden yellow young boho loft zen
+thai japanese chinese korean italian french indian vietnamese mexican western isan lanna halal
+vegan vegetarian 2d 3d 4k 4x4 5g ac ai ar b2b b2c cbd cctv crm cv diy dj ev hr iot it led mc ot pc
+pr solar spf sme smes tv ui uv ux vip vr wifi y2k`.split(/\s+/),
+    );
+  });
+
+  it("is a closed list of some hundreds of single words, none twice", () => {
+    expect(EVERYDAY_WORDS.length).toBeGreaterThan(300);
+    expect(new Set(EVERYDAY_WORDS).size).toBe(EVERYDAY_WORDS.length);
+    for (const word of EVERYDAY_WORDS) expect(word).toMatch(/^[a-z0-9é]{2,}$/);
+  });
+
+  it.each(
+    "ice cream burger matcha latte skincare website application denim jacket grooming home golden hour old money wedding solar led seo cctv 3d y2k shirt".split(
+      " ",
+    ),
+  )("holds %s", (word) => {
+    expect(EVERYDAY_WORDS).toContain(word);
+  });
+
+  it.each("apple target shell amazon mango orange boots coach next gap lotus".split(" "))(
+    "leaves off %s, a well-known brand's name",
+    (word) => {
+      expect(EVERYDAY_WORDS).not.toContain(word);
+    },
+  );
 });
 
 describe("two listed names, one inside the other", () => {

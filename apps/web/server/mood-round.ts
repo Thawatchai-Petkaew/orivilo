@@ -43,8 +43,9 @@ import type { Outcome } from "../app/directions/actions";
  * `drawMoodPictures`, the door of the mood board (ORV-370 tech notes section 7): the order is that
  * of `logo-round-1`, session, approved list, input, project, the preconditions of `mood-chain-1`,
  * then `picture-round.ts`. What is drawn from is read from the database and never taken from the
- * caller, who names a project and at most one shot. No answer, frame, prompt, id or key reaches a
- * log line or a refusal.
+ * caller, who names a project and either the shots whose price the press showed, of which only
+ * those with no picture from what holds now are drawn, or one shot to draw again. No answer,
+ * frame, prompt, id or key reaches a log line or a refusal.
  *
  * No server action (ORV-368 SEC-5): a page reaches it through `runStep` alone, after its claim,
  * which stops paying twice, so no client may reach it (`color-door-reach.test.ts`). Nothing calls
@@ -60,9 +61,19 @@ export type MoodDrawn =
     }>
   | MoodUnavailable;
 
-const drawSchema = z
-  .object({ projectId: z.string().regex(UUID_FORM), shot: z.enum(MOOD_SHOTS).optional() })
-  .strict();
+const projectId = z.string().regex(UUID_FORM);
+const drawSchema = z.union([
+  z
+    .object({
+      projectId,
+      shots: z
+        .array(z.enum(MOOD_SHOTS))
+        .min(1)
+        .refine((shots) => new Set(shots).size === shots.length),
+    })
+    .strict(),
+  z.object({ projectId, again: z.enum(MOOD_SHOTS) }).strict(),
+]);
 
 /** The newest stored picture of the shot drawn from what holds now, else undefined. */
 const currentOf = (opened: OpenedProject, frame: MoodFrameReady, shot: MoodShot) =>
@@ -103,10 +114,13 @@ export async function drawMoodPictures(input: unknown): Promise<MoodDrawn> {
         moodFactsOf(opened.intake, newestByNode(opened.foundation), opened.brandDraft),
       );
       if (frame.status !== "ready") return say.refused("invalid-input");
-      const { shot } = request.data;
-      const shots = shot ? [shot] : MOOD_SHOTS.filter((s) => !currentOf(opened, frame, s));
+      // In the order of the shots, whatever order the press named them in.
+      const again = "again" in request.data ? request.data.again : null;
+      const named = "shots" in request.data ? request.data.shots : [request.data.again];
+      const asked = MOOD_SHOTS.filter((s) => named.includes(s));
+      const shots = again ? asked : asked.filter((s) => !currentOf(opened, frame, s));
       if (shots.length === 0) {
-        const pictureIds = MOOD_SHOTS.flatMap((s) => currentOf(opened, frame, s)?.id ?? []);
+        const pictureIds = asked.flatMap((s) => currentOf(opened, frame, s)?.id ?? []);
         return {
           value: { ok: true, value: { status: "held", pictureIds } },
           ending: { level: "info", outcome: "ok" },
@@ -126,7 +140,9 @@ export async function drawMoodPictures(input: unknown): Promise<MoodDrawn> {
           return moodService(accessDeps()).savePictures(h, workspaceId, {
             projectId: opened.project.id,
             frame,
-            alone: shot !== undefined,
+            alone: again !== null,
+            // A picture drawn again counts from its press (`mood-carry-1`).
+            ...(again === null ? {} : { pressedAt: opened.run.now }),
             modelId: AI_MODELS["mood-image"],
             adapter: { id: MOOD_IMAGE_ADAPTER.id, version: MOOD_IMAGE_ADAPTER.version },
             promptVersion: MOOD_PROMPT_VERSION,

@@ -2538,6 +2538,20 @@ describe("look-feel entry", () => {
     expect(wordsOf([1, 2, 3, 4, 5].map((n) => ({ text: `w${n}` })))).toHaveLength(5);
   });
 
+  it("reads both Thai spellings of แ and ำ as one word, of the table and of the person's own", () => {
+    // เ twice for แ, and ํ with า for ำ.
+    expect(wordsOf([{ text: "\u0e40\u0e40\u0e2a\u0e07\u0e2d\u0e38\u0e48\u0e19" }])).toEqual([
+      { id: "warm-light" },
+    ]);
+    expect(wordsOf([{ text: "งานละเอียด" }, { id: "fine-detail" }])).toEqual([
+      { id: "fine-detail" },
+    ]);
+    const am = "\u0e19\u0e49\u0e33";
+    const split = "\u0e19\u0e49\u0e4d\u0e32";
+    expect(wordsOf([{ text: am }, { text: split }])).toEqual([{ text: am }]);
+    expect(wordsOf([{ text: split }])).toEqual([{ text: split }]);
+  });
+
   it("refuses none, six, 41 characters, a second line, an unknown id and a foreign key", () => {
     expect(problemsOf(look([]))).toEqual([{ path: "payload.words", kind: "invalid" }]);
     expect(problemsOf(look([1, 2, 3, 4, 5, 6].map((n) => ({ text: `w${n}` }))))).toEqual([

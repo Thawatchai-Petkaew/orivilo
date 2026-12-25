@@ -135,11 +135,12 @@ export function moodFactsOf(
   };
 }
 
-/** Names out, control characters and runs of spaces to one space, cut at a whole character. */
-function cleaned(text: string, names: readonly string[], max: number): string {
-  const plain = withoutNames(text, names)
-    .replace(/[\p{Cc}\p{Cf}\s]+/gu, " ")
-    .trim();
+/**
+ * Unseen characters evened out and names out, runs of spaces to one space, cut at a whole
+ * character. `whole` is for the offer and the core idea (`withoutNames`).
+ */
+function cleaned(text: string, names: readonly string[], max: number, whole = false): string {
+  const plain = withoutNames(text, names, { whole }).replace(/\s+/gu, " ").trim();
   return plain === "" ? "" : cutAt(plain, max).trim();
 }
 
@@ -150,7 +151,7 @@ function cleaned(text: string, names: readonly string[], max: number): string {
  */
 export function moodFrameOf(facts: MoodFacts): MoodFrame {
   const { personality, coreIdea, competitors } = facts;
-  const offer = cleaned(facts.offer ?? "", competitors, OFFER_MAX);
+  const offer = cleaned(facts.offer ?? "", competitors, OFFER_MAX, true);
   const waitingFor: MoodWaiting[] = [
     ...(offer === "" ? (["business-core"] as const) : []),
     ...(personality === null ? (["identity-frame"] as const) : []),
@@ -160,7 +161,9 @@ export function moodFrameOf(facts: MoodFacts): MoodFrame {
     return { status: "waiting", waitingFor };
   }
   const idea =
-    coreIdea.state === "skipped" ? "" : cleaned(coreIdea.statement, competitors, CORE_IDEA_MAX);
+    coreIdea.state === "skipped"
+      ? ""
+      : cleaned(coreIdea.statement, competitors, CORE_IDEA_MAX, true);
   const look = facts.look;
   const picked = new Set(look?.flatMap((w) => ("id" in w ? [w.id] : [])));
   const words =
@@ -169,9 +172,11 @@ export function moodFrameOf(facts: MoodFacts): MoodFrame {
       : personality.state === "skipped"
         ? []
         : lookWordsOf(personality.axes);
+  // One fixed order: the same typed words in another order are the same look.
   const own = (look ?? [])
     .flatMap((w) => ("text" in w ? [cleaned(w.text, competitors, LOOK_OWN_MAX)] : []))
-    .filter((text) => text !== "");
+    .filter((text) => text !== "")
+    .sort();
   const texts = (facts.texts ?? [])
     .filter((t) => t.from !== "look-feel")
     .map((t) => ({ from: t.from, text: cleaned(t.text, competitors, OFFER_MAX) }))

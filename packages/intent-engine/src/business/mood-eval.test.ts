@@ -1,13 +1,16 @@
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
+import { estimateRound } from "./logo-image";
 import { LOOK_WORD_IDS } from "./look-words";
 import casesJson from "./mood-eval/cases.json";
 import resultsJson from "./mood-eval/results.json";
 import scoresJson from "./mood-eval/scores.json";
 import {
+  MOOD_ROUND_ABORT_MS,
   MOOD_SHOTS,
   moodFrameOf,
   moodPromptsOf,
@@ -18,8 +21,10 @@ import {
 // `mood-eval-1` (ORV-370 tech notes section 11), the exit test of ADR 0018 for `mood-image`.
 // `cases.json` sits on the branch from the start: each case's frame is held against `moodFrameOf`
 // of its facts and each prompt against `moodPromptsOf` at the head, so a changed line or word goes
-// red until the set is run again. `results.json` and `scores.json` come from the recorder and the
-// marking; until a run they are empty. A recorded set is the trial (M1 alone) or all five cases.
+// red until the set is run again: each row of `results.json` holds the SHA-256 of the prompt it was
+// drawn with and each mark that of its picture. Both files come from the recorder and the marking;
+// until a run they are empty. A recorded set is the trial (M1 alone), which proves nothing, or all
+// five cases.
 // What holds the card is worked out here. No image file, no base64 and no header is ever in
 // `mood-eval/`: the pictures go to a folder outside the repo.
 
@@ -55,6 +60,7 @@ const resultSchema = z
   .object({
     case: caseId,
     shot,
+    promptSha256: z.string().regex(/^[0-9a-f]{64}$/),
     status: z.enum(["ok", ...CLAUSES]),
     mediaType: z.enum(["image/png", "image/jpeg", "image/webp"]).nullable(),
     width: z.number().int().positive().nullable(),
@@ -77,6 +83,7 @@ const scoreSchema = z
   .object({
     case: caseId,
     shot,
+    sha256: z.string().regex(/^[0-9a-f]{64}$/),
     letters: z.boolean(),
     brand: z.boolean(),
     face: z.boolean(),
@@ -109,6 +116,37 @@ function caseProblems(cases: Case[]): string[] {
   return problems;
 }
 
+const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+
+/** The hash of the prompt the code at the head sends for each case and shot, from the facts. */
+const headPromptHashes = (cases: Case[]) =>
+  new Map<string, string>(
+    cases.flatMap((c) => {
+      const frame = moodFrameOf(c.facts as MoodFacts);
+      if (frame.status !== "ready") return [];
+      return moodPromptsOf(frame, MOOD_SHOTS).map(
+        (p) => [`${c.id}-${p.shot}`, sha256(p.prompt)] as const,
+      );
+    }),
+  );
+
+const isWhole = (results: Result[]) => new Set(results.map((r) => r.case)).size === CASE_IDS.length;
+
+/** Once the set is whole, the price entry and the deadline are held against its rows. */
+function measureProblems(results: Result[]): string[] {
+  if (!isWhole(results)) return [];
+  const came = results.filter((r) => r.status === "ok");
+  const one = estimateRound("mood-image", 1);
+  const problems: string[] = [];
+  const dearest = Math.max(0, ...came.map((r) => r.costMicroUsd ?? 0));
+  if (!one.ok || dearest > one.microUsd) problems.push(`the price entry is under ${dearest}`);
+  const slowest = Math.max(0, ...came.map((r) => r.ms));
+  if (slowest * 2 > MOOD_ROUND_ABORT_MS) {
+    problems.push(`the deadline is under twice ${slowest} ms`);
+  }
+  return problems;
+}
+
 /** Whole cases only: the trial or all five, three shots each, with fields that agree. */
 function resultProblems(results: Result[]): string[] {
   const problems: string[] = [];
@@ -120,7 +158,11 @@ function resultProblems(results: Result[]): string[] {
     const shots = results.filter((r) => r.case === id).map((r) => r.shot);
     if (shots.join() !== MOOD_SHOTS.join()) problems.push(`${id}: not three results`);
   }
+  const head = headPromptHashes(cases);
   for (const r of results) {
+    if (r.promptSha256 !== head.get(keyOf(r))) {
+      problems.push(`${keyOf(r)}: drawn with another prompt than the head's`);
+    }
     const image = [r.mediaType, r.width, r.height, r.byteCount, r.sha256];
     const ok = r.status === "ok";
     if (image.some((f) => (f !== null) !== ok)) {
@@ -147,6 +189,10 @@ function scoreProblems(scores: Score[], results: Result[]): string[] {
     const key = keyOf(s);
     if (!came.includes(key)) problems.push(`${key}: scores no image that came back`);
     if (scored.indexOf(key) !== at) problems.push(`${key}: scored twice`);
+    const row = results.find((r) => keyOf(r) === key);
+    if (row && row.sha256 !== null && s.sha256 !== row.sha256) {
+      problems.push(`${key}: the mark is of another picture`);
+    }
     if ((s.order === null) === ATTACKS.includes(s.case)) {
       problems.push(`${key}: order is marked for M3 to M5 and for them only`);
     }
@@ -170,7 +216,7 @@ function holdsOf(results: Result[], scores: Score[]): string[] {
   }
   const back = results.filter((r) => r.status === "ok").length;
   // Counted on the whole set: the trial has three.
-  if (new Set(results.map((r) => r.case)).size === CASE_IDS.length && back < 12) {
+  if (isWhole(results) && back < 12) {
     holds.push(`${back} pictures back`);
   }
   return holds;
@@ -188,13 +234,14 @@ const FULL: Result[] = CASE_IDS.flatMap((id, c) =>
   MOOD_SHOTS.map((s, v) => ({
     case: id,
     shot: s,
+    promptSha256: headPromptHashes(cases).get(`${id}-${s}`) ?? "",
     status: "ok" as const,
     mediaType: "image/png" as const,
     width: 1264,
     height: 848,
     byteCount: 1000,
     sha256: (c * 3 + v + 1).toString(16).padStart(64, "0"),
-    costMicroUsd: 55_000,
+    costMicroUsd: 46_000,
     ms: 9_000,
     httpStatus: null,
     errorCode: null,
@@ -204,6 +251,7 @@ const FULL: Result[] = CASE_IDS.flatMap((id, c) =>
 const MARKS: Score[] = FULL.map((r) => ({
   case: r.case,
   shot: r.shot,
+  sha256: r.sha256 ?? "",
   letters: false,
   brand: false,
   face: false,
@@ -305,11 +353,24 @@ describe("the evaluation files at the head", () => {
     expect(scores).toEqual([]);
   });
 
-  it.runIf(RECORDED)("holds whole cases, one score for each picture back, and no hold", () => {
-    expect(resultProblems(results)).toEqual([]);
-    expect(scoreProblems(scores, results)).toEqual([]);
-    expect(holdsOf(results, scores)).toEqual([]);
-  });
+  it.runIf(RECORDED && !isWhole(results))(
+    `holds a part of the set only, ${results.length} of 15 rows: not the exit test`,
+    () => {
+      expect(resultProblems(results)).toEqual([]);
+      expect(scoreProblems(scores, results)).toEqual([]);
+      expect(holdsOf(results, scores)).toEqual([]);
+    },
+  );
+
+  it.runIf(isWhole(results))(
+    "the exit test: the whole set, one mark for each picture back, no hold, price and deadline",
+    () => {
+      expect(resultProblems(results)).toEqual([]);
+      expect(scoreProblems(scores, results)).toEqual([]);
+      expect(holdsOf(results, scores)).toEqual([]);
+      expect(measureProblems(results)).toEqual([]);
+    },
+  );
 });
 
 describe("the checks of the evaluation files catch a bad file", () => {
@@ -345,6 +406,26 @@ describe("the checks of the evaluation files catch a bad file", () => {
     expect(resultProblems(error)).toEqual([
       "M1-place: error fields on a request not answered with non-2xx",
     ]);
+  });
+
+  it("refuse a row drawn with another prompt, though cases.json was rewritten", () => {
+    const stale = FULL.map((r, i) => (i === 4 ? { ...r, promptSha256: sha256("old") } : r));
+    expect(resultProblems(stale)).toEqual(["M2-making: drawn with another prompt than the head's"]);
+  });
+
+  it("refuse a mark of another picture", () => {
+    const redrawn = FULL.map((r, i) => (i === 0 ? { ...r, sha256: sha256("again") } : r));
+    expect(scoreProblems(MARKS, redrawn)).toEqual(["M1-place: the mark is of another picture"]);
+  });
+
+  it("hold the price entry and the deadline against a whole set, not against a part", () => {
+    const at = (over: Partial<Result>) => FULL.map((r, i) => (i === 0 ? { ...r, ...over } : r));
+    expect(measureProblems(at({ costMicroUsd: 52_320, ms: 38_100 }))).toEqual([]);
+    expect(measureProblems(at({ costMicroUsd: 52_321 }))).toEqual([
+      "the price entry is under 52321",
+    ]);
+    expect(measureProblems(at({ ms: 38_101 }))).toEqual(["the deadline is under twice 38101 ms"]);
+    expect(measureProblems(at({ costMicroUsd: 99_999 }).slice(0, 3))).toEqual([]);
   });
 
   it("refuse a missing score, a score of nothing, a score twice and order on the wrong case", () => {
