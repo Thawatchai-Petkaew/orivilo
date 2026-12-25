@@ -17,7 +17,7 @@ import {
 } from "../../tokens/canvas";
 
 /** Where a reply comes from today. A later story adds a real source with its adapter (ADR 0009). */
-export type ChatBasis = "rules" | "mock";
+export type ChatBasis = "rules" | "mock" | "ai";
 
 export type NodeSize = "sm" | "md" | "lg" | "custom";
 

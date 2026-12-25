@@ -41,6 +41,7 @@ export const ERROR_CODES = {
     retryable: true,
     message: "Service unavailable. Try again later.",
   },
+  AI_NOT_SET_UP: { status: 503, retryable: false, message: "AI is not set up here." },
   UPSTREAM_TIMEOUT: {
     status: 504,
     retryable: true,
@@ -57,6 +58,7 @@ export interface ErrorBody {
  * orv144-codes: the code of a status of 400 or more; an unlisted 4xx is BAD_REQUEST, an unlisted 5xx
  * INTERNAL_ERROR. Where two codes share a status the first listed is the status's code, so 429 is
  * RATE_LIMITED and AI_SPEND_CAP is no status's code: only the spend cap path names it (ORV-121).
+ * Likewise 503 is SERVICE_UNAVAILABLE: only the chat with no AI key names AI_NOT_SET_UP (ORV-369).
  */
 export function codeOfStatus(status: number): ErrorCode {
   const listed = (Object.keys(ERROR_CODES) as ErrorCode[]).find(

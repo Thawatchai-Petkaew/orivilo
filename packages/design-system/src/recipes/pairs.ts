@@ -1733,6 +1733,44 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     bg: "input.bg",
     floor: UI,
   },
+  // ORV-369: the panel variant draws no ground of its own, and in the step dialog it lies on
+  // `dialog.bg`. In a card it lies on `card.bg`, which reads `surface.card` as `chat.bg` does.
+  { recipe: "chat", slot: "panel text in a dialog", fg: "chat.fg", bg: "dialog.bg", floor: TEXT },
+  {
+    recipe: "chat",
+    slot: "panel muted in a dialog",
+    fg: "chat.muted-fg",
+    bg: "dialog.bg",
+    floor: TEXT,
+  },
+  {
+    recipe: "chat",
+    slot: "panel streaming in a dialog",
+    fg: "chat.streaming-fg",
+    bg: "dialog.bg",
+    floor: TEXT,
+  },
+  {
+    recipe: "chat",
+    slot: "panel failed in a dialog",
+    fg: "chat.failed-fg",
+    bg: "dialog.bg",
+    floor: TEXT,
+  },
+  {
+    recipe: "chat",
+    slot: "panel transcript focus in a dialog",
+    fg: "ds:focus.ring",
+    bg: "dialog.bg",
+    floor: UI,
+  },
+  {
+    recipe: "chat",
+    slot: "panel composer focus in a dialog",
+    fg: "input.border-focus",
+    bg: "dialog.bg",
+    floor: UI,
+  },
   // Slice C: the gone chip's caution mark. The picker's text pairs are the `menu` ones (it reads
   // `menu.*`); the question line is `muted` on the question well, listed above as "speaker on well".
   { recipe: "chat", slot: "gone mark", fg: "ds:feedback.warning.fg", bg: "chat.bg", floor: UI },
