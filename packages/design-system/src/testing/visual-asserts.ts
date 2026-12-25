@@ -1,4 +1,5 @@
 import { expect, userEvent } from "storybook/test";
+import { SCREENSHOT_LOCK } from "./screenshot-lock";
 
 /**
  * Shared play helpers that assert what the user sees (L-0018, ORV-108). A play that checks the one
@@ -156,7 +157,7 @@ async function pixelsOf(
  */
 async function shoot(el: Element) {
   const { page } = await import("vitest/browser");
-  const shot = await navigator.locks.request("orivilo-screenshot", () =>
+  const shot = await navigator.locks.request(SCREENSHOT_LOCK, () =>
     page.screenshot({ element: el, save: false }),
   );
   return pixelsOf(shot);
