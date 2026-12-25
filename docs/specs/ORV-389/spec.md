@@ -28,6 +28,7 @@ Three stored offers with no screen to choose from read "Waiting for your choice"
 
 - Design: `docs/specs/ORV-363/design.md`, settled. The Colour card of its section 3 waits for ORV-380: until then the card shows the colour as one field.
 - The seven points of ORV-363 comment 11566 and the three leftovers of S1 (ORV-363 comment 11578) are part of this card.
+- From the review of the server half (`ORV-363-review-1`): **R1**, the reason and the time of a press that failed go once the person has saved an answer on that node after it, in the engine (`run.ts`, `view.ts`), for every step; **R2**, with rivals' colours given, a drafted personality and no offer yet, the field of the main colour is never a heading over nothing.
 - Every press that asks for colours goes through `runStep` with `by: "person"`, as every AI button on the board does (ORV-374, D8). The slot, "try again" and the lines of a failed step are ORV-374's.
 - Text in Thai and English together, from the string files. No middle dot and no long dash.
 - To `develop` in one row with ORV-363 and ORV-364, after round 1 is released (ORV-363 comment 11565).
