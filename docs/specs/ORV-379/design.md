@@ -605,7 +605,7 @@ Four readers looked at T1 and T2 at `90d4f48`. Each point below is decided; the 
 - **The line is as wide as its words,** centred, so its button may move when the words change. A second press inside 600 ms still does nothing.
 - **Under 640 px the hand-over's quiet words leave too,** not the next step's alone, where two lines stand.
 - **A part's name** is not drawn where it would be cut by the window or lie under a floating part (F7 of ORV-380-signoff-1), and a port's name moves in from the window's edge.
-- **An opened card on its way into the free part counts as in sight,** so closing the panel at once gives its focus back.
+- **An opened card on its way into the free part counts as in sight,** so closing the panel at once gives its focus back. One exception: in a window under 1240 px the node list comes back with the close. A card that then lies wholly under it is not in sight, and focus goes to the canvas by point 12.
 
 **After the second read and the sign-off (2026-12-25).**
 

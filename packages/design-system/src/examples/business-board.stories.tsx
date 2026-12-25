@@ -216,11 +216,30 @@ const noDialog = () =>
 const focusOn = (root: HTMLElement, id: string) =>
   waitFor(() => expect(document.activeElement).toBe(nodeEl(root, id)));
 
-/** Closes the viewer with Escape; focus lands back on the node that opened it. */
+/**
+ * Design section 12: focus goes back to the card, or to the canvas where the card lies wholly under
+ * a floating part, as on a phone where the next step's line comes back over it.
+ */
+const focusBackInSight = (root: HTMLElement, id: string) =>
+  waitFor(() => {
+    const card = nodeEl(root, id);
+    const at = card.getBoundingClientRect();
+    const hidden = [...root.querySelectorAll(FLOATING)].some((part) => {
+      const over = part.getBoundingClientRect();
+      return (
+        over.left <= Math.max(0, at.left) &&
+        over.right >= Math.min(window.innerWidth, at.right) &&
+        over.top <= at.top &&
+        over.bottom >= at.bottom
+      );
+    });
+    expect(document.activeElement).toBe(hidden ? root.querySelector(".ds-board") : card);
+  });
+/** Closes the viewer with Escape; focus lands back where the person can see it. */
 export async function closeViewer(root: HTMLElement, id: string) {
   await userEvent.keyboard("{Escape}");
   await noDialog();
-  await focusOn(root, id);
+  await focusBackInSight(root, id);
 }
 
 /** What `honest-business-1` puts under the field it belongs to, per note key. */
@@ -928,6 +947,86 @@ async function viewersPlay(canvasElement: HTMLElement, m: Messages, view: Busine
   await boardReady(canvasElement);
   for (const id of BUSINESS_NODES) await readNode(canvasElement, m, view, id);
 }
+
+/**
+ * Design section 12, under 1240 px: the list and a node take turns, so the list comes back as the
+ * node closes. A card wholly under it gives its focus to the canvas and the view stays, also when
+ * the node closes while the board still glides to the card. A card partly under it keeps its focus.
+ */
+export const CardUnderReturningList: Story = {
+  play: async ({ canvasElement }) => {
+    await atWindow(1200, 900, async () => {
+      await boardReady(canvasElement);
+      const list = () => canvasElement.querySelector<HTMLElement>("[data-board-list]");
+      const node = () => nodeEl(canvasElement, "situation");
+      const card = () => node().getBoundingClientRect();
+      const listBox = () =>
+        ((list() as HTMLElement).closest(".ds-card") as HTMLElement).getBoundingClientRect();
+      const canvas = () => canvasElement.querySelector(".ds-board");
+      await waitFor(() => expect(list()).not.toBeNull());
+      // Where the list stands, read while it stands: it is put away while a node is open.
+      const stood = listBox();
+      // Pans until the card ends `px` past the list's end. A scroll pans by half its delta.
+      const panTo = async (px: number) => {
+        await settled(canvasElement);
+        const end = stood.right + px;
+        const deltaX = 2 * (card().right - end);
+        const pane = canvasElement.querySelector(".react-flow__pane") as HTMLElement;
+        pane.dispatchEvent(
+          new WheelEvent("wheel", { deltaX, deltaY: 1, bubbles: true, cancelable: true }),
+        );
+        await waitFor(() => expect(Math.abs(card().right - end)).toBeLessThan(2));
+      };
+      const listBack = async () => {
+        await noDialog();
+        await waitFor(() => expect(list()).not.toBeNull());
+        await settled(canvasElement);
+      };
+      const whollyUnder = async () => {
+        const over = listBox();
+        await expect(over.left).toBeLessThanOrEqual(card().left);
+        await expect(over.right).toBeGreaterThanOrEqual(card().right);
+        await expect(over.top).toBeLessThanOrEqual(card().top);
+        await expect(over.bottom).toBeGreaterThanOrEqual(card().bottom);
+      };
+
+      // Closed at once, while the board has not yet come to rest on the card it moves to.
+      await panTo(-8);
+      await settled(canvasElement);
+      await userEvent.click(node());
+      await userEvent.keyboard("{Escape}");
+      await listBack();
+      await whollyUnder();
+      await expect(document.activeElement).toBe(canvas());
+
+      // The board has come to rest before the node closes.
+      await userEvent.click(
+        within(list() as HTMLElement).getByRole("button", {
+          name: new RegExp(th.business.node.situation),
+        }),
+      );
+      await dialogNamed(th.business.node.situation);
+      await expect(list()).toBeNull();
+      await panTo(-8);
+      await settled(canvasElement);
+      const before = viewportOf(canvasElement);
+      await userEvent.keyboard("{Escape}");
+      await listBack();
+      await whollyUnder();
+      await expect(document.activeElement).toBe(canvas());
+      await expect(viewportOf(canvasElement)).toBe(before);
+
+      // Partly under the list, closed at once: the card keeps its focus.
+      await panTo(40);
+      await userEvent.click(node());
+      await userEvent.keyboard("{Escape}");
+      await listBack();
+      await expect(card().left).toBeLessThan(listBox().right);
+      await expect(card().right).toBeGreaterThan(listBox().right);
+      await expect(document.activeElement).toBe(node());
+    });
+  },
+};
 
 /** Every node's view, Thai project. A full intake leaves every node not confirmed. */
 export const Viewers: Story = {
@@ -4179,30 +4278,9 @@ async function pointerDPlay(root: HTMLElement, m: Messages, state: "D1" | "X1") 
     }
     await expect(within(pointer).queryAllByRole("button")).toHaveLength(0);
     await expectPointerInView(dialog);
-    await userEvent.keyboard("{Escape}");
-    await noDialog();
-    await focusBackInSight(root, id);
+    await closeViewer(root, id);
   }
 }
-/**
- * Design section 12: focus goes back to the card, or to the canvas where the card lies wholly under
- * a floating part, as on a phone where the next step's line comes back over it.
- */
-const focusBackInSight = (root: HTMLElement, id: string) =>
-  waitFor(() => {
-    const card = nodeEl(root, id);
-    const at = card.getBoundingClientRect();
-    const hidden = [...root.querySelectorAll(FLOATING)].some((part) => {
-      const over = part.getBoundingClientRect();
-      return (
-        over.left <= Math.max(0, at.left) &&
-        over.right >= Math.min(window.innerWidth, at.right) &&
-        over.top <= at.top &&
-        over.bottom >= at.bottom
-      );
-    });
-    expect(document.activeElement).toBe(hidden ? root.querySelector(".ds-board") : card);
-  });
 const pointerDStory = (id: "D1" | "X1", locale: Locale) =>
   nextStory(id, locale, (root, m) => atBothSizes(() => pointerDPlay(root, m, id)));
 export const PointerD1: Story = pointerDStory("D1", "th");
