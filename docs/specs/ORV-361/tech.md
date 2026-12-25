@@ -143,6 +143,17 @@ Values the record gained for the screens:
 - **The board** takes `openStep`; `app/business/[projectId]/page.tsx` accepts `?step=` only when it is the id of a node of the view.
 - **Impact:** `BrandBookPage` requires `says`; `BrandBookScreen` requires it with `book`; new export `bookSaysOf`; `BusinessBoardScreen` gained `openStep`. No schema, route, database or token change.
 
+## After the first review (ORV-361-review-1, security-1)
+
+- **Sources** name the architecture only while page 5 tells it.
+- **Names** of pages 13 and 24 follow their second form: "On two grounds" (new key `book.page.groundsTwo`) and, with one script, that page's own "Latin letters" or "Thai letters". `titleOf` takes the book.
+- **Phone:** a field of page 19 grows with its text; the pages that ask take the ink in an opener's list; the ratio of rule 3 goes under a name it does not fit beside; the sentence about the piece wraps on the cover.
+- **The row at the foot** drops a part that fits its room by less than 6%. The history page lets the brand's name in the foot be cut with an ellipsis.
+- **The audit** also fails on a parted Latin word and on a cut with no ellipsis. Where two lines of ink meet by 4 px or less, it decides on the pixels: Linux places and bounds glyphs a few pixels apart from a Mac.
+- **One read** cuts each Thai text into phrases once (`bookCutOnce`), and `book-cost.test.ts` bounds its time.
+- **Room:** a large text may run 5.5% past its box (`.big` in `book.css`), so letters a browser draws wider add no line.
+- **Not held** with letters 5% wider than here: on page 19 the ratio touches the sample letters, page 6 can clip a name in the ring, and a numeral of 128 px over a glow reads 4.2.
+
 ## Impact
 
 - Version 3: `BookRun.line` and `BookText.high` are new, `BookTypeSize.cut` is gone, `value.nameFits` of `colourRules` is new, `bookCloseOf`, `bookFitsIn`, `bookSetLinesOf` are new exports, and `BOOK_SMALL_WORDS` left the engine index with `thai-keep-1` (no app or package imported it; the new set of 38 is in `thai-phrases.ts`). Sizes and lines of Thai change everywhere, the older book included: page 4.2 of v1 now cuts the tea brand's third text at three lines.

@@ -31,10 +31,23 @@ export const sectionName = (m: Messages, section: BookSection | null): string =>
 export const nodeWord = (m: Messages, node: BookNode): string => nodeTitle(m, node);
 
 /** The name of a page: an opener is named by its chapter. */
-export const titleOf = (m: Messages, sheet: Pick<BookSheet, "id" | "section">): string =>
-  isOpener(sheet.id)
-    ? sectionName(m, sheet.section)
-    : m.business.book.page[sheet.id as Exclude<BookSheetId, OpenerId>];
+export const titleOf = (
+  m: Messages,
+  sheet: Pick<BookSheet, "id" | "section">,
+  book?: Pick<BookPages, "pages">,
+): string => {
+  if (isOpener(sheet.id)) return sectionName(m, sheet.section);
+  const { page, pairing } = m.business.book;
+  // Two pages have a second form, and their name follows it.
+  const shown = book?.pages.find((found) => found.id === sheet.id)?.value;
+  if (sheet.id === "grounds" && shown && "grounds" in shown && shown.grounds.length === 2) {
+    return page.groundsTwo;
+  }
+  if (sheet.id === "thaiLatin" && shown && "script" in shown && shown.script !== "thai-latin") {
+    return pairing[shown.script === "thai" ? "thai" : "latin"];
+  }
+  return page[sheet.id as Exclude<BookSheetId, OpenerId>];
+};
 
 type OpenerId = "brandOpener" | "logoOpener" | "colourOpener";
 export const isOpener = (id: BookSheetId): id is OpenerId =>
@@ -110,6 +123,8 @@ export const footPartsOf = (text: string): string[] => text.split(/(?<=[,:]) /);
 /** The size of the foot's rows and the room between two of its parts, in units. */
 const FOOT_SIZE = 16;
 const FOOT_GAP = 10;
+/** A browser draws letters a little wider than the font files say, on some systems by more. */
+const FOOT_WIDER = 1.06;
 
 /** True when the parts stand in `lines` lines of `room` units. */
 function standsIn(parts: Array<[string, boolean]>, room: number, lines: number): boolean {
@@ -117,7 +132,8 @@ function standsIn(parts: Array<[string, boolean]>, room: number, lines: number):
   let count = 1;
   for (const [text, bold] of parts) {
     const width = bookWidthOf(text, bold ? "readingBold" : "reading") * FOOT_SIZE;
-    if (width > room) return false;
+    // A part never breaks, so one that only just fits would be cut.
+    if (width * FOOT_WIDER > room) return false;
     const next = used === 0 ? width : used + FOOT_GAP + width;
     if (next <= room) used = next;
     else {

@@ -1,4 +1,9 @@
-import { type BookSheet, type BookSheetId, bookWidthOf } from "@orivilo/intent-engine";
+import {
+  type BookPages,
+  type BookSheet,
+  type BookSheetId,
+  bookWidthOf,
+} from "@orivilo/intent-engine";
 import { describe, expect, it } from "vitest";
 import { messagesFor } from "../i18n/messages/index";
 import { BARE, DRAFT, SKIPPED, TEA, type BookFixture } from "./brand-book-fixtures";
@@ -33,6 +38,22 @@ describe("titles", () => {
   it("names an opener by its chapter and every other page by its own name", () => {
     expect(titleOf(en, page(TEA, "logoOpener"))).toBe("02 Logo");
     expect(titleOf(en, page(TEA, "grounds"))).toBe("On three grounds");
+  });
+
+  it("follows what the page shows: two grounds with no colour, one script alone", () => {
+    const shown = (id: "grounds" | "thaiLatin", value: unknown) =>
+      ({ pages: [{ id, value }] }) as unknown as BookPages;
+    const grounds = { id: "grounds", section: "logo" } as const;
+    const pairing = { id: "thaiLatin", section: "colourType" } as const;
+    const two = shown("grounds", { grounds: [{}, {}] });
+    expect(titleOf(en, grounds, two)).toBe("On two grounds");
+    expect(titleOf(th, grounds, two)).toBe("โลโก้บนพื้นสองแบบ");
+    expect(titleOf(en, pairing, shown("thaiLatin", { script: "latin" }))).toBe("Latin letters");
+    expect(titleOf(en, pairing, shown("thaiLatin", { script: "thai" }))).toBe("Thai letters");
+    const both = shown("thaiLatin", { script: "thai-latin" });
+    expect(titleOf(en, pairing, both)).toBe("Thai and Latin");
+    // A page that asks keeps its usual name.
+    expect(titleOf(en, pairing, shown("thaiLatin", null))).toBe("Thai and Latin");
   });
 });
 
@@ -112,9 +133,19 @@ describe("a row that does not fit its room", () => {
     expect(footFitOf(row, false, 189, 2)).toEqual({ ...kept, who: true });
   });
 
+  it("drops a part that only just fits, since a browser may draw it wider and it never breaks", () => {
+    const check = { who: "Check again", marked: true, line: "What it rests on has changed" };
+    const width = bookWidthOf(check.line, "reading") * 16;
+    expect(footFitOf({ ...check, cut: null }, true, width * 1.02, 2)).toEqual({
+      ...kept,
+      line: true,
+    });
+    expect(footFitOf({ ...check, cut: null }, true, width * 1.07, 2)).toEqual(kept);
+  });
+
   it("leaves a settled row without who only where a sentence stands after it", () => {
     const settled = { who: "Written by you", marked: false, line: null, cut: waits.cut };
-    expect(footFitOf(settled, false, 260)).toEqual({ ...kept, who: true });
+    expect(footFitOf(settled, false, 280)).toEqual({ ...kept, who: true });
     expect(footFitOf({ ...settled, cut: null }, false, 60)).toEqual(kept);
   });
 });

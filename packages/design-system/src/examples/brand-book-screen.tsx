@@ -6,7 +6,7 @@ import {
   type BookSheet,
   type LogoKit,
 } from "@orivilo/intent-engine";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button, PageHeader } from "../components/index";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
@@ -121,6 +121,8 @@ function ReadyBook({
   const words = m.business.book;
   const [printing, setPrinting] = useState(false);
   const saysWait = useLate(printing);
+  // A press while one is on its way is dropped: the button shows it only after half a second.
+  const onWay = useRef(false);
   const logoId = book.logo?.draftId;
   const read = useLogoKit(
     logoId === undefined ? undefined : pictures.sources[logoId],
@@ -129,6 +131,8 @@ function ReadyBook({
   );
 
   async function print() {
+    if (onWay.current) return;
+    onWay.current = true;
     setPrinting(true);
     const started = Date.now();
     await logosRead(
@@ -149,6 +153,7 @@ function ReadyBook({
     document.title = printTitle(m, book.name);
     window.addEventListener("afterprint", () => (document.title = before), { once: true });
     window.print();
+    onWay.current = false;
   }
 
   const whole = (primary: boolean) => (

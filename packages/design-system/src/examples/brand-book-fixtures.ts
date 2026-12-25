@@ -537,6 +537,14 @@ export const OLDER_PICK_DRAFT = brandFixture("tea", {
     view.positioning.standing = { ...view.positioning.standing, is: "draft" };
   },
 });
+/** An older pick under an English name of 47 letters and a step that waits (ORV-361 F2). */
+export const OLDER_PICK_LONG_NAME = brandFixture("tea", {
+  older: true,
+  with: { name: "Thonglor International Kindergarten and Nursery" },
+  change: (view) => {
+    view.positioning.standing = { ...view.positioning.standing, is: "draft" };
+  },
+});
 /** A picture drawn before its brief was kept. */
 export const NO_BRIEF = brandFixture("tea", { promptVersion: "logo-image-1" });
 /** A project name of 120 letters and no saved name. */
@@ -577,3 +585,28 @@ export const NAME_ALONE = (() => {
   SPECS.clinic = before;
   return made;
 })();
+/** An older pick whose pages are out of date, five columns wide. */
+export const OLDER_PICK_STALE = brandFixture("tea", { older: true, state: "check" });
+
+/** A colour and no personality: the pages that need one ask (ORV-361 F3). */
+const colourAlone = (hex: string) =>
+  brandFixture("tea", {
+    change: (view) => {
+      const color = node(view, "color");
+      color.drafted = null;
+      color.carried = {
+        ...color.carried,
+        palette: brandPaletteOf(hex, null, null),
+      } as NonNullable<typeof color.carried>;
+      const identity = node(view, "identity-frame");
+      Object.assign(identity, { axes: null, person: null, never: null, draft: null, by: null });
+      Object.assign(node(view, "typography"), { faces: null, drafted: null });
+    },
+  });
+export const PALE_BLUE_ALONE = colourAlone("#BFDDF0");
+export const ORANGE_ALONE = colourAlone("#FF6A00");
+
+/** A project name that is one Latin word of 24 letters. */
+export const ONE_WORD_NAME = brandFixture("tea", {
+  with: { name: "Wanderlustcoffeeroasters" },
+});

@@ -724,6 +724,7 @@ export const en: Messages = {
         logoIdea: "The logo's idea",
         primary: "Primary logo",
         grounds: "On three grounds",
+        groundsTwo: "On two grounds",
         doNot: "Do not",
         history: "The drafts of this logo",
         colours: "Brand colours",

@@ -48,7 +48,7 @@ export function Opener({ c }: { c: PageContext }) {
           <li key={page.id} data-empty={page.asks ? "" : undefined}>
             <span className="fig mute">{page.n}</span>
             <span className={page.asks ? "mute" : undefined}>
-              {plain(titleOf(m, { id: page.id, section }))}
+              {plain(titleOf(m, { id: page.id, section }, book))}
             </span>
           </li>
         ))}

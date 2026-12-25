@@ -1473,3 +1473,20 @@ describe("row 5: the book is made of the person's words alone", () => {
     expect(bookPagesOf(view)).toEqual(bookOf(without));
   });
 });
+
+describe("F1: the sources name no part that its page still asks for", () => {
+  it("leaves the architecture out until page 5 tells it, while the question is open", () => {
+    const book = bookOf(STALL_DRAFTS);
+    expect(value(book, "name").architecture).toBeNull();
+    const parts = book.sources.flatMap((g) => g.parts);
+    expect(parts.map((p) => p.node)).not.toContain("architecture");
+    expect(parts).toContainEqual({ node: "name", page: sheet(book, "name").n });
+    expect(book.sources.flatMap((g) => g.ids)).not.toContain("architecture-derive-1");
+  });
+
+  it("names it once page 5 tells it", () => {
+    const book = bookOf(TEA);
+    expect(value(book, "name").architecture).not.toBeNull();
+    expect(book.sources.flatMap((g) => g.parts.map((p) => p.node))).toContain("architecture");
+  });
+});

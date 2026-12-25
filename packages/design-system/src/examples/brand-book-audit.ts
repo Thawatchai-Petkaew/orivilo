@@ -1,3 +1,4 @@
+import { BOOK_PHONE_STEPS } from "@orivilo/intent-engine";
 import { expect } from "storybook/test";
 import { atWindow } from "../testing/window";
 import { exactContrast, inVitest, parseCssColor, type Rgb } from "../testing/visual-asserts";
@@ -8,9 +9,13 @@ import { held } from "./brand-book-text";
  * screen: every text is at least 14 units (13 px on a phone), stays on its page and in its field,
  * reads at 4.5 to 1 or more on the lightest and on the darkest pixel under it, and puts its ink on
  * no other text's, so no mark reaches the label over it. A line of large Thai starts where the record
- * says and nowhere else, no line parts a word, and nothing is cut without a sign: an ellipsis only
- * where the record calls the text cut, or on the brand's name in the head and the foot. The pixels
- * come from one screenshot of the page with its letters made clear.
+ * says and nowhere else, no line parts a word (Thai, or Latin unless the word is wider than its
+ * line), and nothing is cut without a sign: an ellipsis only where the record calls the text cut, or
+ * on the brand's name in the head and the foot, and no box cuts without drawing one. The pixels come
+ * from a screenshot of the page with its letters made clear.
+ *
+ * Where the boxes of two lines meet by no more than a glyph's bounds can be rounded (Linux rounds
+ * them out to whole pixels), the pixels decide: a screenshot of each text alone.
  */
 
 export type Form = "sheet" | "phone";
@@ -25,6 +30,8 @@ type Run = {
   el: Element;
   text: string;
   rects: DOMRect[];
+  /** The boxes of the text before a cut box clips them. */
+  all: DOMRect[];
   colour: string;
   size: number;
   /** The line height in px, so a letter's box is no taller than its line where lines meet. */
@@ -82,6 +89,7 @@ function runsOf(page: Element): Run[] {
     const range = document.createRange();
     range.selectNodeContents(node);
     let rects = [...range.getClientRects()].filter((r) => r.width > 1 && r.height > 1);
+    const all = rects;
     // A clamped or a clipped line hides what runs past its box, and the name of page 5 is one line
     // drawn three times, each shown inside its own field.
     const clip =
@@ -114,6 +122,7 @@ function runsOf(page: Element): Run[] {
     const run = found.get(el);
     if (run) {
       run.rects.push(...rects);
+      run.all.push(...all);
       run.ink.push(...ink);
       run.text += text;
     } else {
@@ -121,6 +130,7 @@ function runsOf(page: Element): Run[] {
         el,
         text,
         rects,
+        all,
         ink,
         colour: svg ? style.fill : style.color,
         size,
@@ -139,10 +149,17 @@ const CLEAR = `
   [data-book-audit-now] svg text { fill: transparent !important; }
 `;
 
+/** The letters of the elements marked by `INK` alone are painted. */
+const INK = "data-book-audit-ink";
+const INKED = `
+  [data-book-audit-now] [${INK}] { -webkit-text-fill-color: currentcolor !important; }
+  [data-book-audit-now] svg text[${INK}] { fill: #f0f !important; }
+`;
+
 async function pixelsOf(page: Element): Promise<ImageData> {
   const { page: browser } = await import("vitest/browser");
   const style = document.createElement("style");
-  style.textContent = CLEAR;
+  style.textContent = CLEAR + INKED;
   document.head.append(style);
   page.setAttribute("data-book-audit-now", "");
   try {
@@ -161,9 +178,70 @@ async function pixelsOf(page: Element): Promise<ImageData> {
   }
 }
 
-const overlaps = (a: DOMRect, b: DOMRect) =>
-  Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 &&
-  Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+/** More than this and two lines stand on each other, however bounds and line places are rounded. */
+const ROUNDED = 4;
+/** By how much two boxes of ink meet; 0 where they do not. */
+const depthOf = (a: DOMRect, b: DOMRect) =>
+  Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1
+    ? Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top))
+    : 0;
+
+/** The pixels that the letters of these elements change. */
+async function inkOfElements(page: Element, bare: ImageData, elements: Element[]) {
+  for (const el of elements) el.setAttribute(INK, "");
+  try {
+    const shown = await pixelsOf(page);
+    return (x: number, y: number) => {
+      const at = (y * bare.width + x) * 4;
+      return [0, 1, 2].some(
+        (i) => Math.abs((shown.data[at + i] ?? 0) - (bare.data[at + i] ?? 0)) > 48,
+      );
+    };
+  } finally {
+    for (const el of elements) el.removeAttribute(INK);
+  }
+}
+
+/**
+ * Of pairs whose boxes barely meet, the ones whose letters do meet: both paint the same pixel. One
+ * screenshot for each set of elements that no pair ties together.
+ */
+async function touching(page: Element, bare: ImageData, pairs: Array<[Run, Run]>) {
+  const sets: Array<Set<Run>> = [];
+  for (const run of new Set(pairs.flat())) {
+    const tied = (other: Run) =>
+      pairs.some(([a, b]) => (a === run && b === other) || (b === run && a === other));
+    const free = sets.find((set) => ![...set].some(tied));
+    if (free) free.add(run);
+    else sets.push(new Set([run]));
+  }
+  const painted = new Map<Run, (x: number, y: number) => boolean>();
+  for (const set of sets) {
+    const elements = [...set].map((run) => run.el);
+    const read = await inkOfElements(page, bare, elements);
+    for (const run of set) painted.set(run, read);
+  }
+  const frame = page.getBoundingClientRect();
+  const scale = bare.width / frame.width;
+  return pairs.filter(([a, b]) => {
+    const [first, second] = [held(painted.get(a)), held(painted.get(b))];
+    return a.ink.some((r) =>
+      b.ink.some((s) => {
+        if (depthOf(r, s) <= 0.5) return false;
+        const x0 = Math.floor((Math.max(r.left, s.left) - frame.left) * scale);
+        const x1 = Math.ceil((Math.min(r.right, s.right) - frame.left) * scale);
+        const y0 = Math.floor((Math.max(r.top, s.top) - frame.top - 1) * scale);
+        const y1 = Math.ceil((Math.min(r.bottom, s.bottom) - frame.top + 1) * scale);
+        for (let y = Math.max(0, y0); y < Math.min(bare.height, y1); y += 1) {
+          for (let x = Math.max(0, x0); x < Math.min(bare.width, x1); x += 1) {
+            if (first(x, y) && second(x, y)) return true;
+          }
+        }
+        return false;
+      }),
+    );
+  });
+}
 
 const words = new Intl.Segmenter("th", { granularity: "word" });
 /** What holds a text of its own: a line of it is read as one, over its spans. */
@@ -197,15 +275,44 @@ function lineStartsOf(block: Element): { text: string; starts: number[] } {
   return { text, starts };
 }
 
+const LATIN = /[A-Za-z0-9\u00C0-\u024F]/;
+/** The smallest step of a large text on a phone: a word wider than its line there may break. */
+const PHONE_FLOOR = Math.min(...BOOK_PHONE_STEPS);
+
+/** The Latin word round `at`, when a line that starts there starts inside it. */
+function latinWordAt(text: string, at: number): string | null {
+  if (!LATIN.test(text[at - 1] ?? "") || !LATIN.test(text[at] ?? "")) return null;
+  let [from, to] = [at, at];
+  while (LATIN.test(text[from - 1] ?? "")) from -= 1;
+  while (LATIN.test(text[to] ?? "")) to += 1;
+  return text.slice(from, to);
+}
+
+/** A word that no line of the block could hold, so a browser has to break it. */
+function widerThanLine(block: Element, word: string, form: Form): boolean {
+  const style = getComputedStyle(block);
+  const context = held(document.createElement("canvas").getContext("2d"));
+  const size = parseFloat(style.fontSize);
+  const least = block.matches(".big") && form === "phone" ? Math.min(size, PHONE_FLOOR) : size;
+  context.font = `${style.fontStyle} ${style.fontWeight} ${least}px ${style.fontFamily}`;
+  const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+  return context.measureText(word).width > block.getBoundingClientRect().width - padding - 1;
+}
+
 /** No line starts inside a word or with the mark of repetition. */
-function partedWords(page: Element): string[] {
+function partedWords(page: Element, form: Form): string[] {
   return [...page.querySelectorAll(BLOCKS)].flatMap((block) => {
-    if (!THAI.test(block.textContent ?? "") || block.closest(".sr, .run") !== null) return [];
+    if (block.closest(".sr, .run") !== null) return [];
     if (block.querySelector("p, li, .fam") !== null) return [];
+    const thai = THAI.test(block.textContent ?? "");
     const { text, starts } = lineStartsOf(block);
     const at = new Set([...words.segment(text)].map((word) => word.index));
     return starts
-      .filter((start) => !at.has(start) || text[start] === "\u0E46")
+      .filter((start) => {
+        const latin = latinWordAt(text, start);
+        if (latin !== null) return !widerThanLine(block, latin, form);
+        return thai && (!at.has(start) || text[start] === "\u0E46");
+      })
       .map(
         (start) =>
           `a line parts "${text.slice(Math.max(0, start - 8), start)}|${text.slice(start, start + 8)}"`,
@@ -244,12 +351,25 @@ function unsaidCuts(page: Element): string[] {
   });
 }
 
+/** The boxes that may cut a text, where they draw an ellipsis. */
+const CUTS = ".cut, .one, .whose bdi, .hs bdi";
+
 /** A box that hides what runs past it, with no sign that it does. */
 function hiddenBy(el: Element, page: Element, rects: DOMRect[]): boolean {
-  for (let at = el.parentElement; at !== null && at !== page; at = at.parentElement) {
-    if (at.matches(".cut, .one, .whose bdi, .hs bdi") || el.closest(".run") !== null) return false;
+  if (el.closest(".run") !== null) return false;
+  for (let at: Element | null = el; at !== null && at !== page; at = at.parentElement) {
     const style = getComputedStyle(at);
+    // A box that clips nothing hides nothing: the phone form shows the whole text.
     if (style.overflowX === "visible" && style.overflowY === "visible") continue;
+    if (at.matches(CUTS)) {
+      const box = at.getBoundingClientRect();
+      const sideways = rects.some((r) => r.left < box.left - 1 || r.right > box.right + 1);
+      const below = rects.some((r) => r.bottom > box.bottom + r.height * 0.2);
+      return (
+        (sideways && style.textOverflow !== "ellipsis") ||
+        (below && style.webkitLineClamp === "none")
+      );
+    }
     const box = at.getBoundingClientRect();
     const past = rects.some(
       (r) =>
@@ -312,25 +432,28 @@ export async function findingsOf(page: Element, form: Form): Promise<string[]> {
         say(`${shown} is swallowed by its field`);
       }
     }
-    if (hiddenBy(run.el, page, run.rects)) say(`${shown} is cut with no sign`);
+    if (hiddenBy(run.el, page, run.all)) say(`${shown} is cut with no sign`);
     if (run.el.closest(SPECIMENS) !== null) continue;
     const colour = parseCssColor(run.colour).slice(0, 3) as unknown as Rgb;
     const ratio = lowest(image, frame, run.rects, colour);
     if (ratio < 4.5) say(`${shown} reads ${ratio.toFixed(2)}`);
   }
+  const stands = ([a, b]: [Run, Run]) =>
+    say(`"${a.text.slice(0, 16)}" stands on "${b.text.slice(0, 16)}"`);
+  const close: Array<[Run, Run]> = [];
   for (const [i, a] of runs.entries()) {
     for (const b of runs.slice(i + 1)) {
       if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
       // The copies of the name of page 5 stand on one line.
       if (a.el.closest(".run") !== null && b.el.closest(".run") !== null) continue;
-      if (a.ink.some((r) => b.ink.some((s) => overlaps(r, s)))) {
-        say(`"${a.text.slice(0, 16)}" stands on "${b.text.slice(0, 16)}"`);
-      }
+      const depth = Math.max(0, ...a.ink.flatMap((r) => b.ink.map((s) => depthOf(r, s))));
+      if (depth > ROUNDED) stands([a, b]);
+      else if (depth > 0.5) close.push([a, b]);
     }
   }
-  for (const what of [...partedWords(page), ...linesOffRecord(page, form), ...unsaidCuts(page)]) {
-    say(what);
-  }
+  for (const pair of await touching(page, image, close)) stands(pair);
+  const read = [...partedWords(page, form), ...linesOffRecord(page, form), ...unsaidCuts(page)];
+  for (const what of read) say(what);
   return [...new Set(out)];
 }
 
