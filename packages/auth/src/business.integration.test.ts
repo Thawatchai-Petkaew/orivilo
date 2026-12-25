@@ -20,6 +20,8 @@ import { createTestDatabase, HAS_TEST_DATABASE, type TestDatabase } from "@orivi
 import {
   type BusinessReading,
   draftPositioning,
+  keptFrameOf,
+  type LogoFrameReady,
   modelReading,
   type PositioningDraft,
   positioningGate,
@@ -847,22 +849,47 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
       expect(await rowsOf(a.projectId)).toHaveLength(1);
     });
 
-    it("an agreed intake stays agreed: a later choice is gate-passed and writes nothing (T14 at the service)", async () => {
+    // `pick-again-1`: a statement stays open to a new one; a skip after it is still refused.
+    it("an agreed intake takes a new statement, and refuses a skip as gate-passed", async () => {
       const a = await create("pos-agreed@example.com", "Pag");
-      await positioning.choose(a.headers, a.workspaceId, {
-        kind: "written",
-        projectId: a.projectId,
-        statement,
-      });
-      for (const again of [
-        { kind: "skipped", projectId: a.projectId },
-        { kind: "written", projectId: a.projectId, statement: "other" },
-      ]) {
-        await expect(positioning.choose(a.headers, a.workspaceId, again)).rejects.toMatchObject({
-          reason: "gate-passed",
-        });
-      }
+      const choose = (choice: Record<string, unknown>) =>
+        positioning.choose(a.headers, a.workspaceId, { projectId: a.projectId, ...choice });
+      await choose({ kind: "written", statement });
+      await choose({ kind: "written", statement: "other" });
+      const opened = await service.open(a.headers, a.workspaceId, a.projectId);
+      expect(opened.positioning.choice?.statement).toBe("other");
+      await expect(choose({ kind: "skipped" })).rejects.toMatchObject({ reason: "gate-passed" });
+      expect(await rowsOf(a.projectId)).toHaveLength(2);
+    });
+
+    it("the same choice sent again is answered as saved and writes no row, and on new answers it is one", async () => {
+      const a = await create("pos-same@example.com", "Psa");
+      const choose = (choice: Record<string, unknown>) =>
+        positioning.choose(a.headers, a.workspaceId, { projectId: a.projectId, ...choice });
+      const open = async () =>
+        (await service.open(a.headers, a.workspaceId, a.projectId)).positioning.choice;
+      await choose({ kind: "skipped" });
+      expect(await choose({ kind: "skipped" })).toEqual({ kind: "skipped" });
       expect(await rowsOf(a.projectId)).toHaveLength(1);
+      await choose({ kind: "written", statement });
+      expect(await choose({ kind: "written", statement })).toEqual({ kind: "written" });
+      expect(await rowsOf(a.projectId)).toHaveLength(2);
+      // Only the newest choice counts: going back to an older one is a new row.
+      await choose({ kind: "written", statement: "other" });
+      await choose({ kind: "written", statement });
+      expect(await rowsOf(a.projectId)).toHaveLength(4);
+      await t.admin.insert(businessIntake).values({
+        id: "bi-pos-same-later",
+        workspaceId: a.workspaceId,
+        projectId: a.projectId,
+        version: "intake-1",
+        idea: "later answers",
+        createdBy: a.user.id,
+        createdAt: new Date(Date.now() + 60_000),
+      });
+      await choose({ kind: "written", statement });
+      expect(await rowsOf(a.projectId)).toHaveLength(5);
+      expect(await open()).toMatchObject({ intakeId: "bi-pos-same-later", statement });
     });
 
     it("shows a choice row changed outside the app as invalid, never as a statement (T9)", async () => {
@@ -992,15 +1019,18 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
       expect(JSON.stringify(await intakeRows(a.projectId))).toBe(before);
     });
 
-    it("a second draft for the same intake and job is refused as not-saved, and the first stays (T32)", async () => {
+    it("a second draft for the same intake is saved beside the first, and the newest is read (ADR 0031)", async () => {
       const a = await create("dr-twice@example.com", "Dtw");
-      const draftId = await saved(a);
-      expect(await reasonOf(saved(a))).toBe("not-saved");
+      const first = await saved(a);
+      const second = await saved(a);
       const rows = await t.admin
         .select({ id: businessDraft.id })
         .from(businessDraft)
         .where(eq(businessDraft.intakeId, a.intakeId));
-      expect(rows.map((r) => r.id)).toEqual([draftId]);
+      expect(rows.map((r) => r.id).sort()).toEqual([first, second].sort());
+      const opened = await service.open(a.headers, a.workspaceId, a.projectId);
+      expect(opened.positioning.draft?.id).toBe(second);
+      expect(Date.parse(opened.positioning.draft?.createdAt ?? "")).toBeGreaterThan(0);
     });
 
     it("saveDraft refuses a record the engine's schema refuses, one whose quotes are not in the saved answers, and writes nothing (T32)", async () => {
@@ -1244,25 +1274,121 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
       ]);
     });
 
-    it("an agreed pick stays agreed: a later pick, edit or skip is gate-passed (T14, D4)", async () => {
+    // Row 11 of ORV-381: every way to a new statement after an agreement, each one row.
+    it("an agreed pick takes another pick, an edit and an own text, the newest read; a skip is gate-passed", async () => {
       const a = await create("dr-agreed@example.com", "Dag");
       const draftId = await saved(a);
-      await positioning.choose(a.headers, a.workspaceId, {
-        kind: "picked",
+      const choose = (choice: Record<string, unknown>) =>
+        positioning.choose(a.headers, a.workspaceId, { projectId: a.projectId, ...choice });
+      const now = async () =>
+        (await service.open(a.headers, a.workspaceId, a.projectId)).positioning.choice;
+      let rows = 0;
+      for (const again of [
+        { kind: "picked", draftId, option: 1 },
+        { kind: "picked", draftId, option: 2 },
+        { kind: "edited", draftId, option: 2, statement: "An edit" },
+        { kind: "edited", draftId, option: 1, statement: "An edit" },
+        { kind: "edited", draftId, option: 1, statement: "Another edit" },
+        { kind: "written", statement: "Another edit" },
+      ]) {
+        await choose(again);
+        rows += 1;
+        expect(await now()).toMatchObject(again);
+        expect(await choose(again)).toEqual({ kind: again.kind });
+        expect(await choicesOf(a.projectId)).toHaveLength(rows);
+      }
+      expect(await reasonOf(choose({ kind: "skipped" }))).toBe("gate-passed");
+      expect(await choicesOf(a.projectId)).toHaveLength(rows);
+    });
+
+    // An edit back to the option's own words is that pick, so it is no new row.
+    it("reads an edit that changes nothing as the same pick again", async () => {
+      const a = await create("dr-edit-back@example.com", "Des");
+      const draftId = await saved(a);
+      const ref = { projectId: a.projectId, draftId, option: 1 };
+      await positioning.choose(a.headers, a.workspaceId, { kind: "picked", ...ref });
+      const statement = (await choicesOf(a.projectId))[0]?.statement;
+      expect(
+        await positioning.choose(a.headers, a.workspaceId, { kind: "edited", ...ref, statement }),
+      ).toEqual({ kind: "picked" });
+      expect(await choicesOf(a.projectId)).toHaveLength(1);
+    });
+
+    it("a pick from an older set of the newest answers is saved", async () => {
+      const a = await create("dr-older-set@example.com", "Dos");
+      const older = await saved(a);
+      await saved(a);
+      const picked = { kind: "picked", draftId: older, option: 2 };
+      await positioning.choose(a.headers, a.workspaceId, { projectId: a.projectId, ...picked });
+      const opened = await service.open(a.headers, a.workspaceId, a.projectId);
+      expect(opened.positioning.choice).toMatchObject(picked);
+      // The label of the statement in use holds, though its set is not the one at hand.
+      expect(opened.draftModels).toEqual({ [older]: MODEL });
+    });
+
+    // `keep-1`: the answer in use may be saved again on new answers, with the draft it came from.
+    it("a choice on new answers takes the draft of the project's newest choice, and no other old one", async () => {
+      const a = await create("dr-keep@example.com", "Dke");
+      const inUse = await saved(a);
+      const beside = await saved(a);
+      const choose = (choice: Record<string, unknown>) =>
+        positioning.choose(a.headers, a.workspaceId, { projectId: a.projectId, ...choice });
+      await choose({ kind: "picked", draftId: beside, option: 1 });
+      await choose({ kind: "picked", draftId: inUse, option: 1 });
+      await t.admin.insert(businessIntake).values({
+        id: "bi-dr-keep-later",
+        workspaceId: a.workspaceId,
         projectId: a.projectId,
-        draftId,
+        version: "intake-1",
+        // The draft's quotes are held against the answers it was made from, not these.
+        idea: "later answers",
+        createdBy: a.user.id,
+        createdAt: new Date(Date.now() + 60_000),
+      });
+      for (const choice of [
+        { kind: "picked", draftId: beside, option: 1 },
+        { kind: "edited", draftId: beside, option: 1, statement: "Mine" },
+        { kind: "picked", draftId: inUse, option: 3 },
+      ]) {
+        expect(await reasonOf(choose(choice))).toBe("not-found");
+      }
+      expect(await choicesOf(a.projectId)).toHaveLength(2);
+      await choose({ kind: "picked", draftId: inUse, option: 1 });
+      const opened = await service.open(a.headers, a.workspaceId, a.projectId);
+      expect(opened.positioning.choice).toMatchObject({
+        intakeId: "bi-dr-keep-later",
+        kind: "picked",
+        draftId: inUse,
         option: 1,
       });
-      for (const again of [
-        { kind: "picked", projectId: a.projectId, draftId, option: 2 },
-        { kind: "edited", projectId: a.projectId, draftId, option: 2, statement: "other" },
-        { kind: "skipped", projectId: a.projectId },
-      ]) {
-        expect(await reasonOf(positioning.choose(a.headers, a.workspaceId, again))).toBe(
-          "gate-passed",
-        );
-      }
-      expect(await choicesOf(a.projectId)).toHaveLength(1);
+      expect(await choicesOf(a.projectId)).toHaveLength(3);
+    });
+
+    // The row's key proves the workspace alone, so the service proves the project.
+    it("a choice that names another project's draft of the same workspace is not-found, also when that is its choice", async () => {
+      const a = await create("dr-sibling@example.com", "Dsi");
+      const { projectId: second } = await service.create(a.headers, a.workspaceId, {
+        projectName: "Second",
+        ...ANSWERS,
+      });
+      const [row] = await intakeRows(second);
+      const theirs = await saved({ ...a, projectId: second, intakeId: row?.id ?? "" });
+      const picked = { kind: "picked", draftId: theirs, option: 1 };
+      await positioning.choose(a.headers, a.workspaceId, { projectId: second, ...picked });
+      const choose = () =>
+        positioning.choose(a.headers, a.workspaceId, { projectId: a.projectId, ...picked });
+      expect(await reasonOf(choose())).toBe("not-found");
+      // Not even a row of this project that already names it, as only the owner role can write one.
+      await t.admin.insert(businessPositioningChoice).values({
+        id: "bpc-dr-sibling",
+        workspaceId: a.workspaceId,
+        intakeId: a.intakeId,
+        ...picked,
+        kind: "picked",
+        statement: "Theirs",
+        createdBy: a.user.id,
+      });
+      expect(await reasonOf(choose())).toBe("not-found");
     });
 
     // Row 27 at the service: U+0000 is dropped before the trim, so the text column never sees it.
@@ -1386,14 +1512,25 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
         expect((await choicesOf(r.a.projectId)).map((x) => x.kind)).toEqual(["written"]);
       });
 
-      it("two writes: the first answers ok and the second gate-passed, never not-saved, and the first statement stays", async () => {
+      it("two writes: both answer ok, two rows in the order they came, and the second is read", async () => {
         const r = await race("race-ww@example.com", [
           { kind: "written", statement: "Statement A" },
           { kind: "written", statement: "Statement B" },
         ]);
         expect([r.settledWhileHeld, r.rowsWhileHeld]).toEqual([0, 0]);
-        expect([r.one, r.two]).toEqual([{ kind: "written" }, { reason: "gate-passed" }]);
-        expect((await choicesOf(r.a.projectId)).map((x) => x.statement)).toEqual(["Statement A"]);
+        expect([r.one, r.two]).toEqual([{ kind: "written" }, { kind: "written" }]);
+        const rows = await choicesOf(r.a.projectId);
+        rows.sort((x, y) => x.createdAt.getTime() - y.createdAt.getTime());
+        expect(rows.map((x) => x.statement)).toEqual(["Statement A", "Statement B"]);
+        const opened = await service.open(r.a.headers, r.a.workspaceId, r.a.projectId);
+        expect(opened.positioning.choice?.statement).toBe("Statement B");
+      });
+
+      it("two writes of one text: both answer ok and one row is saved", async () => {
+        const same = { kind: "written", statement: "One statement" };
+        const r = await race("race-same@example.com", [same, { ...same }]);
+        expect([r.one, r.two]).toEqual([{ kind: "written" }, { kind: "written" }]);
+        expect(await choicesOf(r.a.projectId)).toHaveLength(1);
       });
     });
   });
@@ -1613,6 +1750,7 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
       await logo.pick(a.headers, a.workspaceId, {
         projectId: a.projectId,
         draftId: older.draftIds[1] ?? "",
+        frame: FRAME,
       });
       const later = await logo.saveRound(a.headers, a.workspaceId, roundOf(a, [2]));
       await none();
@@ -1844,7 +1982,11 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
         { status: 404 },
       );
       await expect(
-        logo.pick(new Headers(), a.workspaceId, { projectId: a.projectId, draftId: randomUUID() }),
+        logo.pick(new Headers(), a.workspaceId, {
+          projectId: a.projectId,
+          draftId: randomUUID(),
+          frame: FRAME,
+        }),
       ).rejects.toBeInstanceOf(Denied);
       await expect(
         logo.draftForRead(new Headers(), a.workspaceId, randomUUID()),
@@ -1884,8 +2026,16 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
         const ids = bad(a.projectId);
         const refused = [
           service.saveRound(a.headers, a.workspaceId, roundOf({ ...a, projectId: ids }, [0])),
-          service.pick(a.headers, a.workspaceId, { projectId: ids, draftId: randomUUID() }),
-          service.pick(a.headers, a.workspaceId, { projectId: a.projectId, draftId: ids }),
+          service.pick(a.headers, a.workspaceId, {
+            projectId: ids,
+            draftId: randomUUID(),
+            frame: FRAME,
+          }),
+          service.pick(a.headers, a.workspaceId, {
+            projectId: a.projectId,
+            draftId: ids,
+            frame: FRAME,
+          }),
         ];
         for (const run of refused) expect((await reasonOf(run)).reason).toBe("invalid-input");
         expect(touched).toEqual([]);
@@ -1943,10 +2093,12 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
       await logo.pick(a.headers, a.workspaceId, {
         projectId: a.projectId,
         draftId: r1.draftIds[0] ?? "",
+        frame: FRAME,
       });
       await logo.pick(a.headers, a.workspaceId, {
         projectId: other,
         draftId: r3.draftIds[1] ?? "",
+        frame: FRAME,
       });
       const first = (await service.open(a.headers, a.workspaceId, a.projectId)).logo;
       expect(first.newest?.id).toBe(r2.roundId);
@@ -2033,6 +2185,7 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
           logo.pick(a.headers, a.workspaceId, {
             projectId: a.projectId,
             draftId: r.draftIds[0] ?? "",
+            frame: FRAME,
           }),
         );
         expect([error.reason, error.message]).toEqual(["not-saved", "business refused: not-saved"]);
@@ -2049,6 +2202,7 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
       await logo.pick(a.headers, a.workspaceId, {
         projectId: a.projectId,
         draftId: r1.draftIds[0] ?? "",
+        frame: FRAME,
       });
       await service.open(a.headers, a.workspaceId, a.projectId);
       await t.admin.execute(
@@ -2206,6 +2360,7 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
               wide.pick(b.headers, b.workspaceId, {
                 projectId: b.projectId,
                 draftId: mine.draftIds[0] ?? "",
+                frame: FRAME,
               }),
             )
           ).reason,
@@ -2216,6 +2371,7 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
               wide.pick(b.headers, b.workspaceId, {
                 projectId: a.projectId,
                 draftId: mine.draftIds[0] ?? "",
+                frame: FRAME,
               }),
             )
           ).reason,
@@ -2243,12 +2399,57 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
         await logo.pick(a.headers, a.workspaceId, {
           projectId: a.projectId,
           draftId: r.draftIds[0] ?? "",
+          frame: FRAME,
         });
         const read = (workspaceId: string) =>
           inWorkspace(t.admin, workspaceId, (tx) => readLogo(tx, workspaceId, a.projectId));
         expect(await read(b.workspaceId)).toEqual({ newest: null, picked: null });
         expect((await read(a.workspaceId)).picked?.draftId).toBe(r.draftIds[0]);
       });
+    });
+
+    // ORV-381, `keep-1`: a pick is held against the board of its own moment, not of its picture's.
+    it("pick stores the frame of now without what the picture was drawn without, and open returns both frames", async () => {
+      const a = await start("logo-pick-against@example.com");
+      const r1 = await logo.saveRound(a.headers, a.workspaceId, roundOf(a, [0]));
+      const drawn: LogoFrameReady = {
+        ...FRAME,
+        madeWithout: ["color", "typography"],
+        provisionalOn: [],
+      };
+      const now: LogoFrameReady = {
+        ...drawn,
+        name: "Kafe Two",
+        displayStyle: "loopless",
+        madeWithout: ["color"],
+      };
+      const pick = async (frame: LogoFrameReady | null) => {
+        const draftId = r1.draftIds[0] ?? "";
+        await logo.pick(a.headers, a.workspaceId, { projectId: a.projectId, draftId, frame });
+        return (await service.open(a.headers, a.workspaceId, a.projectId)).logo.picked;
+      };
+      expect(await pick(now)).toMatchObject({ frame: FRAME, against: keptFrameOf(drawn, now) });
+      expect(keptFrameOf(drawn, now)).not.toEqual(now);
+      // While the frame waits there is nothing to hold it against.
+      expect(await pick(null)).toMatchObject({ frame: FRAME, against: null });
+      expect(await picksOf(a.projectId)).toHaveLength(2);
+    });
+
+    it("shows a pick whose own frame was changed outside the app as invalid", async () => {
+      const a = await start("logo-pick-against-bad@example.com");
+      const r1 = await logo.saveRound(a.headers, a.workspaceId, roundOf(a, [0]));
+      await logo.pick(a.headers, a.workspaceId, {
+        projectId: a.projectId,
+        draftId: r1.draftIds[0] ?? "",
+        frame: FRAME,
+      });
+      await t.admin.execute(
+        sql`update logo_pick set frame = frame || '{"extra": 1}'::jsonb
+            where project_id = ${a.projectId}`,
+      );
+      expect((await reasonOf(service.open(a.headers, a.workspaceId, a.projectId))).reason).toBe(
+        "invalid-stored",
+      );
     });
 
     // Row 15 at the service: pick, draw again, pick.
@@ -2258,6 +2459,7 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
       const first = await logo.pick(a.headers, a.workspaceId, {
         projectId: a.projectId,
         draftId: r1.draftIds[1] ?? "",
+        frame: FRAME,
       });
       let opened = await service.open(a.headers, a.workspaceId, a.projectId);
       expect(opened.logo.picked).toMatchObject({
@@ -2276,6 +2478,7 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
       const second = await logo.pick(a.headers, a.workspaceId, {
         projectId: a.projectId,
         draftId: r2.draftIds[0] ?? "",
+        frame: FRAME,
       });
       opened = await service.open(a.headers, a.workspaceId, a.projectId);
       expect(opened.logo.picked).toMatchObject({ draftId: r2.draftIds[0], roundId: r2.roundId });
@@ -2301,7 +2504,9 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
       ];
       const answers = [];
       for (const input of asked)
-        answers.push(await reasonOf(logo.pick(a.headers, a.workspaceId, input)));
+        answers.push(
+          await reasonOf(logo.pick(a.headers, a.workspaceId, { ...input, frame: FRAME })),
+        );
       expect(answers.map((e) => e.reason)).toEqual(Array(5).fill("not-found"));
       expect(new Set(answers.map((e) => e.message)).size).toBe(1);
       expect(await picksOf(a.projectId)).toEqual([]);
@@ -2312,9 +2517,12 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
     it("pick refuses input outside its shape as invalid-input (row 15)", async () => {
       const a = await start("logo-pick-shape@example.com");
       for (const bad of [
-        { projectId: "", draftId: "x" },
-        { projectId: a.projectId },
-        { projectId: a.projectId, draftId: "x", workspaceId: "other" },
+        { projectId: "", draftId: "x", frame: null },
+        { projectId: a.projectId, frame: null },
+        { projectId: a.projectId, draftId: randomUUID() },
+        { projectId: a.projectId, draftId: randomUUID(), frame: { status: "waiting" } },
+        { projectId: a.projectId, draftId: randomUUID(), frame: { ...FRAME, extra: 1 } },
+        { projectId: a.projectId, draftId: randomUUID(), frame: null, workspaceId: "other" },
         { projectId: a.projectId, draftId: "x".repeat(65) },
         { projectId: a.projectId, draftId: "" },
         { projectId: "p".repeat(65), draftId: "x" },
@@ -2353,6 +2561,7 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
                 ? logo.pick(a.headers, a.workspaceId, {
                     projectId: a.projectId,
                     draftId: seed.draftIds[0] ?? "",
+                    frame: FRAME,
                   })
                 : logo.saveRound(a.headers, a.workspaceId, roundOf(a, [1]))
             ).then(() => {
@@ -2423,10 +2632,12 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
         await logo.pick(a.headers, a.workspaceId, {
           projectId: a.projectId,
           draftId: ra.draftIds[0] ?? "",
+          frame: FRAME,
         });
         await logo.pick(b.headers, b.workspaceId, {
           projectId: b.projectId,
           draftId: rb.draftIds[0] ?? "",
+          frame: FRAME,
         });
         for (const [table, own] of [
           [logoRound, [ra.roundId]],
@@ -2449,6 +2660,7 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
         await logo.pick(a.headers, a.workspaceId, {
           projectId: a.projectId,
           draftId: ra.draftIds[0] ?? "",
+          frame: FRAME,
         });
         await failsWithCode(
           inWorkspace(t.app, b.workspaceId, (tx) =>
@@ -2555,6 +2767,7 @@ describe.runIf(HAS_TEST_DATABASE)("business projects", () => {
         await logo.pick(a.headers, a.workspaceId, {
           projectId: a.projectId,
           draftId: r.draftIds[0] ?? "",
+          frame: FRAME,
         });
         await t.admin.delete(project).where(eq(project.id, a.projectId));
         expect(await roundsOf(a.projectId)).toEqual([]);

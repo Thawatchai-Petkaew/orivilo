@@ -22,7 +22,7 @@ import { draftKind } from "./draft-rows.ts";
 
 /**
  * The draft of the brand words of a business project (ORV-376 tech notes section 5), every call
- * through the one door (ADR 0002): one `business_draft` row per intake and basis (`brand.on`), the
+ * through the one door (ADR 0002): one `business_draft` row per paid call, its basis in `brand.on`, the
  * one to four parts in `options`. It is a proposal and never a value (`draft-rows.ts`).
  */
 const rowsOfVerbal = draftKind<VerbalDraft>({
@@ -60,7 +60,7 @@ export function readVerbalDraft(
   workspaceId: string,
   intake: { id: string; answers: StoredIntake },
   basis: VerbalOn,
-): Promise<StoredVerbalDraft | "unreadable" | null> {
+): Promise<StoredVerbalDraft | null> {
   return rowsOfVerbal.atHand(tx, workspaceId, intake, (row) =>
     verbalRowRestsOn(row.brand, row.options, basis),
   );

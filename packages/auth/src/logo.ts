@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, asc, desc, eq, logoDraft, logoPick, logoRound, project, sql } from "@orivilo/db";
 import type { Tx } from "@orivilo/db/client";
-import { type LogoFrameReady, logoFrameSchema } from "@orivilo/intent-engine";
+import { keptFrameOf, type LogoFrameReady, logoFrameSchema } from "@orivilo/intent-engine";
 import { z } from "zod";
 import { type AccessDeps, withWorkspace } from "./access.ts";
 import { BusinessError } from "./business.ts";
@@ -67,7 +67,14 @@ const newRoundSchema = z
 /** What `saveRound` takes: the round as the server made it. The ids are made in the service. */
 export type NewLogoRound = z.input<typeof newRoundSchema>;
 
-const pickSchema = z.object({ projectId: uuid, draftId: uuid }).strict();
+const pickSchema = z
+  .object({
+    projectId: uuid,
+    draftId: uuid,
+    /** The frame of the board now, worked out on the server; null while it waits. */
+    frame: logoFrameSchema.nullable(),
+  })
+  .strict();
 
 /** A draft as the board needs it: no key, no hash, no URL. */
 export interface StoredLogoDraft {
@@ -96,7 +103,10 @@ export interface StoredLogoPick {
   mediaType: LogoMediaType;
   modelId: string;
   promptVersion: string;
+  /** The frame the picture was drawn from: its round's. */
   frame: LogoFrameReady;
+  /** The frame the pick is held against (`keep-1`); null where the row has none. */
+  against: LogoFrameReady | null;
 }
 
 export interface StoredLogo {
@@ -179,6 +189,7 @@ export async function readLogo(
         modelId: pick.round.modelId,
         promptVersion: pick.round.promptVersion,
         frame: frameOf(pick.round.frame),
+        against: pick.pick.frame === null ? null : frameOf(pick.pick.frame),
       }
     : null;
   return { newest, picked };
@@ -269,21 +280,24 @@ export function logoService(deps: AccessDeps) {
      * Saves one pick of a draft of the project, for a project of the workspace, in one transaction
      * that locks the project row first, so the later pick is the later row. The draft must be of
      * that project and workspace (any round of it, `logo-pick-1`); an unknown id, another project's
-     * draft and another workspace's draft are one `not-found`.
+     * draft and another workspace's draft are one `not-found`. The row holds the frame of now without
+     * what the picture was drawn without (`keptFrameOf`, ORV-381), so it is out of date only once the
+     * board changes after the pick.
      */
     async pick(
       headers: Headers,
       workspaceId: string,
-      input: { projectId: string; draftId: string },
+      input: z.input<typeof pickSchema>,
     ): Promise<{ pickId: string }> {
       const checked = pickSchema.safeParse(input);
       if (!checked.success) throw new BusinessError("invalid-input");
-      const { projectId, draftId } = checked.data;
+      const { projectId, draftId, frame } = checked.data;
       return withWorkspace(deps, headers, workspaceId, "member", async ({ tx, userId }) => {
         await lockProject(tx, workspaceId, projectId);
         const [found] = await tx
-          .select({ id: logoDraft.id })
+          .select({ id: logoDraft.id, drawnFrom: logoRound.frame })
           .from(logoDraft)
+          .innerJoin(logoRound, eq(logoRound.id, logoDraft.roundId))
           .where(
             and(
               eq(logoDraft.id, draftId),
@@ -292,6 +306,7 @@ export function logoService(deps: AccessDeps) {
             ),
           );
         if (!found) throw new BusinessError("not-found");
+        const against = frame === null ? null : keptFrameOf(frameOf(found.drawnFrom), frame);
         const pickId = randomUUID();
         try {
           await tx.insert(logoPick).values({
@@ -299,6 +314,7 @@ export function logoService(deps: AccessDeps) {
             workspaceId,
             projectId,
             draftId: found.id,
+            frame: against,
             createdBy: userId,
             createdAt: sql`clock_timestamp()`,
           });

@@ -127,7 +127,7 @@ describe.runIf(HAS_TEST_DATABASE)("the verbal draft", () => {
 
   it("opens with no verbal draft before one is saved", async () => {
     const a = await create("vb-none@example.com");
-    expect(await open(a)).toMatchObject({ verbalDraft: null, verbalDraftUnreadable: false });
+    expect(await open(a)).toMatchObject({ verbalDraft: null });
   });
 
   it("saves one row and opens it again with its row id, every value as saved", async () => {
@@ -148,7 +148,11 @@ describe.runIf(HAS_TEST_DATABASE)("the verbal draft", () => {
     });
     expect(rows[0]?.options).toEqual(record.options);
     expect(rows[0]?.brand).toEqual(record.brand);
-    expect((await open(a)).verbalDraft).toEqual({ ...record, id: draftId });
+    expect((await open(a)).verbalDraft).toEqual({
+      ...record,
+      id: draftId,
+      createdAt: expect.any(String),
+    });
   });
 
   it("refuses a record that breaks the schema or quotes what the answers do not hold", async () => {
@@ -191,11 +195,12 @@ describe.runIf(HAS_TEST_DATABASE)("the verbal draft", () => {
     ).rejects.toMatchObject({ status: 404 });
   });
 
-  it("keeps one verbal draft per basis: a second save of one is not-saved and the first stays", async () => {
+  it("saves a second draft of one basis beside the first, and reads the newer one", async () => {
     const a = await create("vb-twice@example.com");
-    const draftId = await save(a);
-    expect(await reasonOf(save(a))).toBe("not-saved");
-    expect((await rowsOf(a.intakeId)).map((r) => r.id)).toEqual([draftId]);
+    const first = await save(a);
+    const second = await save(a);
+    expect((await rowsOf(a.intakeId)).map((r) => r.id).sort()).toEqual([first, second].sort());
+    expect((await open(a)).verbalDraft?.id).toBe(second);
   });
 
   // The basis the reader builds: the positioning, the personality, the core idea and the name.
@@ -311,7 +316,7 @@ describe.runIf(HAS_TEST_DATABASE)("the verbal draft", () => {
     await unreadableRow(a, "vb-unreadable", on);
     const capture = captureLines();
     try {
-      expect(await open(a)).toMatchObject({ verbalDraft: null, verbalDraftUnreadable: true });
+      expect(await open(a)).toMatchObject({ verbalDraft: null });
       expect(capture.lines.map((line) => expectLineShape(line))).toMatchObject([
         { step: "verbal-draft", outcome: "stored-invalid", level: "warn" },
       ]);
@@ -320,13 +325,11 @@ describe.runIf(HAS_TEST_DATABASE)("the verbal draft", () => {
     }
   });
 
-  it("lets a new draft be made over an unreadable row of another basis", async () => {
+  it("lets a new draft be made over a row that no longer parses", async () => {
     const a = await create("vb-unreadable-older@example.com");
-    const on = { ...(await recordFor(a.intakeId)).brand.on, positioning: "An older statement" };
-    await unreadableRow(a, "vb-unreadable-older", on);
+    await unreadableRow(a, "vb-unreadable-older", (await recordFor(a.intakeId)).brand.on);
     const capture = captureLines();
     try {
-      expect(await open(a)).toMatchObject({ verbalDraft: null, verbalDraftUnreadable: false });
       const draftId = await save(a);
       expect((await open(a)).verbalDraft?.id).toBe(draftId);
     } finally {

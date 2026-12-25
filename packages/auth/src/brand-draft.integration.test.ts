@@ -10,6 +10,7 @@ import {
 import { testUtils } from "better-auth/plugins";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { brandDraftService } from "./brand-draft.ts";
+import { DRAFTS_READ } from "./draft-rows.ts";
 import { BusinessError, businessService } from "./business.ts";
 import { createAuth } from "./config.ts";
 import { foundationService } from "./foundation.ts";
@@ -121,7 +122,6 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
     const a = await create("br-none@example.com");
     expect(await open(a)).toMatchObject({
       brandDraft: null,
-      brandDraftUnreadable: false,
       draftModels: {},
     });
   });
@@ -145,7 +145,7 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
     expect(rows[0]?.options).toEqual(record.options);
     expect(rows[0]?.brand).toEqual(record.brand);
     const opened = await open(a);
-    expect(opened.brandDraft).toEqual({ ...record, id: draftId });
+    expect(opened.brandDraft).toEqual({ ...record, id: draftId, createdAt: expect.any(String) });
     // A brand draft is not a positioning draft.
     expect(opened.positioning.draft).toBeNull();
   });
@@ -208,13 +208,6 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
     expect((await open(a)).brandDraft?.brand).toEqual(record.brand);
   });
 
-  it("keeps one brand draft per basis: a second save of one is not-saved and the first stays", async () => {
-    const a = await create("br-twice@example.com");
-    const { draftId } = await save(a);
-    expect(await reasonOf(save(a))).toBe("not-saved");
-    expect((await rowsOf(a.intakeId)).map((r) => r.id)).toEqual([draftId]);
-  });
-
   // A positioning is measured in code points everywhere, so no draft is paid for and then refused.
   it("saves and opens a draft that rests on a positioning of 300 code points in 310 UTF-16 units, not 301", async () => {
     const a = await create("br-emoji@example.com");
@@ -234,11 +227,11 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
     expect(await reasonOf(brand.save(a.headers, a.workspaceId, tooLong))).toBe("invalid-input");
     const { draftId } = await brand.save(a.headers, a.workspaceId, record);
     const opened = await open(a);
-    expect(opened.brandDraft).toEqual({ ...record, id: draftId });
+    expect(opened.brandDraft).toEqual({ ...record, id: draftId, createdAt: expect.any(String) });
     expect(opened.brandDraft?.brand.on.positioning).toBe(statement);
   });
 
-  // ORV-368 tech notes section 4: one draft per basis, and the one of the basis now is read.
+  // ORV-368 tech notes section 4: the newest draft of the basis now is read.
   describe("made more than once", () => {
     const P1: PersonalityOn = {
       axes: { playful: 0, expressive: 25, structured: 50, warm: 75, premium: 100 },
@@ -304,15 +297,34 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
       expect(await shown(a)).toBe(older);
     });
 
-    it("reads as unreadable when the row of the basis now no longer parses, and another does", async () => {
-      const a = await agreed("br-basis-bad@example.com");
+    // ADR 0031: a person may draft again on the same answers, so a basis may hold more than one row.
+    it("reads the newest draft of the basis now, and passes over a row that no longer parses", async () => {
+      const a = await agreed("br-again@example.com");
       const first = await saveOn(a, null);
+      const second = await saveOn(a, null);
       await saveOn(a, P1);
-      await t.admin
-        .update(businessDraft)
-        .set({ options: [{}, {}] })
-        .where(eq(businessDraft.id, first));
-      expect(await open(a)).toMatchObject({ brandDraft: null, brandDraftUnreadable: true });
+      expect(await rowsOf(a.intakeId)).toHaveLength(3);
+      expect(await shown(a)).toBe(second);
+      const spoil = (id: string) =>
+        t.admin
+          .update(businessDraft)
+          .set({ options: [{}, {}] })
+          .where(eq(businessDraft.id, id));
+      await spoil(second);
+      expect(await shown(a)).toBe(first);
+    });
+
+    it("looks at the twenty newest rows and no further, whichever basis they rest on", async () => {
+      const a = await agreed("br-many@example.com");
+      const first = await saveOn(a, null);
+      const record = await recordFor(a.intakeId, P1);
+      let last = "";
+      for (let i = 0; i < DRAFTS_READ - 1; i += 1) {
+        last = (await brand.save(a.headers, a.workspaceId, record)).draftId;
+      }
+      expect(await shown(a)).toBe(first);
+      last = (await brand.save(a.headers, a.workspaceId, record)).draftId;
+      expect(await shown(a)).toBe(last);
     });
 
     // Review R5: a draft made with no personality rests on its own.
@@ -331,7 +343,6 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
       expect(await shown(a)).toBe(first);
     });
 
-    // Review S3: a row that no longer parses stops the door on its own basis only.
     it("reads the newest draft that parses, or none, when the bad row rests on another basis", async () => {
       const a = await agreed("br-other-bad@example.com");
       const first = await saveOn(a, null);
@@ -345,10 +356,9 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
       await spoil(onP1);
       expect(await open(a)).toMatchObject({
         brandDraft: { id: first },
-        brandDraftUnreadable: false,
       });
       await spoil(first);
-      expect(await open(a)).toMatchObject({ brandDraft: null, brandDraftUnreadable: false });
+      expect(await open(a)).toMatchObject({ brandDraft: null });
     });
   });
 
@@ -470,7 +480,6 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
         capture.restore();
       }
       expect(opened.brandDraft).toBeNull();
-      expect(opened.brandDraftUnreadable).toBe(true);
       expect(opened.intake.idea).toBe(ANSWERS.idea);
       expect(capture.lines.map((line) => expectLineShape(line))).toMatchObject([
         { step: "brand-draft", outcome: "stored-invalid", level: "warn" },

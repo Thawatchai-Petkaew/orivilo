@@ -43,8 +43,8 @@ export class BusinessError extends Error {
    * with no intake (`.claude/rules/security.md` rule 9). `not-saved` is a reading the database
    * refused (a second one for the intake and job, an intake of another workspace); the message is
    * a closed word, so no driver text, which holds the record's answers, reaches a caller's log.
-   * `gate-passed` (ORV-285) is a positioning choice made after the newest intake's positioning was
-   * agreed: the statement stays as it is. A draft the database refused is `not-saved` too.
+   * `gate-passed` (ORV-285) is a skip sent after the newest intake's positioning was agreed: the
+   * statement stays as it is. A draft the database refused is `not-saved` too.
    * `out-of-order` (ORV-291) is a foundation entry its node's state does not allow now
    * (`foundation-entry-1`, "Allowed when").
    */
@@ -104,30 +104,23 @@ export interface OpenedProject {
   positioning: { intakeId: string; choice: StoredChoice | null; draft: StoredDraft | null };
   /**
    * The brand draft of the newest intake (ORV-362), with its row id: the one that rests on what is
-   * now, else the newest (ORV-368). Null when there is none or that one no longer parses. A
-   * proposal, as the positioning draft is.
+   * now, else the newest (ORV-368), a row that no longer parses passed over. Null when none can be
+   * read. A proposal, as the positioning draft is.
    */
   brandDraft: StoredBrandDraft | null;
-  /** A brand draft of the newest intake is stored and can no longer be read; `brandDraft` is null. */
-  brandDraftUnreadable: boolean;
   /**
    * The colour draft of the newest intake (ORV-363), with its row id: the one that rests on what is
-   * now, else the newest. Null when there is none or that one no longer parses.
+   * now, else the newest, by the same rule.
    */
   colorDraft: StoredColorDraft | null;
-  /** A colour draft of the newest intake is stored and can no longer be read; `colorDraft` is null. */
-  colorDraftUnreadable: boolean;
   /** The draft the saved colour was picked from, when it is not `colorDraft`; else null. */
   pickedColorDraft: StoredColorDraft | null;
   /**
    * The draft of the brand words of the newest intake (ORV-376), with its row id: the one that
-   * rests on what is now, else the newest. Null when there is none or that one no longer parses.
-   * No screen shows it yet.
+   * rests on what is now, else the newest, by the same rule.
    */
   verbalDraft: StoredVerbalDraft | null;
-  /** A verbal draft of the newest intake is stored and can no longer be read; `verbalDraft` is null. */
-  verbalDraftUnreadable: boolean;
-  /** The model id of each brand, colour or verbal draft a saved answer names, by draft id. */
+  /** The model id of each draft a saved answer or the positioning choice names, by draft id. */
   draftModels: Record<string, string>;
   /**
    * The project's brand foundation entries (ORV-291), newest first, parsed again. Marks and states
@@ -327,20 +320,18 @@ export function businessService(deps: AccessDeps) {
           { id: row.id, answers: intake },
           brandBasisOf(row.id, positioning, foundation),
         );
-        const read = brandDraft === "unreadable" ? null : brandDraft;
-        const colour = await readColorDraft(
+        const colorDraft = await readColorDraft(
           tx,
           workspaceId,
           { id: row.id, answers: intake },
-          colorBasisOf(row.id, positioning, foundation, read),
+          colorBasisOf(row.id, positioning, foundation, brandDraft),
         );
-        const colorDraft = colour === "unreadable" ? null : colour;
         const newestIntake = { id: row.id, answers: intake };
-        const words = await readVerbalDraft(
+        const verbalDraft = await readVerbalDraft(
           tx,
           workspaceId,
           newestIntake,
-          verbalBasisOf(newestIntake, found.name, positioning, foundation, read),
+          verbalBasisOf(newestIntake, found.name, positioning, foundation, brandDraft),
         );
         const logo = await readLogo(tx, workspaceId, found.id);
         return {
@@ -350,10 +341,8 @@ export function businessService(deps: AccessDeps) {
           savedAt: row.createdAt,
           reading,
           positioning,
-          brandDraft: read,
-          brandDraftUnreadable: brandDraft === "unreadable",
+          brandDraft,
           colorDraft,
-          colorDraftUnreadable: colour === "unreadable",
           pickedColorDraft: await readPickedColorDraft(
             tx,
             workspaceId,
@@ -361,9 +350,8 @@ export function businessService(deps: AccessDeps) {
             foundation,
             colorDraft,
           ),
-          verbalDraft: words === "unreadable" ? null : words,
-          verbalDraftUnreadable: words === "unreadable",
-          draftModels: await readDraftModels(tx, workspaceId, foundation),
+          verbalDraft,
+          draftModels: await readDraftModels(tx, workspaceId, foundation, positioning.choice),
           foundation,
           logo,
           run,

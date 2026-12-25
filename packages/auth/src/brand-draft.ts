@@ -6,7 +6,8 @@ import {
   brandDraftRestsOn,
   brandDraftSchema,
   checkBrandDraftAgainst,
-  COLOR_DRAFT_JOB,
+  type NamedDraft,
+  namedOfBrandDraft,
   newestByNode,
   type PersonalityOn,
   personalityNow,
@@ -17,15 +18,14 @@ import {
   type StoredDraft,
   type StoredEntry,
   type StoredIntake,
-  VERBAL_DRAFT_JOB,
 } from "@orivilo/intent-engine";
 import type { AccessDeps } from "./access.ts";
 import { draftKind } from "./draft-rows.ts";
 
 /**
  * The brand draft of a business project (ORV-362 tech notes section 4.1), every call through the one
- * door (ADR 0002): one inserted `business_draft` row per intake and basis (ORV-368: what the draft
- * rested on, `brand.on`), the three core ideas in `options` and the personality in `brand`. It is a
+ * door (ADR 0002): one inserted `business_draft` row per paid call, with what the draft rested on in
+ * `brand.on` (ORV-368, ORV-381), the three core ideas in `options` and the personality in `brand`. It is a
  * proposal and never a value. A row is parsed again on every read; one that no longer parses is never
  * shown, and a proposal never closes the whole project.
  */
@@ -77,22 +77,38 @@ export function readBrandDraft(
   workspaceId: string,
   intake: { id: string; answers: StoredIntake },
   basis: BrandBasis,
-): Promise<StoredBrandDraft | "unreadable" | null> {
+): Promise<StoredBrandDraft | null> {
   return rowsOfBrand.atHand(tx, workspaceId, intake, (row) => restsOn(row.brand, basis));
 }
 
 /**
- * The model id of each brand, colour and verbal draft of the workspace that a saved answer names, by
- * draft id: an answer keeps its label after a new intake, whose draft it is not.
+ * The draft a personality or a core idea names, read by its id (`draft-rows.ts`, `named`), as the
+ * saved answer needs it.
+ */
+export async function readNamedBrandDraft(
+  tx: Tx,
+  workspaceId: string,
+  intake: { id: string; answers: StoredIntake },
+  draftId: string,
+): Promise<NamedDraft | null> {
+  const draft = await rowsOfBrand.named(tx, workspaceId, intake, draftId);
+  return draft === null ? null : namedOfBrandDraft(draft);
+}
+
+/**
+ * The model id of each draft of the workspace that a saved answer or the positioning choice names, by
+ * draft id: an answer keeps its label after a new intake or a new set, whose draft it is not.
  */
 export async function readDraftModels(
   tx: Tx,
   workspaceId: string,
   entries: readonly StoredEntry[],
+  choice: StoredChoice | null,
 ): Promise<Record<string, string>> {
   const named = entries.flatMap((entry) =>
     "draft" in entry.payload && entry.payload.draft ? [entry.payload.draft.id] : [],
   );
+  if (choice?.draftId != null) named.push(choice.draftId);
   if (named.length === 0) return {};
   const rows = await tx
     .select({ id: businessDraft.id, modelId: businessDraft.modelId })
@@ -102,7 +118,6 @@ export async function readDraftModels(
         // An array in `sql` is written as a list of parameters.
         sql`${businessDraft.id} in ${named}`,
         eq(businessDraft.workspaceId, workspaceId),
-        sql`${businessDraft.job} in ${[BRAND_DRAFT_JOB, COLOR_DRAFT_JOB, VERBAL_DRAFT_JOB]}`,
       ),
     );
   return Object.fromEntries(rows.map((row) => [row.id, row.modelId]));

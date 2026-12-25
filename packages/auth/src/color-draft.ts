@@ -24,7 +24,7 @@ import { draftKind } from "./draft-rows.ts";
 
 /**
  * The colour draft of a business project (ORV-363 tech notes section 6), every call through the one
- * door (ADR 0002): one inserted `business_draft` row per intake and basis (`brand.on`), the two or
+ * door (ADR 0002): one inserted `business_draft` row per paid call, its basis in `brand.on`, the two or
  * three offers in `options`. It is kept as the brand draft is: a proposal and never a value, parsed
  * again on every read, and one that no longer parses is never shown and closes no project.
  */
@@ -69,7 +69,7 @@ export function readColorDraft(
   workspaceId: string,
   intake: { id: string; answers: StoredIntake },
   basis: ColorDraftBasis,
-): Promise<StoredColorDraft | "unreadable" | null> {
+): Promise<StoredColorDraft | null> {
   return rowsOfColor.atHand(tx, workspaceId, intake, (row) => restsOn(row.brand, basis));
 }
 

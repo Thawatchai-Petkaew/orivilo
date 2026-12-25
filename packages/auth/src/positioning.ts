@@ -30,7 +30,7 @@ import { BusinessError, storedIntakeOfRow } from "./business.ts";
  * The positioning of a business project (ORV-285 tech notes sections 4.1, 4.2 and 7), every call
  * through the one door (ADR 0002). A choice is one inserted row keyed to the intake it was made on;
  * a row is never changed, and the project's newest row is its current choice. A draft (ORV-292) is
- * one inserted row per intake and job, a proposal that is never a value: only a choice row holds a
+ * one inserted row per paid call (ORV-381), a proposal that is never a value: only a choice row holds a
  * statement the gate counts. A row read back is parsed again, so one changed outside the app fails
  * as `invalid-stored` and never shows as an unchecked statement or unchecked quotes. Nothing here
  * reaches a log line: the callers log closed words only.
@@ -49,7 +49,7 @@ function storedDraftOf(row: typeof businessDraft.$inferSelect, answers: StoredIn
   if (!parsed.success || !checkDraftAgainst(parsed.data, answers)) {
     throw new BusinessError("invalid-stored");
   }
-  return { ...parsed.data, id: row.id };
+  return { ...parsed.data, id: row.id, createdAt: row.createdAt.toISOString() };
 }
 
 /**
@@ -94,8 +94,8 @@ export async function readChoice(
 }
 
 /**
- * The positioning of a project: its newest choice and the draft of its newest intake, each parsed
- * again. A draft of an older intake is not read.
+ * The positioning of a project: its newest choice and the newest draft of its newest intake, each
+ * parsed again. A draft of an older intake is not read.
  */
 export async function readPositioning(
   tx: Tx,
@@ -114,6 +114,7 @@ export async function readPositioning(
         eq(businessDraft.job, POSITIONING_DRAFT_JOB),
       ),
     )
+    .orderBy(desc(businessDraft.createdAt), desc(businessDraft.id))
     .limit(1);
   return {
     intakeId: newest.id,
@@ -131,11 +132,12 @@ export function positioningService(deps: AccessDeps) {
      * is the insert's own (`clock_timestamp()`, not the transaction's start), so the later choice is
      * the later row. `raw` goes through the engine's `checkChoice` again, so this door holds the
      * bounds whatever the caller did before it. A project or intake that is not in the workspace is
-     * `not-found`, one answer with an unknown id; an agreed choice already on the newest intake is
-     * `gate-passed` (D4). A `picked` or an `edited` choice names a draft of the newest intake, in the
-     * workspace, with that option, else `not-found`; the statement is copied from the stored draft
-     * here and never taken from the caller. The database's one-agreed index still refuses a second
-     * agreement, as `not-saved`.
+     * `not-found`, one answer with an unknown id. A choice may be made again on the same answers
+     * (`pick-again-1`, ADR 0031), but for a skip after an agreement, which is `gate-passed`; the same
+     * choice again is answered as saved and writes no row. A `picked` or an `edited` choice names a
+     * draft of the newest intake, or the one the project's newest choice names whatever answers it was
+     * made on (`keep-1`), with that option, else `not-found`: the database's key proves the workspace
+     * alone. The statement is copied from the stored draft here and never taken from the caller.
      */
     async choose(
       headers: Headers,
@@ -166,18 +168,11 @@ export function positioningService(deps: AccessDeps) {
           .orderBy(desc(businessIntake.createdAt), desc(businessIntake.id))
           .limit(1);
         if (!newest) throw new BusinessError("not-found");
-        const [agreed] = await tx
-          .select({ id: businessPositioningChoice.id })
-          .from(businessPositioningChoice)
-          .where(
-            and(
-              eq(businessPositioningChoice.intakeId, newest.id),
-              eq(businessPositioningChoice.workspaceId, workspaceId),
-              sql`${businessPositioningChoice.kind} <> 'skipped'`,
-            ),
-          )
-          .limit(1);
-        if (agreed) throw new BusinessError("gate-passed");
+        const last = await readChoice(tx, workspaceId, found.id);
+        const standing = last?.intakeId === newest.id ? last : null;
+        if (choice.kind === "skipped" && standing !== null && standing.kind !== "skipped") {
+          throw new BusinessError("gate-passed");
+        }
 
         let kind: ChoiceInput["kind"] = choice.kind;
         let statement: string | null = null;
@@ -187,19 +182,22 @@ export function positioningService(deps: AccessDeps) {
           statement = choice.statement;
         } else if (choice.kind === "picked" || choice.kind === "edited") {
           const [row] = await tx
-            .select()
+            .select({ draft: businessDraft, intake: businessIntake })
             .from(businessDraft)
+            .innerJoin(businessIntake, eq(businessIntake.id, businessDraft.intakeId))
             .where(
               and(
                 eq(businessDraft.id, choice.draftId),
-                eq(businessDraft.intakeId, newest.id),
                 eq(businessDraft.workspaceId, workspaceId),
                 eq(businessDraft.job, POSITIONING_DRAFT_JOB),
+                eq(businessIntake.projectId, found.id),
               ),
             )
             .limit(1);
-          if (!row) throw new BusinessError("not-found");
-          const draft = storedDraftOf(row, storedIntakeOfRow(newest));
+          if (!row || (row.intake.id !== newest.id && row.draft.id !== last?.draftId)) {
+            throw new BusinessError("not-found");
+          }
+          const draft = storedDraftOf(row.draft, storedIntakeOfRow(row.intake));
           const chosen = draft.options[choice.option - 1];
           if (!chosen) throw new BusinessError("not-found");
           draftId = draft.id;
@@ -210,6 +208,14 @@ export function positioningService(deps: AccessDeps) {
           } else {
             statement = chosen.statement;
           }
+        }
+        if (
+          // The kind follows from the three: `settleEdit` made an unchanged edit a pick.
+          standing?.statement === statement &&
+          standing.draftId === draftId &&
+          standing.option === option
+        ) {
+          return { kind };
         }
         try {
           await tx.insert(businessPositioningChoice).values({
@@ -231,8 +237,8 @@ export function positioningService(deps: AccessDeps) {
     },
 
     /**
-     * Saves the record of a `positioning-draft` for an intake of the workspace: one row per intake and
-     * job, never changed. The record is parsed by the engine's `positioningDraftSchema` and its quotes
+     * Saves the record of a `positioning-draft` for an intake of the workspace: one row per call, never
+     * changed. The record is parsed by the engine's `positioningDraftSchema` and its quotes
      * are checked against the saved answers first, so this door holds the record's shape whatever the
      * caller did before it. An intake that is not in the workspace is `not-found`. Any insert failure
      * is `not-saved`, a closed word, so no driver text, which holds the options, reaches a caller's log.

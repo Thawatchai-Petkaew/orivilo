@@ -1,17 +1,7 @@
 import { randomUUID } from "node:crypto";
-import {
-  and,
-  businessDraft,
-  businessFoundationEntry,
-  businessIntake,
-  desc,
-  eq,
-  project,
-} from "@orivilo/db";
+import { and, businessFoundationEntry, businessIntake, desc, eq, project } from "@orivilo/db";
 import type { Tx } from "@orivilo/db/client";
 import {
-  BRAND_DRAFT_JOB,
-  brandDraftSchema,
   checkEntry,
   coreIdeaNow,
   entryAllowed,
@@ -21,15 +11,19 @@ import {
   positioningGate,
   positioningNow,
   sameLineup,
-  type StoredBrandDraft,
   type StoredEntry,
   storedEntrySchema,
   storedPayloadOf,
 } from "@orivilo/intent-engine";
 import { type AccessDeps, withWorkspace } from "./access.ts";
-import { brandBasisOf, readBrandDraft } from "./brand-draft.ts";
+import { brandBasisOf, readBrandDraft, readNamedBrandDraft } from "./brand-draft.ts";
 import { BusinessError, storedIntakeOfRow } from "./business.ts";
-import { colorBasisOf, readColorDraft, readNamedColorDraft } from "./color-draft.ts";
+import {
+  colorBasisOf,
+  readColorDraft,
+  readNamedColorDraft,
+  readPickedColorDraft,
+} from "./color-draft.ts";
 import { readPositioning } from "./positioning.ts";
 import { readNamedVerbalDraft, readVerbalDraft, verbalBasisOf } from "./verbal-draft.ts";
 
@@ -50,40 +44,6 @@ import { readNamedVerbalDraft, readVerbalDraft, verbalBasisOf } from "./verbal-d
  * (ADR 0023, ADR 0029): this is a guard against a table changed outside the app, not a page size.
  */
 const READ_LIMIT = 24;
-
-/**
- * The brand draft an entry names, of the workspace and the newest intake, or null: a row that is not
- * there or no longer holds is compared by the words of the saved answer, as before (ORV-374 D30).
- */
-async function readNamedBrandDraft(
-  tx: Tx,
-  workspaceId: string,
-  intakeId: string,
-  draftId: string,
-): Promise<StoredBrandDraft | null> {
-  const [row] = await tx
-    .select()
-    .from(businessDraft)
-    .where(
-      and(
-        eq(businessDraft.id, draftId),
-        eq(businessDraft.intakeId, intakeId),
-        eq(businessDraft.workspaceId, workspaceId),
-        eq(businessDraft.job, BRAND_DRAFT_JOB),
-      ),
-    );
-  if (!row) return null;
-  const parsed = brandDraftSchema.safeParse({
-    job: row.job,
-    intakeId: row.intakeId,
-    modelId: row.modelId,
-    adapter: { id: row.adapterId, version: row.adapterVersion },
-    promptVersion: row.promptVersion,
-    options: row.options,
-    brand: row.brand,
-  });
-  return parsed.success ? { ...parsed.data, id: row.id } : null;
-}
 
 /**
  * The project's entries, the newest row of each (`node`, `kind`) pair (`created_at` desc, then `id`
@@ -144,11 +104,12 @@ export function foundationService(deps: AccessDeps) {
      * database refused is `not-saved`, with a closed message that holds no driver text.
      * A personality or a core idea is stored with what it rested on, and one that names a draft with
      * whether it was picked or edited; the server alone writes both (`storedPayloadOf`). A save with
-     * no draft key keeps the draft the saved answer names. A named draft that is neither the newest
-     * intake's, of this project and workspace, nor the saved answer's is `not-found`.
+     * no draft key keeps the draft the saved answer names. A named draft that is neither one of the
+     * newest intake's, of this project and workspace, nor the saved answer's is `not-found`.
      * A colour that names a draft of colours is copied from the stored row, read here by its id: a
      * draft of another intake, project or workspace, or a hex that is not that offer's, is
-     * `not-found` (ORV-363).
+     * `not-found` (ORV-363), but for the draft the saved colour names, whose offer stays that one
+     * (ORV-381, `keep-1`).
      * A part of the brand words (ORV-376) is stored with what it rests on, and with the quotes of
      * the draft it came from, which are read from the stored row and never taken from the client. A
      * named draft of another intake, project or workspace is `not-found`.
@@ -194,8 +155,7 @@ export function foundationService(deps: AccessDeps) {
           draftOfNewest: draft !== null,
         });
         const basis = brandBasisOf(newest.id, { choice, draft }, entries);
-        const read = await readBrandDraft(tx, workspaceId, intake, basis);
-        const brandDraft = read === "unreadable" ? null : read;
+        const brandDraft = await readBrandDraft(tx, workspaceId, intake, basis);
         const state = foundationState(gate, entries, brandDraft);
         if (!entryAllowed(entry, state)) throw new BusinessError("out-of-order");
         // F3, ADR 0023: a lineup equal to the newest one is answered as saved and writes nothing.
@@ -219,7 +179,7 @@ export function foundationService(deps: AccessDeps) {
         const namedBrand =
           namedId === undefined || namedId === brandDraft?.id
             ? null
-            : await readNamedBrandDraft(tx, workspaceId, intake.id, namedId);
+            : await readNamedBrandDraft(tx, workspaceId, intake, namedId);
         // Only the colour entry reads the colour drafts.
         let color;
         if (entry.node === "color") {
@@ -227,11 +187,12 @@ export function foundationService(deps: AccessDeps) {
           const atHand = await readColorDraft(tx, workspaceId, intake, colorBasis);
           const named = entry.payload.draft?.id;
           color = {
-            atHand: atHand === "unreadable" ? null : atHand,
+            atHand,
             named:
               named === undefined
                 ? null
                 : await readNamedColorDraft(tx, workspaceId, intake, named),
+            saved: await readPickedColorDraft(tx, workspaceId, found.id, entries, atHand),
             coreIdea: coreIdeaNow(state.newest, brandDraft),
           };
         }
@@ -243,7 +204,7 @@ export function foundationService(deps: AccessDeps) {
           const named = "draft" in entry.payload ? entry.payload.draft?.id : undefined;
           verbal = {
             now,
-            atHand: atHand === "unreadable" ? null : atHand,
+            atHand,
             named:
               named === undefined
                 ? null
@@ -251,7 +212,8 @@ export function foundationService(deps: AccessDeps) {
           };
         }
         const payload = storedPayloadOf(entry, {
-          draft: namedBrand ?? brandDraft,
+          draft: brandDraft,
+          named: namedBrand,
           positioning: positioningNow(gate, choice, draft),
           personality: personalityNow(state.newest, brandDraft),
           newest: state.newest,

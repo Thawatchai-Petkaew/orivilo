@@ -127,7 +127,6 @@ describe.runIf(HAS_TEST_DATABASE)("the colour draft", () => {
     const a = await create("co-none@example.com");
     expect(await open(a)).toMatchObject({
       colorDraft: null,
-      colorDraftUnreadable: false,
       pickedColorDraft: null,
     });
   });
@@ -151,7 +150,7 @@ describe.runIf(HAS_TEST_DATABASE)("the colour draft", () => {
     expect(rows[0]?.options).toEqual(record.options);
     expect(rows[0]?.brand).toEqual(record.brand);
     const opened = await open(a);
-    expect(opened.colorDraft).toEqual({ ...record, id: draftId });
+    expect(opened.colorDraft).toEqual({ ...record, id: draftId, createdAt: expect.any(String) });
     expect(opened.brandDraft).toBeNull();
     expect(opened.positioning.draft).toBeNull();
   });
@@ -184,11 +183,12 @@ describe.runIf(HAS_TEST_DATABASE)("the colour draft", () => {
     ).rejects.toMatchObject({ status: 404 });
   });
 
-  it("keeps one colour draft per basis: a second save of one is not-saved and the first stays", async () => {
+  it("saves a second draft of one basis beside the first, and reads the newer one", async () => {
     const a = await create("co-twice@example.com");
-    const draftId = await save(a);
-    expect(await reasonOf(save(a))).toBe("not-saved");
-    expect((await rowsOf(a.intakeId)).map((r) => r.id)).toEqual([draftId]);
+    const first = await save(a);
+    const second = await save(a);
+    expect((await rowsOf(a.intakeId)).map((r) => r.id).sort()).toEqual([first, second].sort());
+    expect((await open(a)).colorDraft?.id).toBe(second);
   });
 
   // The basis the reader builds: the positioning, the personality and the core idea now.
@@ -298,7 +298,6 @@ describe.runIf(HAS_TEST_DATABASE)("the colour draft", () => {
     });
     expect(await open(a)).toMatchObject({
       colorDraft: { id: other },
-      colorDraftUnreadable: false,
     });
   });
 
@@ -327,7 +326,7 @@ describe.runIf(HAS_TEST_DATABASE)("the colour draft", () => {
         await readNamedColorDraft(tx, workspaceId, intake, draftId),
         await readPickedColorDraft(tx, workspaceId, projectId, [colour], null),
       ]);
-    expect((await read(a.workspaceId, a.projectId)).map((d) => d && d !== "unreadable")).toEqual([
+    expect((await read(a.workspaceId, a.projectId)).map((d) => d !== null)).toEqual([
       true,
       true,
       true,
@@ -353,36 +352,10 @@ describe.runIf(HAS_TEST_DATABASE)("the colour draft", () => {
     });
     const capture = captureLines();
     try {
-      expect(await open(a)).toMatchObject({ colorDraft: null, colorDraftUnreadable: true });
+      expect(await open(a)).toMatchObject({ colorDraft: null });
       expect(capture.lines.map((line) => expectLineShape(line))).toMatchObject([
         { step: "color-draft", outcome: "stored-invalid", level: "warn" },
       ]);
-    } finally {
-      capture.restore();
-    }
-  });
-
-  // ORV-363 early review STORE-5: an unreadable row of an older basis holds no key of this one.
-  it("lets a new draft be made over an unreadable row of another basis", async () => {
-    const a = await create("co-unreadable-older@example.com");
-    await t.admin.insert(businessDraft).values({
-      id: "co-unreadable-older",
-      workspaceId: a.workspaceId,
-      intakeId: a.intakeId,
-      job: "color-draft",
-      modelId: MODEL,
-      adapterId: "color-draft",
-      adapterVersion: "1",
-      promptVersion: "color-prompt-1",
-      options: [{}, {}],
-      brand: { on: { positioning: "An older statement", personality: null, coreIdea: null } },
-      createdBy: a.user.id,
-    });
-    const capture = captureLines();
-    try {
-      expect(await open(a)).toMatchObject({ colorDraft: null, colorDraftUnreadable: false });
-      const draftId = await save(a);
-      expect((await open(a)).colorDraft?.id).toBe(draftId);
     } finally {
       capture.restore();
     }

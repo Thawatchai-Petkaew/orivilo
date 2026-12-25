@@ -1126,12 +1126,17 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
       );
     });
 
-    it("keeps the reason of a pick after a new intake, and takes no pick of the old draft", async () => {
+    it("keeps a pick and its reason after a new intake, takes it again, and no pick of another old draft", async () => {
       const a = await drafted("fe-colour-pick-intake@example.com");
       await foundation.enter(
         a.headers,
         a.workspaceId,
         pick(a.projectId, { hex: "#2F6B4F", draft: { id: a.draftId, option: 1 } }),
+      );
+      const { draftId: beside } = await colorDraftService(deps()).save(
+        a.headers,
+        a.workspaceId,
+        await recordFor(a.intakeId),
       );
       await t.admin.insert(businessIntake).values({
         id: "fe-colour-pick-second-intake",
@@ -1149,11 +1154,20 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
         foundation.enter(
           a.headers,
           a.workspaceId,
-          pick(a.projectId, { hex: "#2E3A87", draft: { id: a.draftId, option: 2 } }),
+          pick(a.projectId, { hex: "#2F6B4F", draft: { id: beside, option: 1 } }),
         ),
       );
       expect(error.reason).toBe("not-found");
       expect(await colours(a.projectId)).toHaveLength(1);
+      // `keep-1`: the colour in use is saved again as the pick it is, on what is agreed now.
+      await foundation.enter(a.headers, a.workspaceId, pick(a.projectId, { hex: "#2F6B4F" }));
+      const kept = await business.open(a.headers, a.workspaceId, a.projectId);
+      expect(kept.foundation[0]?.payload).toEqual({
+        ...picked(a.draftId, 1),
+        on: { ...ON, positioning: null },
+      });
+      expect(kept.pickedColorDraft?.id).toBe(a.draftId);
+      expect(await colours(a.projectId)).toHaveLength(2);
     });
 
     // One not-found for every draft that is not this project's to pick from.
