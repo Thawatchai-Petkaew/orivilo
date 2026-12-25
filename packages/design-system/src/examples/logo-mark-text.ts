@@ -1,4 +1,6 @@
 import {
+  centsRoundedUp,
+  classifyHex,
   estimateRound,
   type FoundationNode,
   LOGO_ROUND_REQUESTS,
@@ -61,25 +63,27 @@ export function nextColourLine(
   node: Extract<FoundationNode, { id: "logo-mark" }>,
 ): string | undefined {
   const stored = node.round?.frame ?? node.pick?.frame;
-  if (stored === undefined || stored.signature !== null) return undefined;
+  // A round holds a colour as its hex (ORV-364), an older one as the rules' family.
+  if (stored === undefined || stored.colour !== undefined || stored.signature !== null)
+    return undefined;
   const next = node.frame.status === "ready" ? node.frame : null;
-  if (next?.signature == null || !next.drafts?.includes("color")) return undefined;
+  if (next?.colour === undefined || !next.drafts?.includes("color")) return undefined;
   return fill(m.business.logoMark.frame.nextColour, {
-    family: familyWord(m, next.signature),
+    family: familyWord(m, classifyHex(next.colour)),
   });
 }
 
 /**
  * The two lines of the estimate (`logo-estimate-1`, design C1): the amount for a round of four
- * images, then the caveat. The amount comes from the engine's own estimate, formatted by `Intl` in
- * the page's locale with the dollar as its currency.
+ * images, then the caveat. The amount comes from the engine's own estimate, rounded up to the cent as
+ * the run's offer is, and formatted by `Intl` in the page's locale with the dollar as its currency.
  */
 export function logoEstimateLines(m: Messages, locale: Locale): { line: string; note: string } {
   const estimate = estimateRound("logo-image", LOGO_ROUND_REQUESTS);
   if (!estimate.ok) throw new Error("logoEstimateLines: the pinned logo model has no price");
   return {
     line: fill(m.business.logoMark.estimate, {
-      amount: formatUsd(estimate.microUsd / 1_000_000, locale),
+      amount: formatUsd(centsRoundedUp(estimate.microUsd) / 100, locale),
       count: LOGO_ROUND_REQUESTS,
     }),
     note: m.business.logoMark.estimateNote,
@@ -107,25 +111,26 @@ export function logoDraftAlt(m: Messages, n: number, name: string): string {
  * a value that was still a draft when the frame was made.
  */
 export type FrameRow = {
-  id: "logoType" | "workingName" | "coreIdea" | "signature" | "displayFace";
+  id: "logoType" | "workingName" | "coreIdea" | "offer" | "signature" | "displayFace";
   label: string;
   text: string;
   own: boolean;
   drafted: boolean;
 };
 
-/** The node each row's value comes from, as `frame.drafts` names it. */
+/** The node each row's value comes from, as `frame.drafts` names it. The offer is never a draft. */
 const DRAFT_OF = {
   logoType: "logo-type",
   workingName: "name",
   coreIdea: "core-idea",
   signature: "color",
   displayFace: "typography",
-} as const satisfies Record<FrameRow["id"], string>;
+} as const satisfies Record<Exclude<FrameRow["id"], "offer">, string>;
 
 /**
  * The rows of "Drawn from:" in design F3's order: the logo type, the working name, the core idea
- * (or `business.state.skipped`), the signature colour family (or the one-colour sentence), and the
+ * (or `business.state.skipped`, then what the person sells when the frame holds it), the brand
+ * colour's hex (an older frame's signature colour family, or the one-colour sentence), and the
  * headlines' style only when the frame holds one.
  */
 export function logoFrameRows(m: Messages, frame: LogoFrameReady): FrameRow[] {
@@ -155,16 +160,23 @@ export function logoFrameRows(m: Messages, frame: LogoFrameReady): FrameRow[] {
           text: frame.coreIdea.statement,
           own: true,
         },
-    {
-      id: "signature",
-      label: foundationFieldLabel(m, "signature"),
-      text:
-        frame.signature === null
-          ? m.business.logoMark.frame.oneColour
-          : familyWord(m, frame.signature),
-      own: false,
-    },
   ];
+  if (frame.offer !== undefined) {
+    rows.push({ id: "offer", label: m.business.field.offer, text: frame.offer, own: true });
+  }
+  rows.push(
+    frame.colour !== undefined
+      ? { id: "signature", label: m.business.logoMark.frame.colour, text: frame.colour, own: false }
+      : {
+          id: "signature",
+          label: foundationFieldLabel(m, "signature"),
+          text:
+            frame.signature === null
+              ? m.business.logoMark.frame.oneColour
+              : familyWord(m, frame.signature),
+          own: false,
+        },
+  );
   if (frame.displayStyle !== null) {
     rows.push({
       id: "displayFace",
@@ -175,6 +187,6 @@ export function logoFrameRows(m: Messages, frame: LogoFrameReady): FrameRow[] {
   }
   return rows.map((row) => ({
     ...row,
-    drafted: frame.drafts?.includes(DRAFT_OF[row.id]) === true,
+    drafted: row.id !== "offer" && frame.drafts?.includes(DRAFT_OF[row.id]) === true,
   }));
 }

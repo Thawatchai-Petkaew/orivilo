@@ -24,6 +24,7 @@ describe("the step the board frames", () => {
   it.each([
     ["positioning", 5, "positioning"],
     ["brand", 3, "identity-frame"],
+    ["color", 6, "logo-mark"],
     ["logo", 6, "logo-mark"],
   ] as const)("%s frames %d cards wide and %s on a phone", (step, many, one) => {
     expect(runFrameIds(step, false)).toHaveLength(many);

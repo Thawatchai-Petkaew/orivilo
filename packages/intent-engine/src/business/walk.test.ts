@@ -11,6 +11,7 @@ import {
   RUN_STEPS,
   type RunEvent,
   type RunNodeId,
+  type RunStep,
   type RunStepId,
 } from "./run";
 import { stepOffered } from "./standing";
@@ -168,11 +169,21 @@ const nodeOf = (v: BusinessView, id: RunNodeId) =>
 const byHand = (v: BusinessView, id: RunNodeId) =>
   (nodeOf(v, id).controls as readonly string[]).length > 0;
 
+/**
+ * Whether all the step lacks is what the run alone waits for (`runOnly`, ORV-364): the run waits,
+ * and a person may still press. The logo's colour is the one such node.
+ */
+function runAloneWaits(v: BusinessView, step: RunStepId): boolean {
+  const { restsOn, runOnly = [] }: RunStep = RUN_STEPS[step];
+  const lacked = restsOn.filter((id) => ["none", "changed"].includes(nodeOf(v, id).standing.is));
+  return lacked.length > 0 && lacked.every((id) => runOnly.includes(id));
+}
+
 /** The faults of one step of one view; `free` is the same world with no claim. */
 function faults(v: BusinessView, free: BusinessView, step: RunStepId): string[] {
   const found: string[] = [];
   const { state, reason } = stateOf(v, step);
-  const held = stateOf(free, step).state === "waiting";
+  const held = stateOf(free, step).state === "waiting" && !runAloneWaits(free, step);
   const offered = stepOffered(v, step);
   if (offered && state === "running") found.push("a press offered while it runs");
   if (offered && held) found.push("a press offered while it is held");

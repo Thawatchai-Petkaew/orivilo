@@ -250,7 +250,7 @@ describe("RunOffer: the old board (row 12)", () => {
     const out = offer("offer");
     expect(out).toContain(th.business.run.offerTitle);
     expect(out).toContain(th.business.run.offerPictures);
-    expect(out).toContain("US$0.24");
+    expect(out).toContain("US$0.27");
     expect(buttons(out)).toEqual([`secondary:${th.business.run.offer}`]);
   });
   it("says so when the press got no answer", () => {

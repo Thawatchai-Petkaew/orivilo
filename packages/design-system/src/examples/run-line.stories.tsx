@@ -256,7 +256,7 @@ export const Offer: Story = {
   args: { moment: "offer", part: "offer" },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvasElement).toHaveTextContent("US$0.24");
+    await expect(canvasElement).toHaveTextContent("US$0.27");
     await userEvent.click(canvas.getByRole("button", { name: th.business.run.offer }));
     await expect(args.onGo).toHaveBeenCalledTimes(1);
   },

@@ -957,7 +957,7 @@ export const en: Messages = {
         give: "Give your own colour",
         field: "Your colour, as # and six characters",
         save: "Save my colour",
-        label: "Your own choice. The rules did not pick it, and it does not replace their result.",
+        label: "Your own choice, and your brand's colour. The rules did not pick it.",
         family: "Colour family: {family}",
         noPalette:
           "ORIVILO cannot build a full set of colours from your colour yet, so it shows the checks for this one colour.",
@@ -1033,6 +1033,7 @@ export const en: Messages = {
       model: "Drawn by AI ({model}).",
       frame: {
         title: "Drawn from:",
+        colour: "Brand colour",
         draft: "draft",
         oneColour: "One colour, black on white, because the brand colour is not decided yet.",
         colourAfter:

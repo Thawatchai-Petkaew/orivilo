@@ -39,6 +39,7 @@ import {
   pickedOlderRoundView,
   roundAfterColourView,
   pickedView,
+  readyFrameOf,
   roundView,
   sourcesOf,
 } from "./logo-mark-fixtures";
@@ -379,11 +380,13 @@ async function readyPlay(canvasElement: HTMLElement, m: Messages, project: Proje
   await expect(textOf(must(frame.querySelector(".ds-panel__title"), "frame title"))).toBe(
     m.business.logoMark.frame.title,
   );
-  // The logo type, the working name, the core idea, the colour row and the headlines, in order.
+  // The logo type, the working name, the core idea (when skipped, then what the person sells), the
+  // colour row and the headlines, in order.
   await expect(rows(frame)).toEqual([
     "logoType",
     "workingName",
     "coreIdea",
+    ...(project === "skipped" ? ["offer"] : []),
     "signature",
     "displayFace",
   ]);
@@ -399,6 +402,18 @@ async function readyPlay(canvasElement: HTMLElement, m: Messages, project: Proje
   } else {
     await expect(textOf(must(row("coreIdea").querySelector("dd"), "idea dd"))).toBe(
       m.business.state.skipped,
+    );
+    await expect(textOf(must(row("offer").querySelector("dt"), "offer dt"))).toBe(
+      m.business.field.offer,
+    );
+    await expect(textOf(must(row("offer").querySelector("dd"), "offer dd"))).toBe(
+      readyFrameOf(locale, project).offer ?? "no offer in the frame",
+    );
+    await expect(textOf(must(row("signature").querySelector("dt"), "colour dt"))).toBe(
+      m.business.logoMark.frame.colour,
+    );
+    await expect(textOf(must(row("signature").querySelector("dd"), "colour dd"))).toBe(
+      readyFrameOf(locale, project).colour ?? "no colour in the frame",
     );
     const mark = must(v.querySelector<HTMLElement>("[data-marks=provisional]"), "provisional");
     await expect([...mark.querySelectorAll("p")].map(textOf)).toEqual([

@@ -1418,7 +1418,7 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
         );
       });
 
-      it("keeps the unique key for every kind but lineup, given and written: the index is partial on the kind", async () => {
+      it("keeps the unique key for every kind but lineup, given, written and own: the index is partial on the kind", async () => {
         const found = await t.admin.execute<{ indexdef: string }>(
           sql`select indexdef from pg_indexes
               where tablename = 'business_foundation_entry'
@@ -1429,7 +1429,7 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
         expect(defs[0]).toMatch(/^CREATE UNIQUE INDEX /);
         expect(defs[0]).toContain("(project_id, node, kind)");
         expect(defs[0]).toMatch(
-          /WHERE \(+kind <> ALL \(ARRAY\['lineup'::text, 'given'::text, 'written'::text\]\)\)+$/,
+          /WHERE \(+kind <> ALL \(ARRAY\['lineup'::text, 'given'::text, 'written'::text, 'own'::text\]\)\)+$/,
         );
         // The key is an index, not a table constraint: a constraint cannot be partial.
         const constraints = await t.admin.execute<{ conname: string }>(
@@ -1475,8 +1475,8 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
       });
     });
 
-    // ORV-321 (ADR 0023 Confirmation), narrowed by ADR 0029: every other pair refuses a second row
-    // with 23505, (color, own) and both skips included.
+    // ORV-321 (ADR 0023 Confirmation), narrowed by ADR 0029 and ORV-363: every other pair refuses a
+    // second row with 23505, both skips included.
     describe("one row per pair of every other kind (the partial unique index)", () => {
       it.each([
         ["identity-frame", "skipped", {}],
@@ -1484,7 +1484,6 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
         ["core-idea", "skipped", {}],
         ["typography", "answered", { scripts: "thai-latin" }],
         ["logo-type", "answered", { appIcon: true }],
-        ["color", "own", { hex: "#7A22C7" }],
       ] as const)("refuses a second %s and %s row for one project", async (node, kind, payload) => {
         const id = await freshProject();
         await t.admin
@@ -1534,6 +1533,44 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
     describe("own colour entry shape", () => {
       const ownRow = (id: string, payload: unknown) =>
         entry(`${id}-o`, "ws-a", id, "color", "own", payload);
+      // ORV-363: a picked colour holds its name, its draft and what it rested on, all three or none.
+      const pick = {
+        hex: "#2F6B4F",
+        name: "Tea green",
+        draft: { id: "d", option: 1, as: "picked" },
+        on: { positioning: null, personality: null, coreIdea: null },
+      };
+      const without = (key: string) =>
+        Object.fromEntries(Object.entries(pick).filter(([k]) => k !== key));
+
+      it("keeps a picked colour: hex, name, draft and on (ORV-363)", async () => {
+        const id = await freshProject();
+        await t.admin.insert(businessFoundationEntry).values(ownRow(id, pick));
+        const [row] = await t.admin
+          .select()
+          .from(businessFoundationEntry)
+          .where(eq(businessFoundationEntry.projectId, id));
+        expect(row?.payload).toEqual(pick);
+      });
+
+      it.each([
+        ["a pick with no name", without("name")],
+        ["a pick with no draft", without("draft")],
+        ["a pick with no on", without("on")],
+        ["a name alone beside the hex", { hex: "#2F6B4F", name: "Tea green" }],
+        ["a draft alone beside the hex", { hex: "#2F6B4F", draft: pick.draft }],
+        ["an on alone beside the hex", { hex: "#2F6B4F", on: pick.on }],
+        ["a pick with another key", { ...pick, note: "x" }],
+        ["a pick with a lower-case hex", { ...pick, hex: "#2f6b4f" }],
+        ["a pick with no hex", without("hex")],
+        ["a pick with a name of 61", { ...pick, name: "n".repeat(61) }],
+      ])("refuses %s (ORV-363)", async (_label, payload) => {
+        const id = await freshProject();
+        await failsWithCode(
+          t.admin.insert(businessFoundationEntry).values(ownRow(id, payload)),
+          "23514",
+        );
+      });
 
       it("keeps #7A22C7, and every upper-case digit and letter of the form", async () => {
         for (const hex of ["#7A22C7", "#000000", "#FFFFFF", "#0A9BFE"]) {
@@ -1584,20 +1621,20 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
         );
       });
 
-      it("refuses a second own colour for one project and keeps the first (the unique index)", async () => {
+      // ORV-363 (tech notes section 6): a colour can be chosen again, as a new row.
+      it("stores a second own colour for one project and keeps the first (ORV-363)", async () => {
         const id = await freshProject();
-        await t.admin.insert(businessFoundationEntry).values(ownRow(id, { hex: "#7A22C7" }));
-        await failsWithCode(
-          t.admin
+        await inWorkspace(t.app, "ws-a", async (tx) => {
+          await tx.insert(businessFoundationEntry).values(ownRow(id, { hex: "#7A22C7" }));
+          await tx
             .insert(businessFoundationEntry)
-            .values(entry(`${id}-2`, "ws-a", id, "color", "own", { hex: "#112233" })),
-          "23505",
-        );
+            .values(entry(`${id}-2`, "ws-a", id, "color", "own", pick));
+        });
         const rows = await t.admin
           .select()
           .from(businessFoundationEntry)
           .where(eq(businessFoundationEntry.projectId, id));
-        expect(rows.map((r) => r.payload)).toEqual([{ hex: "#7A22C7" }]);
+        expect(rows.map((r) => r.id).sort()).toEqual([`${id}-2`, `${id}-o`]);
       });
 
       it("counts the node and kind: an own colour and a lineup are two entries of a project", async () => {
@@ -1645,6 +1682,7 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
 
         it("takes the colour and leaves every other kind alone", async () => {
           expect(await probe("own", { hex: "#7A22C7" })).toBeNull();
+          expect(await probe("own", pick)).toBeNull();
           expect(await probe("given", { axes: {} })).toBeNull();
           expect(await probe("lineup", { lineup: [] })).toBeNull();
         });
@@ -1662,6 +1700,10 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
           ["a hex that is a JSON null", { hex: null }],
           ["a second key", { hex: "#7A22C7", note: "x" }],
           ["no hash", { hex: "7A22C7" }],
+          ["a pick with no name", without("name")],
+          ["a pick with no draft", without("draft")],
+          ["a pick with no on", without("on")],
+          ["a pick with another key", { ...pick, note: "x" }],
         ])("refuses %s", async (_label, payload) => {
           expect(await probe("own", payload)).toBe("23514");
         });
@@ -1811,6 +1853,30 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
         tx.select().from(businessDraft).where(eq(businessDraft.id, "bd-br")),
       );
       expect(other).toEqual([]);
+    });
+
+    // ORV-363 (tech notes section 6): a colour draft holds what it rested on in `brand`.
+    it.each([
+      ["a colour draft with no brand", null],
+      ["a colour draft whose brand is a list", []],
+      ["a colour draft of 12,001 characters", sized(12001)],
+    ])("refuses %s (ORV-363)", async (_, brand) => {
+      await failsWithCode(
+        t.admin
+          .insert(businessDraft)
+          .values({ ...brandDraft("bd-co-bad", brand), job: "color-draft" }),
+        "23514",
+      );
+    });
+
+    it("keeps a colour draft with its brand (ORV-363)", async () => {
+      await inWorkspace(t.app, "ws-a", (tx) =>
+        tx
+          .insert(businessDraft)
+          .values({ ...brandDraft("bd-co", { on: { positioning: "c" } }), job: "color-draft" }),
+      );
+      const [row] = await t.admin.select().from(businessDraft).where(eq(businessDraft.id, "bd-co"));
+      expect(row?.job).toBe("color-draft");
     });
 
     it.each([

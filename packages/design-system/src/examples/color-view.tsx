@@ -477,27 +477,29 @@ export function ColorView({
   const neutral = points === null ? null : (decisions?.neutral ?? null);
   const canvas = points === null ? null : (decisions?.canvas ?? null);
   // What the stand-ins draft, field by field, where the answers give no decision. The signature is
-  // the colour that goes on: a candidate when the rules decided none.
+  // the colour that goes on: AI's first offer while the person has chosen none (ORV-363).
   const draft = node.drafted;
-  const candidate = node.carried?.from === "candidate" ? node.carried : null;
-  // A candidate goes on also over the person's own personality, where nothing else is drafted.
-  const goesOn = draft !== null || node.standing.is === "draft" ? candidate?.family : undefined;
-  const draftedSignature = draft?.signature?.value ?? goesOn;
+  const offer = node.carried?.from === "draft" ? node.carried : null;
+  // The card shows that offer also once it is out of date, and the panel shows what the card does
+  // (ORV-374 D5).
+  const draftedSignature = draft?.signature?.value ?? offer?.family;
   const drafted = {
     signature: signature === null ? (draftedSignature ?? null) : null,
     neutral: neutral === null ? (draft?.neutral?.value ?? null) : null,
     canvas: canvas === null ? (draft?.canvas?.value ?? null) : null,
   };
   const answered = node.lineup !== null;
+  // What the rules drafted. AI's offer is none of theirs: no rule line or label is said of it.
+  const byStandIn = { ...drafted, signature: offer === null ? drafted.signature : null };
   // Set for now, said once, under the first drafted box: Colour has no question (design 7).
   const firstDrafted = (["signature", "neutral", "canvas"] as const).find(
-    (f) => drafted[f] !== null,
+    (f) => byStandIn[f] !== null,
   );
   // Points are quoted from a given personality only: then the line does not ask to check it.
   const colourNote = node.points === null ? ("colour" as const) : ("colourOwn" as const);
   const noteOf = (field: keyof typeof drafted) =>
     answered ? undefined : field === firstDrafted ? colourNote : ("none" as const);
-  const byRule = [signature, neutral, canvas, ...Object.values(drafted)].some((v) => v !== null);
+  const byRule = [signature, neutral, canvas, ...Object.values(byStandIn)].some((v) => v !== null);
   const openLine = signatureOpenLine(m, node.signatureOpen);
   // The roles that follow the signature colour stay open until the lineup is given.
   const rolesOpen =
@@ -641,9 +643,9 @@ export function ColorView({
             field="signature"
             value={familyWord(m, drafted.signature)}
             answered={answered}
-            note={noteOf("signature")}
+            note={offer === null ? noteOf("signature") : "none"}
           >
-            {node.carried?.compared === false ? (
+            {node.carried?.crowd?.result === "not-run" ? (
               <p className={FIELD_NOTE}>{m.business.mark.notCompared}</p>
             ) : null}
             {rolesOpen}
@@ -652,7 +654,13 @@ export function ColorView({
         ) : (
           <Panel className={FIELD_WIDE} data-field="signature">
             {heading("signature")}
-            {openLine === null ? empty : <p className={FIELD_NOTE}>{openLine}</p>}
+            {openLine !== null ? (
+              <p className={FIELD_NOTE}>{openLine}</p>
+            ) : node.carried === null ? (
+              // A brand with a colour of its own or with offers has no rules' signature, and that is
+              // no empty field (ORV-363).
+              empty
+            ) : null}
             {bothCrowded && node.own === null ? (
               // `crowded-path-1`: the next step is the control that gives an own colour, so it goes
               // once one is stored (designer's sign-off of PR 264, S2).

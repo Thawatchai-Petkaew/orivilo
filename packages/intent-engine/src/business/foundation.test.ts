@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import type { StoredColorDraft } from "./color-draft";
 import * as engine from "../index";
 import { STAND_IN_LINEUP } from "../color-fixtures";
 import { PERSONALITY_AXES } from "../knowledge";
@@ -7,6 +8,7 @@ import {
   AXIS_VALUES,
   checkEntry,
   CORE_IDEA_MAX,
+  coreIdeaNow,
   newestByNode,
   personalityNow,
   storedEntrySchema,
@@ -2135,5 +2137,134 @@ describe("an entry from a draft (ORV-362)", () => {
         expect(parses(bad), JSON.stringify(bad)).toBe(false);
       }
     });
+  });
+});
+
+// ORV-363 tech notes section 6, The entry: a pick of an offer or the person's own hex.
+describe("the colour entry, picked or own (ORV-363)", () => {
+  const COLOUR_DRAFT: StoredColorDraft = {
+    id: "0c000000-0000-4000-8000-000000000001",
+    job: "color-draft",
+    intakeId: "intake-b",
+    modelId: "stand-in/model",
+    adapter: { id: "color-draft", version: "1" },
+    promptVersion: "color-prompt-1",
+    options: (["#2F6B4F", "#2E3A87"] as const).map((hex, at) => ({
+      hex,
+      name: `name ${at + 1}`,
+      reason: "r",
+      quote: { answer: "idea", start: 0, end: 1, text: "i" },
+    })),
+    brand: { on: { positioning: "A", personality: null, coreIdea: null } },
+  };
+  const OTHER = { ...COLOUR_DRAFT, id: "0c000000-0000-4000-8000-000000000002" };
+  const sent = (payload: Record<string, unknown>) =>
+    checkEntry({ projectId: PID, node: "color", kind: "own", payload });
+  const entryOfOwn = (payload: Record<string, unknown>) => {
+    const check = sent(payload);
+    if (!check.ok) throw new Error("refused");
+    return check.entry;
+  };
+  const sources = {
+    draft: null,
+    positioning: "A",
+    personality: null,
+    newest: newestByNode([]),
+    color: { atHand: COLOUR_DRAFT, coreIdea: "idea" },
+  };
+  const stored = (option: 1 | 2 | 3, hex: string) => ({
+    hex,
+    name: `name ${option}`,
+    draft: { id: COLOUR_DRAFT.id, option, as: "picked" },
+    on: { positioning: "A", personality: null, coreIdea: "idea" },
+  });
+  const ref = { id: COLOUR_DRAFT.id, option: 2 };
+
+  it("copies hex and name from the named draft and records what it rested on", () => {
+    const entry = entryOfOwn({ hex: "#2e3a87", draft: ref });
+    expect(storedPayloadOf(entry, sources)).toEqual(stored(2, "#2E3A87"));
+  });
+
+  it("reads the draft the client names when it is not the one at hand", () => {
+    const entry = entryOfOwn({ hex: "#2E3A87", draft: ref });
+    const color = { atHand: OTHER, named: COLOUR_DRAFT, coreIdea: "idea" };
+    expect(storedPayloadOf(entry, { ...sources, color })).toEqual(stored(2, "#2E3A87"));
+  });
+
+  it("stores a typed hex equal to an offer at hand as picked, else as the person's own", () => {
+    expect(storedPayloadOf(entryOfOwn({ hex: "#2F6B4F" }), sources)).toEqual(stored(1, "#2F6B4F"));
+    expect(storedPayloadOf(entryOfOwn({ hex: "#7A22C7" }), sources)).toEqual({ hex: "#7A22C7" });
+    const without = { ...sources, color: undefined } as unknown as typeof sources;
+    expect(storedPayloadOf(entryOfOwn({ hex: "#2F6B4F" }), without)).toEqual({ hex: "#2F6B4F" });
+  });
+
+  it.each([
+    ["a hex that is not that offer's", { hex: "#2F6B4F", draft: ref }, {}],
+    ["an option the draft does not hold", { hex: "#2E3A87", draft: { ...ref, option: 3 } }, {}],
+    ["a draft that was not read", { hex: "#2E3A87", draft: { ...ref, id: OTHER.id } }, {}],
+    ["no colour sources", { hex: "#2E3A87", draft: ref }, { color: undefined }],
+  ])("gives null for %s", (_name, payload, over) => {
+    const given = { ...sources, ...over } as typeof sources;
+    expect(storedPayloadOf(entryOfOwn(payload), given)).toBeNull();
+  });
+
+  it.each(["name", "as", "on"])("refuses %s from a client as unknown-key", (key) => {
+    const check = sent({ hex: "#2F6B4F", [key]: "x" });
+    expect(check).toEqual({
+      ok: false,
+      problems: [{ path: `payload.${key}`, kind: "unknown-key" }],
+    });
+  });
+
+  const row = (payload: unknown) => ({
+    id: "c1",
+    node: "color",
+    kind: "own",
+    payload,
+    createdAt: "2026-12-24T00:00:00.000Z",
+  });
+
+  it("reads both stored forms back as they are", () => {
+    for (const payload of [{ hex: "#2F6B4F" }, stored(1, "#2F6B4F")]) {
+      expect(storedEntrySchema.parse(row(payload))).toEqual(row(payload));
+    }
+  });
+
+  it.each(["name", "draft", "on"] as const)("refuses a pick without %s", (key) => {
+    const rest = Object.fromEntries(
+      Object.entries(stored(1, "#2F6B4F")).filter(([name]) => name !== key),
+    );
+    expect(storedEntrySchema.safeParse(row(rest)).success).toBe(false);
+  });
+
+  it.each([
+    ["a name of 41", { name: "x".repeat(41) }],
+    ["an empty name", { name: "" }],
+    ["as edited", { draft: { id: COLOUR_DRAFT.id, option: 1, as: "edited" } }],
+    ["another key", { note: "x" }],
+    ["a hex in lower case", { hex: "#2f6b4f" }],
+  ])("refuses a stored pick with %s", (_name, over) => {
+    const payload = { ...stored(1, "#2F6B4F"), ...over };
+    expect(storedEntrySchema.safeParse(row(payload)).success).toBe(false);
+  });
+
+  it("takes the core idea now: written, else idea 1 of the brand draft, else null", () => {
+    const brand = {
+      options: [{ statement: "drafted" }],
+    } as unknown as Parameters<typeof coreIdeaNow>[1];
+    const idea = (kind: "written" | "skipped") =>
+      newestByNode([
+        storedEntrySchema.parse({
+          id: "i1",
+          node: "core-idea",
+          kind,
+          payload: kind === "written" ? { statement: "mine" } : {},
+          createdAt: "2026-12-24T00:00:00.000Z",
+        }),
+      ]);
+    expect(coreIdeaNow(idea("written"), brand)).toBe("mine");
+    expect(coreIdeaNow(idea("skipped"), brand)).toBeNull();
+    expect(coreIdeaNow(newestByNode([]), brand)).toBe("drafted");
+    expect(coreIdeaNow(newestByNode([]), null)).toBeNull();
   });
 });

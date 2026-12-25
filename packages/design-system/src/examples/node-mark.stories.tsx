@@ -172,7 +172,7 @@ export const SlotOutOfDate: Story = {
   args: { part: "slot", moment: "logoChanged", id: "logo-mark" },
   play: async ({ canvasElement, args }) => {
     await userEvent.click(
-      within(canvasElement).getByRole("button", { name: "วาดใหม่ ราว US$0.22" }),
+      within(canvasElement).getByRole("button", { name: "วาดใหม่ ราว US$0.23" }),
     );
     await expect(args.onRun).toHaveBeenCalledWith("logo");
   },

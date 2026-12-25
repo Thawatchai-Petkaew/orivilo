@@ -133,12 +133,12 @@ describe("a save that is running", () => {
 // save say it was shown.
 describe("the run's cost", () => {
   it.each([
-    ["en", "$0.25"],
-    ["th", "US$0.25"],
+    ["en", "$0.28"],
+    ["th", "US$0.28"],
   ] as const)("shows it beside the send button in %s", (locale, amount) => {
     const html = markupOf(locale);
     const m = messagesFor(locale).business.intake;
-    expect(elementOf(locale).props["runCents"]).toBe(25);
+    expect(elementOf(locale).props["runCents"]).toBe(28);
     expect(text(html)).toContain(amount);
     expect(text(html)).toContain(m.submitRun);
   });

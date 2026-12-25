@@ -162,6 +162,8 @@ function waitsLine(
   if (gates.length > 0)
     return fill(full ? words.waitsFull : words.waits, { gates: listOfNodes(m, locale, gates) });
   if (id === "positioning" || id === "core-idea" || id === "logo-mark") return words.choose;
+  // AI's colour offers wait for the person's choice, whatever questions are open (ORV-363).
+  if (id === "color" && nodeState(view, id) === "awaitingChoice") return words.choose;
   if (id === "identity-frame") return words.check;
   if (id === "name") return words.confirm;
   return questionOpen(foundationOf(view, id)) ? m.business.state.needsAnswer : words.before;
@@ -339,7 +341,9 @@ function ColorDraft({ node }: { node: Extract<FoundationNode, { id: "color" }> }
         </Panel>
       )}
       <p className="text-body-md">{familyWord(m, carried.family)}</p>
-      {carried.compared ? null : <p className={FIELD_NOTE}>{m.business.mark.notCompared}</p>}
+      {carried.crowd?.result === "not-run" ? (
+        <p className={FIELD_NOTE}>{m.business.mark.notCompared}</p>
+      ) : null}
     </div>
   );
 }

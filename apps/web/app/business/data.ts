@@ -95,6 +95,8 @@ export function viewOfOpened(opened: OpenedProject): BusinessView {
     reading: opened.reading,
     positioning: opened.positioning,
     brandDraft: opened.brandDraft,
+    colorDraft: opened.colorDraft,
+    pickedColorDraft: opened.pickedColorDraft,
     draftModels: opened.draftModels,
     foundation: opened.foundation,
     logo: opened.logo,

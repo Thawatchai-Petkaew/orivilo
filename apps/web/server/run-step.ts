@@ -3,6 +3,7 @@ import { logStep, runService } from "@orivilo/auth";
 import type { RunOutcome, RunStepId } from "@orivilo/intent-engine";
 import { accessDeps } from "./auth";
 import { draftBrand } from "./brand-door";
+import { draftColors } from "./color-door";
 import { drawLogoDrafts } from "./logo-door";
 import { draftPositioning } from "./positioning-door";
 
@@ -20,6 +21,7 @@ type DoorAnswer =
 export const RUN_DOORS = {
   positioning: draftPositioning,
   brand: draftBrand,
+  color: draftColors,
   logo: drawLogoDrafts,
 } satisfies Record<RunStepId, (input: { projectId: string }) => Promise<DoorAnswer>>;
 

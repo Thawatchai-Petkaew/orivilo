@@ -87,7 +87,7 @@ export const roundOf = (
   id,
   createdAt: SAVED_AT,
   modelId: LOGO_MODEL,
-  promptVersion: "logo-image-1",
+  promptVersion: "logo-image-2",
   frame,
   requested: 4,
   returned,
@@ -225,6 +225,7 @@ export const blackRoundOf = (view: BusinessView): BusinessView => ({
   foundation: view.foundation.map((node) => {
     if (node.id !== "logo-mark" || node.round === null) return node;
     const { drafts, ...frame } = node.round.frame;
+    delete frame.colour;
     const left = (drafts ?? []).filter((id) => id !== "color");
     return {
       ...node,

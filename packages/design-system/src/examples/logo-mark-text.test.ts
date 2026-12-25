@@ -1,4 +1,5 @@
 import {
+  classifyHex,
   logoFrameOf,
   type SavedBusiness,
   storedEntrySchema,
@@ -39,13 +40,13 @@ import { familyWord } from "./business-text";
  * description; the frame rows come in the design's order; the alt text holds the name as text.
  */
 describe("the estimate of a round", () => {
-  it("is $0.21 in English and US$0.21 in Thai, for 4 images, with the caveat under it", () => {
+  it("is $0.23 in English and US$0.23 in Thai, rounded up, for 4 images, with the caveat under it", () => {
     expect(logoEstimateLines(messagesFor("en"), "en")).toEqual({
-      line: "Estimated cost: $0.21 for 4 images.",
+      line: "Estimated cost: $0.23 for 4 images.",
       note: "This figure was measured on one test run. The real charge can differ.",
     });
     expect(logoEstimateLines(messagesFor("th"), "th")).toEqual({
-      line: "ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ",
+      line: "ค่าใช้จ่ายโดยประมาณ US$0.23 สำหรับภาพ 4 ภาพ",
       note: "ตัวเลขนี้วัดจากการทดสอบครั้งเดียว ค่าใช้จ่ายจริงอาจต่างออกไป",
     });
   });
@@ -97,6 +98,44 @@ describe("the frame rows", () => {
     expect(rows.map((r) => r.id)).toContain("displayFace");
     const plain = logoFrameRows(m, { ...readyFrameOf("en", "one-colour"), displayStyle: null });
     expect(plain.map((r) => r.id)).toEqual(["logoType", "workingName", "coreIdea", "signature"]);
+  });
+
+  it("shows the hex under the brand colour's label, and not the one-colour sentence", () => {
+    const frame = readyFrameOf("en", "ready");
+    for (const [locale, label] of [
+      ["en", "Brand colour"],
+      ["th", "สีของแบรนด์"],
+    ] as const) {
+      const rows = logoFrameRows(messagesFor(locale), frame);
+      expect(rows.find((r) => r.id === "signature")).toEqual({
+        id: "signature",
+        label,
+        text: frame.colour,
+        own: false,
+        drafted: false,
+      });
+    }
+    expect(frame.colour).toMatch(/^#[0-9A-F]{6}$/);
+  });
+
+  it("keeps the family word for a picture drawn before the frame held a hex", () => {
+    const { colour, ...older } = readyFrameOf("en", "ready");
+    expect(colour).toBeDefined();
+    const row = logoFrameRows(messagesFor("en"), older).find((r) => r.id === "signature");
+    expect(row).toMatchObject({ label: "Signature colour family" });
+  });
+
+  it("lists what the business sells after a skipped core idea, as the person's own", () => {
+    const m = messagesFor("en");
+    const frame = readyFrameOf("en", "skipped");
+    expect(logoFrameRows(m, frame).find((r) => r.id === "offer")).toEqual({
+      id: "offer",
+      label: "What you offer",
+      text: frame.offer,
+      own: true,
+      drafted: false,
+    });
+    expect(logoFrameRows(m, readyFrameOf("en", "ready")).map((r) => r.id)).not.toContain("offer");
   });
 
   it("says Skipped for now in place of a skipped core idea, and not as the person's own", () => {
@@ -189,23 +228,38 @@ describe.each(LOCALES)("a drafted value of the frame in %s", (locale) => {
     return renderToStaticMarkup(createElement(LocaleProvider, { locale, children: element }));
   };
 
-  it("never says the colour is decided while the frame of now drafts it (fixture N13)", () => {
+  it("never says the colour is decided while the frame of now drafts it", () => {
+    const view = pickedAfterColourView(locale);
+    const drafted = {
+      ...view,
+      foundation: view.foundation.map((n) =>
+        n.id === "logo-mark" && n.frame.status === "ready"
+          ? { ...n, frame: { ...n.frame, drafts: ["color" as const] } }
+          : n,
+      ),
+    };
+    const markup = render(drafted);
+    expect(markup).toContain('data-choice="draw"');
+    expect(markup).not.toContain("data-colour-after");
+  });
+
+  // No family is guessed from the personality alone (ORV-363, colour-carry-2).
+  it("says nothing of a colour with no competitors' colours yet (fixture N13)", () => {
     const view = nextStepView("N13", locale);
     const node = view.foundation.find((n) => n.id === "logo-mark");
     expect(
-      node?.id === "logo-mark" && node.frame.status === "ready" && node.frame.drafts,
+      node?.id === "logo-mark" && node.frame.status === "ready" && node.frame.madeWithout,
     ).toContain("color");
-    const markup = render(view);
-    expect(markup).toContain('data-choice="draw"');
-    expect(markup).not.toContain("data-colour-after");
+    expect(render(view)).not.toContain("data-colour-after");
   });
 
   it("still says it once the colour is decided", () => {
     expect(render(pickedAfterColourView(locale))).toContain("data-colour-after");
   });
 
-  // An own colour and no competitors' colours: the picture is drawn in a family nobody chose.
-  it("never says it for an own colour with no competitors' colours, and marks the family", () => {
+  // An own colour is the brand's, competitors' colours or none, and is no draft (ORV-363 tech notes
+  // sections 5 and 8), so a black and white round is offered again in it.
+  it("says it for an own colour with no competitors' colours, and marks nothing drafted", () => {
     const at = "2026-11-19T04:00:00.000Z";
     const entry = (node: string, kind: string, payload: object) =>
       storedEntrySchema.parse({ id: `e-${node}`, createdAt: at, node, kind, payload });
@@ -251,9 +305,9 @@ describe.each(LOCALES)("a drafted value of the frame in %s", (locale) => {
       logo: { newest: roundOf(blackOnWhite), picked: null },
     });
     expect(render(view)).toContain('data-choice="draw"');
-    expect(render(view)).not.toContain("data-colour-after");
-    const signature = logoFrameRows(m, now).find((row) => row.id === "signature");
-    expect(signature).toMatchObject({ drafted: true });
+    expect(render(view)).toContain("data-colour-after");
+    expect(now).toMatchObject({ colour: "#123ABC", signature: null });
+    expect(logoFrameRows(m, now).filter((row) => row.drafted)).toEqual([]);
   });
 
   it("marks each drafted value under Drawn from, and no other", () => {
@@ -303,10 +357,10 @@ describe.each(LOCALES)(
       const view = blackRoundOf(runFixture(locale, "done"));
       const { node, frame } = logoOf(view);
       expect(frame.drafts).toContain("color");
-      if (frame.signature === null) throw new Error("fixture: no drafted colour");
+      if (frame.colour === undefined) throw new Error("fixture: no drafted colour");
       const line = m.business.logoMark.frame.nextColour.replace(
         "{family}",
-        familyWord(m, frame.signature),
+        familyWord(m, classifyHex(frame.colour)),
       );
       expect(nextColourLine(m, node)).toBe(line);
       expect(markup(view)).toContain("data-next-colour");

@@ -6,8 +6,10 @@
  */
 
 import type { StoredBrandDraft } from "./brand-draft";
+import type { ColorBasis, StoredColorDraft } from "./color-draft";
 import {
   brandDraftRestsOn,
+  coreIdeaNow,
   newestByNode,
   personalityNow,
   samePersonality,
@@ -37,7 +39,7 @@ export type Standing = {
   /** The gates before the node that are not agreed. A skipped gate is not listed. */
   waitsFor: RunGate[];
   /** The step that makes the node again, when what it rests on has changed. */
-  again: Extract<RunStepId, "brand" | "logo"> | null;
+  again: Extract<RunStepId, "brand" | "color" | "logo"> | null;
 };
 
 type Gate = { state: GateState; skipped: boolean; stale: boolean };
@@ -164,14 +166,14 @@ export type StandingFacts = {
   positioningDrafted: boolean;
   newest: NewestByNode;
   brandDraft: StoredBrandDraft | null;
+  /** The colour draft at hand of the newest intake. */
+  colorDraft: StoredColorDraft | null;
   nameSaved: boolean;
   nameDrafted: boolean;
   architecture: NodeValue;
   logoType: NodeValue;
   color: NodeValue;
   typography: NodeValue;
-  /** True when the colour that goes on was compared with no competitor (`colour-carry-1` line 3). */
-  colorNotCompared: boolean;
 };
 
 /** The gates still to agree before a node: Positioning is before every one, Core idea before the logo. */
@@ -237,6 +239,53 @@ function brandStandings(facts: StandingFacts): { identity: Held; coreIdea: Held 
   return { identity, coreIdea };
 }
 
+/**
+ * Whether what a draft or a pick of colours rested on differs from what holds now (ORV-363 tech notes
+ * section 6). The texts from other nodes are left out: nothing fills them yet.
+ */
+export function colourMoved(
+  on: Omit<ColorBasis, "texts">,
+  now: Omit<ColorBasis, "texts">,
+): boolean {
+  const personality =
+    on.personality === null || now.personality === null
+      ? on.personality === now.personality
+      : samePersonality(on.personality, now.personality);
+  return !personality || on.positioning !== now.positioning || on.coreIdea !== now.coreIdea;
+}
+
+/** The colour now, as a draft and a pick record what they rest on. */
+export function colourBasisNow(
+  positioning: string | null,
+  newest: NewestByNode,
+  brandDraft: StoredBrandDraft | null,
+): Omit<ColorBasis, "texts"> {
+  return {
+    positioning,
+    personality: personalityNow(newest, brandDraft),
+    coreIdea: coreIdeaNow(newest, brandDraft),
+  };
+}
+
+/**
+ * The colour node where an offer or the person's colour is at play (ORV-363 tech notes section 8).
+ * Null otherwise: the rules' one stands as a rule-made node does. An own colour rested on nothing,
+ * so it is never out of date.
+ */
+function offeredStanding(facts: StandingFacts): Held | null {
+  const entry = facts.newest.color;
+  const draft = facts.colorDraft;
+  const now = colourBasisNow(facts.positioning, facts.newest, facts.brandDraft);
+  const current = draft !== null && !colourMoved(draft.brand.on, now);
+  if (entry !== null) {
+    if (!("on" in entry.payload)) return held("person", "person");
+    if (!colourMoved(entry.payload.on, now)) return held("person", "person");
+    return held("changed", "person", current ? null : "color");
+  }
+  if (draft === null) return null;
+  return current ? held("draft", "ai") : held("changed", "ai", "color");
+}
+
 /** A rule-made node: a draft while any value it was worked out from is a stand-in. */
 function ruleStanding(value: NodeValue, restsOnDraft: boolean): Held {
   if (value.fromStandIns) return held("draft", "rules");
@@ -261,7 +310,7 @@ export function standingsOf(
         : NONE,
     "core-idea": coreIdea,
     "logo-type": ruleStanding(facts.logoType, false),
-    color: ruleStanding(facts.color, facts.colorNotCompared),
+    color: offeredStanding(facts) ?? ruleStanding(facts.color, false),
     typography: ruleStanding(facts.typography, false),
   };
   return Object.fromEntries(
@@ -273,7 +322,10 @@ export function standingsOf(
   ) as Record<Exclude<RunNodeId, "logo-mark">, Standing>;
 }
 
-/** Colour and letter style count only where the picture was drawn with one. */
+/**
+ * Colour and letter style count only where the picture was drawn with one. A colour is the hex in
+ * the frame, so a picture drawn before the frame held one is never marked for its colour.
+ */
 function drawnDiffers(drawn: LogoFrameReady, now: LogoFrameReady): boolean {
   const idea = (frame: LogoFrameReady) =>
     frame.coreIdea.skipped ? null : frame.coreIdea.statement;
@@ -281,7 +333,7 @@ function drawnDiffers(drawn: LogoFrameReady, now: LogoFrameReady): boolean {
     drawn.logoType !== now.logoType ||
     drawn.name !== now.name ||
     idea(drawn) !== idea(now) ||
-    (drawn.signature !== null && drawn.signature !== now.signature) ||
+    (drawn.colour !== undefined && drawn.colour !== now.colour) ||
     (drawn.displayStyle !== null && drawn.displayStyle !== now.displayStyle)
   );
 }

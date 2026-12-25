@@ -1,11 +1,14 @@
 import {
   type BusinessView,
+  colourBasisNow,
   INTAKE_VERSION,
   logoFrameOf,
+  newestByNode,
   type RunEvent,
   type RunOutcome,
   type SavedBusiness,
   type StoredChoice,
+  type StoredColorDraft,
   type StoredEntry,
   type StoredLogoRound,
   toBusinessView,
@@ -26,6 +29,7 @@ import {
   PERSONALITY_ANSWERS,
   lineupEntry,
   logoTypeEntry,
+  ownColorEntry,
   scriptsEntry,
 } from "./foundation-fixtures";
 import { STAND_IN } from "./expression-fixtures";
@@ -67,8 +71,19 @@ const INTAKES = {
 } as const;
 
 const INTAKE_ID = "intake-newest";
+/** Two colour offers, typed by hand: the colour step's stored draft (ORV-363). No AI proposed them. */
+const COLOR_OFFERS = {
+  th: [
+    { hex: "#2F6B4F", name: "เขียวใบชา", reason: "เข้ากับร้านกาแฟคั่วเองที่สงบและใส่ใจ" },
+    { hex: "#2E3A87", name: "น้ำเงินริมคลอง", reason: "ให้ความรู้สึกนิ่งของน้ำในคลองยามเช้า" },
+  ],
+  en: [
+    { hex: "#2F6B4F", name: "Tea leaf", reason: "It suits a quiet roastery that takes care." },
+    { hex: "#2E3A87", name: "Canal blue", reason: "It holds the still water of the morning." },
+  ],
+} as const;
 const AT = Date.parse(SAVED_AT);
-const RUN_STEPS_AGREED = ["positioning", "brand", "logo"];
+const RUN_STEPS_AGREED = ["positioning", "brand", "color", "logo"];
 
 const started: RunEvent = { kind: "started", steps: RUN_STEPS_AGREED, at: AT };
 const stopped: RunEvent = { kind: "stopped", at: AT + 1 };
@@ -94,6 +109,7 @@ export type RunMoment =
   | "start"
   | "positioning"
   | "brand"
+  | "color"
   | "logo"
   | "done"
   | "stopping"
@@ -127,6 +143,8 @@ type Spec = {
   events: RunEvent[];
   positioning?: boolean;
   brand?: boolean;
+  /** AI's colour offers are stored, drafted on what the brand draft was. */
+  color?: boolean;
   logo?: boolean;
   noValue?: boolean;
   /** The brand step was drafted on the personality the person had given, not on its own. */
@@ -142,10 +160,12 @@ const FAR_AHEAD = Date.parse("2099-01-01T07:40:00.000Z");
 
 const afterPositioning = [started, ...done("positioning")];
 const afterBrand = [...afterPositioning, ...done("brand")];
+const afterColor = [...afterBrand, ...done("color")];
 const finished: Spec = {
-  events: [...afterBrand, ...done("logo")],
+  events: [...afterColor, ...done("logo")],
   positioning: true,
   brand: true,
+  color: true,
   logo: true,
 };
 const brandEndedWith = (outcome: RunOutcome, retryAt: number | null = null): Spec => ({
@@ -180,6 +200,8 @@ const agreedAll = (locale: Locale): StoredEntry[] => {
     },
     logoTypeEntry(false),
     lineupEntry(STAND_IN),
+    // The person settles the colour with the first offer's value (ORV-363).
+    ownColorEntry(COLOR_OFFERS[locale][0].hex),
     scriptsEntry("thai-latin"),
   ];
 };
@@ -189,7 +211,13 @@ const MOMENTS: Record<RunMoment, Spec> = {
   start: { events: [started] },
   positioning: { events: [started, claimed("positioning")] },
   brand: { events: [...afterPositioning, claimed("brand")], positioning: true },
-  logo: { events: [...afterBrand, claimed("logo")], positioning: true, brand: true },
+  color: { events: [...afterBrand, claimed("color")], positioning: true, brand: true },
+  logo: {
+    events: [...afterColor, claimed("logo")],
+    positioning: true,
+    brand: true,
+    color: true,
+  },
   done: finished,
   stopping: {
     events: [...afterPositioning, claimed("brand"), stopped],
@@ -201,14 +229,16 @@ const MOMENTS: Record<RunMoment, Spec> = {
   budget: brandEndedWith("ai-spend-cap"),
   notSetUp: brandEndedWith("ai-not-configured"),
   logoFailed: {
-    events: [...afterBrand, claimed("logo"), ended("logo", "ai-failed")],
+    events: [...afterColor, claimed("logo"), ended("logo", "ai-failed")],
     positioning: true,
     brand: true,
+    color: true,
   },
   // With no "value" answer no positioning can be drafted: the rest fills without it.
   part: {
-    events: [started, ...done("brand"), ...done("logo")],
+    events: [started, ...done("brand"), ...done("color"), ...done("logo")],
     brand: true,
+    color: true,
     logo: true,
     noValue: true,
   },
@@ -230,9 +260,10 @@ const MOMENTS: Record<RunMoment, Spec> = {
     entries: (locale) => [givenEntry(PERSONALITY_ANSWERS[locale])],
   },
   logoAnswered: {
-    events: [...afterBrand, claimed("logo")],
+    events: [...afterColor, claimed("logo")],
     positioning: true,
     brand: true,
+    color: true,
     onGiven: true,
     entries: (locale) => [givenEntry(PERSONALITY_ANSWERS[locale])],
   },
@@ -262,9 +293,10 @@ const MOMENTS: Record<RunMoment, Spec> = {
     choice: "own",
   },
   agreedLogo: {
-    events: [...afterBrand, claimed("logo")],
+    events: [...afterColor, claimed("logo")],
     positioning: true,
     brand: true,
+    color: true,
     choice: "own",
   },
   limitAhead: brandEndedWith("ai-rate-limited", FAR_AHEAD),
@@ -276,8 +308,9 @@ const MOMENTS: Record<RunMoment, Spec> = {
   repicked: { ...finished, choice: "another", entries: agreedAll, picked: "drafts" },
   // Stopped with nothing left to make: only positioning waits, for an answer the form did not get.
   stoppedNoValue: {
-    events: [started, ...done("brand"), ...done("logo"), stopped],
+    events: [started, ...done("brand"), ...done("color"), ...done("logo"), stopped],
     brand: true,
+    color: true,
     logo: true,
     noValue: true,
   },
@@ -316,11 +349,36 @@ export function runFixture(locale: Locale, moment: RunMoment): BusinessView {
           option,
           createdAt: SAVED_AT,
         };
+  // The offers rest on what stood when the run drafted them; `agreed`, on the settled answers.
+  const colorOn = colourBasisNow(
+    positioningDraft?.options[0]?.statement ?? null,
+    newestByNode(
+      spec.picked === "agreed" ? (spec.entries?.(locale) ?? []) : given === null ? [] : [given],
+    ),
+    brandDraft,
+  );
+  const quoted = intake.answers.idea.slice(0, 1);
+  const colorDraft: StoredColorDraft | null = spec.color
+    ? {
+        id: "color-draft",
+        job: "color-draft",
+        intakeId: INTAKE_ID,
+        modelId: DRAFT_MODEL_ID,
+        adapter: { id: "color-draft", version: "1" },
+        promptVersion: "color-prompt-1",
+        options: COLOR_OFFERS[locale].map((offer) => ({
+          ...offer,
+          quote: { answer: "idea", start: 0, end: quoted.length, text: quoted },
+        })),
+        brand: { on: colorOn },
+      }
+    : null;
   const saved: SavedBusiness = {
     project: { id: "fixture", name: intake.name, createdAt: SAVED_AT },
     intake: { version: INTAKE_VERSION, ...answers },
     positioning: { intakeId: INTAKE_ID, choice, draft: positioningDraft },
     brandDraft,
+    colorDraft,
     draftModels: { [BRAND_DRAFT_ID]: DRAFT_MODEL_ID },
     foundation: spec.entries?.(locale) ?? [],
     run: { events: spec.events, now: AT + 1_000 },

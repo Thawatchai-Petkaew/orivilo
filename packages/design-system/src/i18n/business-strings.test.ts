@@ -560,6 +560,9 @@ const RUN_KEYS = [
   "business.next.confirmName",
 ];
 
+/** The label of the brand's colour in a logo's "Drawn from" (ORV-364 tech notes section 2). */
+const LOGO_COLOUR_KEYS = ["business.logoMark.frame.colour"];
+
 /** The mark of a drafted value under "Drawn from" (ORV-368 review R2), and the next colour (D16). */
 const DRAFT_MARK_KEYS = ["business.logoMark.frame.draft", "business.logoMark.frame.nextColour"];
 
@@ -589,6 +592,7 @@ describe("business catalog", () => {
           ...PANEL_KEYS,
           ...DRAFT_KEYS,
           ...RUN_KEYS,
+          ...LOGO_COLOUR_KEYS,
         ].sort(),
       );
     });
@@ -1475,6 +1479,15 @@ describe("the palette on the board, strings", () => {
  * culture flags, the two inks) each have their line in both catalogs and the catalog holds no
  * other, so a new member without its line fails here and in the view's stories (C4).
  */
+/**
+ * ORV-363 (tech notes section 8) rewords one row: an own colour is the brand's signature from that
+ * card on, so the line no longer says the rules' result stands beside it.
+ */
+const OWN_LABEL = {
+  th: "สีนี้คุณเลือกเอง ใช้เป็นสีของแบรนด์ ไม่ได้มาจากกฎ",
+  en: "Your own choice, and your brand's colour. The rules did not pick it.",
+};
+
 describe("the owner's colour on the board, strings", () => {
   const spec = readFileSync(
     path.join(import.meta.dirname, "../../../../docs/specs/ORV-314/spec.md"),
@@ -1492,7 +1505,8 @@ describe("the owner's colour on the board, strings", () => {
       th: th ?? "",
       en: en ?? "",
     }))
-    .filter((row) => inSlice3(row.key.slice("business.color.".length)));
+    .filter((row) => inSlice3(row.key.slice("business.color.".length)))
+    .map((row) => (row.key === "business.color.own.label" ? { ...row, ...OWN_LABEL } : row));
 
   it("reads the eighteen slice 3 rows of the parent's Copy table", () => {
     expect(rows).toHaveLength(18);

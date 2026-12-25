@@ -21,6 +21,8 @@ export const AI_MODELS = {
   "positioning-draft": "anthropic/claude-sonnet-5.5",
   // ORV-362, ADR 0009 addition of 2026-12-24: read only by `business/brand-draft.ts`.
   "brand-draft": "anthropic/claude-sonnet-5.5",
+  // ORV-363, ADR 0009 addition of 2026-12-24: read only by `business/color-draft.ts`.
+  "color-draft": "anthropic/claude-sonnet-5.5",
 } as const;
 export type AiJob = keyof typeof AI_MODELS;
 
@@ -35,13 +37,13 @@ export const AI_IMAGE_PRICES = {
     /** 30 millionths of a US dollar per output image token. K-0074, fact, read 2026-10-26. */
     outputMicroUsdPerToken: 30,
     /**
-     * 1,780 tokens per 1K image, measured on one run of 14 images on 2026-12-07
-     * (`business/logo-eval/results.json`, ADR 0018 addition of 2026-12-07 (ORV-342), decision 2,
-     * section 2): the highest reported cost of one image, 53,378, divided by 30 and rounded up. An
-     * effective count that folds in whatever the reported cost holds beyond output image tokens, not
-     * a token count read from an answer.
+     * 1,864 tokens per 1K image, measured on one run of 16 images (`logo-eval-2`,
+     * `logo-eval/results.json`) by the rule of ADR 0018 addition of 2026-12-07 (ORV-342),
+     * decision 2, section 2: the highest reported cost of one image, 55,893, divided by 30 and
+     * rounded up. An effective count that folds in whatever the reported cost holds beyond output
+     * image tokens, not a token count read from an answer.
      */
-    tokensPerImage: 1_780,
+    tokensPerImage: 1_864,
     tokensPerImageIs: "measured",
   },
 } as const;

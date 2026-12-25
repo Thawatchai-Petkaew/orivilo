@@ -9,9 +9,10 @@ import {
   UUID_FORM,
 } from "@orivilo/auth";
 import { MissingEnvError } from "@orivilo/db";
-import { logoFrameOf, toBusinessView } from "@orivilo/intent-engine";
+import { logoFrameOf } from "@orivilo/intent-engine";
 import { headers } from "next/headers";
 import { z } from "zod";
+import { viewOfOpened } from "../app/business/data";
 import type { Outcome } from "../app/directions/actions";
 import { accessDeps, auth } from "./auth";
 import {
@@ -76,21 +77,9 @@ export async function drawLogoDrafts(input: unknown): Promise<LogoDrawn> {
         throw error;
       }
 
-      // 4. The frame, from the board's view only. A waiting frame is refused, nothing counted.
-      const frame = logoFrameOf(
-        toBusinessView({
-          project: {
-            id: opened.project.id,
-            name: opened.project.name,
-            createdAt: opened.savedAt.toISOString(),
-          },
-          intake: opened.intake,
-          reading: opened.reading,
-          positioning: opened.positioning,
-          brandDraft: opened.brandDraft,
-          foundation: opened.foundation,
-        }),
-      );
+      // 4. The frame, from the board's view only, the one view the page shows: a drafted colour is
+      // in it (ORV-363). A waiting frame is refused, nothing counted.
+      const frame = logoFrameOf(viewOfOpened(opened));
       if (frame.status !== "ready") return say.refused("invalid-input");
 
       // 5 to 12. The key, the estimate, the limit, the cap, the round, the writes and the save.

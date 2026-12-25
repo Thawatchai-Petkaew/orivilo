@@ -80,7 +80,7 @@ describe("nodeMarkOf: what a node is while the run is on (row 2)", () => {
 describe("nodeMarkOf: how a node stands (rows 3, 7, 10)", () => {
   it("names who drafted", () => {
     expect(markOf("done", "positioning")).toEqual({ kind: "draft", by: "ai" });
-    expect(markOf("done", "color")).toEqual({ kind: "draft", by: "rules" });
+    expect(markOf("done", "color")).toEqual({ kind: "draft", by: "ai" });
     expect(markOf("done", "name")).toEqual({ kind: "draft", by: "form" });
   });
   it("marks what the person settled, and a chosen draft", () => {
@@ -121,7 +121,7 @@ describe("firstLineOf: the card's first line (rows 3, 7, 8, 10)", () => {
     ["chosen", "architecture", th.business.state.needsAnswer],
     ["chosen", "typography", th.business.state.needsAnswer],
     ["chosen", "logo-type", th.business.state.needsAnswer],
-    ["chosen", "color", "รอคำตอบของคุณ"],
+    ["chosen", "color", "รอให้คุณเลือก"],
     ["chosen", "positioning", th.business.draft.chosen],
     ["logoChanged", "logo-mark", "เปิดเพื่อวาดใหม่"],
     ["failed", "core-idea", "เปิดเพื่อลองอีกครั้ง"],
@@ -218,7 +218,7 @@ describe("NodeSlot: the panel's state line (rows 7, 10)", () => {
     // AI drew what stands there, so the line says who.
     expect(out).toContain(th.business.panel.draftChanged);
     expect(out).not.toContain(th.business.panel.keeps);
-    expect(out).toContain("วาดใหม่ ราว US$0.22");
+    expect(out).toContain("วาดใหม่ ราว US$0.23");
     expect(slotHtml("logoChanged", "logo-mark", "th", false)).not.toContain("<button");
   });
   it.each([

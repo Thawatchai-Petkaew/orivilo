@@ -23,6 +23,12 @@ const ALL_ZOOM = 0.6;
 /** In a pane under 640 px no frame goes under this zoom: the words stay readable (design 4). */
 const NARROW_ZOOM = 0.6;
 
+/** The logo's frame, which the colour step takes from its start (ORV-363 design): one glide. */
+const LOGO_FRAME = {
+  wide: ["core-idea", "name", "color", "typography", "logo-type", "logo-mark"],
+  narrow: "logo-mark",
+} as const;
+
 /** The frames of design section 4, per step: from 640 px wide, and narrower. */
 const FRAMES: Record<RunStepId, { wide: readonly string[]; narrow: string }> = {
   positioning: {
@@ -30,10 +36,8 @@ const FRAMES: Record<RunStepId, { wide: readonly string[]; narrow: string }> = {
     narrow: "positioning",
   },
   brand: { wide: ["positioning", "identity-frame", "core-idea"], narrow: "identity-frame" },
-  logo: {
-    wide: ["core-idea", "name", "color", "typography", "logo-type", "logo-mark"],
-    narrow: "logo-mark",
-  },
+  color: LOGO_FRAME,
+  logo: LOGO_FRAME,
 };
 
 /** The step under way, else the first one the run could still make, else the end. */

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { hexSchema, lineupSchema } from "../color-audit";
 import { PERSONALITY_AXES } from "../knowledge";
 import type { StoredBrandDraft } from "./brand-draft";
+import type { StoredColorDraft } from "./color-draft";
 import { ANSWER_MAX_CHARS, RAW_MAX_CHARS } from "./intake";
 import { POSITIONING_STATEMENT_MAX } from "./positioning";
 
@@ -15,6 +16,7 @@ import { POSITIONING_STATEMENT_MAX } from "./positioning";
  * ORV-321 adds the owner's own colour (`color`, kind `own`).
  * ORV-362 lets a personality and a core idea name the draft they came from (`draft`), and records
  * what each rested on (`on`), which the server alone writes.
+ * ORV-363 makes `color` `own` a pick of an offer too, and lets it be saved again.
  */
 
 /** The bound of a working name, in UTF-16 units (ORV-126 "Rules and bounds", Inventory; W5). */
@@ -22,6 +24,9 @@ export const WORKING_NAME_MAX = 60;
 
 /** The bound of a core idea, in UTF-16 units (ORV-126 "Rules and bounds", open question 10). */
 export const CORE_IDEA_MAX = 300;
+
+/** The bound of the name of an offered colour, in UTF-16 units (ORV-363 tech notes section 2). */
+export const COLOR_NAME_MAX = 40;
 
 /** The stored value of each point of a personality scale, on ORV-20's 0 to 100 range (W3). */
 export const AXIS_VALUES = [0, 25, 50, 75, 100] as const;
@@ -192,15 +197,17 @@ const logoTypeEntry = z.discriminatedUnion("kind", [
     .strict(),
 ]);
 
-// own-colour-1: the owner's own colour, one per project, kept. `hexSchema` takes `#RRGGBB` in
-// either case and gives it upper case; anything else is refused at the door (ORV-314 comment 10919).
+// own-colour-1: the person's colour. `hexSchema` takes `#RRGGBB` in either case and gives it upper
+// case; anything else is refused at the door (ORV-314 comment 10919). ORV-363: `draft` names the
+// offer they picked; `name`, `as` and `on` are not in the shape, so a client that sends one is
+// refused. It can be saved again.
 const ownEntry = z.discriminatedUnion("kind", [
   z
     .object({
       projectId,
       node: z.literal("color"),
       kind: z.literal("own"),
-      payload: z.object({ hex: hexSchema }).strict(),
+      payload: z.object({ hex: hexSchema, draft: ideaRef.optional() }).strict(),
     })
     .strict(),
 ]);
@@ -308,6 +315,31 @@ export const storedPersonality = z
   .strict();
 
 /**
+ * What a picked colour rested on (ORV-363 tech notes section 6), without any status. A draft of
+ * colours records the same, with the texts from other nodes beside it.
+ */
+export const colorOnSchema = z
+  .object({
+    positioning: storedPositioning,
+    personality: storedPersonality.nullable(),
+    coreIdea: storedStatement.nullable(),
+  })
+  .strict();
+
+// The person's colour, typed or picked. A pick holds `name`, `draft` and `on`, all three or none.
+const storedColour = z.union([
+  z.object({ hex: storedHex }).strict(),
+  z
+    .object({
+      hex: storedHex,
+      name: z.string().min(1).pipe(within(COLOR_NAME_MAX)),
+      draft: z.object({ id: draftId, option, as: z.literal("picked") }).strict(),
+      on: colorOnSchema,
+    })
+    .strict(),
+]);
+
+/**
  * A row read back: the same arms with exact bounds and no transform (a stored text is already
  * clean). A row that fails it is `invalid-stored`, as a choice is.
  */
@@ -401,7 +433,7 @@ export const storedEntrySchema = z.discriminatedUnion("node", [
       ...base,
       node: z.literal("color"),
       kind: z.literal("own"),
-      payload: z.object({ hex: storedHex }).strict(),
+      payload: storedColour,
     })
     .strict(),
 ]);
@@ -494,6 +526,16 @@ export function personalityNow(
   };
 }
 
+/**
+ * The core idea now (ORV-363 tech notes section 6): the written one, else idea 1 of the brand draft,
+ * else null. A skip gives null.
+ */
+export function coreIdeaNow(newest: NewestByNode, draft: StoredBrandDraft | null): string | null {
+  const entry = newest["core-idea"];
+  if (entry === null) return draft?.options[0]?.statement ?? null;
+  return entry.kind === "written" ? entry.payload.statement : null;
+}
+
 /** What the server knows when it saves an answer. None of it is taken from the client. */
 export type AnswerSources = {
   /** The stored brand draft of the newest intake. */
@@ -504,6 +546,15 @@ export type AnswerSources = {
   personality: PersonalityOn | null;
   /** The saved answers: the one being replaced may hold a draft's id and option. */
   newest: NewestByNode;
+  /** For the colour entry. Absent, no pick can be stored. */
+  color?: {
+    /** The colour draft at hand: of the basis that holds now, else the newest; null with none. */
+    atHand: StoredColorDraft | null;
+    /** The draft the client names, read by its id; absent or null when it was not read. */
+    named?: StoredColorDraft | null;
+    /** The core idea now (`coreIdeaNow`). */
+    coreIdea: string | null;
+  };
 };
 
 /**
@@ -559,6 +610,10 @@ export function brandDraftRestsOn(
  * its own (ORV-362 comment 11502), else from the one the saved answer names. A draft that cannot be
  * read is compared by the words of the saved answer that names it. Every other entry is stored as
  * sent. Null when the named draft is neither the one at hand nor the saved answer's.
+ *
+ * A colour (ORV-363 tech notes section 6) that names a draft, or whose hex equals an offer of the
+ * draft at hand, is stored as picked: hex and name from the draft, with `on`. Null when the named
+ * draft was not read or its option has another hex. Any other typed hex is the person's own.
  */
 export function storedPayloadOf(
   entry: EntryInput,
@@ -609,5 +664,28 @@ export function storedPayloadOf(
     const as = sameWords(own.statement, last.statement) ? last.draft.as : "edited";
     return { ...own, draft: { ...ref, as }, on };
   }
+  if (entry.node === "color") return colourPayloadOf(entry.payload, sources);
   return entry.payload;
+}
+
+function colourPayloadOf(
+  { hex, draft: named }: Extract<EntryInput, { node: "color" }>["payload"],
+  { color, positioning, personality }: AnswerSources,
+): StoredEntry["payload"] | null {
+  const atHand = color?.atHand ?? null;
+  const at = atHand?.options.findIndex((offer) => offer.hex === hex) ?? -1;
+  // `at` is 0, 1 or 2: a draft holds at most three offers.
+  const from =
+    named ??
+    (atHand !== null && at >= 0 ? { id: atHand.id, option: (at + 1) as 1 | 2 | 3 } : undefined);
+  if (from === undefined) return { hex };
+  const draft = [color?.named, atHand].find((read) => read?.id === from.id);
+  const offer = draft?.options[from.option - 1];
+  if (color === undefined || offer?.hex !== hex) return null;
+  return {
+    hex,
+    name: offer.name,
+    draft: { id: from.id, option: from.option, as: "picked" },
+    on: { positioning, personality, coreIdea: color.coreIdea },
+  };
 }

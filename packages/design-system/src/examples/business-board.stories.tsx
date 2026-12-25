@@ -4381,11 +4381,13 @@ async function strategyValuesPlay(root: HTMLElement, m: Messages, locale: Locale
     bodyOf(root, "name").querySelector("[data-next-tile]"),
     "the card the walk names is Logo type, not Name",
   ).toBeNull();
-  // Colour is carried on with no competitors to compare with: one swatch and its family, as a draft.
+  // No offers are stored and no competitors' colours are given: no colour is guessed from the
+  // personality (ORV-363), so the card claims no draft and shows the five greys and background the
+  // rules did work out, with no signature among them.
   const color = bodyOf(root, "color");
-  await expect(color.querySelector("[data-node-mark]")).toHaveAttribute("data-node-mark", "draft");
-  await expect(color.querySelectorAll("[data-segment]")).toHaveLength(1);
-  await expect(textOf(color)).toContain(m.business.mark.notCompared);
+  await expect(color.querySelector("[data-node-mark]")).toHaveAttribute("data-node-mark", "plain");
+  await expect(color.querySelectorAll("[data-segment]")).toHaveLength(5);
+  await expect(textOf(color)).not.toContain(m.business.mark.notCompared);
 }
 export const ValuesStrategy: Story = nextStory("N8", "th", (root, m) =>
   strategyValuesPlay(root, m, "th"),

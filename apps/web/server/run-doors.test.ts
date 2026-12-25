@@ -3,19 +3,19 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-// ORV-368 SEC-5: the run's three doors pay for a model call without the claim that stops paying
+// ORV-368 SEC-5: the run's four doors pay for a model call without the claim that stops paying
 // twice, so no client may reach one. A 'use server' file publishes what it exports, so it may not
 // name a door's module at all, nor the table of doors. A client import of a door module itself fails
 // the build, through `server-only`.
 //
-// Blocked in a 'use server' file, a specifier that ends in `positioning-door`, `brand-door` or
-// `logo-door`: (a) a single-line import, (b) a multi-line import, (c) a side-effect import, (d) a
+// Blocked in a 'use server' file, a specifier that ends in `positioning-door`, `brand-door`,
+// `color-door` or `logo-door`: (a) a single-line import, (b) a multi-line import, (c) a side-effect import, (d) a
 // dynamic `import()`, (e) an `export ... from`, the star form too; and (f) the name `RUN_DOORS`.
 // Nothing outside this list is claimed.
 
-const DOOR_MODULES = ["positioning-door.ts", "brand-door.ts", "logo-door.ts"];
+const DOOR_MODULES = ["positioning-door.ts", "brand-door.ts", "color-door.ts", "logo-door.ts"];
 const DOOR_SPECIFIER =
-  /\b(?:from|import)\s*\(?\s*["'`][^"'`\n]*(?:positioning|brand|logo)-door(?:\.ts)?["'`]/;
+  /\b(?:from|import)\s*\(?\s*["'`][^"'`\n]*(?:positioning|brand|color|logo)-door(?:\.ts)?["'`]/;
 
 /** Whether the text carries the directive, on a file or on one function. */
 const isUseServer = (text: string) => /^\s*(["'])use server\1;?/m.test(text);
@@ -53,6 +53,10 @@ const FORMS: Record<string, [text: string, reason: string]> = {
   ],
   "(e) an export from": [`export { draftBrand } from "${FROM}";`, "names a door module"],
   "(e) a star export": [`export * from "${FROM}";`, "names a door module"],
+  "the colour door": [
+    `import { draftColors } from "../../server/color-door";`,
+    "names a door module",
+  ],
   "(f) the table of doors": [
     `export const draft = async (i: unknown) => RUN_DOORS.brand(i);`,
     "names the table of doors",

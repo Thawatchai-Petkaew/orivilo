@@ -72,6 +72,7 @@ import {
   logoView,
   pickedSkippedView,
   pickedView,
+  readyFrameOf,
   roundView,
 } from "./logo-mark-fixtures";
 import {
@@ -1665,7 +1666,24 @@ async function logoItemPlay(canvasElement: HTMLElement, m: Messages, kind: LogoG
     [...value.querySelectorAll("[data-frame-row]")].map((row) =>
       row.getAttribute("data-frame-row"),
     ),
-  ).toEqual(["logoType", "workingName", "coreIdea", "signature", "displayFace"]);
+  ).toEqual([
+    "logoType",
+    "workingName",
+    "coreIdea",
+    ...(kind === "picked-skipped" ? ["offer"] : []),
+    "signature",
+    "displayFace",
+  ]);
+  const drawnFrom = readyFrameOf(locale, kind === "picked-skipped" ? "skipped" : "ready");
+  const cell = (id: string, tag: "dt" | "dd") =>
+    textOf(must(value.querySelector(`[data-frame-row="${id}"] ${tag}`), `${id} ${tag}`));
+  // The colour row is the brand's hex under its own label.
+  await expect(cell("signature", "dt")).toBe(m.business.logoMark.frame.colour);
+  await expect(cell("signature", "dd")).toBe(drawnFrom.colour);
+  if (kind === "picked-skipped") {
+    await expect(cell("offer", "dt")).toBe(m.business.field.offer);
+    await expect(cell("offer", "dd")).toBe(drawnFrom.offer);
+  }
   // With the skip, also the provisional line naming Core idea.
   const provisional = mark.querySelector<HTMLElement>("[data-marks=provisional]");
   if (kind === "picked-skipped") {
