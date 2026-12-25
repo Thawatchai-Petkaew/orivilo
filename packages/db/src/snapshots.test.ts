@@ -25,6 +25,14 @@ describe("the migration snapshots", () => {
     );
   });
 
+  it("are numbered without a gap, and each tag starts with its number", () => {
+    expect(entries.map(({ idx }) => idx)).toEqual(entries.map((_, at) => at));
+    const unnamed = entries.filter(
+      ({ idx, tag }) => !tag.startsWith(`${String(idx).padStart(4, "0")}_`),
+    );
+    expect(unnamed).toEqual([]);
+  });
+
   // The migrator runs only what is later than the newest entry it has applied.
   it("are applied in the order of their numbers", () => {
     const times = entries.map((entry) => entry.when);
