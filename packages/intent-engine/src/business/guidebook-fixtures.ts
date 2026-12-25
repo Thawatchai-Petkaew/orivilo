@@ -118,6 +118,19 @@ export const project = (
 export const FOUNDATION_A = [PERSONALITY(), ARCHITECTURE(false), NAME(), IDEA("written")];
 export const VISUAL = [LINEUP(), TYPOGRAPHY(), LOGO_TYPE(false)];
 
+/**
+ * A project whose logo has no colour: with the personality skipped and no lineup there is no family,
+ * a candidate included (`colour-carry-1`).
+ */
+export const NO_COLOUR = project("agreed", [
+  PERSONALITY_SKIPPED(),
+  ARCHITECTURE(false),
+  NAME(),
+  IDEA("written"),
+  TYPOGRAPHY(),
+  LOGO_TYPE(false),
+]);
+
 /** The done project of the spec: derived logo type, colour and typography. */
 export const DONE = project("agreed", [...FOUNDATION_A, ...VISUAL]);
 /** Row 4: a positioning answer and no choice; then the same with the architecture and the name. */

@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { STAND_IN_LINEUP } from "../color-fixtures";
+import type { StoredBrandDraft } from "./brand-draft";
 import { newestByNode, storedEntrySchema, type NewestByNode, type StoredEntry } from "./foundation";
 import {
   blockCause,
   coreIdeaGate,
   derivedArchitecture,
   entryAllowed,
+  giveOwnOffered,
   FOUNDATION_EDGES,
   FOUNDATION_NODES,
   FOUNDATION_REQUIRES,
@@ -93,6 +95,10 @@ const newestOf = (some: Partial<NewestByNode> = {}): NewestByNode => ({
   typography: null,
   "logo-type": null,
   color: null,
+  "verbal-vision": null,
+  "verbal-values": null,
+  "verbal-voice": null,
+  "verbal-messages": null,
   ...some,
 });
 /** Every node's own status, open unless named. */
@@ -979,19 +985,18 @@ describe("entry allowed", () => {
     }
   });
 
-  it("color own is refused once an own colour is stored, in every state", () => {
+  it("the one-time give is not offered once an own colour is stored, in every state", () => {
     for (const base of [DECIDED, WAITS_FOR_LINEUP, BOTH_CROWDED]) {
       const state = stateOf({ ...base.newest, color: ownColour });
-      expect(entryAllowed(COLOUR_OWN, state)).toBe(false);
+      expect(giveOwnOffered(state)).toBe(false);
     }
   });
 
-  it("color own is refused with no given personality: none stored, and a skipped one", () => {
-    expect(entryAllowed(COLOUR_OWN, stateOf({}))).toBe(false);
-    expect(entryAllowed(COLOUR_OWN, stateOf({ "identity-frame": entry("skipped") }))).toBe(false);
+  it("the one-time give is not offered with no given personality: none stored, and a skipped one", () => {
+    expect(giveOwnOffered(stateOf({}))).toBe(false);
+    expect(giveOwnOffered(stateOf({ "identity-frame": entry("skipped") }))).toBe(false);
     expect(
-      entryAllowed(
-        COLOUR_OWN,
+      giveOwnOffered(
         stateOf({
           "identity-frame": entry("skipped"),
           "competitive-frame": DECIDED.newest["competitive-frame"],
@@ -1005,19 +1010,17 @@ describe("entry allowed", () => {
     // The state's own expression is the one read: it is not worked out again from `newest`.
     const nothingDecided = { ...decided, color: { ...decided.color, decided: 0 as const } };
     // No block cause: the personality is given. No decision made: the expression says so.
-    expect(entryAllowed(COLOUR_OWN, { ...WAITS_FOR_LINEUP, expression: nothingDecided })).toBe(
-      false,
-    );
+    expect(giveOwnOffered({ ...WAITS_FOR_LINEUP, expression: nothingDecided })).toBe(false);
     // A decision made but a block cause on the node: no personality is stored, so identity-frame blocks color.
-    expect(entryAllowed(COLOUR_OWN, { ...stateOf({}), expression: decided })).toBe(false);
+    expect(giveOwnOffered({ ...stateOf({}), expression: decided })).toBe(false);
     // One decision made is enough: the bound is "at least one", not two.
     const oneDecided = { ...decided, color: { ...decided.color, decided: 1 as const } };
-    expect(entryAllowed(COLOUR_OWN, { ...WAITS_FOR_LINEUP, expression: oneDecided })).toBe(true);
+    expect(giveOwnOffered({ ...WAITS_FOR_LINEUP, expression: oneDecided })).toBe(true);
     // The same state with the personality stored is allowed with the same expression.
-    expect(entryAllowed(COLOUR_OWN, { ...DECIDED, expression: decided })).toBe(true);
+    expect(giveOwnOffered({ ...DECIDED, expression: decided })).toBe(true);
     // A stored colour refuses whatever the expression says.
     expect(
-      entryAllowed(COLOUR_OWN, {
+      giveOwnOffered({
         ...stateOf({ ...DECIDED.newest, color: ownColour }),
         expression: decided,
       }),
@@ -1034,16 +1037,10 @@ describe("entry allowed", () => {
     ] as const) {
       expect(entryAllowed(entryOf, withOwn), entryOf.node).toBe(entryAllowed(entryOf, DECIDED));
     }
+    // A colour the person gave is an answer of theirs (ORV-363 tech notes section 8).
     expect(
       foundationState({ state: "confirmed", skipped: false }, [personality, ownColour]).own.color,
-    ).toBe("open");
-    expect(
-      foundationState({ state: "confirmed", skipped: false }, [
-        personality,
-        lineup(STAND_IN_LINEUP.map((row) => row.hex)),
-        ownColour,
-      ]).own.color,
-    ).toBe("derived");
+    ).toBe("given");
     expect(newestByNode([ownColour]).color).toEqual(ownColour);
   });
 });
@@ -1834,4 +1831,118 @@ describe("a second entry (ORV-362)", () => {
     expect(positioningNow(gate("open"), choice, null)).toBeNull();
     expect(positioningNow(gate("open", true), null, draft)).toBeNull();
   });
+});
+
+// ORV-368 `foundation-entry-2` (row 6): a step takes an answer when it holds a stored draft, or when
+// all that blocks it is one.
+describe("answering while a source is still a draft", () => {
+  // Only the parts the rules read; the rest of a stored draft changes nothing here.
+  const draft = {
+    id: "bd",
+    brand: {
+      personality: {
+        words: ["calm", "clear", "warm"],
+        never: "loud",
+        axes: { playful: 75, expressive: 75, structured: 75, warm: 75, premium: 75 },
+      },
+      on: { positioning: null },
+    },
+  } as unknown as StoredBrandDraft;
+  const GATES = {
+    drafted: { state: "awaiting-choice", skipped: false },
+    open: { state: "open", skipped: false },
+  } as const;
+  const allowed = (gate: keyof typeof GATES, brand: StoredBrandDraft | null) => {
+    const state = foundationState(GATES[gate], [], brand);
+    return (
+      [
+        ["identity-frame", "given"],
+        ["identity-frame", "skipped"],
+        ["core-idea", "written"],
+        ["core-idea", "skipped"],
+        ["color", "own"],
+      ] as const
+    ).map(([node, kind]) => entryAllowed({ node, kind }, state));
+  };
+
+  it("takes a personality over a drafted positioning, and refuses it with neither draft nor choice", () => {
+    expect(allowed("drafted", null)).toEqual([true, true, false, false, true]);
+    expect(allowed("open", null)).toEqual([false, false, false, false, true]);
+  });
+
+  it("takes an answer on a node that holds a draft, and the own colour of a drafted personality", () => {
+    expect(allowed("drafted", draft)).toEqual([true, true, true, true, true]);
+    // The draft rested on no positioning, so none can be drafted: it blocks nothing.
+    expect(allowed("open", draft)).toEqual([true, true, true, true, true]);
+  });
+
+  // With a positioning the draft rested on, a positioning neither drafted nor agreed still blocks.
+  it("keeps the one-time give waiting for a positioning a brand draft rested on", () => {
+    const on = { positioning: "Coffee for the office" };
+    const rested = { ...draft, brand: { ...draft.brand, on } };
+    expect(allowed("open", rested)).toEqual([true, true, true, true, true]);
+    expect(giveOwnOffered(foundationState(GATES.open, [], rested))).toBe(false);
+  });
+
+  it("changes no result: a draft is never an answer", () => {
+    expect(foundationState(GATES.drafted, [], draft).results).toEqual(
+      foundationState(GATES.drafted, []).results,
+    );
+  });
+});
+
+// ORV-363 row 4: the person may give a colour at any time, and again.
+describe("the colour can be saved again (ORV-363)", () => {
+  const colour = (payload: Record<string, unknown>) =>
+    storedEntrySchema.parse({
+      id: "c1",
+      node: "color",
+      kind: "own",
+      payload,
+      createdAt: "2026-12-24T00:00:00.000Z",
+    });
+  const gate = { state: "open" as const, skipped: false };
+  const picked = colour({
+    hex: "#2F6B4F",
+    name: "green",
+    draft: { id: "0c000000-0000-4000-8000-000000000001", option: 1, as: "picked" },
+    on: { positioning: null, personality: null, coreIdea: null },
+  });
+
+  it.each([
+    ["before any other answer", []],
+    ["after an own colour", [colour({ hex: "#7A22C7" })]],
+    ["after a pick", [picked]],
+  ])("takes it %s", (_name, entries) => {
+    expect(entryAllowed({ node: "color", kind: "own" }, foundationState(gate, entries))).toBe(true);
+  });
+
+  it("offers today's one-time give only as before: a decision, and no colour saved", () => {
+    expect(giveOwnOffered(foundationState(gate, []))).toBe(false);
+    const given = storedEntrySchema.parse({
+      id: "p",
+      node: "identity-frame",
+      kind: "given",
+      payload: { axes: { playful: 50, expressive: 50, structured: 50, warm: 50, premium: 50 } },
+      createdAt: "2026-12-24T00:00:00.000Z",
+    });
+    const agreedGate = { state: "given" as const, skipped: false };
+    expect(giveOwnOffered(foundationState(agreedGate, [given]))).toBe(true);
+    expect(giveOwnOffered(foundationState(agreedGate, [given, picked]))).toBe(false);
+  });
+});
+
+// ORV-376 tech notes section 5: nothing waits for the brand words, and they wait for nothing.
+describe("allowed brand words", () => {
+  it.each(["verbal-vision", "verbal-values", "verbal-voice", "verbal-messages"] as const)(
+    "%s, on a project with nothing answered",
+    (node) => {
+      expect(
+        entryAllowed(
+          { node, kind: "given" },
+          foundationState({ state: "open", skipped: false }, []),
+        ),
+      ).toBe(true);
+    },
+  );
 });

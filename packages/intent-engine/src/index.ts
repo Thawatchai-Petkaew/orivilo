@@ -21,6 +21,7 @@ export {
   ICON_FAMILY_SHARE,
   type IconColour,
   iconColourOf,
+  oklchOf,
   RASTER_MAX_EDGE,
   rasterSizeOf,
 } from "./measures/colour";
@@ -41,12 +42,20 @@ export * from "./business/place";
 export * from "./business/positioning";
 export * from "./business/foundation";
 export * from "./business/expression";
+export * from "./business/run";
+export * from "./business/standing";
 export * from "./business/foundation-marks";
 export * from "./business/view";
 export * from "./business/reading";
 export * from "./business/read";
 export * from "./business/positioning-draft";
 export * from "./business/brand-draft";
+export * from "./business/linked-texts";
+export * from "./business/brand-color";
+export * from "./business/color-draft";
+export * from "./business/verbal-claims";
+export * from "./business/verbal-draft";
+export * from "./business/verbal";
 export * from "./business/guidebook";
 // Not `export *`: the image request (`requestImage`, `imageRequestBody`, `OPENROUTER_IMAGES_URL`)
 // stays inside the engine, so the app reaches the model only through `runLogoRound` (`logo-round-1`).
@@ -61,3 +70,5 @@ export {
   mediaTypeOf,
 } from "./openrouter-image";
 export * from "./business/logo-image";
+export { logoIdeasOf, type LogoIdea } from "./business/logo-prompt";
+export { linkedTextsSchema, type LinkedText } from "./business/linked-texts";

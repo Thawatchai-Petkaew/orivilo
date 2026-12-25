@@ -5,11 +5,15 @@ import {
   GUIDEBOOK_NOT_HELD,
   GUIDEBOOK_QUESTIONS,
   GUIDEBOOK_VISUAL,
+  guidebookOf,
   type GuidebookNote,
   PERSONALITY_AXES,
 } from "@orivilo/intent-engine";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DATE_TAGS, LOCALES } from "../i18n/locale";
+import { LocaleProvider } from "../i18n/LocaleProvider";
 import { messagesFor } from "../i18n/messages/index";
 import {
   axisLegendLine,
@@ -20,6 +24,8 @@ import {
   notHeldLines,
   questionLine,
 } from "./guidebook-text";
+import { ownColour, decided } from "./expression-fixtures";
+import { GuidebookScreen } from "./guidebook";
 
 /**
  * ORV-302 tech notes T19 (spec rows 1 and 14): the guidebook's text helpers look the engine's keys
@@ -149,5 +155,52 @@ describe.each(LOCALES)("the guidebook's text helpers in %s", (locale) => {
     expect(() => hypothesisLine(m, "business.nope.nope" as never)).toThrow(
       "guidebook: no catalog line for business.nope.nope",
     );
+  });
+});
+
+// ORV-363: a brand with a colour of its own has no rules' signature, so the book names none.
+describe.each(LOCALES)("the colour item in %s", (locale) => {
+  const render = (view: Parameters<typeof guidebookOf>[0]) =>
+    renderToStaticMarkup(
+      createElement(LocaleProvider, {
+        locale,
+        children: createElement(GuidebookScreen, {
+          access: "ready",
+          signInHref: "/sign-in",
+          boardHref: "/b",
+          guidebook: guidebookOf(view),
+        }),
+      }),
+    );
+  const item = (markup: string) =>
+    markup.slice(markup.indexOf('data-item="color"')).split("data-item=")[1];
+
+  it("shows the signature field of the rules' colour, and none for an own colour", () => {
+    const familyOnly = messagesFor(locale).business.color.familyOnly.slice(0, 12);
+    expect(item(render(decided(locale)))).toContain('data-field="signature"');
+    const own = item(render(ownColour(locale)));
+    expect(own).toContain('data-field="neutral"');
+    expect(own).not.toContain('data-field="signature"');
+    expect(own).not.toContain(familyOnly);
+  });
+
+  // An own colour with the personality skipped or only drafted: the rules decide nothing.
+  it("asks for no personality under an own colour, and shows no signature field", () => {
+    const view = ownColour(locale);
+    const noDecision = {
+      ...view,
+      foundation: view.foundation.map((n) =>
+        n.id === "color"
+          ? {
+              ...n,
+              needsPersonality: true,
+              decisions: { signature: null, neutral: null, canvas: null },
+            }
+          : n,
+      ),
+    };
+    const own = item(render(noDecision));
+    expect(own).not.toContain('data-field="signature"');
+    expect(own).not.toContain(messagesFor(locale).business.color.needsPersonality);
   });
 });

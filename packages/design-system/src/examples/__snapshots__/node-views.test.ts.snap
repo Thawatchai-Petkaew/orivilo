@@ -2674,56 +2674,21 @@ Nothing given yet"
 
 exports[`the words of the node views, en > colour own caution color controls > en: colour own caution color controls 1`] = `
 "Colour
-Worked out by a fixed rule
-Checks run before any colour is shown
-Passed
+Given by you
 Signature colour family
-Lime
-Light
-#D9F66F
-Dark
-#D9F66F
-Bold at 4 of 5 and warm at 4 of 5 point to Lime, and Lime is not crowded among the colours you gave.
-Rule: color.signature.lime-warm
-The
-signature
-colour
-is
-kept
-for
-the
-brand
-itself.
-Buttons,
-links,
-selected
-items
-and
-keyboard
-focus
-use
-a
-second
-colour,
-paired
-with
-it.
 Your
 own
-choice.
+choice,
+and
+your
+brand's
+colour.
 The
 rules
 did
 not
 pick
-it,
-and
-it
-does
-not
-replace
-their
-result.
+it.
 #785A00
 Colour family: Yellow
 In
@@ -2898,32 +2863,7 @@ Background
 Soft off-white, with white cards on it
 Premium at 4 of 5 sets the background.
 Rule: color.canvas.soft
-Colours by role
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
 The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
 Competitors' main colours
 stand-in-a
@@ -2965,56 +2905,21 @@ A colour family counts as crowded when two or more of the brands you gave share 
 
 exports[`the words of the node views, en > colour own caution color read > en: colour own caution color read 1`] = `
 "Colour
-Worked out by a fixed rule
-Checks run before any colour is shown
-Passed
+Given by you
 Signature colour family
-Lime
-Light
-#D9F66F
-Dark
-#D9F66F
-Bold at 4 of 5 and warm at 4 of 5 point to Lime, and Lime is not crowded among the colours you gave.
-Rule: color.signature.lime-warm
-The
-signature
-colour
-is
-kept
-for
-the
-brand
-itself.
-Buttons,
-links,
-selected
-items
-and
-keyboard
-focus
-use
-a
-second
-colour,
-paired
-with
-it.
 Your
 own
-choice.
+choice,
+and
+your
+brand's
+colour.
 The
 rules
 did
 not
 pick
-it,
-and
-it
-does
-not
-replace
-their
-result.
+it.
 #785A00
 Colour family: Yellow
 In
@@ -3189,32 +3094,7 @@ Background
 Soft off-white, with white cards on it
 Premium at 4 of 5 sets the background.
 Rule: color.canvas.soft
-Colours by role
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
 The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
 Competitors' main colours
 stand-in-a
@@ -3387,56 +3267,21 @@ Nothing given yet"
 
 exports[`the words of the node views, en > colour own color controls > en: colour own color controls 1`] = `
 "Colour
-Worked out by a fixed rule
-Checks run before any colour is shown
-Passed
+Given by you
 Signature colour family
-Lime
-Light
-#D9F66F
-Dark
-#D9F66F
-Bold at 4 of 5 and warm at 3 of 5 point to Lime, and Lime is not crowded among the colours you gave.
-Rule: color.signature.lime-warm
-The
-signature
-colour
-is
-kept
-for
-the
-brand
-itself.
-Buttons,
-links,
-selected
-items
-and
-keyboard
-focus
-use
-a
-second
-colour,
-paired
-with
-it.
 Your
 own
-choice.
+choice,
+and
+your
+brand's
+colour.
 The
 rules
 did
 not
 pick
-it,
-and
-it
-does
-not
-replace
-their
-result.
+it.
 #7A22C7
 Colour family: Violet
 ORIVILO
@@ -3517,32 +3362,7 @@ Background
 Soft off-white, with white cards on it
 Premium at 4 of 5 sets the background.
 Rule: color.canvas.soft
-Colours by role
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
 The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
 Competitors' main colours
 stand-in-a
@@ -3584,56 +3404,21 @@ A colour family counts as crowded when two or more of the brands you gave share 
 
 exports[`the words of the node views, en > colour own color read > en: colour own color read 1`] = `
 "Colour
-Worked out by a fixed rule
-Checks run before any colour is shown
-Passed
+Given by you
 Signature colour family
-Lime
-Light
-#D9F66F
-Dark
-#D9F66F
-Bold at 4 of 5 and warm at 3 of 5 point to Lime, and Lime is not crowded among the colours you gave.
-Rule: color.signature.lime-warm
-The
-signature
-colour
-is
-kept
-for
-the
-brand
-itself.
-Buttons,
-links,
-selected
-items
-and
-keyboard
-focus
-use
-a
-second
-colour,
-paired
-with
-it.
 Your
 own
-choice.
+choice,
+and
+your
+brand's
+colour.
 The
 rules
 did
 not
 pick
-it,
-and
-it
-does
-not
-replace
-their
-result.
+it.
 #7A22C7
 Colour family: Violet
 ORIVILO
@@ -3714,32 +3499,7 @@ Background
 Soft off-white, with white cards on it
 Premium at 4 of 5 sets the background.
 Rule: color.canvas.soft
-Colours by role
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
 The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
 Competitors' main colours
 stand-in-a
@@ -6899,12 +6659,12 @@ Working name
 ORIVILO
 Core idea
 Fresh coffee roasted each morning, served so old town workers can sit quietly.
-Signature colour family
-Lime
+Brand colour
+#D9F66F
 Headlines
 Thai,
 loopless
-Estimated cost: $0.21 for 4 images.
+Estimated cost: $0.23 for 4 images.
 This
 figure
 was
@@ -7115,12 +6875,12 @@ Working name
 <img src=x onerror=alert(1)>
 Core idea
 Fresh coffee roasted each morning, served so old town workers can sit quietly.
-Signature colour family
-Lime
+Brand colour
+#D9F66F
 Headlines
 Thai,
 loopless
-Estimated cost: $0.21 for 4 images.
+Estimated cost: $0.23 for 4 images.
 This
 figure
 was
@@ -7524,7 +7284,7 @@ yet.
 Headlines
 Thai,
 loopless
-Estimated cost: $0.21 for 4 images.
+Estimated cost: $0.23 for 4 images.
 This
 figure
 was
@@ -7637,12 +7397,12 @@ Working name
 ORIVILO
 Core idea
 Fresh coffee roasted each morning, served so old town workers can sit quietly.
-Signature colour family
-Lime
+Brand colour
+#D9F66F
 Headlines
 Thai,
 loopless
-Estimated cost: $0.21 for 4 images.
+Estimated cost: $0.23 for 4 images.
 This
 figure
 was
@@ -7868,7 +7628,7 @@ in
 the
 brand
 colour.
-Estimated cost: $0.21 for 4 images.
+Estimated cost: $0.23 for 4 images.
 This
 figure
 was
@@ -8062,12 +7822,12 @@ Working name
 ORIVILO
 Core idea
 Fresh coffee roasted each morning, served so old town workers can sit quietly.
-Signature colour family
-Lime
+Brand colour
+#D9F66F
 Headlines
 Thai,
 loopless
-Estimated cost: $0.21 for 4 images.
+Estimated cost: $0.23 for 4 images.
 This
 figure
 was
@@ -8323,12 +8083,12 @@ Working name
 ORIVILO
 Core idea
 Fresh coffee roasted each morning, served so old town workers can sit quietly.
-Signature colour family
-Lime
+Brand colour
+#D9F66F
 Headlines
 Thai,
 loopless
-Estimated cost: $0.21 for 4 images.
+Estimated cost: $0.23 for 4 images.
 This
 figure
 was
@@ -8361,12 +8121,12 @@ Working name
 ORIVILO
 Core idea
 Fresh coffee roasted each morning, served so old town workers can sit quietly.
-Signature colour family
-Lime
+Brand colour
+#D9F66F
 Headlines
 Thai,
 loopless
-Estimated cost: $0.21 for 4 images.
+Estimated cost: $0.23 for 4 images.
 This
 figure
 was
@@ -8527,12 +8287,12 @@ Working name
 ORIVILO
 Core idea
 Fresh coffee roasted each morning, served so old town workers can sit quietly.
-Signature colour family
-Lime
+Brand colour
+#D9F66F
 Headlines
 Thai,
 loopless
-Estimated cost: $0.21 for 4 images.
+Estimated cost: $0.23 for 4 images.
 This
 figure
 was
@@ -8569,12 +8329,14 @@ Core idea
 Skipped
 for
 now
-Signature colour family
-Lime
+What you offer
+A roastery and bakery for people who work in the old town.
+Brand colour
+#D9F66F
 Headlines
 Thai,
 loopless
-Estimated cost: $0.21 for 4 images.
+Estimated cost: $0.23 for 4 images.
 This
 figure
 was
@@ -14536,27 +14298,11 @@ exports[`the words of the node views, th > colour own caution architecture read 
 
 exports[`the words of the node views, th > colour own caution color controls > th: colour own caution color controls 1`] = `
 "สี
-ได้จากกฎที่กำหนดไว้
-การตรวจที่ทำก่อนแสดงสี
-ผ่าน
+คุณกำหนดเอง
 กลุ่มสีประจำแบรนด์
-เขียวมะนาว
-โหมดสว่าง
-#D9F66F
-โหมดมืด
-#D9F66F
-ความโดดเด่นระดับ 4 จาก 5 และความอบอุ่นระดับ 4 จาก 5 ชี้ไปที่กลุ่มสี เขียวมะนาว และกลุ่มสีนี้ไม่ซ้ำกับสีที่คุณระบุ
-กฎ: color.signature.lime-warm
-สีประจำแบรนด์เก็บไว้ใช้กับตัวแบรนด์
-ส่วนปุ่ม
-ลิงก์
-รายการที่เลือก
-และกรอบโฟกัส
-ใช้สีที่สอง
-ซึ่งจับคู่มากับสีประจำแบรนด์
 สีนี้คุณเลือกเอง
+ใช้เป็นสีของแบรนด์
 ไม่ได้มาจากกฎ
-และไม่ได้แทนที่ผลของกฎ
 #785A00
 กลุ่มสี: เหลือง
 ในไทย
@@ -14626,13 +14372,7 @@ ORIVILO
 ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
 ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
 กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
 เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 สีหลักของคู่แข่ง
 stand-in-a
@@ -14661,27 +14401,11 @@ ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
 
 exports[`the words of the node views, th > colour own caution color read > th: colour own caution color read 1`] = `
 "สี
-ได้จากกฎที่กำหนดไว้
-การตรวจที่ทำก่อนแสดงสี
-ผ่าน
+คุณกำหนดเอง
 กลุ่มสีประจำแบรนด์
-เขียวมะนาว
-โหมดสว่าง
-#D9F66F
-โหมดมืด
-#D9F66F
-ความโดดเด่นระดับ 4 จาก 5 และความอบอุ่นระดับ 4 จาก 5 ชี้ไปที่กลุ่มสี เขียวมะนาว และกลุ่มสีนี้ไม่ซ้ำกับสีที่คุณระบุ
-กฎ: color.signature.lime-warm
-สีประจำแบรนด์เก็บไว้ใช้กับตัวแบรนด์
-ส่วนปุ่ม
-ลิงก์
-รายการที่เลือก
-และกรอบโฟกัส
-ใช้สีที่สอง
-ซึ่งจับคู่มากับสีประจำแบรนด์
 สีนี้คุณเลือกเอง
+ใช้เป็นสีของแบรนด์
 ไม่ได้มาจากกฎ
-และไม่ได้แทนที่ผลของกฎ
 #785A00
 กลุ่มสี: เหลือง
 ในไทย
@@ -14751,13 +14475,7 @@ ORIVILO
 ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
 ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
 กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
 เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 สีหลักของคู่แข่ง
 stand-in-a
@@ -14917,27 +14635,11 @@ exports[`the words of the node views, th > colour own caution typography read > 
 
 exports[`the words of the node views, th > colour own color controls > th: colour own color controls 1`] = `
 "สี
-ได้จากกฎที่กำหนดไว้
-การตรวจที่ทำก่อนแสดงสี
-ผ่าน
+คุณกำหนดเอง
 กลุ่มสีประจำแบรนด์
-เขียวมะนาว
-โหมดสว่าง
-#D9F66F
-โหมดมืด
-#D9F66F
-ความโดดเด่นระดับ 4 จาก 5 และความอบอุ่นระดับ 3 จาก 5 ชี้ไปที่กลุ่มสี เขียวมะนาว และกลุ่มสีนี้ไม่ซ้ำกับสีที่คุณระบุ
-กฎ: color.signature.lime-warm
-สีประจำแบรนด์เก็บไว้ใช้กับตัวแบรนด์
-ส่วนปุ่ม
-ลิงก์
-รายการที่เลือก
-และกรอบโฟกัส
-ใช้สีที่สอง
-ซึ่งจับคู่มากับสีประจำแบรนด์
 สีนี้คุณเลือกเอง
+ใช้เป็นสีของแบรนด์
 ไม่ได้มาจากกฎ
-และไม่ได้แทนที่ผลของกฎ
 #7A22C7
 กลุ่มสี: ม่วง
 ตอนนี้
@@ -14976,13 +14678,7 @@ ORIVILO
 ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
 ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
 กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
 เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 สีหลักของคู่แข่ง
 stand-in-a
@@ -15011,27 +14707,11 @@ ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
 
 exports[`the words of the node views, th > colour own color read > th: colour own color read 1`] = `
 "สี
-ได้จากกฎที่กำหนดไว้
-การตรวจที่ทำก่อนแสดงสี
-ผ่าน
+คุณกำหนดเอง
 กลุ่มสีประจำแบรนด์
-เขียวมะนาว
-โหมดสว่าง
-#D9F66F
-โหมดมืด
-#D9F66F
-ความโดดเด่นระดับ 4 จาก 5 และความอบอุ่นระดับ 3 จาก 5 ชี้ไปที่กลุ่มสี เขียวมะนาว และกลุ่มสีนี้ไม่ซ้ำกับสีที่คุณระบุ
-กฎ: color.signature.lime-warm
-สีประจำแบรนด์เก็บไว้ใช้กับตัวแบรนด์
-ส่วนปุ่ม
-ลิงก์
-รายการที่เลือก
-และกรอบโฟกัส
-ใช้สีที่สอง
-ซึ่งจับคู่มากับสีประจำแบรนด์
 สีนี้คุณเลือกเอง
+ใช้เป็นสีของแบรนด์
 ไม่ได้มาจากกฎ
-และไม่ได้แทนที่ผลของกฎ
 #7A22C7
 กลุ่มสี: ม่วง
 ตอนนี้
@@ -15070,13 +14750,7 @@ ORIVILO
 ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
 ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
 กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
 เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 สีหลักของคู่แข่ง
 stand-in-a
@@ -17398,11 +17072,11 @@ exports[`the words of the node views, th > logo failed round logo-mark controls 
 ORIVILO
 แนวคิดหลัก
 กาแฟสดที่คั่วทุกเช้า เสิร์ฟให้คนเมืองเก่าได้นั่งพักอย่างสงบ
-กลุ่มสีประจำแบรนด์
-เขียวมะนาว
+สีของแบรนด์
+#D9F66F
 ตัวอักษรหัวเรื่อง
 อักษรไทยแบบไม่มีหัว
-ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
+ค่าใช้จ่ายโดยประมาณ US$0.23 สำหรับภาพ 4 ภาพ
 ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
 ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างใหม่อีกสี่แบบ
@@ -17499,11 +17173,11 @@ gemini-nano-banana-2.1)
 <img src=x onerror=alert(1)>
 แนวคิดหลัก
 กาแฟสดที่คั่วทุกเช้า เสิร์ฟให้คนเมืองเก่าได้นั่งพักอย่างสงบ
-กลุ่มสีประจำแบรนด์
-เขียวมะนาว
+สีของแบรนด์
+#D9F66F
 ตัวอักษรหัวเรื่อง
 อักษรไทยแบบไม่มีหัว
-ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
+ค่าใช้จ่ายโดยประมาณ US$0.23 สำหรับภาพ 4 ภาพ
 ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
 ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างใหม่อีกสี่แบบ"
@@ -17880,7 +17554,7 @@ ORIVILO
 เพราะยังไม่ได้ตัดสินสีของแบรนด์
 ตัวอักษรหัวเรื่อง
 อักษรไทยแบบไม่มีหัว
-ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
+ค่าใช้จ่ายโดยประมาณ US$0.23 สำหรับภาพ 4 ภาพ
 ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
 ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างโลโก้สี่แบบ"
@@ -17937,11 +17611,11 @@ gemini-nano-banana-2.1)
 ORIVILO
 แนวคิดหลัก
 กาแฟสดที่คั่วทุกเช้า เสิร์ฟให้คนเมืองเก่าได้นั่งพักอย่างสงบ
-กลุ่มสีประจำแบรนด์
-เขียวมะนาว
+สีของแบรนด์
+#D9F66F
 ตัวอักษรหัวเรื่อง
 อักษรไทยแบบไม่มีหัว
-ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
+ค่าใช้จ่ายโดยประมาณ US$0.23 สำหรับภาพ 4 ภาพ
 ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
 ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างใหม่อีกสี่แบบ"
@@ -18042,7 +17716,7 @@ ORIVILO
 อักษรไทยแบบไม่มีหัว
 ตอนนี้ตัดสินสีแล้ว
 วาดภาพร่างใหม่อีกสี่แบบเพื่อดูในสีของแบรนด์
-ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
+ค่าใช้จ่ายโดยประมาณ US$0.23 สำหรับภาพ 4 ภาพ
 ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
 ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างใหม่อีกสี่แบบ"
@@ -18135,11 +17809,11 @@ gemini-nano-banana-2.1)
 ORIVILO
 แนวคิดหลัก
 กาแฟสดที่คั่วทุกเช้า เสิร์ฟให้คนเมืองเก่าได้นั่งพักอย่างสงบ
-กลุ่มสีประจำแบรนด์
-เขียวมะนาว
+สีของแบรนด์
+#D9F66F
 ตัวอักษรหัวเรื่อง
 อักษรไทยแบบไม่มีหัว
-ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
+ค่าใช้จ่ายโดยประมาณ US$0.23 สำหรับภาพ 4 ภาพ
 ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
 ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างใหม่อีกสี่แบบ"
@@ -18264,11 +17938,11 @@ gemini-nano-banana-2.1)
 ORIVILO
 แนวคิดหลัก
 กาแฟสดที่คั่วทุกเช้า เสิร์ฟให้คนเมืองเก่าได้นั่งพักอย่างสงบ
-กลุ่มสีประจำแบรนด์
-เขียวมะนาว
+สีของแบรนด์
+#D9F66F
 ตัวอักษรหัวเรื่อง
 อักษรไทยแบบไม่มีหัว
-ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
+ค่าใช้จ่ายโดยประมาณ US$0.23 สำหรับภาพ 4 ภาพ
 ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
 ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างใหม่อีกสี่แบบ"
@@ -18285,11 +17959,11 @@ exports[`the words of the node views, th > logo ready logo-mark controls > th: l
 ORIVILO
 แนวคิดหลัก
 กาแฟสดที่คั่วทุกเช้า เสิร์ฟให้คนเมืองเก่าได้นั่งพักอย่างสงบ
-กลุ่มสีประจำแบรนด์
-เขียวมะนาว
+สีของแบรนด์
+#D9F66F
 ตัวอักษรหัวเรื่อง
 อักษรไทยแบบไม่มีหัว
-ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
+ค่าใช้จ่ายโดยประมาณ US$0.23 สำหรับภาพ 4 ภาพ
 ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
 ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างโลโก้สี่แบบ"
@@ -18378,11 +18052,11 @@ gemini-nano-banana-2.1)
 ORIVILO
 แนวคิดหลัก
 กาแฟสดที่คั่วทุกเช้า เสิร์ฟให้คนเมืองเก่าได้นั่งพักอย่างสงบ
-กลุ่มสีประจำแบรนด์
-เขียวมะนาว
+สีของแบรนด์
+#D9F66F
 ตัวอักษรหัวเรื่อง
 อักษรไทยแบบไม่มีหัว
-ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
+ค่าใช้จ่ายโดยประมาณ US$0.23 สำหรับภาพ 4 ภาพ
 ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
 ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างใหม่อีกสี่แบบ"
@@ -18401,11 +18075,13 @@ exports[`the words of the node views, th > logo skipped idea logo-mark controls 
 ORIVILO
 แนวคิดหลัก
 ข้ามไว้ก่อน
-กลุ่มสีประจำแบรนด์
-เขียวมะนาว
+สิ่งที่คุณขายหรือให้บริการ
+ร้านกาแฟคั่วเองและขนมอบ สำหรับคนทำงานในย่านเมืองเก่า
+สีของแบรนด์
+#D9F66F
 ตัวอักษรหัวเรื่อง
 อักษรไทยแบบไม่มีหัว
-ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ
+ค่าใช้จ่ายโดยประมาณ US$0.23 สำหรับภาพ 4 ภาพ
 ตัวเลขนี้วัดจากการทดสอบครั้งเดียว
 ค่าใช้จ่ายจริงอาจต่างออกไป
 วาดภาพร่างโลโก้สี่แบบ"

@@ -1,7 +1,17 @@
+import {
+  logoFrameOf,
+  type SavedBusiness,
+  storedEntrySchema,
+  storedIntakeSchema,
+  toBusinessView,
+} from "@orivilo/intent-engine";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { LOCALES } from "../i18n/locale";
 import { messagesFor } from "../i18n/messages/index";
-import { readyFrameOf } from "./logo-mark-fixtures";
+import { LocaleProvider } from "../i18n/LocaleProvider";
+import { pickedAfterColourView, readyFrameOf, roundOf, sourcesOf } from "./logo-mark-fixtures";
 import {
   type LogoDrawOutcome,
   logoDraftAlt,
@@ -11,6 +21,8 @@ import {
   logoPickAnswerOf,
   logoStopLines,
 } from "./logo-mark-text";
+import { LogoMarkView } from "./logo-mark-view";
+import { nextStepView } from "./next-step-fixtures";
 
 /**
  * The words of the logo mark node (ORV-339 rows 20, 22 and 24, worked example W1): the estimate is the
@@ -18,13 +30,13 @@ import {
  * description; the frame rows come in the design's order; the alt text holds the name as text.
  */
 describe("the estimate of a round", () => {
-  it("is $0.21 in English and US$0.21 in Thai, for 4 images, with the caveat under it", () => {
+  it("is $0.23 in English and US$0.23 in Thai, rounded up, for 4 images, with the caveat under it", () => {
     expect(logoEstimateLines(messagesFor("en"), "en")).toEqual({
-      line: "Estimated cost: $0.21 for 4 images.",
+      line: "Estimated cost: $0.23 for 4 images.",
       note: "This figure was measured on one test run. The real charge can differ.",
     });
     expect(logoEstimateLines(messagesFor("th"), "th")).toEqual({
-      line: "ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ",
+      line: "ค่าใช้จ่ายโดยประมาณ US$0.23 สำหรับภาพ 4 ภาพ",
       note: "ตัวเลขนี้วัดจากการทดสอบครั้งเดียว ค่าใช้จ่ายจริงอาจต่างออกไป",
     });
   });
@@ -132,6 +144,44 @@ describe("the frame rows", () => {
     expect(plain.map((r) => r.id)).toEqual(["logoType", "workingName", "coreIdea", "signature"]);
   });
 
+  it("shows the hex under the brand colour's label, and not the one-colour sentence", () => {
+    const frame = readyFrameOf("en", "ready");
+    for (const [locale, label] of [
+      ["en", "Brand colour"],
+      ["th", "สีของแบรนด์"],
+    ] as const) {
+      const rows = logoFrameRows(messagesFor(locale), frame);
+      expect(rows.find((r) => r.id === "signature")).toEqual({
+        id: "signature",
+        label,
+        text: frame.colour,
+        own: false,
+        drafted: false,
+      });
+    }
+    expect(frame.colour).toMatch(/^#[0-9A-F]{6}$/);
+  });
+
+  it("keeps the family word for a picture drawn before the frame held a hex", () => {
+    const { colour, ...older } = readyFrameOf("en", "ready");
+    expect(colour).toBeDefined();
+    const row = logoFrameRows(messagesFor("en"), older).find((r) => r.id === "signature");
+    expect(row).toMatchObject({ label: "Signature colour family" });
+  });
+
+  it("lists what the business sells after a skipped core idea, as the person's own", () => {
+    const m = messagesFor("en");
+    const frame = readyFrameOf("en", "skipped");
+    expect(logoFrameRows(m, frame).find((r) => r.id === "offer")).toEqual({
+      id: "offer",
+      label: "What you offer",
+      text: frame.offer,
+      own: true,
+      drafted: false,
+    });
+    expect(logoFrameRows(m, readyFrameOf("en", "ready")).map((r) => r.id)).not.toContain("offer");
+  });
+
   it("says Skipped for now in place of a skipped core idea, and not as the person's own", () => {
     const rows = logoFrameRows(messagesFor("en"), readyFrameOf("en", "skipped"));
     expect(rows.find((r) => r.id === "coreIdea")).toMatchObject({
@@ -232,5 +282,118 @@ describe("the pick answer of the action", () => {
       const refusal = { ok: false, error };
       expect(logoPickAnswerOf(refusal), error).toEqual({ kind: "failed" });
     }
+  });
+});
+
+// ORV-368 review R2: a frame may hold drafted values, so what it says about them must hold.
+describe.each(LOCALES)("a drafted value of the frame in %s", (locale) => {
+  const m = messagesFor(locale);
+  const render = (view: ReturnType<typeof pickedAfterColourView>) => {
+    const node = view.foundation.find((n) => n.id === "logo-mark");
+    if (node?.id !== "logo-mark") throw new Error("no logo mark node");
+    const logo = {
+      sources: sourcesOf(view),
+      onDraw: async () => ({ kind: "drawn" as const }),
+      onPick: async () => ({ kind: "picked" as const }),
+    };
+    const element = createElement(LogoMarkView, { node, logo, top: null });
+    return renderToStaticMarkup(createElement(LocaleProvider, { locale, children: element }));
+  };
+
+  it("never says the colour is decided while the frame of now drafts it", () => {
+    const view = pickedAfterColourView(locale);
+    const drafted = {
+      ...view,
+      foundation: view.foundation.map((n) =>
+        n.id === "logo-mark" && n.frame.status === "ready"
+          ? { ...n, frame: { ...n.frame, drafts: ["color" as const] } }
+          : n,
+      ),
+    };
+    const markup = render(drafted);
+    expect(markup).toContain('data-choice="draw"');
+    expect(markup).not.toContain("data-colour-after");
+  });
+
+  // No family is guessed from the personality alone (ORV-363, colour-carry-2).
+  it("says nothing of a colour with no competitors' colours yet (fixture N13)", () => {
+    const view = nextStepView("N13", locale);
+    const node = view.foundation.find((n) => n.id === "logo-mark");
+    expect(
+      node?.id === "logo-mark" && node.frame.status === "ready" && node.frame.madeWithout,
+    ).toContain("color");
+    expect(render(view)).not.toContain("data-colour-after");
+  });
+
+  it("still says it once the colour is decided", () => {
+    expect(render(pickedAfterColourView(locale))).toContain("data-colour-after");
+  });
+
+  // An own colour is the brand's, competitors' colours or none, and is no draft (ORV-363 tech notes
+  // sections 5 and 8), so a black and white round is offered again in it.
+  it("says it for an own colour with no competitors' colours, and marks nothing drafted", () => {
+    const at = "2026-11-19T04:00:00.000Z";
+    const entry = (node: string, kind: string, payload: object) =>
+      storedEntrySchema.parse({ id: `e-${node}`, createdAt: at, node, kind, payload });
+    const saved: SavedBusiness = {
+      project: { id: "p", name: "Shop", createdAt: at },
+      intake: storedIntakeSchema.parse({ version: "intake-1", idea: "Coffee", value: "Fresh" }),
+      positioning: {
+        intakeId: "i",
+        choice: {
+          id: "c",
+          intakeId: "i",
+          createdAt: at,
+          kind: "written",
+          statement: "Ours",
+          draftId: null,
+          option: null,
+        },
+      },
+      foundation: [
+        entry("identity-frame", "given", {
+          axes: { playful: 75, expressive: 25, structured: 50, warm: 100, premium: 0 },
+          person: "calm neighbour",
+        }),
+        entry("architecture", "answered", { subBrands: false }),
+        entry("name", "given", { name: "Shop" }),
+        entry("core-idea", "written", { statement: "Coffee first" }),
+        entry("logo-type", "answered", { appIcon: false }),
+        entry("typography", "answered", { scripts: "latin" }),
+        entry("color", "own", { hex: "#123ABC" }),
+      ],
+    };
+    const now = logoFrameOf(toBusinessView(saved));
+    if (now.status !== "ready") throw new Error("the frame is waiting");
+    // The stored round is black on white, with no mark of a draft, as one drawn before this card.
+    const blackOnWhite = {
+      ...now,
+      signature: null,
+      madeWithout: ["color" as const],
+      drafts: [],
+    };
+    const view = toBusinessView({
+      ...saved,
+      logo: { newest: roundOf(blackOnWhite), picked: null },
+    });
+    expect(render(view)).toContain('data-choice="draw"');
+    expect(render(view)).toContain("data-colour-after");
+    expect(now).toMatchObject({ colour: "#123ABC", signature: null });
+    expect(logoFrameRows(m, now).filter((row) => row.drafted)).toEqual([]);
+  });
+
+  it("marks each drafted value under Drawn from, and no other", () => {
+    const frame = readyFrameOf(locale, "ready");
+    const marked = (drafts: NonNullable<typeof frame.drafts>) =>
+      logoFrameRows(m, { ...frame, drafts })
+        .filter((row) => row.drafted)
+        .map((row) => row.id);
+    expect(logoFrameRows(m, frame).some((row) => row.drafted)).toBe(false);
+    expect(marked(["name"])).toEqual(["workingName"]);
+    expect(marked(["core-idea"])).toEqual(["coreIdea"]);
+    expect(marked(["logo-type"])).toEqual(["logoType"]);
+    expect(marked(["color"])).toEqual(["signature"]);
+    expect(marked(["typography"])).toEqual(["displayFace"]);
+    expect(m.business.logoMark.frame.draft).toBe(locale === "th" ? "ร่าง" : "draft");
   });
 });

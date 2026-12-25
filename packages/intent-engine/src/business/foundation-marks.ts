@@ -1,6 +1,8 @@
-import { expressionOf, isLongName, type ExpressionOutcomes } from "./expression";
+import type { StoredBrandDraft } from "./brand-draft";
+import { colorOf, expressionOf, isLongName, type ExpressionOutcomes } from "./expression";
 import {
   newestByNode,
+  standInPersonality,
   type AxisValue,
   type EntryInput,
   type NewestByNode,
@@ -19,7 +21,7 @@ import type { GateState, StoredChoice } from "./positioning";
  * (`logo-type-1`). ORV-321 adds the entry `color` `own` (`own-colour-1`). ORV-339 adds the node
  * `logo-mark` (`logo-node-1`), which takes no entry: its state comes from the frame and the stored
  * round, which `toBusinessView` reads. ORV-362 (ADR 0029) lets a name, a personality and a written
- * core idea be saved again.
+ * core idea be saved again. ORV-363 lets the colour be given at any time and saved again.
  */
 
 /** Fill order, by ORV-126 node number from `core-idea` on: 11, 13, 14, 15, 16. */
@@ -128,8 +130,9 @@ export function ownStatus(
     "logo-type": expression.logoType === null ? "open" : "derived",
     // logo-node-1: no entry holds it; the view sets its state from the frame and the stored round.
     "logo-mark": "open",
-    // color-node-1: derived only when the three decisions are made.
-    color: expression.color.decided === 3 ? "derived" : "open",
+    // A colour the person gave is an answer (ORV-363 tech notes section 8); with none, color-node-1:
+    // derived only when the three decisions are made.
+    color: newest.color !== null ? "given" : expression.color.decided === 3 ? "derived" : "open",
     // typography-node-1: derived with an entry, open without one.
     typography: expression.typography === null ? "open" : "derived",
   };
@@ -266,25 +269,72 @@ export function blockCause(
   return foundationMarks(roots, { ...own, [node]: "open" })[node].blockedBy;
 }
 
+/** What the stored drafts of the newest intake let a person answer early (`foundation-entry-2`). */
+export type StoredDrafts = {
+  /** The nodes that hold a stored draft. */
+  nodes: ReadonlySet<MarkRef>;
+  /** How many colour decisions there are once a drafted personality stands in (`draft-values-1`). */
+  colorDecided: number;
+};
+
 /**
- * The "Allowed when" column of `foundation-entry-1` and `expression-entry-1`, for the entries
- * built so far.
+ * `awaiting-choice` is a stored positioning draft with no choice; the brand draft holds the
+ * personality and the core idea. A brand draft that rested on no positioning, with the gate open and
+ * not skipped, means there is no "value" answer: no positioning can be drafted, so it blocks nothing
+ * (ORV-368 tech notes section 7).
+ */
+function storedDrafts(
+  gate: { state: GateState; skipped: boolean },
+  newest: NewestByNode,
+  expression: ExpressionOutcomes,
+  brandDraft: StoredBrandDraft | null,
+): StoredDrafts {
+  const nodes = new Set<MarkRef>(gate.state === "awaiting-choice" ? ["positioning"] : []);
+  if (brandDraft !== null) nodes.add("identity-frame").add("core-idea");
+  if (gate.state === "open" && !gate.skipped && brandDraft?.brand.on?.positioning === null) {
+    nodes.add("positioning");
+  }
+  const colorDecided =
+    brandDraft === null || newest["identity-frame"] !== null
+      ? expression.color.decided
+      : colorOf({ ...newest, "identity-frame": standInPersonality(brandDraft) as never }).decided;
+  return { nodes, colorDecided };
+}
+
+/**
+ * The "Allowed when" column of `foundation-entry-2` and `expression-entry-1`, for the entries built
+ * so far. `foundation-entry-2`: a block cause falls away when the node itself, or the node named as
+ * the cause, holds a stored draft.
  */
 export function entryAllowed(
   entry: Pick<EntryInput, "node" | "kind">,
   // `expression` is the outcome `foundationState` already computed; it is worked out here only when
   // absent, so a view that asks for several controls builds the palette once.
-  state: { roots: FoundationRoots; newest: NewestByNode; expression?: ExpressionOutcomes },
+  state: {
+    roots: FoundationRoots;
+    newest: NewestByNode;
+    expression?: ExpressionOutcomes;
+    drafts?: StoredDrafts;
+  },
 ): boolean {
   const expression = state.expression ?? expressionOf(state.newest);
   const own = ownStatus(state.newest, expression);
+  // A drafted positioning is read as done, so what would block after it still does: a core idea over
+  // a drafted positioning waits for a personality or its draft, as over an agreed one.
+  const roots: FoundationRoots = state.drafts?.nodes.has("positioning")
+    ? { ...state.roots, positioning: "done" }
+    : state.roots;
+  const causes = (node: FoundationNodeId) =>
+    state.drafts?.nodes.has(node)
+      ? []
+      : blockCause(node, roots, own).filter((cause) => !state.drafts?.nodes.has(cause));
   switch (entry.node) {
     // ADR 0029: an answer already saved can be saved again, whatever the marks; the first one waits
     // for the block cause, and a skip never replaces an answer.
     case "identity-frame": {
       const newest = state.newest["identity-frame"];
       if (entry.kind === "given" && newest?.kind === "given") return true;
-      if (blockCause("identity-frame", state.roots, own).length > 0) return false;
+      if (causes("identity-frame").length > 0) return false;
       return entry.kind === "given" || newest === null;
     }
     // The answer is an input of `situation`, and a name may come first (ORV-126 group B): neither
@@ -296,22 +346,25 @@ export function entryAllowed(
     case "core-idea": {
       const newest = state.newest["core-idea"];
       if (entry.kind === "written" && newest?.kind === "written") return true;
-      if (blockCause("core-idea", state.roots, own).length > 0) return false;
+      if (causes("core-idea").length > 0) return false;
       return entry.kind === "written" || newest === null;
     }
     // lineup-change-1, ADR 0023: the lineup is a fact about the business that a person can give
     // again, whatever the marks and whatever the node holds: the first give and every change.
     case "competitive-frame":
       return true;
-    // own-colour-1, ORV-321 decision F5: the owner's colour is given once, in a decided or partly
-    // state: at least one colour decision is made and the node is not blocked. The block clause is
-    // defence in depth, since a given personality never blocks the node and none makes no decision.
+    // ORV-363 tech notes section 6: a colour is a fact the person may hold before any other
+    // answer, so it waits for nothing and can be saved again. Today's one-time give is
+    // `giveOwnOffered`.
     case "color":
-      return (
-        state.newest.color === null &&
-        blockCause("color", state.roots, own).length === 0 &&
-        expression.color.decided > 0
-      );
+      return true;
+    // ORV-376 tech notes section 5: the brand words are the person's to write at any time, as a name
+    // is. There is no skip: nothing waits for them.
+    case "verbal-vision":
+    case "verbal-values":
+    case "verbal-voice":
+    case "verbal-messages":
+      return true;
     // The scripts are a fact about the brand, given once while the node waits (typography-node-1).
     case "typography":
       return state.newest.typography === null;
@@ -326,17 +379,51 @@ export function entryAllowed(
   }
 }
 
-/** Everything the view and the door need from the gate and the stored entries, computed once. */
+/**
+ * When a screen of today asks for the person's own colour (`own-colour-1`): none saved, the node not
+ * blocked and at least one colour decision made. The block clause is defence in depth, since a given
+ * personality never blocks the node and none makes no decision.
+ */
+export function giveOwnOffered(state: {
+  roots: FoundationRoots;
+  newest: NewestByNode;
+  expression?: ExpressionOutcomes;
+  drafts?: StoredDrafts;
+}): boolean {
+  if (state.newest.color !== null) return false;
+  const expression = state.expression ?? expressionOf(state.newest);
+  const own = ownStatus(state.newest, expression);
+  const roots: FoundationRoots = state.drafts?.nodes.has("positioning")
+    ? { ...state.roots, positioning: "done" }
+    : state.roots;
+  const causes = state.drafts?.nodes.has("color")
+    ? []
+    : blockCause("color", roots, own).filter((cause) => !state.drafts?.nodes.has(cause));
+  return causes.length === 0 && (state.drafts?.colorDecided ?? expression.color.decided) > 0;
+}
+
+/**
+ * Everything the view and the door need from the gate, the stored entries and the stored brand draft
+ * of the newest intake, computed once. A draft changes what a person may answer, never a result.
+ */
 export function foundationState(
   gate: { state: GateState; skipped: boolean },
   entries: readonly StoredEntry[],
+  brandDraft: StoredBrandDraft | null = null,
 ) {
   const roots = foundationRoots(gate);
   const newest = newestByNode(entries);
   // The decisions of the expression nodes, worked out once for the status and the view.
   const expression = expressionOf(newest);
   const own = ownStatus(newest, expression);
-  return { roots, newest, own, expression, results: foundationMarks(roots, own) };
+  return {
+    roots,
+    newest,
+    own,
+    expression,
+    drafts: storedDrafts(gate, newest, expression, brandDraft),
+    results: foundationMarks(roots, own),
+  };
 }
 
 export type FoundationState = ReturnType<typeof foundationState>;

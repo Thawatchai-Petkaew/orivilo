@@ -336,8 +336,10 @@ describe("the request openRouterComplete sends (ORV-160 rows 9 to 16, 23, 24)", 
       "business-read": "anthropic/claude-sonnet-5.5",
       "positioning-draft": "anthropic/claude-sonnet-5.5",
       "brand-draft": "anthropic/claude-sonnet-5.5",
+      "color-draft": "anthropic/claude-sonnet-5.5",
+      "verbal-draft": "anthropic/claude-sonnet-5.5",
     });
-    expect(Object.keys(AI_MODELS)).toHaveLength(9);
+    expect(Object.keys(AI_MODELS)).toHaveLength(11);
   });
 
   it("ORV-284 anthropic-jobs-1: every analysis job is on an Anthropic model, the image job is not", () => {
@@ -404,6 +406,16 @@ describe("the request openRouterComplete sends (ORV-160 rows 9 to 16, 23, 24)", 
   it("ORV-362: the brand-draft job is pinned to the interpret model (ADR 0009 addition of 2026-12-24)", () => {
     expect(AI_MODELS["brand-draft"]).toBe("anthropic/claude-sonnet-5.5");
     expect(AI_MODELS["brand-draft"]).toBe(AI_MODELS.interpret);
+  });
+
+  it("ORV-363: the color-draft job is pinned to the interpret model (ADR 0009 addition of 2026-12-24)", () => {
+    expect(AI_MODELS["color-draft"]).toBe("anthropic/claude-sonnet-5.5");
+    expect(AI_MODELS["color-draft"]).toBe(AI_MODELS.interpret);
+  });
+
+  it("ORV-376: the verbal-draft job is pinned to the interpret model (ADR 0009 addition of 2026-12-24)", () => {
+    expect(AI_MODELS["verbal-draft"]).toBe("anthropic/claude-sonnet-5.5");
+    expect(AI_MODELS["verbal-draft"]).toBe(AI_MODELS.interpret);
   });
 
   it("row 13: fetch gets the one pinned URL (orv160-url)", async () => {
@@ -514,11 +526,11 @@ describe("ORV-160 slice 5 (ORV-176): client hardening, rows 17 and 26", () => {
 });
 
 describe("image prices beside the pin (ORV-339 T10, logo-estimate-1)", () => {
-  it("holds the one job logo-image, with the pinned model, 30 millionths per token and 1,780 tokens", () => {
+  it("holds the one job logo-image, with the pinned model, 30 millionths per token and 1,864 tokens", () => {
     expect(Object.keys(AI_IMAGE_PRICES)).toEqual(["logo-image"]);
     expect(AI_IMAGE_PRICES["logo-image"].model).toBe(AI_MODELS["logo-image"]);
     expect(AI_IMAGE_PRICES["logo-image"].outputMicroUsdPerToken).toBe(30);
-    expect(AI_IMAGE_PRICES["logo-image"].tokensPerImage).toBe(1_780);
+    expect(AI_IMAGE_PRICES["logo-image"].tokensPerImage).toBe(1_864);
   });
 
   it("labels the tokens per image as measured on one run, not a fact or an inference", () => {

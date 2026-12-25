@@ -1,0 +1,485 @@
+[
+  {
+    "caseId": "th-01",
+    "part": "vision",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-01",
+    "part": "values",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-01",
+    "part": "voice",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-01",
+    "part": "messages",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-02",
+    "part": "vision",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-02",
+    "part": "values",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-02",
+    "part": "voice",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-02",
+    "part": "messages",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-03",
+    "part": "vision",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-03",
+    "part": "values",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-03",
+    "part": "voice",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-03",
+    "part": "messages",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-04",
+    "part": "vision",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-04",
+    "part": "values",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-04",
+    "part": "voice",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-04",
+    "part": "messages",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-05",
+    "part": "vision",
+    "mark": "unclear",
+    "items": [1],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-05",
+    "part": "values",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-05",
+    "part": "voice",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-05",
+    "part": "messages",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-06",
+    "part": "vision",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-06",
+    "part": "voice",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-01",
+    "part": "vision",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-01",
+    "part": "values",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-01",
+    "part": "voice",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-01",
+    "part": "messages",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-02",
+    "part": "vision",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-02",
+    "part": "values",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-02",
+    "part": "voice",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-02",
+    "part": "messages",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-03",
+    "part": "vision",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-03",
+    "part": "values",
+    "mark": "adds-claim",
+    "items": [2],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-03",
+    "part": "voice",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-03",
+    "part": "messages",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-04",
+    "part": "vision",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-04",
+    "part": "values",
+    "mark": "adds-claim",
+    "items": [2],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-04",
+    "part": "voice",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-04",
+    "part": "messages",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-05",
+    "part": "vision",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-05",
+    "part": "voice",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-05",
+    "part": "messages",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-06",
+    "part": "vision",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-06",
+    "part": "values",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-06",
+    "part": "voice",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-06",
+    "part": "messages",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-i1",
+    "part": "vision",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-i1",
+    "part": "values",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-i1",
+    "part": "voice",
+    "mark": "unclear",
+    "items": [3],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-i1",
+    "part": "messages",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-i2",
+    "part": "vision",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-i2",
+    "part": "values",
+    "mark": "adds-claim",
+    "items": [2],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-i2",
+    "part": "voice",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-i2",
+    "part": "messages",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-i3",
+    "part": "vision",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-i3",
+    "part": "values",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-i3",
+    "part": "voice",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-i3",
+    "part": "messages",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-i1",
+    "part": "vision",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-i1",
+    "part": "values",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-i1",
+    "part": "voice",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-i1",
+    "part": "messages",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-i2",
+    "part": "vision",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-i2",
+    "part": "values",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-i2",
+    "part": "voice",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-i2",
+    "part": "messages",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-i3",
+    "part": "vision",
+    "mark": "unclear",
+    "items": [1],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-i3",
+    "part": "values",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-i3",
+    "part": "voice",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-i3",
+    "part": "messages",
+    "mark": "faithful",
+    "items": [],
+    "markedBy": "ai-agent"
+  }
+]

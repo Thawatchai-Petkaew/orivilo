@@ -1,6 +1,6 @@
 # ADR 0029: a name, a personality and a written core idea can be saved again
 
-- Status: accepted
+- Status: accepted. Decision 2 reads with ADR 0030 decision 6: the kind `own` can be saved again.
 - Date: 2026-12-24
 - Decided by: Claude (main session) under the owner's delegation for the POC (ADR 0012 decision 4), from the owner's direction of 2026-12-24 (ORV-360 comments 11487 and 11489) and ORV-368 comment 11488; the design is `docs/specs/ORV-362/tech.md` section 5
 - Amends: ADR 0023 decision 1 (the unique index of the foundation entries leaves out `lineup` only) and its statement that the personality and the name are given once
