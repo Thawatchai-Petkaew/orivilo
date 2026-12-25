@@ -1,7 +1,7 @@
 ---
 issue: ORV-370
 lane: L
-version: 2
+version: 3
 ---
 
 # ORV-370: a mood board node, three pictures and the look in a few words
@@ -31,7 +31,7 @@ A colour and a logo judged without the feeling behind them are judged by taste. 
 - **The words come from rules, not from a model.** A closed table gives each end of the five personality scales a visual word ("แสงอุ่น" / "warm light", "มีที่ว่าง" / "open space"), and the strongest scales choose three to five of them. They are there at once and cost nothing, so the colour and the logo can use them without waiting for the pictures.
 - **Three pictures, three jobs.** One shows the place where the customer meets the brand. One shows the material or the making, close up. One shows light and room, with a quiet part where words can stand later.
 - **Only code writes the image prompt** (ADR 0018 decision 3). The person's words go in as data, never as instructions. The look words of the table may stand in the fixed lines, because we wrote them; a word the person typed goes in as data.
-- **What a picture never shows:** a word, a letter, a logo, a real brand, a face. Hands or a figure from behind are allowed. The name of a competitor never goes in.
+- **What a picture never shows:** a word, a letter, a logo, a real brand, a face. Hands or a figure from behind are allowed. A competitor on the person's own list is never named to the model, and a well-known name gives way to a plain word for its kind, so what the person sells is always said (`tech.md` section 3).
 - **The pictures are drawn in natural colours** and rest on no colour of the brand. A changed colour never makes them out of date.
 - **What the person picked stays** when another round arrives, as for the colour and the logo.
 
@@ -47,7 +47,7 @@ A colour and a logo judged without the feeling behind them are judged by taste. 
 
 - PR 336: rows 1, 5-7
 
-PR 336 is the server side with its evaluation set: these rows as data, nothing on a screen. The node, the panel and the words come with the next pull request, which shows all nine. The pages are ORV-377.
+PR 336 is the server side with its evaluation set: these rows as data, nothing on a screen. Row 7 is shown by the second recorded run, so PR 336 waits for it: the first run held the card (`tech.md` section 11). The node, the panel and the words come with the next pull request, which shows all nine. The pages are ORV-377.
 
 ## Rows that render nothing
 
@@ -61,5 +61,6 @@ The person's own pictures, a picture library, more than three pictures, choosing
 
 ## Changelog
 
+- v3 (2026-12-25): after the first reviews. Which names never go to the model, and that PR 336 waits for the second recorded run. No row changed.
 - v2 (2026-12-25): which rows PR 336 holds. No row changed.
 - v1 (2026-12-25): first version, from the card.
