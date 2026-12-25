@@ -1,0 +1,28 @@
+name: NodeScales
+tier: application
+status: draft
+since: ORV-380
+import: "@orivilo/design-system"
+story: application-node-scales
+useWhen:
+  - "A personality in a node: words, the feeling to avoid, five scales"
+avoidWhen:
+  - "A value the person sets (use Slider)"
+  - "An amount or a progress: a point is a place between two words"
+contract: NodeScalesProps
+variants: [default]
+sizes: []
+states: [default, loading, missing]
+recipes: [neutral, professional, friendly]
+examples: []
+rules:
+  - "Props: traits, said (a whole answer in place of the words), avoid ({ label, text }), scales ({ id, low, high, point 1 to 5, label } or null), loading"
+  - "The words are Tags on `surface.hover`; the feeling is cut at two lines and a quoted answer at three"
+  - "The end words are short enough for one line in their column; the side a scale leans to is 500 and ink, the middle weighs neither"
+  - "No empty track where there are no scales; no percent and no filled track"
+  - "Words are text in `bdi`, never markup"
+  - "Room of its node on the board: 464, which holds two rows of words; a third row does not fit"
+a11y:
+  - "Each scale row is its `label` to a screen reader and its picture is hidden"
+  - "Not a control: nothing is announced as a slider"
+  - "Loading is a status with its words"

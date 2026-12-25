@@ -283,7 +283,7 @@ export const th = {
     },
     menu: {
       label: "เมนูของ {title}",
-      open: "เปิดขั้นนี้",
+      open: "เปิดโนดนี้",
       from: "มาจาก",
       to: "ส่งต่อไปที่",
     },

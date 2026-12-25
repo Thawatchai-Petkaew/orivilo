@@ -33,7 +33,7 @@ Measured in `mock/frame.png`; ours beside the prototype's in `mock/beside-protot
 | Kind | a picture of the kind, seen at every zoom | tile 32 x 32, radius 12, glyph 16 | new `node.tile-bg/-fg/-radius` |
 | Name | one line, then an ellipsis, the whole name in `title` | 14 / 1.7 / 500 | `node.header-type` (`type.label.md`) |
 | State | the mark and its word | `Badge` `sm`: 20 high, 13 / 1.5 / 500, mark 14 | `badge.*` |
-| Menu | "เปิดขั้นนี้", then where it comes from, then where it goes on to | `Button` `ghost` `sm` icon-only, 32 x 32, `DropdownMenu` | `text.secondary` for the three dots |
+| Menu | "เปิดโนดนี้", then where it comes from, then where it goes on to | `Button` `ghost` `sm` icon-only, 32 x 32, `DropdownMenu` | `text.secondary` for the three dots |
 | Reason | only in "needs another look": why | 32 high, radius 12, mark 16, 13 / 1.5 | `feedback.warning.*`, `text.primary` |
 | Tray | the thing itself | radius 16; 16 inside, 8 for pictures and swatches | new `node.tray-bg/-radius/-padding`, `node.padding-media` |
 | Footer | who made it at the start, the one main action at the end | 32 high, 39 with a second line; glyph 14, 13 / 1.5 | `text.secondary`, `Button` `sm` |
@@ -215,15 +215,15 @@ One large sentence in a `p`, the size worked out from its length in graphemes, n
 
 ### 6.3 `NodeScales`: personality
 
-| Part           | Look                                                                                                                                                      |
-| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Three words    | `Tag` `md` (32 high) on `surface.hover`, 500; two rows when they are long                                                                                 |
-| A whole answer | text that is not up to five parts of 24 graphemes each is quoted instead: 16 / 1.7 / 500, the bar of `NodeQuotes`, three lines                            |
-| To avoid       | "ความรู้สึกที่แบรนด์ไม่ควรให้" at 13 / 500 `text.secondary`, the feeling at 14 / 1.7 under it, two lines                                                  |
-| Five scales    | rows of end, track, end (1fr 88 1fr, 8 apart, 4 between rows); five stops of 4 px, the point 12 px in `text.primary`; the side it leans to in 500 and ink |
-| Middle point   | neither end is heavier                                                                                                                                    |
-| No scales      | the words and the feeling alone; no empty track                                                                                                           |
-| Loading        | three pills and five lines                                                                                                                                |
+| Part           | Look                                                                                                                                                                                  |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Three words    | `Tag` `md` (32 high) on `surface.hover`, 500; two rows when they are long                                                                                                             |
+| A whole answer | text that is not up to five parts of 24 graphemes each, or whose parts would take more than two rows of tags, is quoted instead: 16 / 1.7 / 500, the bar of `NodeQuotes`, three lines |
+| To avoid       | "ความรู้สึกที่แบรนด์ไม่ควรให้" at 13 / 500 `text.secondary`, the feeling at 14 / 1.7 under it, two lines                                                                              |
+| Five scales    | rows of end, track, end (1fr 88 1fr, 8 apart, 4 between rows); five stops of 4 px, the point 12 px in `text.primary`; the side it leans to in 500 and ink                             |
+| Middle point   | neither end is heavier                                                                                                                                                                |
+| No scales      | the words and the feeling alone; no empty track                                                                                                                                       |
+| Loading        | three pills and five lines                                                                                                                                                            |
 
 The two ends need words short enough for 78 px. They stand in a table of their own; the panel keeps its long ones.
 
@@ -378,7 +378,7 @@ The right half of `mock/frame.png`.
 <!-- prettier-ignore -->
 | Body | Tallest measured | Room |
 | --- | --- | --- |
-| Quotes, one field (market) and two | 239, 346 | 248, 352 |
+| Quotes, one field (market) and two | 239, 353 | 248, 360 |
 | Sentence of seven lines, of five, a name | 389, 335, 274 | 392, 344, 280 |
 | Scales | 458 | 464 |
 | Picture of a kind | 290 | 296 |
@@ -457,7 +457,7 @@ New, in both catalogs. Everything else in this file is a string of today.
 | Key                            | Thai                       | English                  |
 | ------------------------------ | -------------------------- | ------------------------ |
 | `node.menu.label`              | เมนูของ {title}            | Menu of {title}          |
-| `node.menu.open`               | เปิดขั้นนี้                | Open this step           |
+| `node.menu.open`               | เปิดโนดนี้                 | Open this node           |
 | `node.menu.from`               | มาจาก                      | Comes from               |
 | `node.menu.to`                 | ส่งต่อไปที่                | Goes on to               |
 | `port.from`                    | จาก {title}: {kind}        | From {title}: {kind}     |
@@ -497,6 +497,8 @@ New stories: `CanvasNode` with a frame in seven states, three sizes, near and fa
 ## 15. Decisions for the main session
 
 **Settled on 2026-12-25 (G2: the owner approved the look at 04:44 and handed over the approvals at 04:53, ORV-360 comment 11541).** 1 to 4 as recommended; ORV-379 drops its key `next.rail.answered`. 5: a view that asks to be read never goes under **0.7**, so that personality, core idea and Positioning stay whole at 1280 x 800 (0.74); the set then holds fewer cards, the node it is about first. The end of a run and the whole board may go lower. 6: both stay in ink. 7 as it is.
+
+**After the bodies were built (2026-12-25, 08:40):** the room of two quoted fields is 360 and not 352, because the business core in English is 353 high with a header of two lines and an unsaved text. The personality is quoted whole when its words would take more than two rows of tags, so the node keeps its room of 464; task B1 works that out from the words, not by measuring.
 
 - **8. The typeface of a node's one-line labels** follows the approved prototype, Inter with loopless Anuphan: the name, the state and its pill, who made it, the main action, the labels of a field and of a scale. The token is `font.chrome`, which ORV-379 adds (its section 14, D8); size, weight and line height stay as section 2 has them. Quotes and other reading text stay Sarabun at 1.7. The pictures in `mock/` still show Sarabun in those places.
 - **9. The rule of section 11 is a card of its own,** ORV-387: `canvas-board/place.ts` with its tests, from `develop`, so that it is built and reviewed beside this one. Task B1 takes it from there.

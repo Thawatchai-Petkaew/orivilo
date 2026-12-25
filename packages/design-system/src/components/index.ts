@@ -240,6 +240,9 @@ export {
 export { CanvasEdge, type CanvasEdgeProps } from "./canvas-edge/CanvasEdge";
 export { CanvasNode, type CanvasNodeProps } from "./canvas-node/CanvasNode";
 export { NodeStateMark, type NodeStateMarkProps } from "./canvas-node/NodeStateMark";
+export { NodeQuotes, type NodeQuote, type NodeQuotesProps } from "./node-quotes/NodeQuotes";
+export { NodeStatement, type NodeStatementProps } from "./node-statement/NodeStatement";
+export { NodeScales, type NodeScalesProps, type ScaleRow } from "./node-scales/NodeScales";
 export { NodePort, type NodePortProps, type PortState } from "./node-port/NodePort";
 export { Kbd, type KbdProps, keyWord, shortcutWords } from "./kbd/Kbd";
 export {

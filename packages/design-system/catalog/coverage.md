@@ -84,6 +84,9 @@ Legend: `none` not started, `planned` entry exists, no code, `draft` code and st
 | CanvasEdge          | stable  | application-canvas-edge           |
 | NodeGroup           | stable  | application-node-group            |
 | NodeToolbar         | stable  | application-node-toolbar          |
+| NodeQuotes          | draft   | application-node-quotes           |
+| NodeStatement       | draft   | application-node-statement        |
+| NodeScales          | draft   | application-node-scales           |
 | MiniMap             | stable  | application-mini-map              |
 | CanvasControls      | stable  | application-canvas-controls       |
 | CanvasContextMenu   | stable  | application-canvas-context-menu   |

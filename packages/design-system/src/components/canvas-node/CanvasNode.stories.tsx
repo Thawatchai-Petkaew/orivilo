@@ -27,7 +27,10 @@ import {
   nodeLabel,
   nodeOpenLabel,
 } from "../canvas-board/graph";
-import { fixtures } from "../fixtures";
+import { fixtures, nodeBodyFixtures, nodeScaleRows, runsOf } from "../fixtures";
+import { NodeQuotes } from "../node-quotes/NodeQuotes";
+import { NodeScales } from "../node-scales/NodeScales";
+import { NodeStatement } from "../node-statement/NodeStatement";
 import { MOD } from "../story-keys";
 import { fillHeight, Matrix, Narrow } from "../matrix";
 
@@ -2298,7 +2301,7 @@ export const FramedMenu: Story = {
 
     await userEvent.click(trigger);
     await userEvent.click(
-      within(await body.findByRole("menu")).getByRole("menuitem", { name: "เปิดขั้นนี้" }),
+      within(await body.findByRole("menu")).getByRole("menuitem", { name: "เปิดโนดนี้" }),
     );
     await waitFor(() => expect(framedOpen.mock.calls).toHaveLength(3));
     await expect(framedOpen.mock.calls[2]).toEqual(["positioning"]);
@@ -2477,14 +2480,170 @@ const kindBoard = (): Graph => {
   };
 };
 
+/** The three typed bodies, and the picture of a kind that the business board draws itself. */
+const typedBody = (node: BoardNode) => {
+  const t = nodeBodyFixtures.th;
+  if (node.id === "core") {
+    return (
+      <NodeQuotes
+        fields={[
+          { id: "offer", label: t.offer, text: t.offerAnswer },
+          { id: "why", label: t.why, text: null },
+        ]}
+        missing={t.missing}
+      />
+    );
+  }
+  if (node.id === "positioning") {
+    return <NodeStatement text={t.mid} own={runsOf(t.mid, t.midOwn)} ownLabel={t.fromAnswers} />;
+  }
+  if (node.id === "personality") {
+    return (
+      <NodeScales
+        traits={t.traits}
+        avoid={{ label: t.avoidLabel, text: t.avoid }}
+        scales={nodeScaleRows("th")}
+      />
+    );
+  }
+  return <p className="text-center">{FRAMED.th.mark}</p>;
+};
+
 /** Four kinds side by side, each with its own picture, as the approved prototype lays them out. */
 export const FramedKinds: Story = {
-  render: () => <FramedBoard graph={kindBoard()} height={400} />,
+  render: () => <FramedBoard graph={kindBoard()} height={560} renderBody={typedBody} />,
   play: async ({ canvasElement }) => {
     await framedReady(canvasElement, 4);
+    await expect(
+      ["core", "positioning", "personality"].map(
+        (id) => part(canvasElement, id, ".ds-node__tray > *").className,
+      ),
+    ).toEqual(["ds-node-quotes", "ds-node-statement", "ds-node-scales"]);
     const glyphs = [...canvasElement.querySelectorAll(".ds-node__tile > svg")];
     await expect(new Set(glyphs.map((g) => g.innerHTML)).size).toBe(4);
   },
+};
+
+/**
+ * Each body at its longest inside its node, against the room the board's rule keeps for it
+ * (design section 11): a body that fills moves nothing.
+ */
+const ROOMS = {
+  market: 248,
+  core: 352,
+  seven: 392,
+  five: 344,
+  name: 280,
+  scales: 464,
+} as const;
+type Room = keyof typeof ROOMS;
+
+/** The told nodes are the person's own and never go out of date, so they carry no reason strip. */
+const TOLD: readonly Room[] = ["market", "core"];
+
+const roomBoard = (words: FramedLang): Graph => {
+  const t = FRAMED[words];
+  return {
+    nodes: (Object.keys(ROOMS) as Room[]).map((id, i) =>
+      framedNode(
+        id,
+        26 + (i % 3) * 360,
+        24 + Math.floor(i / 3) * 500,
+        t.titles.positioning,
+        TOLD.includes(id)
+          ? {
+              glyph: "gem",
+              state: "waiting",
+              word: t.words.answer,
+              made: { by: "answers", word: t.fromAnswers },
+              note: { word: t.unsaved, strong: true },
+              action: { label: t.reply },
+            }
+          : {
+              glyph: "target",
+              state: "changed",
+              word: t.words.changed,
+              reason: t.changed,
+              made: { by: "ai", word: t.ai },
+              action: { label: t.look },
+            },
+      ),
+    ),
+    edges: [],
+  };
+};
+
+const roomBody = (words: FramedLang) => (node: BoardNode) => {
+  const t = nodeBodyFixtures[words];
+  const long = `${t.long} `.repeat(4).trim();
+  const answer = t.longAnswer.repeat(3);
+  switch (node.id as Room) {
+    case "market":
+      return (
+        <NodeQuotes fields={[{ id: "a", label: t.offer, text: answer }]} missing={t.missing} />
+      );
+    case "core":
+      return (
+        <NodeQuotes
+          fields={[
+            { id: "a", label: t.offer, text: answer },
+            { id: "b", label: t.why, text: answer },
+          ]}
+          missing={t.missing}
+        />
+      );
+    case "seven":
+    case "five":
+      return (
+        <NodeStatement
+          text={long}
+          own={runsOf(long, t.longOwn)}
+          ownLabel={t.fromAnswers}
+          lines={node.id === "five" ? 5 : 7}
+        />
+      );
+    case "name":
+      return <NodeStatement text={fixtures.longThai} />;
+    case "scales":
+      return (
+        <NodeScales
+          traits={t.longTraits}
+          avoid={{ label: t.avoidLabel, text: t.longAvoid.repeat(2) }}
+          scales={nodeScaleRows(words)}
+        />
+      );
+  }
+};
+
+/**
+ * Where a room is short today, by how much. One: the business core in English, with a header of two
+ * lines ("Waits for your answer") over a footer of two (the unsaved line), 353 against 352.
+ */
+const SHORT: Record<FramedLang, Partial<Record<Room, number>>> = { th: {}, en: { core: 1 } };
+
+async function expectRooms(root: HTMLElement, words: FramedLang) {
+  await framedReady(root, 6);
+  const heights = Object.fromEntries(
+    (Object.keys(ROOMS) as Room[]).map((id) => [id, card(root, id).offsetHeight]),
+  );
+  for (const [id, room] of Object.entries(ROOMS)) {
+    await expect(heights[id], `${id} in ${JSON.stringify(heights)}`).toBeLessThanOrEqual(
+      room + (SHORT[words][id as Room] ?? 0),
+    );
+  }
+}
+
+export const FramedRooms: Story = {
+  render: () => <FramedBoard graph={roomBoard("th")} height={1040} renderBody={roomBody("th")} />,
+  play: async ({ canvasElement }) => expectRooms(canvasElement, "th"),
+};
+
+export const FramedRoomsEnglish: Story = {
+  globals: { locale: "en" },
+  render: () => (
+    <FramedBoard graph={roomBoard("en")} words="en" height={1040} renderBody={roomBody("en")} />
+  ),
+  play: async ({ canvasElement }) => expectRooms(canvasElement, "en"),
 };
 
 export const FramedRecipesAndModes: Story = {

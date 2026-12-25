@@ -3902,6 +3902,12 @@
   gap: var(--ds-space-inline-lg);
   margin: 0;
 }
+/* The text of the quotes and of the feeling is a node's body text, in a node or out of one. */
+.ds-node-quotes,
+.ds-node-scales {
+  font-size: var(--ds-type-body-sm-font-size);
+  line-height: var(--ds-type-body-sm-line-height);
+}
 .ds-node-quotes dt {
   color: var(--cmp-node-quotes-label);
   font-family: var(--ds-font-chrome);

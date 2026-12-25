@@ -275,7 +275,7 @@ export const en: Messages = {
     moreLines: "{count} more lines",
     menu: {
       label: "Menu of {title}",
-      open: "Open this step",
+      open: "Open this node",
       from: "Comes from",
       to: "Goes on to",
     },
