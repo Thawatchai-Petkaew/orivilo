@@ -85,7 +85,7 @@ describe("change recorder: refuses to start", () => {
     assert.equal(
       lines[0],
       `This run makes 3 calls to ${NODE_CHANGE_MODEL}, one per case, no retry, about 0.0360 US ` +
-        "dollars, at most 0.0840 (inferred, not measured).",
+        "dollars, at most 0.1230 (inferred, not measured).",
     );
     assert.ok(lines[1].includes(CONFIRM_FLAG));
   });
@@ -124,7 +124,7 @@ describe("change recorder: with the flag and a key", () => {
       assert.deepEqual([code, calls.length], [0, 3]);
       assert.deepEqual(
         calls.map((c) => c.body.max_tokens),
-        [700, 700, 1200],
+        [2000, 2000, 2500],
       );
       for (const [i, { body }] of calls.entries()) {
         assert.equal(body.model, NODE_CHANGE_MODEL);
@@ -241,7 +241,7 @@ describe("change recorder: the anthropic provider", () => {
     assert.deepEqual([code, existsSync(recordedPath)], [0, false]);
     assert.deepEqual(
       calls.map((c) => c.body.max_tokens),
-      [700, 700, 1200],
+      [2000, 2000, 2500],
     );
     for (const { url, body } of calls) {
       assert.equal(url, "https://api.anthropic.com/v1/messages");

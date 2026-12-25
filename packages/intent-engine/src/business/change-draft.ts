@@ -32,15 +32,18 @@ export const CHANGE_PROMPT_VERSION = "change-prompt-1";
 export const NODE_CHANGE_ADAPTER = { id: "node-change", version: "1" } as const;
 /** The caller's bound of the one call. */
 export const NODE_CHANGE_TIMEOUT_MS = 20_000;
-/** One sentence, or a personality with its scales. */
+/** One sentence, or a personality with its scales, and room for the thinking that comes first. */
 export const CHANGE_MAX_TOKENS: Record<ChangeTextNode, number> = {
-  positioning: 700,
-  "identity-frame": 1_200,
-  "core-idea": 700,
+  positioning: 2_000,
+  "identity-frame": 2_500,
+  "core-idea": 2_000,
 };
 
-/** Three words with commas, or a sentence or two. A person's own text may be longer and stays. */
-const PERSON_MAX = 200;
+/**
+ * The prompt asks for 200; the check leaves room for an old text that is asked back whole. A person's
+ * own text may be longer and stays.
+ */
+const PERSON_MAX = 300;
 const NEVER_MAX = 80;
 
 /** A literal list, not bounded numbers: the provider's schema then holds an `enum`. */
@@ -92,7 +95,7 @@ const PARAGRAPH: Record<ChangeTextNode, string[]> = {
   ],
   "identity-frame": [
     "The part is the brand personality, in parts that belong together. Give null for every part that stays as it is. When the wish touches both the texts and the scales, move them together.",
-    "`person`: how the brand behaves, not how well it performs. Three words or short phrases that differ, with commas between them, or a sentence or two when `start` has it as sentences. At most 200 characters.",
+    "`person`: how the brand behaves, not how well it performs. Three words or short phrases that differ, with commas between them, or a sentence or two when `start` has it as sentences. At most 200 characters, but an old text that `wish` holds whole comes back whole.",
     "`never`: one feeling the brand must never give, at most 80 characters.",
     "`scales`: one point from 1 to 5 on each scale, where 1 is the first end, 5 is the second end and 3 is between them:",
     "playful (serious to playful),",

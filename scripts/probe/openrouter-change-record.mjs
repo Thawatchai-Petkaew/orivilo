@@ -41,7 +41,7 @@ const {
 
 export const CONFIRM_FLAG = "--confirm";
 /** Per case, in millionths of a US dollar: 8,000 characters in, one token each, and a full answer. */
-const WORST = 28_000;
+const WORST = 41_000;
 const NO_WAY_ON = [401, 402, 403];
 // On the direct path a 400 is also how no credit arrives, and every request has the same form.
 const DIRECT_NO_WAY_ON = [400, ...NO_WAY_ON];

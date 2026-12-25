@@ -84,9 +84,9 @@ describe("the job", () => {
     expect(NODE_CHANGE_ADAPTER).toEqual({ id: "node-change", version: "1" });
     expect(NODE_CHANGE_TIMEOUT_MS).toBe(20_000);
     expect(CHANGE_MAX_TOKENS).toEqual({
-      positioning: 700,
-      "identity-frame": 1200,
-      "core-idea": 700,
+      positioning: 2000,
+      "identity-frame": 2500,
+      "core-idea": 2000,
     });
   });
 
@@ -204,6 +204,12 @@ describe("the prompt", () => {
     for (const prompt of all) expect(prompt).not.toMatch(/[\u2014\u00b7]/);
   });
 
+  it("asks for a short personality, and lets an old text come back whole", () => {
+    expect(changeSystemPromptOf("identity-frame")).toContain(
+      "At most 200 characters, but an old text that `wish` holds whole comes back whole.",
+    );
+  });
+
   it("describes each part in the words of the job that drafts it first", () => {
     const both = (node: ChangeTextNode, source: string, words: string) => {
       expect(source, words).toContain(words);
@@ -272,7 +278,7 @@ describe("the answer's form", () => {
     const bounds = [
       [300, (t: string) => ({ statement: t }), { now: NOW.positioning }],
       [300, (t: string) => ({ statement: t }), {}],
-      [200, (t: string) => parts({ person: t }), { now }],
+      [300, (t: string) => parts({ person: t }), { now }],
       [80, (t: string) => parts({ never: t }), { now }],
     ] as const;
     for (const [max, answer, over] of bounds) {
