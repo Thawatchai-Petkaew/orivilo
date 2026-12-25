@@ -216,11 +216,30 @@ const noDialog = () =>
 const focusOn = (root: HTMLElement, id: string) =>
   waitFor(() => expect(document.activeElement).toBe(nodeEl(root, id)));
 
-/** Closes the viewer with Escape; focus lands back on the node that opened it. */
+/**
+ * Design section 12: focus goes back to the card, or to the canvas where the card lies wholly under
+ * a floating part, as on a phone where the next step's line comes back over it.
+ */
+const focusBackInSight = (root: HTMLElement, id: string) =>
+  waitFor(() => {
+    const card = nodeEl(root, id);
+    const at = card.getBoundingClientRect();
+    const hidden = [...root.querySelectorAll(FLOATING)].some((part) => {
+      const over = part.getBoundingClientRect();
+      return (
+        over.left <= Math.max(0, at.left) &&
+        over.right >= Math.min(window.innerWidth, at.right) &&
+        over.top <= at.top &&
+        over.bottom >= at.bottom
+      );
+    });
+    expect(document.activeElement).toBe(hidden ? root.querySelector(".ds-board") : card);
+  });
+/** Closes the viewer with Escape; focus lands back where the person can see it. */
 export async function closeViewer(root: HTMLElement, id: string) {
   await userEvent.keyboard("{Escape}");
   await noDialog();
-  await focusOn(root, id);
+  await focusBackInSight(root, id);
 }
 
 /** What `honest-business-1` puts under the field it belongs to, per note key. */
@@ -4179,30 +4198,9 @@ async function pointerDPlay(root: HTMLElement, m: Messages, state: "D1" | "X1") 
     }
     await expect(within(pointer).queryAllByRole("button")).toHaveLength(0);
     await expectPointerInView(dialog);
-    await userEvent.keyboard("{Escape}");
-    await noDialog();
-    await focusBackInSight(root, id);
+    await closeViewer(root, id);
   }
 }
-/**
- * Design section 12: focus goes back to the card, or to the canvas where the card lies wholly under
- * a floating part, as on a phone where the next step's line comes back over it.
- */
-const focusBackInSight = (root: HTMLElement, id: string) =>
-  waitFor(() => {
-    const card = nodeEl(root, id);
-    const at = card.getBoundingClientRect();
-    const hidden = [...root.querySelectorAll(FLOATING)].some((part) => {
-      const over = part.getBoundingClientRect();
-      return (
-        over.left <= Math.max(0, at.left) &&
-        over.right >= Math.min(window.innerWidth, at.right) &&
-        over.top <= at.top &&
-        over.bottom >= at.bottom
-      );
-    });
-    expect(document.activeElement).toBe(hidden ? root.querySelector(".ds-board") : card);
-  });
 const pointerDStory = (id: "D1" | "X1", locale: Locale) =>
   nextStory(id, locale, (root, m) => atBothSizes(() => pointerDPlay(root, m, id)));
 export const PointerD1: Story = pointerDStory("D1", "th");
