@@ -680,11 +680,20 @@ export const en: Messages = {
     },
     intake: {
       heading: "Tell us about your business",
-      lede: "Answer in your own words. Only the first question is required. Leave any other empty and the board shows it as skipped.",
+      lede: "Two answers are enough to start: a project name and what you sell. The more you answer, the closer the drafts.",
       projectName: "Project name",
       industry: "What kind of business is it? A few words is enough.",
       website: "Your website, if you have one",
       optional: "Optional",
+      optionalValue: "Optional, but without this answer AI cannot draft the positioning.",
+      example: {
+        idea: "For example: home-roasted coffee, delivered to people who brew their own",
+        industry: "For example: restaurant, clinic, online shop",
+        customers: "For example: a mother of young children who orders each week",
+        problem: "For example: no time to go and buy it",
+        competitors: "For example: a shop in the mall, or doing it themselves",
+        value: "For example: roasted fresh every Monday",
+      },
       submit: "Save and show the board",
       pending: "Saving your answers",
       submitRun: "Save and let AI draft the brand",
@@ -1068,9 +1077,9 @@ export const en: Messages = {
     },
     label: {
       byRule: "Worked out by fixed rules from what you gave. Not decided by\u00a0AI.",
-      yourWords: "Your words, placed here by fixed rules. Not read by AI.",
+      yourWords: "Your words",
       aiUnavailable: "AI did not read these answers, so only your own words are shown.",
-      aiUnavailableRun: "AI did not read these answers.",
+      aiUnavailableRun: "AI could not sum up these answers, so they stand in your own words.",
       confidence: "Confidence numbers come from fixed rules, not from a test of accuracy.",
     },
     reading: {

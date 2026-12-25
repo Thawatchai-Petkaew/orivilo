@@ -78,6 +78,7 @@ import {
   inEnglish,
   textOf,
   th,
+  yourWordsIn,
 } from "./business-story-helpers";
 import {
   fromModelNote,
@@ -246,7 +247,7 @@ async function expectViewer(
       if (node.state === "skipped") await expect(textOf(el)).toContain(m.business.state.skipped);
     } else {
       await expect(el.querySelector("bdi")?.textContent).toBe(f.answer.text);
-      await expect(textOf(el)).toContain(m.business.label.yourWords);
+      await expect(yourWordsIn(el, m)).not.toHaveLength(0);
     }
   }
   await expect(d.queryAllByText(m.business.label.yourWords)).toHaveLength(given.length);
@@ -1509,7 +1510,7 @@ async function expectReadings(
     if (f.answer === null && f.readings.length > 0) {
       await expect(textOf(el)).not.toContain(m.business.state.empty);
       await expect(textOf(el)).not.toContain(m.business.state.skipped);
-      await expect(textOf(el)).not.toContain(m.business.label.yourWords);
+      await expect(yourWordsIn(el, m)).toHaveLength(0);
     }
     for (const [i, r] of f.readings.entries()) {
       const li = items[i] as HTMLElement;

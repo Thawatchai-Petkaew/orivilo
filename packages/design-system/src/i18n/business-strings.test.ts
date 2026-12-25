@@ -25,6 +25,7 @@ import {
   belowFloorLine,
   fieldLabel,
   fromModelNote,
+  intakeExample,
   intakeLabel,
   nodeTitle,
   phraseParts,
@@ -75,6 +76,14 @@ const SPEC_KEYS = [
   "business.intake.industry",
   "business.intake.website",
   "business.intake.optional",
+  // ORV-366 PR A: what an empty answer costs, and one example for each of the six questions.
+  "business.intake.optionalValue",
+  "business.intake.example.idea",
+  "business.intake.example.industry",
+  "business.intake.example.customers",
+  "business.intake.example.problem",
+  "business.intake.example.competitors",
+  "business.intake.example.value",
   "business.intake.submit",
   "business.intake.pending",
   "business.intake.offerRequired",
@@ -748,6 +757,56 @@ describe("business readings, strings", () => {
     );
     expect(belowFloorLine(messagesFor("th"), reading)).toBe(
       "ยังไม่แน่ชัดพอจะนำไปใช้: ข้อความมีไม่ถึง 20 คำ",
+    );
+  });
+});
+
+/** ORV-366 rows 1 to 4: the form's lines and the label of an answer, word for word from its spec. */
+describe("the form's words and examples", () => {
+  const LINES = {
+    en: {
+      lede: "Two answers are enough to start: a project name and what you sell. The more you answer, the closer the drafts.",
+      optionalValue: "Optional, but without this answer AI cannot draft the positioning.",
+      yourWords: "Your words",
+      aiUnavailableRun: "AI could not sum up these answers, so they stand in your own words.",
+      examples: {
+        projectName: undefined,
+        idea: "For example: home-roasted coffee, delivered to people who brew their own",
+        industry: "For example: restaurant, clinic, online shop",
+        customers: "For example: a mother of young children who orders each week",
+        problem: "For example: no time to go and buy it",
+        competitors: "For example: a shop in the mall, or doing it themselves",
+        value: "For example: roasted fresh every Monday",
+        website: undefined,
+      },
+    },
+    th: {
+      lede: "ตอบแค่สองข้อก็เริ่มได้: ชื่อโปรเจกต์ และสิ่งที่คุณขาย ยิ่งตอบมาก ร่างที่ได้ยิ่งตรง",
+      optionalValue: "ไม่บังคับ แต่ถ้าไม่ตอบข้อนี้ AI จะร่างจุดยืนไม่ได้",
+      yourWords: "คำของคุณ",
+      aiUnavailableRun: "AI สรุปคำตอบเหล่านี้ไม่สำเร็จ จึงแสดงตามคำของคุณ",
+      examples: {
+        projectName: undefined,
+        idea: "เช่น กาแฟคั่วเองส่งถึงบ้าน สำหรับคนทำงานที่ชงเอง",
+        industry: "เช่น ร้านอาหาร คลินิก ร้านออนไลน์",
+        customers: "เช่น คุณแม่ลูกเล็กที่สั่งทุกสัปดาห์",
+        problem: "เช่น ไม่มีเวลาไปซื้อเอง",
+        competitors: "เช่น ร้านในห้าง หรือทำเอง",
+        value: "เช่น คั่วใหม่ทุกวันจันทร์",
+        website: undefined,
+      },
+    },
+  };
+
+  it.each(LOCALES)("%s: says what the spec says", (locale) => {
+    const m = messagesFor(locale);
+    const want = LINES[locale];
+    expect(m.business.intake.lede).toBe(want.lede);
+    expect(m.business.intake.optionalValue).toBe(want.optionalValue);
+    expect(m.business.label.yourWords).toBe(want.yourWords);
+    expect(m.business.label.aiUnavailableRun).toBe(want.aiUnavailableRun);
+    expect(Object.fromEntries(INTAKE_FIELDS.map((f) => [f.key, intakeExample(m, f.key)]))).toEqual(
+      want.examples,
     );
   });
 });

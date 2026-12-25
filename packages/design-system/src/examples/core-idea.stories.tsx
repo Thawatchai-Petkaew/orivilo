@@ -14,7 +14,15 @@ import { fill, type Messages } from "../i18n/messages/index";
 import { expectNoGlyphClip, expectSameHeight, resolvedColor } from "../testing/visual-asserts";
 import { BusinessBoardScreen } from "./business-board";
 import { BRAND_DRAFTS, foundationProject } from "./business-fixtures";
-import { atWindow, en, expectFitsAt360, FixtureNote, textOf, th } from "./business-story-helpers";
+import {
+  atWindow,
+  en,
+  expectFitsAt360,
+  FixtureNote,
+  textOf,
+  th,
+  yourWordsIn,
+} from "./business-story-helpers";
 import { nodeTitle } from "./business-text";
 import {
   CORE_IDEA_TEXT,
@@ -900,7 +908,7 @@ async function expectIdeas(v: HTMLElement, m: Messages, locale: Lang) {
     await expect(getComputedStyle(idea).fontSize).toBe("16px");
     await expect(textOf(row)).toContain(m.business.draft.by);
     await expect(textOf(row)).toContain(option.quotes[0]?.text ?? "");
-    await expect(textOf(row)).not.toContain(m.business.label.yourWords);
+    await expect(yourWordsIn(row, m)).toHaveLength(0);
   }
   await expect(textOf(v)).not.toContain(modelId);
 }

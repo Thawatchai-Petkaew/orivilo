@@ -28,6 +28,7 @@ import {
   inEnglish,
   textOf,
   th,
+  yourWordsIn,
 } from "./business-story-helpers";
 import {
   decisionRule,
@@ -515,7 +516,7 @@ async function expectDoneFoundation(root: HTMLElement, m: Messages, g: Guidebook
   await expect(
     [...must(identity.querySelector("[data-field=never]"), "never").children].map(textOf),
   ).toEqual([gb.field.never, gb.state.empty]);
-  await expect(textOf(identity)).toContain(gb.label.yourWords);
+  await expect(yourWordsIn(identity, m)).not.toHaveLength(0);
   const points = [...identity.querySelectorAll("[data-field=personality] dl dd")].map(textOf);
   await expect(points).toEqual(PERSONALITY_AXES.map((axis) => axisWords(m, axis, 4)));
   await expect(textOf(itemEl(root, "identity-frame")).split(gb.identity.hypothesis)).toHaveLength(
@@ -541,7 +542,7 @@ async function expectDoneFoundation(root: HTMLElement, m: Messages, g: Guidebook
   await expect(stateOf("core-idea")).toBe(gb.state.agreed);
   await expect(px(statement("core-idea"))).toBe("20px");
   await expect(textOf(one("core-idea"))).toContain(gb.coreIdea.gatePassed);
-  await expect(textOf(one("core-idea"))).toContain(gb.label.yourWords);
+  await expect(yourWordsIn(one("core-idea"), m)).not.toHaveLength(0);
   // Among the foundation items, the rule is the architecture's alone.
   const rules = [...sectionEl(root, "foundation").querySelectorAll("[data-rule]")];
   await expect(rules).toHaveLength(1);
@@ -1753,7 +1754,7 @@ async function draftedPlay(canvasElement: HTMLElement, m: Messages) {
   for (const id of ["identity-frame", "core-idea"]) {
     const item = itemEl(canvasElement, id);
     await expect(textOf(item), id).toContain(m.business.draft.chosen);
-    await expect(textOf(item), id).not.toContain(m.business.label.yourWords);
+    await expect(yourWordsIn(item, m), id).toHaveLength(0);
     await expect(textOf(item), id).not.toContain(m.business.positioning.by.own);
   }
 }

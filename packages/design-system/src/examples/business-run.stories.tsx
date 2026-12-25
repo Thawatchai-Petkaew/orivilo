@@ -1126,6 +1126,7 @@ export const UnreadFormWhileTheRunGoesOn: Story = {
   args: { moment: "brand", unread: true },
   play: async ({ canvasElement: root }) => {
     await wide(root, async () => {
+      await expect(textOf(root)).toContain(th.business.label.aiUnavailableRun);
       await expect(textOf(root)).toContain(th.business.errors.aiFailedRun);
       await expect(textOf(root)).not.toContain(th.business.errors.aiFailed);
       await expect(textOf(root)).not.toContain(th.business.label.aiUnavailable);

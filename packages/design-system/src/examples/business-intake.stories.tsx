@@ -16,7 +16,7 @@ import {
   textOf,
   th,
 } from "./business-story-helpers";
-import { intakeLabel } from "./business-text";
+import { intakeExample, intakeLabel } from "./business-text";
 
 const onSubmit = fn();
 
@@ -111,6 +111,38 @@ export const NotConfiguredEnglish: Story = {
 
 // ----- the form -----
 
+/** The lines between a question and its field, as a person sees them: none runs into the next. */
+const notesOf = (el: HTMLElement) =>
+  [...(el.closest(".ds-field") as HTMLElement).querySelectorAll("p, p > span")]
+    .filter((node) => node.childElementCount === 0)
+    .map((node) => ({ text: textOf(node as HTMLElement), box: node.getBoundingClientRect() }));
+
+/**
+ * ORV-366 rows 2 and 3: each of the six questions has its example in view between the question and
+ * the field, and what is optional on a line of its own under it. The example is never in the field.
+ */
+async function expectExamples(canvas: ReturnType<typeof within>, m: Messages) {
+  for (const { key, required } of INTAKE_FIELDS) {
+    const el = control(canvas, m, key);
+    const optional = key === "value" ? m.business.intake.optionalValue : m.business.intake.optional;
+    const want = [intakeExample(m, key), required ? undefined : optional].filter(
+      (line) => line !== undefined,
+    );
+    const notes = notesOf(el);
+    await expect(notes.map((note) => note.text)).toEqual(want);
+    let above = (el.labels?.[0] as HTMLElement).getBoundingClientRect().bottom;
+    for (const { box } of notes) {
+      await expect(box.height).toBeGreaterThan(0);
+      await expect(box.top).toBeGreaterThanOrEqual(above - 0.5);
+      above = box.bottom;
+    }
+    await expect(el.getBoundingClientRect().top).toBeGreaterThanOrEqual(above);
+    if (want.length === 0) await expect(el).not.toHaveAttribute("aria-describedby");
+    else await expect(el).toHaveAccessibleDescription(want.join(" "));
+    await expect(el).not.toHaveAttribute("placeholder");
+  }
+}
+
 /** The form as it opens, in `intake-fields-1` order: eight empty fields, two required, one primary action. */
 async function formPlay(canvasElement: HTMLElement, m: Messages) {
   const canvas = within(canvasElement);
@@ -149,7 +181,7 @@ async function formPlay(canvasElement: HTMLElement, m: Messages) {
     3,
     null,
   ]);
-  // Required on the name and the idea only; the other six say optional.
+  // Required on the name and the idea only; five of the others say optional, `value` says more.
   await expect(els.map((el) => el.getAttribute("aria-required"))).toEqual([
     "true",
     "true",
@@ -160,7 +192,8 @@ async function formPlay(canvasElement: HTMLElement, m: Messages) {
     null,
     null,
   ]);
-  await expect(canvas.getAllByText(m.business.intake.optional)).toHaveLength(6);
+  await expect(canvas.getAllByText(m.business.intake.optional)).toHaveLength(5);
+  await expectExamples(canvas, m);
   // The website is a text input that asks for a URL keyboard; no field has a length attribute or a counter.
   const website = control(canvas, m, "website");
   await expect(website).toHaveAttribute("type", "text");
@@ -189,6 +222,33 @@ export const FormEnglish: Story = {
   decorators: [inEnglish],
   play: async ({ canvasElement }) => {
     await formPlay(canvasElement, en);
+  },
+};
+
+/** Two answers are enough: the examples stay in view while they type, and none of them is sent. */
+async function twoAnswersPlay(canvasElement: HTMLElement, m: Messages) {
+  onSubmit.mockClear();
+  const canvas = within(canvasElement);
+  await userEvent.type(control(canvas, m, "projectName"), "x");
+  await userEvent.type(control(canvas, m, "idea"), "ok");
+  await expectExamples(canvas, m);
+  await userEvent.click(canvas.getByRole("button", { name: m.business.intake.submit }));
+  await expect(onSubmit).toHaveBeenCalledTimes(1);
+  await expect(onSubmit).toHaveBeenCalledWith({ projectName: "x", idea: "ok" });
+}
+
+export const TwoAnswers: Story = {
+  args: { onSubmit },
+  play: async ({ canvasElement }) => {
+    await twoAnswersPlay(canvasElement, th);
+  },
+};
+
+export const TwoAnswersEnglish: Story = {
+  args: { onSubmit },
+  decorators: [inEnglish],
+  play: async ({ canvasElement }) => {
+    await twoAnswersPlay(canvasElement, en);
   },
 };
 
@@ -532,6 +592,10 @@ async function narrowPlay(canvasElement: HTMLElement, m: Messages) {
     expect(canvasElement.querySelectorAll('[aria-invalid="true"]')).toHaveLength(2),
   );
   await expectFitsAt360(canvasElement);
+  await expect(notesOf(control(canvas, m, "value")).map((note) => note.text)).toEqual([
+    intakeExample(m, "value"),
+    m.business.intake.optionalValue,
+  ]);
   // The fields fill the column, one edge for the header and every control.
   const left = canvasElement.querySelector("h1")?.getBoundingClientRect().left ?? 0;
   for (const key of ["projectName", "idea", "website"] as const) {

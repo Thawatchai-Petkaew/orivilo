@@ -645,6 +645,11 @@ export function intakeLabel(m: Messages, key: IntakeField): string {
   }
 }
 
+/** The example under a question of the form (`example-1`); the name and the website need none. */
+export function intakeExample(m: Messages, key: IntakeField): string | undefined {
+  return key === "projectName" || key === "website" ? undefined : m.business.intake.example[key];
+}
+
 /** The date a project was saved, as `formatReadAt` of the brand report shows a read: Bangkok time. */
 export function formatSavedAt(iso: string, locale: Locale): string {
   const date = new Date(iso);

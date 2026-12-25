@@ -20,6 +20,10 @@ export const en = messagesFor("en");
  */
 export const textOf = (el: Element) => (el.textContent ?? "").replace(/[ \t\n\r\f]+/g, " ");
 
+/** The "Your words" labels in `el`: whole lines, because other lines hold the same two words. */
+export const yourWordsIn = (el: Element, m: Messages) =>
+  [...el.querySelectorAll("p, dd")].filter((line) => textOf(line) === m.business.label.yourWords);
+
 /**
  * The filled `image.limits` line of the lineup editor's head, with the labels and the size typed
  * here from the limits of `IMAGE_UPLOAD_LIMITS` (PNG, JPEG, WebP; 4,000,000 bytes), as the parent

@@ -5687,7 +5687,7 @@ Agreed
 Not yet checked against: Brand personality
 The one thing to remember
 A quiet seat by the canal and the smell of fresh roast.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Core idea
 Fresh coffee roasted each morning, served so old town workers can sit quietly.
 Written by you.
@@ -5700,7 +5700,7 @@ Agreed
 Not yet checked against: Brand personality
 The one thing to remember
 A quiet seat by the canal and the smell of fresh roast.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Core idea
 Fresh coffee roasted each morning, served so old town workers can sit quietly.
 Written by you."
@@ -6369,10 +6369,10 @@ exports[`the words of the node views, en > given identity-frame controls > en: g
 Given by you
 Three words for your brand as a person
 Like the neighbour who brews your coffee every morning, quiet but caring.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 How it should never feel
 Never so polished that people hesitate to walk in.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
@@ -6393,10 +6393,10 @@ exports[`the words of the node views, en > given identity-frame read > en: given
 Given by you
 Three words for your brand as a person
 Like the neighbour who brews your coffee every morning, quiet but caring.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 How it should never feel
 Never so polished that people hesitate to walk in.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
@@ -6841,10 +6841,10 @@ Given by you
 Not yet checked against: Positioning
 Three words for your brand as a person
 Like the neighbour who brews your coffee every morning, quiet but caring.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 How it should never feel
 Never so polished that people hesitate to walk in.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
@@ -6866,10 +6866,10 @@ Given by you
 Not yet checked against: Positioning
 Three words for your brand as a person
 Like the neighbour who brews your coffee every morning, quiet but caring.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 How it should never feel
 Never so polished that people hesitate to walk in.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Personality
 These five scales are ORIVILO's working words for a brand's personality, not a tested method.
 From Serious to Playful
@@ -9550,10 +9550,10 @@ exports[`the words of the node views, en > positioning agreed audience controls 
 From your answers
 Customers
 Mai designs for a living nearby and stops in every morning.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Their problem
 She wants a quiet seat, good coffee and no wait.
-Your words, placed here by fixed rules. Not read by AI."
+Your words"
 `;
 
 exports[`the words of the node views, en > positioning agreed audience read > en: positioning agreed audience read 1`] = `
@@ -9561,10 +9561,10 @@ exports[`the words of the node views, en > positioning agreed audience read > en
 From your answers
 Customers
 Mai designs for a living nearby and stops in every morning.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Their problem
 She wants a quiet seat, good coffee and no wait.
-Your words, placed here by fixed rules. Not read by AI."
+Your words"
 `;
 
 exports[`the words of the node views, en > positioning agreed business-core controls > en: positioning agreed business-core controls 1`] = `
@@ -9572,7 +9572,7 @@ exports[`the words of the node views, en > positioning agreed business-core cont
 From your answers
 What you offer
 A roastery and bakery for people who work in the old town.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -9584,7 +9584,7 @@ exports[`the words of the node views, en > positioning agreed business-core read
 From your answers
 What you offer
 A roastery and bakery for people who work in the old town.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -9598,7 +9598,7 @@ Category
 Nothing given yet
 What customers choose instead
 The chain cafe at the end of the lane, and canned coffee from the corner shop.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Competitors' colours are not part of this step."
 `;
 
@@ -9609,7 +9609,7 @@ Category
 Nothing given yet
 What customers choose instead
 The chain cafe at the end of the lane, and canned coffee from the corner shop.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Competitors' colours are not part of this step."
 `;
 
@@ -9619,7 +9619,7 @@ You agreed to this positioning.
 Agreed
 What only you give
 Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Positioning statement
 The only cafe on the canal that roasts its beans fresh each morning for the old town's workers.
 Written by you."
@@ -9631,7 +9631,7 @@ You agreed to this positioning.
 Agreed
 What only you give
 Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Positioning statement
 The only cafe on the canal that roasts its beans fresh each morning for the old town's workers.
 Written by you."
@@ -9642,13 +9642,13 @@ exports[`the words of the node views, en > positioning agreed situation controls
 From your answers
 Business type
 Coffee shop and bakery
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 The business type code (TSIC) is not matched yet: ORIVILO does not hold the code list yet.
 Business name
 Nothing given yet
 Website
 https://canalside-cafe.example/
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Kept as an address. Not read in this version."
 `;
 
@@ -9657,13 +9657,13 @@ exports[`the words of the node views, en > positioning agreed situation read > e
 From your answers
 Business type
 Coffee shop and bakery
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 The business type code (TSIC) is not matched yet: ORIVILO does not hold the code list yet.
 Business name
 Nothing given yet
 Website
 https://canalside-cafe.example/
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Kept as an address. Not read in this version."
 `;
 
@@ -9672,10 +9672,10 @@ exports[`the words of the node views, en > positioning drafted audience controls
 From your answers
 Customers
 Mai designs for a living nearby and stops in every morning.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Their problem
 She wants a quiet seat, good coffee and no wait.
-Your words, placed here by fixed rules. Not read by AI."
+Your words"
 `;
 
 exports[`the words of the node views, en > positioning drafted audience read > en: positioning drafted audience read 1`] = `
@@ -9683,10 +9683,10 @@ exports[`the words of the node views, en > positioning drafted audience read > e
 From your answers
 Customers
 Mai designs for a living nearby and stops in every morning.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Their problem
 She wants a quiet seat, good coffee and no wait.
-Your words, placed here by fixed rules. Not read by AI."
+Your words"
 `;
 
 exports[`the words of the node views, en > positioning drafted business-core controls > en: positioning drafted business-core controls 1`] = `
@@ -9694,7 +9694,7 @@ exports[`the words of the node views, en > positioning drafted business-core con
 From your answers
 What you offer
 A roastery and bakery for people who work in the old town.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -9706,7 +9706,7 @@ exports[`the words of the node views, en > positioning drafted business-core rea
 From your answers
 What you offer
 A roastery and bakery for people who work in the old town.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -9720,7 +9720,7 @@ Category
 Nothing given yet
 What customers choose instead
 The chain cafe at the end of the lane, and canned coffee from the corner shop.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Competitors' colours are not part of this step."
 `;
 
@@ -9731,7 +9731,7 @@ Category
 Nothing given yet
 What customers choose instead
 The chain cafe at the end of the lane, and canned coffee from the corner shop.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Competitors' colours are not part of this step."
 `;
 
@@ -9741,7 +9741,7 @@ A gate: nothing builds on this until you agree to it.
 Waiting for your choice
 What only you give
 Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Drafted by AI from your answers. Pick one, edit it, or write your own.
 Option 1
 Used for now
@@ -9790,7 +9790,7 @@ A gate: nothing builds on this until you agree to it.
 Waiting for your choice
 What only you give
 Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
-Your words, placed here by fixed rules. Not read by AI."
+Your words"
 `;
 
 exports[`the words of the node views, en > positioning drafted situation controls > en: positioning drafted situation controls 1`] = `
@@ -9798,13 +9798,13 @@ exports[`the words of the node views, en > positioning drafted situation control
 From your answers
 Business type
 Coffee shop and bakery
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 The business type code (TSIC) is not matched yet: ORIVILO does not hold the code list yet.
 Business name
 Nothing given yet
 Website
 https://canalside-cafe.example/
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Kept as an address. Not read in this version."
 `;
 
@@ -9813,13 +9813,13 @@ exports[`the words of the node views, en > positioning drafted situation read > 
 From your answers
 Business type
 Coffee shop and bakery
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 The business type code (TSIC) is not matched yet: ORIVILO does not hold the code list yet.
 Business name
 Nothing given yet
 Website
 https://canalside-cafe.example/
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Kept as an address. Not read in this version."
 `;
 
@@ -9852,7 +9852,7 @@ exports[`the words of the node views, en > positioning draftedHostile business-c
 From your answers
 What you offer
 A cafe <script>alert(1)</script> for the old town
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -9864,7 +9864,7 @@ exports[`the words of the node views, en > positioning draftedHostile business-c
 From your answers
 What you offer
 A cafe <script>alert(1)</script> for the old town
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -9901,7 +9901,7 @@ A gate: nothing builds on this until you agree to it.
 Waiting for your choice
 What only you give
 Beans <script>alert(1)</script> roasted fresh
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Drafted by AI from your answers. Pick one, edit it, or write your own.
 Option 1
 Used for now
@@ -9934,7 +9934,7 @@ A gate: nothing builds on this until you agree to it.
 Waiting for your choice
 What only you give
 Beans <script>alert(1)</script> roasted fresh
-Your words, placed here by fixed rules. Not read by AI."
+Your words"
 `;
 
 exports[`the words of the node views, en > positioning draftedHostile situation controls > en: positioning draftedHostile situation controls 1`] = `
@@ -9965,7 +9965,7 @@ A gate: nothing builds on this until you agree to it.
 Waiting for your choice
 What only you give
 Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Drafted by AI from your answers. Pick one, edit it, or write your own.
 Option 1
 A drafted line
@@ -10007,7 +10007,7 @@ A gate: nothing builds on this until you agree to it.
 Waiting for your choice
 What only you give
 Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Drafted by AI from your answers. Pick one, edit it, or write your own.
 Option 1
 Used for now
@@ -10056,10 +10056,10 @@ exports[`the words of the node views, en > positioning hostile audience controls
 From your answers
 Customers
 Mai designs for a living nearby and stops in every morning.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Their problem
 She wants a quiet seat, good coffee and no wait.
-Your words, placed here by fixed rules. Not read by AI."
+Your words"
 `;
 
 exports[`the words of the node views, en > positioning hostile audience read > en: positioning hostile audience read 1`] = `
@@ -10067,10 +10067,10 @@ exports[`the words of the node views, en > positioning hostile audience read > e
 From your answers
 Customers
 Mai designs for a living nearby and stops in every morning.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Their problem
 She wants a quiet seat, good coffee and no wait.
-Your words, placed here by fixed rules. Not read by AI."
+Your words"
 `;
 
 exports[`the words of the node views, en > positioning hostile business-core controls > en: positioning hostile business-core controls 1`] = `
@@ -10078,7 +10078,7 @@ exports[`the words of the node views, en > positioning hostile business-core con
 From your answers
 What you offer
 A roastery and bakery for people who work in the old town.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -10090,7 +10090,7 @@ exports[`the words of the node views, en > positioning hostile business-core rea
 From your answers
 What you offer
 A roastery and bakery for people who work in the old town.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -10104,7 +10104,7 @@ Category
 Nothing given yet
 What customers choose instead
 The chain cafe at the end of the lane, and canned coffee from the corner shop.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Competitors' colours are not part of this step."
 `;
 
@@ -10115,7 +10115,7 @@ Category
 Nothing given yet
 What customers choose instead
 The chain cafe at the end of the lane, and canned coffee from the corner shop.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Competitors' colours are not part of this step."
 `;
 
@@ -10125,7 +10125,7 @@ You agreed to this positioning.
 Agreed
 What only you give
 Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Positioning statement
 <img src=x onerror=alert(1)>
 Written by you."
@@ -10137,7 +10137,7 @@ You agreed to this positioning.
 Agreed
 What only you give
 Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Positioning statement
 <img src=x onerror=alert(1)>
 Written by you."
@@ -10148,13 +10148,13 @@ exports[`the words of the node views, en > positioning hostile situation control
 From your answers
 Business type
 Coffee shop and bakery
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 The business type code (TSIC) is not matched yet: ORIVILO does not hold the code list yet.
 Business name
 Nothing given yet
 Website
 https://canalside-cafe.example/
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Kept as an address. Not read in this version."
 `;
 
@@ -10163,13 +10163,13 @@ exports[`the words of the node views, en > positioning hostile situation read > 
 From your answers
 Business type
 Coffee shop and bakery
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 The business type code (TSIC) is not matched yet: ORIVILO does not hold the code list yet.
 Business name
 Nothing given yet
 Website
 https://canalside-cafe.example/
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Kept as an address. Not read in this version."
 `;
 
@@ -10178,10 +10178,10 @@ exports[`the words of the node views, en > positioning long audience controls > 
 From your answers
 Customers
 Mai designs for a living nearby and stops in every morning.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Their problem
 She wants a quiet seat, good coffee and no wait.
-Your words, placed here by fixed rules. Not read by AI."
+Your words"
 `;
 
 exports[`the words of the node views, en > positioning long audience read > en: positioning long audience read 1`] = `
@@ -10189,10 +10189,10 @@ exports[`the words of the node views, en > positioning long audience read > en: 
 From your answers
 Customers
 Mai designs for a living nearby and stops in every morning.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Their problem
 She wants a quiet seat, good coffee and no wait.
-Your words, placed here by fixed rules. Not read by AI."
+Your words"
 `;
 
 exports[`the words of the node views, en > positioning long business-core controls > en: positioning long business-core controls 1`] = `
@@ -10200,7 +10200,7 @@ exports[`the words of the node views, en > positioning long business-core contro
 From your answers
 What you offer
 A roastery and bakery for people who work in the old town.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -10212,7 +10212,7 @@ exports[`the words of the node views, en > positioning long business-core read >
 From your answers
 What you offer
 A roastery and bakery for people who work in the old town.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -10226,7 +10226,7 @@ Category
 Nothing given yet
 What customers choose instead
 The chain cafe at the end of the lane, and canned coffee from the corner shop.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Competitors' colours are not part of this step."
 `;
 
@@ -10237,7 +10237,7 @@ Category
 Nothing given yet
 What customers choose instead
 The chain cafe at the end of the lane, and canned coffee from the corner shop.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Competitors' colours are not part of this step."
 `;
 
@@ -10247,7 +10247,7 @@ You agreed to this positioning.
 Agreed
 What only you give
 Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Positioning statement
 บริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชนบริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชนบริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชนบริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิท
 Written by you."
@@ -10259,7 +10259,7 @@ You agreed to this positioning.
 Agreed
 What only you give
 Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Positioning statement
 บริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชนบริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชนบริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชนบริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิท
 Written by you."
@@ -10270,13 +10270,13 @@ exports[`the words of the node views, en > positioning long situation controls >
 From your answers
 Business type
 Coffee shop and bakery
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 The business type code (TSIC) is not matched yet: ORIVILO does not hold the code list yet.
 Business name
 Nothing given yet
 Website
 https://canalside-cafe.example/
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Kept as an address. Not read in this version."
 `;
 
@@ -10285,13 +10285,13 @@ exports[`the words of the node views, en > positioning long situation read > en:
 From your answers
 Business type
 Coffee shop and bakery
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 The business type code (TSIC) is not matched yet: ORIVILO does not hold the code list yet.
 Business name
 Nothing given yet
 Website
 https://canalside-cafe.example/
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Kept as an address. Not read in this version."
 `;
 
@@ -10300,10 +10300,10 @@ exports[`the words of the node views, en > positioning open audience controls > 
 From your answers
 Customers
 Mai designs for a living nearby and stops in every morning.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Their problem
 She wants a quiet seat, good coffee and no wait.
-Your words, placed here by fixed rules. Not read by AI."
+Your words"
 `;
 
 exports[`the words of the node views, en > positioning open audience read > en: positioning open audience read 1`] = `
@@ -10311,10 +10311,10 @@ exports[`the words of the node views, en > positioning open audience read > en: 
 From your answers
 Customers
 Mai designs for a living nearby and stops in every morning.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Their problem
 She wants a quiet seat, good coffee and no wait.
-Your words, placed here by fixed rules. Not read by AI."
+Your words"
 `;
 
 exports[`the words of the node views, en > positioning open business-core controls > en: positioning open business-core controls 1`] = `
@@ -10322,7 +10322,7 @@ exports[`the words of the node views, en > positioning open business-core contro
 From your answers
 What you offer
 A roastery and bakery for people who work in the old town.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -10334,7 +10334,7 @@ exports[`the words of the node views, en > positioning open business-core read >
 From your answers
 What you offer
 A roastery and bakery for people who work in the old town.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -10348,7 +10348,7 @@ Category
 Nothing given yet
 What customers choose instead
 The chain cafe at the end of the lane, and canned coffee from the corner shop.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Competitors' colours are not part of this step."
 `;
 
@@ -10359,7 +10359,7 @@ Category
 Nothing given yet
 What customers choose instead
 The chain cafe at the end of the lane, and canned coffee from the corner shop.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Competitors' colours are not part of this step."
 `;
 
@@ -10369,7 +10369,7 @@ A gate: nothing builds on this until you agree to it.
 Not confirmed yet
 What only you give
 Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Positioning statement
 Draft options from my answers
 Write my own
@@ -10382,7 +10382,7 @@ A gate: nothing builds on this until you agree to it.
 Not confirmed yet
 What only you give
 Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
-Your words, placed here by fixed rules. Not read by AI."
+Your words"
 `;
 
 exports[`the words of the node views, en > positioning open situation controls > en: positioning open situation controls 1`] = `
@@ -10390,13 +10390,13 @@ exports[`the words of the node views, en > positioning open situation controls >
 From your answers
 Business type
 Coffee shop and bakery
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 The business type code (TSIC) is not matched yet: ORIVILO does not hold the code list yet.
 Business name
 Nothing given yet
 Website
 https://canalside-cafe.example/
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Kept as an address. Not read in this version."
 `;
 
@@ -10405,13 +10405,13 @@ exports[`the words of the node views, en > positioning open situation read > en:
 From your answers
 Business type
 Coffee shop and bakery
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 The business type code (TSIC) is not matched yet: ORIVILO does not hold the code list yet.
 Business name
 Nothing given yet
 Website
 https://canalside-cafe.example/
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Kept as an address. Not read in this version."
 `;
 
@@ -10420,10 +10420,10 @@ exports[`the words of the node views, en > positioning skipped audience controls
 From your answers
 Customers
 Mai designs for a living nearby and stops in every morning.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Their problem
 She wants a quiet seat, good coffee and no wait.
-Your words, placed here by fixed rules. Not read by AI."
+Your words"
 `;
 
 exports[`the words of the node views, en > positioning skipped audience read > en: positioning skipped audience read 1`] = `
@@ -10431,10 +10431,10 @@ exports[`the words of the node views, en > positioning skipped audience read > e
 From your answers
 Customers
 Mai designs for a living nearby and stops in every morning.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Their problem
 She wants a quiet seat, good coffee and no wait.
-Your words, placed here by fixed rules. Not read by AI."
+Your words"
 `;
 
 exports[`the words of the node views, en > positioning skipped business-core controls > en: positioning skipped business-core controls 1`] = `
@@ -10442,7 +10442,7 @@ exports[`the words of the node views, en > positioning skipped business-core con
 From your answers
 What you offer
 A roastery and bakery for people who work in the old town.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -10454,7 +10454,7 @@ exports[`the words of the node views, en > positioning skipped business-core rea
 From your answers
 What you offer
 A roastery and bakery for people who work in the old town.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -10468,7 +10468,7 @@ Category
 Nothing given yet
 What customers choose instead
 The chain cafe at the end of the lane, and canned coffee from the corner shop.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Competitors' colours are not part of this step."
 `;
 
@@ -10479,7 +10479,7 @@ Category
 Nothing given yet
 What customers choose instead
 The chain cafe at the end of the lane, and canned coffee from the corner shop.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Competitors' colours are not part of this step."
 `;
 
@@ -10489,7 +10489,7 @@ A gate: nothing builds on this until you agree to it.
 Skipped for now
 What only you give
 Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Positioning statement
 Draft options from my answers
 Write my own"
@@ -10501,7 +10501,7 @@ A gate: nothing builds on this until you agree to it.
 Skipped for now
 What only you give
 Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
-Your words, placed here by fixed rules. Not read by AI."
+Your words"
 `;
 
 exports[`the words of the node views, en > positioning skipped situation controls > en: positioning skipped situation controls 1`] = `
@@ -10509,13 +10509,13 @@ exports[`the words of the node views, en > positioning skipped situation control
 From your answers
 Business type
 Coffee shop and bakery
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 The business type code (TSIC) is not matched yet: ORIVILO does not hold the code list yet.
 Business name
 Nothing given yet
 Website
 https://canalside-cafe.example/
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Kept as an address. Not read in this version."
 `;
 
@@ -10524,13 +10524,13 @@ exports[`the words of the node views, en > positioning skipped situation read > 
 From your answers
 Business type
 Coffee shop and bakery
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 The business type code (TSIC) is not matched yet: ORIVILO does not hold the code list yet.
 Business name
 Nothing given yet
 Website
 https://canalside-cafe.example/
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Kept as an address. Not read in this version."
 `;
 
@@ -10539,10 +10539,10 @@ exports[`the words of the node views, en > positioning stale audience controls >
 From your answers
 Customers
 Mai designs for a living nearby and stops in every morning.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Their problem
 She wants a quiet seat, good coffee and no wait.
-Your words, placed here by fixed rules. Not read by AI."
+Your words"
 `;
 
 exports[`the words of the node views, en > positioning stale audience read > en: positioning stale audience read 1`] = `
@@ -10550,10 +10550,10 @@ exports[`the words of the node views, en > positioning stale audience read > en:
 From your answers
 Customers
 Mai designs for a living nearby and stops in every morning.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Their problem
 She wants a quiet seat, good coffee and no wait.
-Your words, placed here by fixed rules. Not read by AI."
+Your words"
 `;
 
 exports[`the words of the node views, en > positioning stale business-core controls > en: positioning stale business-core controls 1`] = `
@@ -10561,7 +10561,7 @@ exports[`the words of the node views, en > positioning stale business-core contr
 From your answers
 What you offer
 A roastery and bakery for people who work in the old town.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -10573,7 +10573,7 @@ exports[`the words of the node views, en > positioning stale business-core read 
 From your answers
 What you offer
 A roastery and bakery for people who work in the old town.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -10587,7 +10587,7 @@ Category
 Nothing given yet
 What customers choose instead
 The chain cafe at the end of the lane, and canned coffee from the corner shop.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Competitors' colours are not part of this step."
 `;
 
@@ -10598,7 +10598,7 @@ Category
 Nothing given yet
 What customers choose instead
 The chain cafe at the end of the lane, and canned coffee from the corner shop.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Competitors' colours are not part of this step."
 `;
 
@@ -10608,7 +10608,7 @@ A gate: nothing builds on this until you agree to it.
 Not confirmed yet
 What only you give
 Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Positioning statement
 Your business answers changed after you agreed to this. Check it again.
 The only cafe on the canal that roasts its beans fresh each morning for the old town's workers.
@@ -10623,7 +10623,7 @@ A gate: nothing builds on this until you agree to it.
 Not confirmed yet
 What only you give
 Beans roasted fresh in the shop each morning, and a quiet seat by the canal.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Positioning statement
 Your business answers changed after you agreed to this. Check it again.
 The only cafe on the canal that roasts its beans fresh each morning for the old town's workers."
@@ -10634,13 +10634,13 @@ exports[`the words of the node views, en > positioning stale situation controls 
 From your answers
 Business type
 Coffee shop and bakery
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 The business type code (TSIC) is not matched yet: ORIVILO does not hold the code list yet.
 Business name
 Nothing given yet
 Website
 https://canalside-cafe.example/
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Kept as an address. Not read in this version."
 `;
 
@@ -10649,13 +10649,13 @@ exports[`the words of the node views, en > positioning stale situation read > en
 From your answers
 Business type
 Coffee shop and bakery
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 The business type code (TSIC) is not matched yet: ORIVILO does not hold the code list yet.
 Business name
 Nothing given yet
 Website
 https://canalside-cafe.example/
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Kept as an address. Not read in this version."
 `;
 
@@ -10688,7 +10688,7 @@ exports[`the words of the node views, en > positioning valueEmpty business-core 
 From your answers
 What you offer
 A booking app for barber shops
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -10700,7 +10700,7 @@ exports[`the words of the node views, en > positioning valueEmpty business-core 
 From your answers
 What you offer
 A booking app for barber shops
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -10788,7 +10788,7 @@ Not confirmed yet
 Confidence 0.56
 Their problem
 She wants a quiet seat, good coffee and no wait.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 A quiet seat
 Evidence
 Read by AI (anthropic/claude-sonnet-5.5). Check it before you use it.
@@ -10811,7 +10811,7 @@ Not confirmed yet
 Confidence 0.56
 Their problem
 She wants a quiet seat, good coffee and no wait.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 A quiet seat
 Evidence
 Read by AI (anthropic/claude-sonnet-5.5). Check it before you use it.
@@ -10828,7 +10828,7 @@ exports[`the words of the node views, en > read business-core controls > en: rea
 From your answers
 What you offer
 Canalside Cafe is a small roastery and bakery that sells freshly roasted beans and warm pastries to people who work in the old town and want a quiet seat.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 A small roastery and bakery
 Evidence
 Read by AI (anthropic/claude-sonnet-5.5). Check it before you use it.
@@ -10846,7 +10846,7 @@ exports[`the words of the node views, en > read business-core read > en: read bu
 From your answers
 What you offer
 Canalside Cafe is a small roastery and bakery that sells freshly roasted beans and warm pastries to people who work in the old town and want a quiet seat.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 A small roastery and bakery
 Evidence
 Read by AI (anthropic/claude-sonnet-5.5). Check it before you use it.
@@ -10871,7 +10871,7 @@ Not confirmed yet
 Confidence 0.392
 What customers choose instead
 The chain cafe at the end of the lane, and <b>canned</b> coffee from the corner shop.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Competitors' colours are not part of this step.
 Too uncertain to use: the text has fewer than 20 words
 The chain cafe at the end of the lane
@@ -10900,7 +10900,7 @@ Not confirmed yet
 Confidence 0.392
 What customers choose instead
 The chain cafe at the end of the lane, and <b>canned</b> coffee from the corner shop.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Competitors' colours are not part of this step.
 Too uncertain to use: the text has fewer than 20 words
 The chain cafe at the end of the lane
@@ -10946,7 +10946,7 @@ exports[`the words of the node views, en > read situation controls > en: read si
 From your answers
 Business type
 Coffee shop and bakery
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 The business type code (TSIC) is not matched yet: ORIVILO does not hold the code list yet.
 Business name
 Canalside Cafe
@@ -10964,7 +10964,7 @@ exports[`the words of the node views, en > read situation read > en: read situat
 From your answers
 Business type
 Coffee shop and bakery
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 The business type code (TSIC) is not matched yet: ORIVILO does not hold the code list yet.
 Business name
 Canalside Cafe
@@ -10985,7 +10985,7 @@ Customers
 Skipped for now
 Their problem
 She wants a quiet seat, good coffee and no wait.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Still to ask
 Describe one customer you would like ten more of."
 `;
@@ -10998,7 +10998,7 @@ Customers
 Skipped for now
 Their problem
 She wants a quiet seat, good coffee and no wait.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Still to ask
 Describe one customer you would like ten more of."
 `;
@@ -11009,7 +11009,7 @@ From your answers
 AI did not read these answers, so only your own words are shown.
 What you offer
 Canalside Cafe is a small roastery and bakery that sells freshly roasted beans and warm pastries to people who work in the old town and want a quiet seat.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -11022,7 +11022,7 @@ From your answers
 AI did not read these answers, so only your own words are shown.
 What you offer
 Canalside Cafe is a small roastery and bakery that sells freshly roasted beans and warm pastries to people who work in the old town and want a quiet seat.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -11037,7 +11037,7 @@ Category
 Nothing given yet
 What customers choose instead
 The chain cafe at the end of the lane, and <b>canned</b> coffee from the corner shop.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Competitors' colours are not part of this step."
 `;
 
@@ -11049,7 +11049,7 @@ Category
 Nothing given yet
 What customers choose instead
 The chain cafe at the end of the lane, and <b>canned</b> coffee from the corner shop.
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Competitors' colours are not part of this step."
 `;
 
@@ -11085,7 +11085,7 @@ From your answers
 AI did not read these answers, so only your own words are shown.
 Business type
 Coffee shop and bakery
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 The business type code (TSIC) is not matched yet: ORIVILO does not hold the code list yet.
 Business name
 Nothing given yet
@@ -11099,7 +11099,7 @@ From your answers
 AI did not read these answers, so only your own words are shown.
 Business type
 Coffee shop and bakery
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 The business type code (TSIC) is not matched yet: ORIVILO does not hold the code list yet.
 Business name
 Nothing given yet
@@ -11229,7 +11229,7 @@ exports[`the words of the node views, en > skipped intake business-core controls
 From your answers
 What you offer
 แอปจองคิวสำหรับร้านตัดผม
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -11241,7 +11241,7 @@ exports[`the words of the node views, en > skipped intake business-core read > e
 From your answers
 What you offer
 แอปจองคิวสำหรับร้านตัดผม
-Your words, placed here by fixed rules. Not read by AI.
+Your words
 Why it exists
 Nothing given yet
 Still to ask
@@ -17109,7 +17109,7 @@ exports[`the words of the node views, th > core idea core-idea controls > th: co
 ยังไม่ได้ตรวจทานกับ: บุคลิกของแบรนด์
 สิ่งเดียวที่อยากให้คนจำ
 ที่นั่งเงียบ ๆ ริมคลอง กลิ่นกาแฟคั่วใหม่
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 แนวคิดหลัก
 กาแฟสดที่คั่วทุกเช้า เสิร์ฟให้คนเมืองเก่าได้นั่งพักอย่างสงบ
 คุณเขียนเอง
@@ -17122,7 +17122,7 @@ exports[`the words of the node views, th > core idea core-idea read > th: core i
 ยังไม่ได้ตรวจทานกับ: บุคลิกของแบรนด์
 สิ่งเดียวที่อยากให้คนจำ
 ที่นั่งเงียบ ๆ ริมคลอง กลิ่นกาแฟคั่วใหม่
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 แนวคิดหลัก
 กาแฟสดที่คั่วทุกเช้า เสิร์ฟให้คนเมืองเก่าได้นั่งพักอย่างสงบ
 คุณเขียนเอง"
@@ -17535,10 +17535,10 @@ exports[`the words of the node views, th > given identity-frame controls > th: g
 คุณกำหนดเอง
 สามคำที่บรรยายแบรนด์ถ้าเป็นคน
 เหมือนเพื่อนข้างบ้านที่ชงกาแฟให้เราทุกเช้า พูดน้อยแต่ใส่ใจ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ความรู้สึกที่แบรนด์ไม่ควรให้
 ไม่อยากให้ดูหรูจนคนไม่กล้าเดินเข้ามา
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
@@ -17559,10 +17559,10 @@ exports[`the words of the node views, th > given identity-frame read > th: given
 คุณกำหนดเอง
 สามคำที่บรรยายแบรนด์ถ้าเป็นคน
 เหมือนเพื่อนข้างบ้านที่ชงกาแฟให้เราทุกเช้า พูดน้อยแต่ใส่ใจ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ความรู้สึกที่แบรนด์ไม่ควรให้
 ไม่อยากให้ดูหรูจนคนไม่กล้าเดินเข้ามา
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
@@ -17833,10 +17833,10 @@ exports[`the words of the node views, th > given unchecked identity-frame contro
 ยังไม่ได้ตรวจทานกับ: จุดยืน
 สามคำที่บรรยายแบรนด์ถ้าเป็นคน
 เหมือนเพื่อนข้างบ้านที่ชงกาแฟให้เราทุกเช้า พูดน้อยแต่ใส่ใจ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ความรู้สึกที่แบรนด์ไม่ควรให้
 ไม่อยากให้ดูหรูจนคนไม่กล้าเดินเข้ามา
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
@@ -17858,10 +17858,10 @@ exports[`the words of the node views, th > given unchecked identity-frame read >
 ยังไม่ได้ตรวจทานกับ: จุดยืน
 สามคำที่บรรยายแบรนด์ถ้าเป็นคน
 เหมือนเพื่อนข้างบ้านที่ชงกาแฟให้เราทุกเช้า พูดน้อยแต่ใส่ใจ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ความรู้สึกที่แบรนด์ไม่ควรให้
 ไม่อยากให้ดูหรูจนคนไม่กล้าเดินเข้ามา
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 บุคลิก
 สเกลทั้งห้านี้เป็นคำที่ ORIVILO ใช้อธิบายบุคลิกแบรนด์ ยังไม่ใช่วิธีที่ผ่านการทดสอบ
 จาก จริงจัง ถึง ขี้เล่น
@@ -19870,10 +19870,10 @@ exports[`the words of the node views, th > positioning agreed audience controls 
 จากคำตอบของคุณ
 ลูกค้า
 พี่ใหม่ ทำงานออกแบบอยู่แถวนี้ แวะมาทุกเช้า และพาเพื่อนร่วมงานมาด้วยทุกวันศุกร์
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ปัญหาของลูกค้า
 อยากได้ที่นั่งเงียบ ๆ ที่กาแฟอร่อย และไม่ต้องรอนาน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > positioning agreed audience read > th: positioning agreed audience read 1`] = `
@@ -19881,10 +19881,10 @@ exports[`the words of the node views, th > positioning agreed audience read > th
 จากคำตอบของคุณ
 ลูกค้า
 พี่ใหม่ ทำงานออกแบบอยู่แถวนี้ แวะมาทุกเช้า และพาเพื่อนร่วมงานมาด้วยทุกวันศุกร์
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ปัญหาของลูกค้า
 อยากได้ที่นั่งเงียบ ๆ ที่กาแฟอร่อย และไม่ต้องรอนาน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > positioning agreed business-core controls > th: positioning agreed business-core controls 1`] = `
@@ -19892,7 +19892,7 @@ exports[`the words of the node views, th > positioning agreed business-core cont
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 ร้านกาแฟคั่วเองและขนมอบ สำหรับคนทำงานในย่านเมืองเก่า
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -19904,7 +19904,7 @@ exports[`the words of the node views, th > positioning agreed business-core read
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 ร้านกาแฟคั่วเองและขนมอบ สำหรับคนทำงานในย่านเมืองเก่า
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -19918,7 +19918,7 @@ exports[`the words of the node views, th > positioning agreed competitive-frame 
 ยังไม่มีข้อมูล
 สิ่งที่ลูกค้าเลือกแทน
 ร้านกาแฟแฟรนไชส์หน้าปากซอย และกาแฟกระป๋องจากร้านสะดวกซื้อ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ขั้นนี้ยังไม่รวมสีของคู่แข่ง"
 `;
 
@@ -19929,7 +19929,7 @@ exports[`the words of the node views, th > positioning agreed competitive-frame 
 ยังไม่มีข้อมูล
 สิ่งที่ลูกค้าเลือกแทน
 ร้านกาแฟแฟรนไชส์หน้าปากซอย และกาแฟกระป๋องจากร้านสะดวกซื้อ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ขั้นนี้ยังไม่รวมสีของคู่แข่ง"
 `;
 
@@ -19939,7 +19939,7 @@ exports[`the words of the node views, th > positioning agreed positioning contro
 เห็นชอบแล้ว
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 เมล็ดกาแฟที่คั่วสดทุกเช้าในร้าน และที่นั่งริมคลองที่เงียบ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ข้อความจุดยืน
 คาเฟ่ริมคลองเพียงแห่งเดียวที่คั่วเมล็ดกาแฟสดทุกเช้าในร้านให้คนทำงานย่านเมืองเก่า
 คุณเขียนเอง"
@@ -19951,7 +19951,7 @@ exports[`the words of the node views, th > positioning agreed positioning read >
 เห็นชอบแล้ว
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 เมล็ดกาแฟที่คั่วสดทุกเช้าในร้าน และที่นั่งริมคลองที่เงียบ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ข้อความจุดยืน
 คาเฟ่ริมคลองเพียงแห่งเดียวที่คั่วเมล็ดกาแฟสดทุกเช้าในร้านให้คนทำงานย่านเมืองเก่า
 คุณเขียนเอง"
@@ -19962,13 +19962,13 @@ exports[`the words of the node views, th > positioning agreed situation controls
 จากคำตอบของคุณ
 ประเภทธุรกิจ
 ร้านกาแฟและเบเกอรี่
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่ได้จับคู่รหัสประเภทธุรกิจ (TSIC) เพราะ ORIVILO ยังไม่มีรายการรหัส
 ชื่อธุรกิจ
 ยังไม่มีข้อมูล
 เว็บไซต์
 https://cafe-rim-khlong.example/
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เก็บไว้เป็นที่อยู่เว็บ ยังไม่ได้อ่านในเวอร์ชันนี้"
 `;
 
@@ -19977,13 +19977,13 @@ exports[`the words of the node views, th > positioning agreed situation read > t
 จากคำตอบของคุณ
 ประเภทธุรกิจ
 ร้านกาแฟและเบเกอรี่
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่ได้จับคู่รหัสประเภทธุรกิจ (TSIC) เพราะ ORIVILO ยังไม่มีรายการรหัส
 ชื่อธุรกิจ
 ยังไม่มีข้อมูล
 เว็บไซต์
 https://cafe-rim-khlong.example/
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เก็บไว้เป็นที่อยู่เว็บ ยังไม่ได้อ่านในเวอร์ชันนี้"
 `;
 
@@ -19992,10 +19992,10 @@ exports[`the words of the node views, th > positioning drafted audience controls
 จากคำตอบของคุณ
 ลูกค้า
 พี่ใหม่ ทำงานออกแบบอยู่แถวนี้ แวะมาทุกเช้า และพาเพื่อนร่วมงานมาด้วยทุกวันศุกร์
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ปัญหาของลูกค้า
 อยากได้ที่นั่งเงียบ ๆ ที่กาแฟอร่อย และไม่ต้องรอนาน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > positioning drafted audience read > th: positioning drafted audience read 1`] = `
@@ -20003,10 +20003,10 @@ exports[`the words of the node views, th > positioning drafted audience read > t
 จากคำตอบของคุณ
 ลูกค้า
 พี่ใหม่ ทำงานออกแบบอยู่แถวนี้ แวะมาทุกเช้า และพาเพื่อนร่วมงานมาด้วยทุกวันศุกร์
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ปัญหาของลูกค้า
 อยากได้ที่นั่งเงียบ ๆ ที่กาแฟอร่อย และไม่ต้องรอนาน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > positioning drafted business-core controls > th: positioning drafted business-core controls 1`] = `
@@ -20014,7 +20014,7 @@ exports[`the words of the node views, th > positioning drafted business-core con
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 ร้านกาแฟคั่วเองและขนมอบ สำหรับคนทำงานในย่านเมืองเก่า
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -20026,7 +20026,7 @@ exports[`the words of the node views, th > positioning drafted business-core rea
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 ร้านกาแฟคั่วเองและขนมอบ สำหรับคนทำงานในย่านเมืองเก่า
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -20040,7 +20040,7 @@ exports[`the words of the node views, th > positioning drafted competitive-frame
 ยังไม่มีข้อมูล
 สิ่งที่ลูกค้าเลือกแทน
 ร้านกาแฟแฟรนไชส์หน้าปากซอย และกาแฟกระป๋องจากร้านสะดวกซื้อ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ขั้นนี้ยังไม่รวมสีของคู่แข่ง"
 `;
 
@@ -20051,7 +20051,7 @@ exports[`the words of the node views, th > positioning drafted competitive-frame
 ยังไม่มีข้อมูล
 สิ่งที่ลูกค้าเลือกแทน
 ร้านกาแฟแฟรนไชส์หน้าปากซอย และกาแฟกระป๋องจากร้านสะดวกซื้อ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ขั้นนี้ยังไม่รวมสีของคู่แข่ง"
 `;
 
@@ -20061,7 +20061,7 @@ exports[`the words of the node views, th > positioning drafted positioning contr
 รอให้คุณเลือก
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 เมล็ดกาแฟที่คั่วสดทุกเช้าในร้าน และที่นั่งริมคลองที่เงียบ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 AI ร่างจากคำตอบของคุณ เลือกหนึ่งข้อ แก้ไข หรือเขียนเอง
 ตัวเลือกที่ 1
 ใช้ไปก่อน
@@ -20110,7 +20110,7 @@ exports[`the words of the node views, th > positioning drafted positioning read 
 รอให้คุณเลือก
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 เมล็ดกาแฟที่คั่วสดทุกเช้าในร้าน และที่นั่งริมคลองที่เงียบ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > positioning drafted situation controls > th: positioning drafted situation controls 1`] = `
@@ -20118,13 +20118,13 @@ exports[`the words of the node views, th > positioning drafted situation control
 จากคำตอบของคุณ
 ประเภทธุรกิจ
 ร้านกาแฟและเบเกอรี่
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่ได้จับคู่รหัสประเภทธุรกิจ (TSIC) เพราะ ORIVILO ยังไม่มีรายการรหัส
 ชื่อธุรกิจ
 ยังไม่มีข้อมูล
 เว็บไซต์
 https://cafe-rim-khlong.example/
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เก็บไว้เป็นที่อยู่เว็บ ยังไม่ได้อ่านในเวอร์ชันนี้"
 `;
 
@@ -20133,13 +20133,13 @@ exports[`the words of the node views, th > positioning drafted situation read > 
 จากคำตอบของคุณ
 ประเภทธุรกิจ
 ร้านกาแฟและเบเกอรี่
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่ได้จับคู่รหัสประเภทธุรกิจ (TSIC) เพราะ ORIVILO ยังไม่มีรายการรหัส
 ชื่อธุรกิจ
 ยังไม่มีข้อมูล
 เว็บไซต์
 https://cafe-rim-khlong.example/
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เก็บไว้เป็นที่อยู่เว็บ ยังไม่ได้อ่านในเวอร์ชันนี้"
 `;
 
@@ -20172,7 +20172,7 @@ exports[`the words of the node views, th > positioning draftedHostile business-c
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 A cafe <script>alert(1)</script> for the old town
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -20184,7 +20184,7 @@ exports[`the words of the node views, th > positioning draftedHostile business-c
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 A cafe <script>alert(1)</script> for the old town
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -20221,7 +20221,7 @@ exports[`the words of the node views, th > positioning draftedHostile positionin
 รอให้คุณเลือก
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 Beans <script>alert(1)</script> roasted fresh
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 AI ร่างจากคำตอบของคุณ เลือกหนึ่งข้อ แก้ไข หรือเขียนเอง
 ตัวเลือกที่ 1
 ใช้ไปก่อน
@@ -20254,7 +20254,7 @@ exports[`the words of the node views, th > positioning draftedHostile positionin
 รอให้คุณเลือก
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 Beans <script>alert(1)</script> roasted fresh
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > positioning draftedHostile situation controls > th: positioning draftedHostile situation controls 1`] = `
@@ -20285,7 +20285,7 @@ exports[`the words of the node views, th > positioning editor option > th: posit
 รอให้คุณเลือก
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 เมล็ดกาแฟที่คั่วสดทุกเช้าในร้าน และที่นั่งริมคลองที่เงียบ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 AI ร่างจากคำตอบของคุณ เลือกหนึ่งข้อ แก้ไข หรือเขียนเอง
 ตัวเลือกที่ 1
 A drafted line
@@ -20327,7 +20327,7 @@ exports[`the words of the node views, th > positioning editor write > th: positi
 รอให้คุณเลือก
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 เมล็ดกาแฟที่คั่วสดทุกเช้าในร้าน และที่นั่งริมคลองที่เงียบ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 AI ร่างจากคำตอบของคุณ เลือกหนึ่งข้อ แก้ไข หรือเขียนเอง
 ตัวเลือกที่ 1
 ใช้ไปก่อน
@@ -20376,10 +20376,10 @@ exports[`the words of the node views, th > positioning hostile audience controls
 จากคำตอบของคุณ
 ลูกค้า
 พี่ใหม่ ทำงานออกแบบอยู่แถวนี้ แวะมาทุกเช้า และพาเพื่อนร่วมงานมาด้วยทุกวันศุกร์
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ปัญหาของลูกค้า
 อยากได้ที่นั่งเงียบ ๆ ที่กาแฟอร่อย และไม่ต้องรอนาน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > positioning hostile audience read > th: positioning hostile audience read 1`] = `
@@ -20387,10 +20387,10 @@ exports[`the words of the node views, th > positioning hostile audience read > t
 จากคำตอบของคุณ
 ลูกค้า
 พี่ใหม่ ทำงานออกแบบอยู่แถวนี้ แวะมาทุกเช้า และพาเพื่อนร่วมงานมาด้วยทุกวันศุกร์
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ปัญหาของลูกค้า
 อยากได้ที่นั่งเงียบ ๆ ที่กาแฟอร่อย และไม่ต้องรอนาน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > positioning hostile business-core controls > th: positioning hostile business-core controls 1`] = `
@@ -20398,7 +20398,7 @@ exports[`the words of the node views, th > positioning hostile business-core con
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 ร้านกาแฟคั่วเองและขนมอบ สำหรับคนทำงานในย่านเมืองเก่า
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -20410,7 +20410,7 @@ exports[`the words of the node views, th > positioning hostile business-core rea
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 ร้านกาแฟคั่วเองและขนมอบ สำหรับคนทำงานในย่านเมืองเก่า
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -20424,7 +20424,7 @@ exports[`the words of the node views, th > positioning hostile competitive-frame
 ยังไม่มีข้อมูล
 สิ่งที่ลูกค้าเลือกแทน
 ร้านกาแฟแฟรนไชส์หน้าปากซอย และกาแฟกระป๋องจากร้านสะดวกซื้อ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ขั้นนี้ยังไม่รวมสีของคู่แข่ง"
 `;
 
@@ -20435,7 +20435,7 @@ exports[`the words of the node views, th > positioning hostile competitive-frame
 ยังไม่มีข้อมูล
 สิ่งที่ลูกค้าเลือกแทน
 ร้านกาแฟแฟรนไชส์หน้าปากซอย และกาแฟกระป๋องจากร้านสะดวกซื้อ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ขั้นนี้ยังไม่รวมสีของคู่แข่ง"
 `;
 
@@ -20445,7 +20445,7 @@ exports[`the words of the node views, th > positioning hostile positioning contr
 เห็นชอบแล้ว
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 เมล็ดกาแฟที่คั่วสดทุกเช้าในร้าน และที่นั่งริมคลองที่เงียบ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ข้อความจุดยืน
 <img src=x onerror=alert(1)>
 คุณเขียนเอง"
@@ -20457,7 +20457,7 @@ exports[`the words of the node views, th > positioning hostile positioning read 
 เห็นชอบแล้ว
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 เมล็ดกาแฟที่คั่วสดทุกเช้าในร้าน และที่นั่งริมคลองที่เงียบ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ข้อความจุดยืน
 <img src=x onerror=alert(1)>
 คุณเขียนเอง"
@@ -20468,13 +20468,13 @@ exports[`the words of the node views, th > positioning hostile situation control
 จากคำตอบของคุณ
 ประเภทธุรกิจ
 ร้านกาแฟและเบเกอรี่
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่ได้จับคู่รหัสประเภทธุรกิจ (TSIC) เพราะ ORIVILO ยังไม่มีรายการรหัส
 ชื่อธุรกิจ
 ยังไม่มีข้อมูล
 เว็บไซต์
 https://cafe-rim-khlong.example/
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เก็บไว้เป็นที่อยู่เว็บ ยังไม่ได้อ่านในเวอร์ชันนี้"
 `;
 
@@ -20483,13 +20483,13 @@ exports[`the words of the node views, th > positioning hostile situation read > 
 จากคำตอบของคุณ
 ประเภทธุรกิจ
 ร้านกาแฟและเบเกอรี่
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่ได้จับคู่รหัสประเภทธุรกิจ (TSIC) เพราะ ORIVILO ยังไม่มีรายการรหัส
 ชื่อธุรกิจ
 ยังไม่มีข้อมูล
 เว็บไซต์
 https://cafe-rim-khlong.example/
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เก็บไว้เป็นที่อยู่เว็บ ยังไม่ได้อ่านในเวอร์ชันนี้"
 `;
 
@@ -20498,10 +20498,10 @@ exports[`the words of the node views, th > positioning long audience controls > 
 จากคำตอบของคุณ
 ลูกค้า
 พี่ใหม่ ทำงานออกแบบอยู่แถวนี้ แวะมาทุกเช้า และพาเพื่อนร่วมงานมาด้วยทุกวันศุกร์
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ปัญหาของลูกค้า
 อยากได้ที่นั่งเงียบ ๆ ที่กาแฟอร่อย และไม่ต้องรอนาน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > positioning long audience read > th: positioning long audience read 1`] = `
@@ -20509,10 +20509,10 @@ exports[`the words of the node views, th > positioning long audience read > th: 
 จากคำตอบของคุณ
 ลูกค้า
 พี่ใหม่ ทำงานออกแบบอยู่แถวนี้ แวะมาทุกเช้า และพาเพื่อนร่วมงานมาด้วยทุกวันศุกร์
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ปัญหาของลูกค้า
 อยากได้ที่นั่งเงียบ ๆ ที่กาแฟอร่อย และไม่ต้องรอนาน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > positioning long business-core controls > th: positioning long business-core controls 1`] = `
@@ -20520,7 +20520,7 @@ exports[`the words of the node views, th > positioning long business-core contro
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 ร้านกาแฟคั่วเองและขนมอบ สำหรับคนทำงานในย่านเมืองเก่า
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -20532,7 +20532,7 @@ exports[`the words of the node views, th > positioning long business-core read >
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 ร้านกาแฟคั่วเองและขนมอบ สำหรับคนทำงานในย่านเมืองเก่า
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -20546,7 +20546,7 @@ exports[`the words of the node views, th > positioning long competitive-frame co
 ยังไม่มีข้อมูล
 สิ่งที่ลูกค้าเลือกแทน
 ร้านกาแฟแฟรนไชส์หน้าปากซอย และกาแฟกระป๋องจากร้านสะดวกซื้อ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ขั้นนี้ยังไม่รวมสีของคู่แข่ง"
 `;
 
@@ -20557,7 +20557,7 @@ exports[`the words of the node views, th > positioning long competitive-frame re
 ยังไม่มีข้อมูล
 สิ่งที่ลูกค้าเลือกแทน
 ร้านกาแฟแฟรนไชส์หน้าปากซอย และกาแฟกระป๋องจากร้านสะดวกซื้อ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ขั้นนี้ยังไม่รวมสีของคู่แข่ง"
 `;
 
@@ -20567,7 +20567,7 @@ exports[`the words of the node views, th > positioning long positioning controls
 เห็นชอบแล้ว
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 เมล็ดกาแฟที่คั่วสดทุกเช้าในร้าน และที่นั่งริมคลองที่เงียบ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ข้อความจุดยืน
 บริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชนบริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชนบริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชนบริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิท
 คุณเขียนเอง"
@@ -20579,7 +20579,7 @@ exports[`the words of the node views, th > positioning long positioning read > t
 เห็นชอบแล้ว
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 เมล็ดกาแฟที่คั่วสดทุกเช้าในร้าน และที่นั่งริมคลองที่เงียบ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ข้อความจุดยืน
 บริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชนบริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชนบริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิทัลจำกัดมหาชนบริษัทพัฒนาซอฟต์แวร์เพื่อการออกแบบอัตลักษณ์แบรนด์และผลิตภัณฑ์ดิจิท
 คุณเขียนเอง"
@@ -20590,13 +20590,13 @@ exports[`the words of the node views, th > positioning long situation controls >
 จากคำตอบของคุณ
 ประเภทธุรกิจ
 ร้านกาแฟและเบเกอรี่
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่ได้จับคู่รหัสประเภทธุรกิจ (TSIC) เพราะ ORIVILO ยังไม่มีรายการรหัส
 ชื่อธุรกิจ
 ยังไม่มีข้อมูล
 เว็บไซต์
 https://cafe-rim-khlong.example/
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เก็บไว้เป็นที่อยู่เว็บ ยังไม่ได้อ่านในเวอร์ชันนี้"
 `;
 
@@ -20605,13 +20605,13 @@ exports[`the words of the node views, th > positioning long situation read > th:
 จากคำตอบของคุณ
 ประเภทธุรกิจ
 ร้านกาแฟและเบเกอรี่
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่ได้จับคู่รหัสประเภทธุรกิจ (TSIC) เพราะ ORIVILO ยังไม่มีรายการรหัส
 ชื่อธุรกิจ
 ยังไม่มีข้อมูล
 เว็บไซต์
 https://cafe-rim-khlong.example/
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เก็บไว้เป็นที่อยู่เว็บ ยังไม่ได้อ่านในเวอร์ชันนี้"
 `;
 
@@ -20620,10 +20620,10 @@ exports[`the words of the node views, th > positioning open audience controls > 
 จากคำตอบของคุณ
 ลูกค้า
 พี่ใหม่ ทำงานออกแบบอยู่แถวนี้ แวะมาทุกเช้า และพาเพื่อนร่วมงานมาด้วยทุกวันศุกร์
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ปัญหาของลูกค้า
 อยากได้ที่นั่งเงียบ ๆ ที่กาแฟอร่อย และไม่ต้องรอนาน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > positioning open audience read > th: positioning open audience read 1`] = `
@@ -20631,10 +20631,10 @@ exports[`the words of the node views, th > positioning open audience read > th: 
 จากคำตอบของคุณ
 ลูกค้า
 พี่ใหม่ ทำงานออกแบบอยู่แถวนี้ แวะมาทุกเช้า และพาเพื่อนร่วมงานมาด้วยทุกวันศุกร์
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ปัญหาของลูกค้า
 อยากได้ที่นั่งเงียบ ๆ ที่กาแฟอร่อย และไม่ต้องรอนาน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > positioning open business-core controls > th: positioning open business-core controls 1`] = `
@@ -20642,7 +20642,7 @@ exports[`the words of the node views, th > positioning open business-core contro
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 ร้านกาแฟคั่วเองและขนมอบ สำหรับคนทำงานในย่านเมืองเก่า
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -20654,7 +20654,7 @@ exports[`the words of the node views, th > positioning open business-core read >
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 ร้านกาแฟคั่วเองและขนมอบ สำหรับคนทำงานในย่านเมืองเก่า
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -20668,7 +20668,7 @@ exports[`the words of the node views, th > positioning open competitive-frame co
 ยังไม่มีข้อมูล
 สิ่งที่ลูกค้าเลือกแทน
 ร้านกาแฟแฟรนไชส์หน้าปากซอย และกาแฟกระป๋องจากร้านสะดวกซื้อ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ขั้นนี้ยังไม่รวมสีของคู่แข่ง"
 `;
 
@@ -20679,7 +20679,7 @@ exports[`the words of the node views, th > positioning open competitive-frame re
 ยังไม่มีข้อมูล
 สิ่งที่ลูกค้าเลือกแทน
 ร้านกาแฟแฟรนไชส์หน้าปากซอย และกาแฟกระป๋องจากร้านสะดวกซื้อ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ขั้นนี้ยังไม่รวมสีของคู่แข่ง"
 `;
 
@@ -20689,7 +20689,7 @@ exports[`the words of the node views, th > positioning open positioning controls
 ยังไม่ได้ยืนยัน
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 เมล็ดกาแฟที่คั่วสดทุกเช้าในร้าน และที่นั่งริมคลองที่เงียบ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ข้อความจุดยืน
 ร่างตัวเลือกจากคำตอบของฉัน
 เขียนเอง
@@ -20702,7 +20702,7 @@ exports[`the words of the node views, th > positioning open positioning read > t
 ยังไม่ได้ยืนยัน
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 เมล็ดกาแฟที่คั่วสดทุกเช้าในร้าน และที่นั่งริมคลองที่เงียบ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > positioning open situation controls > th: positioning open situation controls 1`] = `
@@ -20710,13 +20710,13 @@ exports[`the words of the node views, th > positioning open situation controls >
 จากคำตอบของคุณ
 ประเภทธุรกิจ
 ร้านกาแฟและเบเกอรี่
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่ได้จับคู่รหัสประเภทธุรกิจ (TSIC) เพราะ ORIVILO ยังไม่มีรายการรหัส
 ชื่อธุรกิจ
 ยังไม่มีข้อมูล
 เว็บไซต์
 https://cafe-rim-khlong.example/
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เก็บไว้เป็นที่อยู่เว็บ ยังไม่ได้อ่านในเวอร์ชันนี้"
 `;
 
@@ -20725,13 +20725,13 @@ exports[`the words of the node views, th > positioning open situation read > th:
 จากคำตอบของคุณ
 ประเภทธุรกิจ
 ร้านกาแฟและเบเกอรี่
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่ได้จับคู่รหัสประเภทธุรกิจ (TSIC) เพราะ ORIVILO ยังไม่มีรายการรหัส
 ชื่อธุรกิจ
 ยังไม่มีข้อมูล
 เว็บไซต์
 https://cafe-rim-khlong.example/
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เก็บไว้เป็นที่อยู่เว็บ ยังไม่ได้อ่านในเวอร์ชันนี้"
 `;
 
@@ -20740,10 +20740,10 @@ exports[`the words of the node views, th > positioning skipped audience controls
 จากคำตอบของคุณ
 ลูกค้า
 พี่ใหม่ ทำงานออกแบบอยู่แถวนี้ แวะมาทุกเช้า และพาเพื่อนร่วมงานมาด้วยทุกวันศุกร์
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ปัญหาของลูกค้า
 อยากได้ที่นั่งเงียบ ๆ ที่กาแฟอร่อย และไม่ต้องรอนาน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > positioning skipped audience read > th: positioning skipped audience read 1`] = `
@@ -20751,10 +20751,10 @@ exports[`the words of the node views, th > positioning skipped audience read > t
 จากคำตอบของคุณ
 ลูกค้า
 พี่ใหม่ ทำงานออกแบบอยู่แถวนี้ แวะมาทุกเช้า และพาเพื่อนร่วมงานมาด้วยทุกวันศุกร์
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ปัญหาของลูกค้า
 อยากได้ที่นั่งเงียบ ๆ ที่กาแฟอร่อย และไม่ต้องรอนาน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > positioning skipped business-core controls > th: positioning skipped business-core controls 1`] = `
@@ -20762,7 +20762,7 @@ exports[`the words of the node views, th > positioning skipped business-core con
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 ร้านกาแฟคั่วเองและขนมอบ สำหรับคนทำงานในย่านเมืองเก่า
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -20774,7 +20774,7 @@ exports[`the words of the node views, th > positioning skipped business-core rea
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 ร้านกาแฟคั่วเองและขนมอบ สำหรับคนทำงานในย่านเมืองเก่า
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -20788,7 +20788,7 @@ exports[`the words of the node views, th > positioning skipped competitive-frame
 ยังไม่มีข้อมูล
 สิ่งที่ลูกค้าเลือกแทน
 ร้านกาแฟแฟรนไชส์หน้าปากซอย และกาแฟกระป๋องจากร้านสะดวกซื้อ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ขั้นนี้ยังไม่รวมสีของคู่แข่ง"
 `;
 
@@ -20799,7 +20799,7 @@ exports[`the words of the node views, th > positioning skipped competitive-frame
 ยังไม่มีข้อมูล
 สิ่งที่ลูกค้าเลือกแทน
 ร้านกาแฟแฟรนไชส์หน้าปากซอย และกาแฟกระป๋องจากร้านสะดวกซื้อ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ขั้นนี้ยังไม่รวมสีของคู่แข่ง"
 `;
 
@@ -20809,7 +20809,7 @@ exports[`the words of the node views, th > positioning skipped positioning contr
 ข้ามไว้ก่อน
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 เมล็ดกาแฟที่คั่วสดทุกเช้าในร้าน และที่นั่งริมคลองที่เงียบ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ข้อความจุดยืน
 ร่างตัวเลือกจากคำตอบของฉัน
 เขียนเอง"
@@ -20821,7 +20821,7 @@ exports[`the words of the node views, th > positioning skipped positioning read 
 ข้ามไว้ก่อน
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 เมล็ดกาแฟที่คั่วสดทุกเช้าในร้าน และที่นั่งริมคลองที่เงียบ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > positioning skipped situation controls > th: positioning skipped situation controls 1`] = `
@@ -20829,13 +20829,13 @@ exports[`the words of the node views, th > positioning skipped situation control
 จากคำตอบของคุณ
 ประเภทธุรกิจ
 ร้านกาแฟและเบเกอรี่
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่ได้จับคู่รหัสประเภทธุรกิจ (TSIC) เพราะ ORIVILO ยังไม่มีรายการรหัส
 ชื่อธุรกิจ
 ยังไม่มีข้อมูล
 เว็บไซต์
 https://cafe-rim-khlong.example/
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เก็บไว้เป็นที่อยู่เว็บ ยังไม่ได้อ่านในเวอร์ชันนี้"
 `;
 
@@ -20844,13 +20844,13 @@ exports[`the words of the node views, th > positioning skipped situation read > 
 จากคำตอบของคุณ
 ประเภทธุรกิจ
 ร้านกาแฟและเบเกอรี่
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่ได้จับคู่รหัสประเภทธุรกิจ (TSIC) เพราะ ORIVILO ยังไม่มีรายการรหัส
 ชื่อธุรกิจ
 ยังไม่มีข้อมูล
 เว็บไซต์
 https://cafe-rim-khlong.example/
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เก็บไว้เป็นที่อยู่เว็บ ยังไม่ได้อ่านในเวอร์ชันนี้"
 `;
 
@@ -20859,10 +20859,10 @@ exports[`the words of the node views, th > positioning stale audience controls >
 จากคำตอบของคุณ
 ลูกค้า
 พี่ใหม่ ทำงานออกแบบอยู่แถวนี้ แวะมาทุกเช้า และพาเพื่อนร่วมงานมาด้วยทุกวันศุกร์
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ปัญหาของลูกค้า
 อยากได้ที่นั่งเงียบ ๆ ที่กาแฟอร่อย และไม่ต้องรอนาน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > positioning stale audience read > th: positioning stale audience read 1`] = `
@@ -20870,10 +20870,10 @@ exports[`the words of the node views, th > positioning stale audience read > th:
 จากคำตอบของคุณ
 ลูกค้า
 พี่ใหม่ ทำงานออกแบบอยู่แถวนี้ แวะมาทุกเช้า และพาเพื่อนร่วมงานมาด้วยทุกวันศุกร์
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ปัญหาของลูกค้า
 อยากได้ที่นั่งเงียบ ๆ ที่กาแฟอร่อย และไม่ต้องรอนาน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > positioning stale business-core controls > th: positioning stale business-core controls 1`] = `
@@ -20881,7 +20881,7 @@ exports[`the words of the node views, th > positioning stale business-core contr
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 ร้านกาแฟคั่วเองและขนมอบ สำหรับคนทำงานในย่านเมืองเก่า
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -20893,7 +20893,7 @@ exports[`the words of the node views, th > positioning stale business-core read 
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 ร้านกาแฟคั่วเองและขนมอบ สำหรับคนทำงานในย่านเมืองเก่า
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -20907,7 +20907,7 @@ exports[`the words of the node views, th > positioning stale competitive-frame c
 ยังไม่มีข้อมูล
 สิ่งที่ลูกค้าเลือกแทน
 ร้านกาแฟแฟรนไชส์หน้าปากซอย และกาแฟกระป๋องจากร้านสะดวกซื้อ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ขั้นนี้ยังไม่รวมสีของคู่แข่ง"
 `;
 
@@ -20918,7 +20918,7 @@ exports[`the words of the node views, th > positioning stale competitive-frame r
 ยังไม่มีข้อมูล
 สิ่งที่ลูกค้าเลือกแทน
 ร้านกาแฟแฟรนไชส์หน้าปากซอย และกาแฟกระป๋องจากร้านสะดวกซื้อ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ขั้นนี้ยังไม่รวมสีของคู่แข่ง"
 `;
 
@@ -20928,7 +20928,7 @@ exports[`the words of the node views, th > positioning stale positioning control
 ยังไม่ได้ยืนยัน
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 เมล็ดกาแฟที่คั่วสดทุกเช้าในร้าน และที่นั่งริมคลองที่เงียบ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ข้อความจุดยืน
 คำตอบเรื่องธุรกิจของคุณเปลี่ยนไปหลังจากที่คุณเห็นชอบข้อนี้ โปรดตรวจสอบอีกครั้ง
 คาเฟ่ริมคลองเพียงแห่งเดียวที่คั่วเมล็ดกาแฟสดทุกเช้าในร้านให้คนทำงานย่านเมืองเก่า
@@ -20943,7 +20943,7 @@ exports[`the words of the node views, th > positioning stale positioning read > 
 ยังไม่ได้ยืนยัน
 สิ่งที่ลูกค้าได้จากคุณเท่านั้น
 เมล็ดกาแฟที่คั่วสดทุกเช้าในร้าน และที่นั่งริมคลองที่เงียบ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ข้อความจุดยืน
 คำตอบเรื่องธุรกิจของคุณเปลี่ยนไปหลังจากที่คุณเห็นชอบข้อนี้ โปรดตรวจสอบอีกครั้ง
 คาเฟ่ริมคลองเพียงแห่งเดียวที่คั่วเมล็ดกาแฟสดทุกเช้าในร้านให้คนทำงานย่านเมืองเก่า"
@@ -20954,13 +20954,13 @@ exports[`the words of the node views, th > positioning stale situation controls 
 จากคำตอบของคุณ
 ประเภทธุรกิจ
 ร้านกาแฟและเบเกอรี่
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่ได้จับคู่รหัสประเภทธุรกิจ (TSIC) เพราะ ORIVILO ยังไม่มีรายการรหัส
 ชื่อธุรกิจ
 ยังไม่มีข้อมูล
 เว็บไซต์
 https://cafe-rim-khlong.example/
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เก็บไว้เป็นที่อยู่เว็บ ยังไม่ได้อ่านในเวอร์ชันนี้"
 `;
 
@@ -20969,13 +20969,13 @@ exports[`the words of the node views, th > positioning stale situation read > th
 จากคำตอบของคุณ
 ประเภทธุรกิจ
 ร้านกาแฟและเบเกอรี่
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่ได้จับคู่รหัสประเภทธุรกิจ (TSIC) เพราะ ORIVILO ยังไม่มีรายการรหัส
 ชื่อธุรกิจ
 ยังไม่มีข้อมูล
 เว็บไซต์
 https://cafe-rim-khlong.example/
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เก็บไว้เป็นที่อยู่เว็บ ยังไม่ได้อ่านในเวอร์ชันนี้"
 `;
 
@@ -21008,7 +21008,7 @@ exports[`the words of the node views, th > positioning valueEmpty business-core 
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 แอปจองคิวสำหรับร้านตัดผม
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -21020,7 +21020,7 @@ exports[`the words of the node views, th > positioning valueEmpty business-core 
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 แอปจองคิวสำหรับร้านตัดผม
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -21102,7 +21102,7 @@ exports[`the words of the node views, th > read audience controls > th: read aud
 จากคำตอบของคุณ
 ลูกค้า
 พนักงานออฟฟิศอายุ 25 ถึง 40 ปีที่ทำงานในเมือง
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 พนักงานออฟฟิศ
 หลักฐาน
 AI อ่านค่านี้ (anthropic/claude-sonnet-5.5) โปรดตรวจสอบก่อนนำไปใช้
@@ -21111,7 +21111,7 @@ AI อ่านค่านี้ (anthropic/claude-sonnet-5.5) โปรดต�
 ยกมาจากบรีฟ 2 ข้อความ
 ปัญหาของลูกค้า
 กาแฟสำเร็จรูปรสไม่ดีและร้านกาแฟอยู่ไกลจากบ้าน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่แน่ชัดพอจะนำไปใช้: ข้อความมีไม่ถึง 20 คำ
 กาแฟสำเร็จรูปรสไม่ดี
 หลักฐาน
@@ -21126,7 +21126,7 @@ exports[`the words of the node views, th > read audience read > th: read audienc
 จากคำตอบของคุณ
 ลูกค้า
 พนักงานออฟฟิศอายุ 25 ถึง 40 ปีที่ทำงานในเมือง
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 พนักงานออฟฟิศ
 หลักฐาน
 AI อ่านค่านี้ (anthropic/claude-sonnet-5.5) โปรดตรวจสอบก่อนนำไปใช้
@@ -21135,7 +21135,7 @@ AI อ่านค่านี้ (anthropic/claude-sonnet-5.5) โปรดต�
 ยกมาจากบรีฟ 2 ข้อความ
 ปัญหาของลูกค้า
 กาแฟสำเร็จรูปรสไม่ดีและร้านกาแฟอยู่ไกลจากบ้าน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่แน่ชัดพอจะนำไปใช้: ข้อความมีไม่ถึง 20 คำ
 กาแฟสำเร็จรูปรสไม่ดี
 หลักฐาน
@@ -21150,7 +21150,7 @@ exports[`the words of the node views, th > read business-core controls > th: rea
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 บ้านสวนคอฟฟี่ ร้านกาแฟคั่วเองที่ขายเมล็ดกาแฟให้พนักงานออฟฟิศที่อยากดื่มกาแฟดีๆ ที่บ้าน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ร้านกาแฟคั่วเองที่ขายเมล็ดกาแฟ
 หลักฐาน
 AI อ่านค่านี้ (anthropic/claude-sonnet-5.5) โปรดตรวจสอบก่อนนำไปใช้
@@ -21168,7 +21168,7 @@ exports[`the words of the node views, th > read business-core read > th: read bu
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 บ้านสวนคอฟฟี่ ร้านกาแฟคั่วเองที่ขายเมล็ดกาแฟให้พนักงานออฟฟิศที่อยากดื่มกาแฟดีๆ ที่บ้าน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ร้านกาแฟคั่วเองที่ขายเมล็ดกาแฟ
 หลักฐาน
 AI อ่านค่านี้ (anthropic/claude-sonnet-5.5) โปรดตรวจสอบก่อนนำไปใช้
@@ -21193,7 +21193,7 @@ AI อ่านค่านี้ (anthropic/claude-sonnet-5.5) โปรดต�
 ความมั่นใจ 0.392
 สิ่งที่ลูกค้าเลือกแทน
 สตาร์บัคส์ <img src=x onerror=alert(1)> และร้านกาแฟหน้าปากซอย
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ขั้นนี้ยังไม่รวมสีของคู่แข่ง
 ยังไม่แน่ชัดพอจะนำไปใช้: ข้อความมีไม่ถึง 20 คำ
 <img src=x onerror=alert(1)>
@@ -21222,7 +21222,7 @@ AI อ่านค่านี้ (anthropic/claude-sonnet-5.5) โปรดต�
 ความมั่นใจ 0.392
 สิ่งที่ลูกค้าเลือกแทน
 สตาร์บัคส์ <img src=x onerror=alert(1)> และร้านกาแฟหน้าปากซอย
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ขั้นนี้ยังไม่รวมสีของคู่แข่ง
 ยังไม่แน่ชัดพอจะนำไปใช้: ข้อความมีไม่ถึง 20 คำ
 <img src=x onerror=alert(1)>
@@ -21268,7 +21268,7 @@ exports[`the words of the node views, th > read situation controls > th: read si
 จากคำตอบของคุณ
 ประเภทธุรกิจ
 ร้านกาแฟ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่ได้จับคู่รหัสประเภทธุรกิจ (TSIC) เพราะ ORIVILO ยังไม่มีรายการรหัส
 ชื่อธุรกิจ
 บ้านสวนคอฟฟี่
@@ -21286,7 +21286,7 @@ exports[`the words of the node views, th > read situation read > th: read situat
 จากคำตอบของคุณ
 ประเภทธุรกิจ
 ร้านกาแฟ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่ได้จับคู่รหัสประเภทธุรกิจ (TSIC) เพราะ ORIVILO ยังไม่มีรายการรหัส
 ชื่อธุรกิจ
 บ้านสวนคอฟฟี่
@@ -21305,10 +21305,10 @@ exports[`the words of the node views, th > rule-based audience controls > th: ru
 AI ไม่ได้อ่านคำตอบเหล่านี้ จึงแสดงเฉพาะคำของคุณเอง
 ลูกค้า
 พนักงานออฟฟิศอายุ 25 ถึง 40 ปีที่ทำงานในเมือง
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ปัญหาของลูกค้า
 กาแฟสำเร็จรูปรสไม่ดีและร้านกาแฟอยู่ไกลจากบ้าน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > rule-based audience read > th: rule-based audience read 1`] = `
@@ -21317,10 +21317,10 @@ exports[`the words of the node views, th > rule-based audience read > th: rule-b
 AI ไม่ได้อ่านคำตอบเหล่านี้ จึงแสดงเฉพาะคำของคุณเอง
 ลูกค้า
 พนักงานออฟฟิศอายุ 25 ถึง 40 ปีที่ทำงานในเมือง
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ปัญหาของลูกค้า
 กาแฟสำเร็จรูปรสไม่ดีและร้านกาแฟอยู่ไกลจากบ้าน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน"
+คำของคุณ"
 `;
 
 exports[`the words of the node views, th > rule-based business-core controls > th: rule-based business-core controls 1`] = `
@@ -21329,7 +21329,7 @@ exports[`the words of the node views, th > rule-based business-core controls > t
 AI ไม่ได้อ่านคำตอบเหล่านี้ จึงแสดงเฉพาะคำของคุณเอง
 สิ่งที่คุณขายหรือให้บริการ
 บ้านสวนคอฟฟี่ ร้านกาแฟคั่วเองที่ขายเมล็ดกาแฟให้พนักงานออฟฟิศที่อยากดื่มกาแฟดีๆ ที่บ้าน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -21342,7 +21342,7 @@ exports[`the words of the node views, th > rule-based business-core read > th: r
 AI ไม่ได้อ่านคำตอบเหล่านี้ จึงแสดงเฉพาะคำของคุณเอง
 สิ่งที่คุณขายหรือให้บริการ
 บ้านสวนคอฟฟี่ ร้านกาแฟคั่วเองที่ขายเมล็ดกาแฟให้พนักงานออฟฟิศที่อยากดื่มกาแฟดีๆ ที่บ้าน
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -21357,7 +21357,7 @@ AI ไม่ได้อ่านคำตอบเหล่านี้ จึ�
 ยังไม่มีข้อมูล
 สิ่งที่ลูกค้าเลือกแทน
 สตาร์บัคส์ <img src=x onerror=alert(1)> และร้านกาแฟหน้าปากซอย
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ขั้นนี้ยังไม่รวมสีของคู่แข่ง"
 `;
 
@@ -21369,7 +21369,7 @@ AI ไม่ได้อ่านคำตอบเหล่านี้ จึ�
 ยังไม่มีข้อมูล
 สิ่งที่ลูกค้าเลือกแทน
 สตาร์บัคส์ <img src=x onerror=alert(1)> และร้านกาแฟหน้าปากซอย
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ขั้นนี้ยังไม่รวมสีของคู่แข่ง"
 `;
 
@@ -21405,7 +21405,7 @@ exports[`the words of the node views, th > rule-based situation controls > th: r
 AI ไม่ได้อ่านคำตอบเหล่านี้ จึงแสดงเฉพาะคำของคุณเอง
 ประเภทธุรกิจ
 ร้านกาแฟ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่ได้จับคู่รหัสประเภทธุรกิจ (TSIC) เพราะ ORIVILO ยังไม่มีรายการรหัส
 ชื่อธุรกิจ
 ยังไม่มีข้อมูล
@@ -21419,7 +21419,7 @@ exports[`the words of the node views, th > rule-based situation read > th: rule-
 AI ไม่ได้อ่านคำตอบเหล่านี้ จึงแสดงเฉพาะคำของคุณเอง
 ประเภทธุรกิจ
 ร้านกาแฟ
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 ยังไม่ได้จับคู่รหัสประเภทธุรกิจ (TSIC) เพราะ ORIVILO ยังไม่มีรายการรหัส
 ชื่อธุรกิจ
 ยังไม่มีข้อมูล
@@ -21549,7 +21549,7 @@ exports[`the words of the node views, th > skipped intake business-core controls
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 แอปจองคิวสำหรับร้านตัดผม
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม
@@ -21561,7 +21561,7 @@ exports[`the words of the node views, th > skipped intake business-core read > t
 จากคำตอบของคุณ
 สิ่งที่คุณขายหรือให้บริการ
 แอปจองคิวสำหรับร้านตัดผม
-คำของคุณเอง วางไว้ตรงนี้ด้วยกฎที่กำหนดไว้ ไม่ได้ให้ AI อ่าน
+คำของคุณ
 เหตุผลที่เริ่มทำ
 ยังไม่มีข้อมูล
 ยังต้องถาม

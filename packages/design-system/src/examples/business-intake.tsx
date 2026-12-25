@@ -13,7 +13,7 @@ import { formatUsd } from "../i18n/format";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
 import { BusinessAccessNotice, type BusinessAccess } from "./business-access";
-import { FIELD_NOTE, intakeLabel } from "./business-text";
+import { FIELD_NOTE, intakeExample, intakeLabel } from "./business-text";
 import { Phrases } from "./color-view";
 
 /**
@@ -175,11 +175,27 @@ export function BusinessIntakeScreen({
             {INTAKE_FIELDS.map((row) => {
               const area = AREA[row.key];
               const problem = shown.find((p) => p.field === row.key);
+              const example = intakeExample(m, row.key);
+              const optional = row.required
+                ? undefined
+                : row.key === "value"
+                  ? m.business.intake.optionalValue
+                  : m.business.intake.optional;
               return (
                 <Field
                   key={row.key}
                   label={intakeLabel(m, row.key)}
-                  description={row.required ? undefined : m.business.intake.optional}
+                  description={
+                    example === undefined || optional === undefined ? (
+                      (example ?? optional)
+                    ) : (
+                      // Two lines: on one, "Optional" would read as part of the example.
+                      <>
+                        <span className="block">{example}</span>{" "}
+                        <span className="block">{optional}</span>
+                      </>
+                    )
+                  }
                   error={problem === undefined ? undefined : problemText(m, problem)}
                   required={row.required}
                 >

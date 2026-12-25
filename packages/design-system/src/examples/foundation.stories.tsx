@@ -35,6 +35,7 @@ import {
   imageLimitsOf,
   textOf,
   th,
+  yourWordsIn,
 } from "./business-story-helpers";
 import { axisWords, nodeTitle } from "./business-text";
 import { decided, gated, ownCaution, ownColour, STAND_IN } from "./expression-fixtures";
@@ -736,8 +737,7 @@ async function givenPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) 
   const [person, never, personality] = fieldsOf(v) as [HTMLElement, HTMLElement, HTMLElement];
   await expect(person.querySelector("bdi")?.textContent).toBe(PERSONALITY_ANSWERS[locale].person);
   await expect(never.querySelector("bdi")?.textContent).toBe(PERSONALITY_ANSWERS[locale].never);
-  for (const field of [person, never])
-    await expect(textOf(field)).toContain(m.business.label.yourWords);
+  for (const field of [person, never]) await expect(yourWordsIn(field, m)).not.toHaveLength(0);
   await expect(v.querySelectorAll("[data-hypothesis]")).toHaveLength(1);
   const terms = [...personality.querySelectorAll<HTMLElement>("dt")];
   const details = [...personality.querySelectorAll<HTMLElement>("dd")];
@@ -854,8 +854,7 @@ async function expectGivenIn(
   ]);
   await expect(person.querySelector("bdi")?.textContent).toBe(typed.person);
   await expect(never.querySelector("bdi")?.textContent).toBe(typed.never);
-  for (const field of [person, never])
-    await expect(textOf(field)).toContain(m.business.label.yourWords);
+  for (const field of [person, never]) await expect(yourWordsIn(field, m)).not.toHaveLength(0);
   await expect(textOf(personality)).toContain(m.business.identity.hypothesis);
   const terms = [...personality.querySelectorAll<HTMLElement>("dt")];
   await expect(terms.map(textOf)).toEqual(PERSONALITY_AXES.map((a) => legendLine(m, a)));
@@ -2316,7 +2315,7 @@ async function draftPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) 
   for (const field of ["person", "never", "personality"]) {
     const el = v.querySelector<HTMLElement>(`[data-field="${field}"]`) as HTMLElement;
     await expect(textOf(el), field).toContain(m.business.draft.chosen);
-    await expect(textOf(el), field).not.toContain(m.business.label.yourWords);
+    await expect(yourWordsIn(el, m), field).toHaveLength(0);
   }
   await expect(choicesIn(v)).toEqual(["change"]);
 }
