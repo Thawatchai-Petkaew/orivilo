@@ -178,7 +178,7 @@ Checked: with reduced motion on, the only running animation on a board that draf
 
 None of them is a control: they take no focus, have no hover, no disabled and no success state. Their states are default, loading, empty or missing, longest and shortest, each a story in Thai and English. The node says error and success.
 
-Every text of a person or a model stands in `bdi`, wraps anywhere and is never read as markup. A text that is cut ends with an ellipsis on its last line, 2 px above the box, so no top mark of the next Thai line shows (`clip-path: inset(-4px 0 2px)`). The sentence of `NodeStatement` ends 1 px above its box instead, with its underline 1 px thick so that it stands clear of that cut (at 1.5 px its dots shared the last pixel with the tips of the hidden line's tone marks): 2 px there cuts the dotted line under the person's words on the last line. SPECK_RULE The whole text is in the panel, one press away.
+Every text of a person or a model stands in `bdi`, wraps anywhere and is never read as markup. A text that is cut ends with an ellipsis on its last line, 2 px above the box, so no top mark of the next Thai line shows (`clip-path: inset(-4px 0 2px)`). The sentence of `NodeStatement` ends 1 px above its box instead, with its underline 1 px thick so that it stands clear of that cut (at 1.5 px its dots shared the last pixel with the tips of the hidden line's tone marks): 2 px there cuts the dotted line under the person's words on the last line. The whole text is in the panel, one press away.
 
 ### 6.1 `NodeQuotes`: situation, market, business core, audience
 

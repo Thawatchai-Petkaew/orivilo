@@ -54,7 +54,14 @@ import {
   type FoundationEditor,
   FoundationNodeView,
 } from "./foundation-view";
-import { findView, useDockCover, useFontCount, whenHandsFree } from "./frame-view";
+import {
+  findView,
+  useDockCover,
+  useFontCount,
+  useHandTrace,
+  usePersonMoves,
+  whenHandsFree,
+} from "./frame-view";
 import { GLIDE_AFTER_MS } from "./run-frame";
 import { editorDone, savedAnswerOf } from "./foundation-parts";
 import { LOGO_IDLE, type LogoMarkControls } from "./logo-mark-view";
@@ -937,6 +944,7 @@ function ReadyBoard({
                 theirs={moved}
                 mayMove={framing}
                 end={view.run?.state === "ended"}
+                failed={view.run?.steps.find((s) => s.state === "failed")?.id}
               />
             ) : framing ? (
               <FrameWhole step={step} graph={frameGraph} />
@@ -1041,6 +1049,13 @@ function FrameWhole({ step, graph }: { step: DraftedNextStep; graph: FrameGraph 
   // new first view, so the person's own pan and zoom stay (ORV-355 R-S3).
   const framedFor = useRef("");
   const paneFor = useRef("");
+  // A first view that waits for a card in hand is dropped once the person moves the board.
+  const moves = useRef(0);
+  const waited = useRef({ key: "", moves: 0 });
+  useHandTrace();
+  usePersonMoves(dom, () => {
+    moves.current += 1;
+  });
   const whole = step.kind !== "next";
   const key = [measured, width, height, narrow, idsKey, stepKey, fonts, cover].join("|");
   useEffect(() => {
@@ -1054,10 +1069,19 @@ function FrameWhole({ step, graph }: { step: DraftedNextStep; graph: FrameGraph 
       if (found !== null) void instance.current.setViewport(found.view, { duration: 0 });
     };
     let stop = () => {};
+    // The person's moves as they stood when this change came: a later one drops its wait.
+    if (waited.current.key !== key) waited.current = { key, moves: moves.current };
+    const since = waited.current.moves;
     const frame = requestAnimationFrame(() => {
       // A window of another size is framed at once; anything else waits for a card in hand.
-      if (paneFor.current !== pane) move();
-      else stop = whenHandsFree(dom, GLIDE_AFTER_MS, move);
+      if (paneFor.current !== pane) {
+        move();
+        return;
+      }
+      stop = whenHandsFree(dom, GLIDE_AFTER_MS, () => {
+        if (moves.current === since) move();
+        else framedFor.current = key;
+      });
     });
     return () => {
       cancelAnimationFrame(frame);

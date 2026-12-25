@@ -1,7 +1,7 @@
 "use client";
 
 import { useStoreApi } from "@xyflow/react";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FAR_ZOOM } from "../components/canvas-board/CanvasBoard";
 import { firstView, type View } from "./board-view";
 import { FAR_NAME, wholePadding } from "./next-step";
@@ -43,19 +43,101 @@ export function useDockCover(dom: HTMLElement | null, ready: boolean): number {
   return cover;
 }
 
+/** A key or a press, as far as it says how a person gets about. */
+export interface Press {
+  type: string;
+  key?: string;
+  ctrlKey?: boolean;
+  metaKey?: boolean;
+  /** It was used inside a card's open menu. */
+  inMenu?: boolean;
+}
+
+/** Keys that take nobody to a card: Escape only leaves, the others change another key. */
+const NO_TRAVEL = /^(Escape|Shift|Control|Alt|Meta|CapsLock)$/;
+
 /**
- * A person is in the middle of something on a card: a card's menu is open, or a card or a control of
- * one holds the key focus. The board never moves by itself then (ORV-380).
+ * Whether the person gets about by key after this event, given how it was before (ORV-380, ORV-379
+ * design section 5). A press of a mouse, a finger or a pen says no. A key says yes, but for Escape,
+ * a modifier, a shortcut and a key used inside an open menu, which leave it as it was.
+ */
+export function cameByKey(was: boolean, event: Press): boolean {
+  if (event.type === "pointerdown") return false;
+  if (event.inMenu || event.ctrlKey || event.metaKey || NO_TRAVEL.test(event.key ?? "")) return was;
+  return true;
+}
+
+// One person, one page. True until a press: focus that moves with no key and no press is not a
+// mouse's or a finger's.
+let byKey = true;
+
+/** Listens from the first framer on, so that a press is known when a card is looked at. */
+export function useHandTrace() {
+  useEffect(() => {
+    const listening = new AbortController();
+    const trace = (event: Event) => {
+      const { type, key, ctrlKey, metaKey } = event as KeyboardEvent;
+      const inMenu =
+        event.target instanceof Element && event.target.closest("[data-node-menu]") !== null;
+      byKey = cameByKey(byKey, { type, key, ctrlKey, metaKey, inMenu });
+    };
+    const options = { capture: true, signal: listening.signal };
+    document.addEventListener("keydown", trace, options);
+    document.addEventListener("pointerdown", trace, options);
+    return () => listening.abort();
+  }, []);
+}
+
+/**
+ * A card is in hand: a card's menu is open, or a card or a control of one holds focus the person
+ * came to by key. The board never moves by itself then (ORV-380).
  */
 export function cardInHand(dom: HTMLElement): boolean {
   if (document.querySelector("[data-node-menu]") !== null) return true;
   const held = document.activeElement;
   return (
+    byKey &&
     held !== null &&
     dom.contains(held) &&
     held.closest(".react-flow__node") !== null &&
     held.matches(":focus-visible")
   );
+}
+
+/**
+ * Calls `moved` when the person moves the board: a wheel, a drag, a key that pans or zooms, or a
+ * zoom button.
+ */
+export function usePersonMoves(dom: HTMLElement | null, moved: () => void) {
+  const latest = useRef(moved);
+  useLayoutEffect(() => {
+    latest.current = moved;
+  });
+  useEffect(() => {
+    if (!dom) return;
+    const mine = () => latest.current();
+    let from: { x: number; y: number } | null = null;
+    const down = (event: PointerEvent) => {
+      // A press on a zoom or fit button of the dock; showing the small map moves nothing.
+      if ((event.target as Element).closest('.react-flow__panel [data-command^="board.zoom"]'))
+        mine();
+      from = { x: event.clientX, y: event.clientY };
+    };
+    const move = (event: PointerEvent) => {
+      if (from === null || event.buttons === 0) return;
+      if (Math.hypot(event.clientX - from.x, event.clientY - from.y) > 4) mine();
+    };
+    const key = (event: KeyboardEvent) => {
+      if (/^(Arrow|\+$|-$|=$|0$)/.test(event.key)) mine();
+    };
+    const listening = new AbortController();
+    const options = { capture: true, signal: listening.signal };
+    dom.addEventListener("wheel", mine, { ...options, passive: true });
+    dom.addEventListener("pointerdown", down, options);
+    dom.addEventListener("pointermove", move, options);
+    dom.addEventListener("keydown", key, options);
+    return () => listening.abort();
+  }, [dom]);
 }
 
 /** Runs `move` once no card is in hand, looking again every `wait` ms; the stop is returned. */

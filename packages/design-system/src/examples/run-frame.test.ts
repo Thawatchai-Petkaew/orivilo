@@ -20,6 +20,7 @@ const domNode = vi.hoisted(() => ({
   addEventListener: (type: string, heard: () => void) => {
     if (type === "focusin") board.focusin = heard;
   },
+  removeEventListener: () => {},
   querySelector: () => null,
   ownerDocument: {
     get hidden() {
@@ -56,6 +57,9 @@ vi.mock("@xyflow/react", async (importOriginal) => ({
 vi.mock("./frame-view", () => ({
   useDockCover: () => 0,
   useFontCount: () => 0,
+  // What a person does is heard on the drawn board, in the stories.
+  useHandTrace: () => {},
+  usePersonMoves: () => {},
   // No card is in hand; the rule itself runs on the drawn board in the stories.
   whenHandsFree: (_dom: unknown, _wait: number, move: () => void) => (move(), () => {}),
   // Another place for each set of cards, so a glide shows.
@@ -185,6 +189,7 @@ describe("the camera leaves a person's view alone (ORV-374 D37)", () => {
           theirs,
           mayMove: true,
           end: false,
+          failed: undefined,
         }),
       ),
     );

@@ -145,7 +145,20 @@ Nothing the page holds today is lost but one sentence and one word.
 
 In React Flow: `panOnDrag`, no `selectionOnDrag`, `paneClickDistance` and `nodeClickDistance` 4, `panOnScroll`, `autoPanOnNodeFocus={false}`. A wheel step is `deltaMode` 1, or no sideways part and 100 px or more; React Flow cannot tell it apart, so that one case is ours.
 
-**When it moves.** 200 ms in a straight line, the run's own glide 600 ms (run design M4), 0 with reduced motion. **The board never moves by itself while a person is in the middle of something on a card:** its menu is open, or it or a control of it holds the key focus. The run's frame and a first view worked out again wait and look again 2 s later; a window of another size is still framed at once.
+**When it moves.** 200 ms in a straight line, the run's own glide 600 ms (run design M4), 0 with reduced motion. **The board never moves by itself while a person is in the middle of something on a card** (a card is in hand, ORV-380). The run's frame and a first view worked out again wait and look again 2 s later; a window of another size is still framed at once. A move of the person's own drops a waiting first view.
+
+**A card is in hand** when a card's menu is open, or when a card or a control of one holds focus that the person came to by key.
+
+| The person                                                                | In hand                                                  |
+| ------------------------------------------------------------------------- | -------------------------------------------------------- |
+| has a card's menu open, however they opened it                            | yes                                                      |
+| came to the card by key (Tab, Enter, Shift+F10)                           | yes, while the focus stays on it                         |
+| closes a menu with Escape after coming by key                             | yes, the focus is still theirs by key                    |
+| closes a menu by a press beside it or on its button, mouse, finger or pen | no, though the browser puts the focus back on the button |
+| closes with Escape a menu they opened by a press                          | no                                                       |
+| leaves the cards with Tab, or presses anywhere                            | no                                                       |
+
+The last thing that takes a person somewhere decides: a press (mouse, finger, pen) or a key. Escape, a modifier, a shortcut with Ctrl or Cmd and the keys used inside an open menu decide nothing. A step that was opened, by any of the three, makes the view the person's for good, so closing it moves nothing (V3).
 
 | #   | When                                                                                 | The board                                                                                                                                     |
 | --- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -178,7 +191,7 @@ In React Flow: `panOnDrag`, no `selectionOnDrag`, `paneClickDistance` and `nodeC
 
 The pane no longer changes size when a panel opens, so the part of `BoardFollows` that held the cards in place goes.
 
-**First view.** The framed set is today's: what the next step names with what feeds it, the run's frames, or all 13 cards where they fit at 0.6 or more. It is fitted whole into the free part, in the middle, zoom 1 at most. **A view that asks the person to read never goes under 0.7,** where a card's words are 9.8 px (D9): when the set does not fit at that, it holds fewer cards, the named one first, then what feeds it. Only a view of the brand as a whole and the whole board on a press may go down to 0.3. **With the run over, or no step next** (done or stopped), a wide board shows the six brand cards whole and, with them, the card whose turn it is when there is one; a phone shows one card, the logo at the end of a run, else Colour. A live run glides there 2 s after it ends, like any step of it (ORV-380, `brandFrameIds`). The rule that every other card must be whole or outside goes: it belonged to a box with edges, and here a card that runs under a part or over the window's edge says that the board goes on. So does its search (`wholeCardView`, one pan and zoom at a time). At 1280 x 800 with the list open the zoom rises from 0.62 to 0.78 in the run and from 0.49 to 0.66 at its end.
+**First view.** The framed set is today's: what the next step names with what feeds it, the run's frames, or all 13 cards where they fit at 0.6 or more. It is fitted whole into the free part, in the middle, zoom 1 at most. **A view that asks the person to read never goes under 0.7,** where a card's words are 9.8 px (D9): when the set does not fit at that, it holds fewer cards, the named one first, then what feeds it. Only a view of the brand as a whole and the whole board on a press may go down to 0.3. **With the run over, or no step next** (done or stopped), a wide board shows the six brand cards whole and, with them, the card whose turn it is when there is one; a phone shows one card, the logo at the end of a run, else Colour. **A run that ended on a failed step** (also a limit, a budget or AI not set up) keeps that step's card in view on a phone: Brand personality for the brand step, Logo mark for the logo. A wide board keeps its end frame, which holds the failed cards. A live run glides there 2 s after it ends, like any step of it (ORV-380, `brandFrameIds`). The rule that every other card must be whole or outside goes: it belonged to a box with edges, and here a card that runs under a part or over the window's edge says that the board goes on. So does its search (`wholeCardView`, one pan and zoom at a time). At 1280 x 800 with the list open the zoom rises from 0.62 to 0.78 in the run and from 0.49 to 0.66 at its end.
 
 ## 6. The line
 
