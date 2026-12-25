@@ -1,7 +1,7 @@
 ---
 issue: ORV-382
 lane: L
-version: 2.1
+version: 2.2
 ---
 
 # ORV-382: arrange the board by hand and add notes, with undo and redo
@@ -54,6 +54,7 @@ Reference pictures (ORV-383), a website link as its own node, frames around a gr
 
 ## Changelog
 
+- v2.2 (2026-12-25): what the first two parts found while they were built (`tech.md` sections 3, 4, 6, 7 and 8, `design.md` sections 1 and 5). A save has 20 seconds, then the board says that it is not saved. After a reload a note that was too long holds the last text that fitted. No row changed.
 - v2.1 (2026-12-25): the look, `design.md`, measured from the approved prototype and tried with our components. The answer to a press stands at the top centre and not in the status line. In English a saved thing is deleted, not removed.
 - v2 (2026-12-25): after the review of operations against the code of rounds 1, 3 and 4: rows 4 and 8, and the tech notes throughout.
 - v1 (2026-12-25): first version, from the card.

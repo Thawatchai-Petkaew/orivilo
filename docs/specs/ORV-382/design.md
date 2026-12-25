@@ -1,7 +1,7 @@
 ---
 issue: ORV-382 (https://tpetkaew.atlassian.net/browse/ORV-382)
 spec: docs/specs/ORV-382/spec.md
-version: 1
+version: 1.1
 date: 2026-12-25
 ---
 
@@ -9,7 +9,7 @@ date: 2026-12-25
 
 The owner approved the clickable prototype on 2026-12-25 (ORV-110 comment 11540) and asked for its look with the components we have (comment 11542). This record measures the parts of it that this card builds, names the component that carries each, and says what that component still lacks. ORV-383 and ORV-372 build on it.
 
-- `mock/note-dark.webp`, `mock/note-light.webp`: the five states of a note, Thai and English. `mock/note-long.webp`: 500 letters
+- `mock/note-dark.webp`, `mock/note-light.webp`: the first five states of a note, Thai and English. `mock/note-long.webp`: 500 letters
 - `mock/tools-dark.webp`, `mock/tools-light-en.webp`: the rail, the bar at the bottom left, three menus, the answers
 - `mock/moving-dark.webp`, `mock/moving-light.webp`: one card while it is dragged, and several picked with a box
 - `mock/toast.webp`: our `Toast` as it is, and with the change of section 5
@@ -30,13 +30,15 @@ The owner approved the clickable prototype on 2026-12-25 (ORV-110 comment 11540)
 | Too long | A line of its own above the foot, 12 px in `feedback.danger.fg`                                     | "ยังไม่บันทึก ข้อความยาวเกินไป" / "Not saved. The text is too long."           |
 | Deleted  | A callout above the text, `feedback.warning.surface`, radius 12, padding 10 by 12, two small pills  | "โน้ตนี้ถูกลบจากอีกหน้าหนึ่งแล้ว" / "This note was deleted in another window." |
 
-| State                  | Card               | Tile                                                            | Foot                                                                                |
-| ---------------------- | ------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| New                    | Picked             | The field's focus shape. "พิมพ์โน้ตของคุณ" / "Write your note"  | Left only                                                                           |
-| Writing                | Picked             | The focus shape                                                 | With the counter, "36 / 500"                                                        |
-| At rest                | No other mark      | No line                                                         | Left only                                                                           |
-| Too long               | Picked while typed | A line in `feedback.danger.fg`, which stays when the focus goes | The line above, and the counter in the same colour, which stays until the text fits |
-| Deleted, words unsaved | No other mark      | The words, which can still be read and copied                   | "ใส่กลับ" / "Put it back" and "ลบ" / "Delete" in the callout                        |
+| State                    | Card               | Tile                                                            | Foot                                                                                                                                                                                                            |
+| ------------------------ | ------------------ | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| New                      | Picked             | The field's focus shape. "พิมพ์โน้ตของคุณ" / "Write your note"  | Left only                                                                                                                                                                                                       |
+| Writing                  | Picked             | The focus shape                                                 | With the counter, "36 / 500"                                                                                                                                                                                    |
+| At rest                  | No other mark      | No line                                                         | Left only                                                                                                                                                                                                       |
+| Too long                 | Picked while typed | A line in `feedback.danger.fg`, which stays when the focus goes | The line above, and the counter in the same colour, which stays until the text fits                                                                                                                             |
+| Deleted, words unsaved   | No other mark      | The words, which can still be read and copied                   | "ใส่กลับ" / "Put it back" and "ลบ" / "Delete" in the callout                                                                                                                                                    |
+| No room, words unsaved   | No other mark      | The words, which can still be read and copied                   | The same callout: "ยังไม่บันทึก กระดานนี้มีโน้ตครบ 50 ใบแล้ว ลบใบอื่นก่อน" / "Not saved. This board already holds 50 notes. Delete another one first." with "บันทึกอีกครั้ง" / "Save again" and "ลบ" / "Delete" |
+| Refused, a fault of ours | No other mark      | The words, which can still be read and copied                   | The line above the foot, as for a text too long: "ยังไม่บันทึก คัดลอกข้อความไว้ก่อนโหลดหน้าใหม่" / "Not saved. Copy the text before you reload the page."                                                       |
 
 - **It grows with its text** up to 24 lines and scrolls inside after that (`nowheel` on the field only then, so the wheel still moves the board over a short note). 500 letters are 21 lines and 580 px in Thai, 19 lines and 532 px in English, so a note inside the bound never scrolls.
 - **Keys in the field.** Escape leaves the field and keeps the note picked; from there Delete deletes it and the arrow keys move it. A second Escape lets go.
@@ -83,12 +85,13 @@ The form is that of ORV-381 (its tech notes, section 10). What this card adds:
 
 One line at the top centre of the board, from our `Toast`, at most 540 px wide. It stands where ORV-379 puts the run's line, 68 px from the top and in the middle between the side cards. While the run's line is there (44 px high in one row), it stands 8 px under it (operations, 2026-12-25).
 
-| When                                     | Words                                                                                                                                         | Button, time                                       |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| A note was deleted                       | "ลบโน้ตแล้ว" / "Note deleted"; several: "ลบ {n} อย่างแล้ว" / "{n} things deleted"                                                             | "ย้อนกลับ" / "Undo", 5 s                           |
-| Delete on something of the brand (row 6) | "ลบโนดของแบรนด์ไม่ได้ ลบได้เฉพาะโน้ตและภาพที่คุณเพิ่มเอง" / "The brand's own nodes cannot be deleted. Only notes and pictures you added can." | 5 s                                                |
-| The 51st note                            | "กระดานนี้มีโน้ตครบ 50 ใบแล้ว ลบใบหนึ่งก่อน" / "This board already holds 50 notes. Delete one first."                                         | 5 s                                                |
-| A save failed (tech notes, section 6)    | "ยังบันทึกไม่ได้ สิ่งที่คุณจัดไว้ยังอยู่ในหน้านี้" / "Not saved yet. What you arranged is still on this page."                                | "บันทึกอีกครั้ง" / "Save again". Stays until saved |
+| When                                                                                                                           | Words                                                                                                                                                                                        | Button, time                                       |
+| ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| A note was deleted                                                                                                             | "ลบโน้ตแล้ว" / "Note deleted"; several: "ลบ {n} อย่างแล้ว" / "{n} things deleted"                                                                                                            | "ย้อนกลับ" / "Undo", 5 s                           |
+| Delete on something of the brand (row 6)                                                                                       | "ลบโนดของแบรนด์ไม่ได้ ลบได้เฉพาะโน้ตและภาพที่คุณเพิ่มเอง" / "The brand's own nodes cannot be deleted. Only notes and pictures you added can."                                                | 5 s                                                |
+| The 51st note                                                                                                                  | "กระดานนี้มีโน้ตครบ 50 ใบแล้ว ลบใบหนึ่งก่อน" / "This board already holds 50 notes. Delete one first."                                                                                        | 5 s                                                |
+| Something was refused by a fault of ours (tech notes, section 6: the state `reload`, or a card or a note refused as `invalid`) | "การเปลี่ยนล่าสุดบันทึกไม่ได้ ถ้าเพิ่งเขียนโน้ต ให้คัดลอกไว้ก่อน แล้วโหลดหน้านี้ใหม่" / "The last change could not be saved. If you just wrote a note, copy it first, then reload the page." | "โหลดหน้าใหม่" / "Reload". Stays                   |
+| A save failed, or had no answer for 20 seconds (tech notes, section 6)                                                         | "ยังบันทึกไม่ได้ สิ่งที่คุณจัดไว้ยังอยู่ในหน้านี้" / "Not saved yet. What you arranged is still on this page."                                                                               | "บันทึกอีกครั้ง" / "Save again". Stays until saved |
 
 - **Why there and not in the status line.** The status line at the bottom says how the run stands. A person who presses Delete looks at the middle of the screen, and the prototype answers there.
 - The state is told once: the toast of a failed save is one for the whole board, not one for each change.
