@@ -236,7 +236,7 @@ describe.runIf(HAS_TEST_DATABASE)("mood pictures", () => {
     expect(moodStandsOf(again.pictures, again.picks, OTHER).place?.id).toBe(first);
   });
 
-  it("reads at most 24 rows with more than 200 stored", async () => {
+  it("reads at most 27 rows with more than 200 stored", async () => {
     const who = await start("mood-many@example.com");
     const kept: string[] = [];
     let n = 0;
@@ -265,17 +265,35 @@ describe.runIf(HAS_TEST_DATABASE)("mood pictures", () => {
         estimateMicroUsd: 52_320,
       }));
       await t.admin.insert(moodPicture).values(rows);
-      // Three old ones hold the frame now, of which the two newest are read, and one is put back.
-      kept.push(rows[1]?.id ?? "", rows[2]?.id ?? "", rows[3]?.id ?? "");
-      await mood.putBack(who.headers, who.workspaceId, {
-        projectId: who.projectId,
-        pictureId: rows[1]?.id ?? "",
-      });
+      // Three old ones hold the frame now, of which the two newest are read, and two are put back:
+      // rows 4, 1 and then 5, so the last two put backs are of rows 1 and 5.
+      kept.push(rows[1]?.id ?? "", rows[2]?.id ?? "", rows[3]?.id ?? "", rows[5]?.id ?? "");
+      for (const at of [4, 1, 5]) {
+        await mood.putBack(who.headers, who.workspaceId, {
+          projectId: who.projectId,
+          pictureId: rows[at]?.id ?? "",
+        });
+      }
     }
     const found = await read(who);
-    expect(found.pictures).toHaveLength(24);
+    expect(found.pictures).toHaveLength(27);
     expect(found.pictures.map((p) => p.id)).toEqual(expect.arrayContaining(kept));
     expect(found.picks).toHaveLength(3);
+  });
+
+  it("keeps the picture that stood when a put back takes the place of an earlier one", async () => {
+    const who = await start("mood-two-puts@example.com");
+    const [first = ""] = await save(who, { frame: OTHER });
+    const [second = ""] = await save(who, { frame: OTHER });
+    const newer: string[] = [];
+    for (let n = 0; n < 5; n++) newer.push((await save(who, { frame: OTHER }))[0] ?? "");
+    const putBack = (pictureId: string) =>
+      mood.putBack(who.headers, who.workspaceId, { projectId: who.projectId, pictureId });
+    await putBack(first);
+    await putBack(second);
+    const found = await read(who);
+    expect(found.picks.map((p) => p.pictureId)).toEqual([second]);
+    expect(found.pictures.map((p) => p.id).sort()).toEqual([first, second, ...newer].sort());
   });
 
   it("keeps the picture that stood by an equal frame, after it is drawn again", async () => {

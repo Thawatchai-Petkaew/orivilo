@@ -136,11 +136,10 @@ export function moodFactsOf(
 }
 
 /**
- * Unseen characters evened out and names out, runs of spaces to one space, cut at a whole
- * character. `whole` is for the offer and the core idea (`withoutNames`).
+ * Names out as `withoutNames` has it, runs of spaces to one space, cut at a whole character.
  */
-function cleaned(text: string, names: readonly string[], max: number, whole = false): string {
-  const plain = withoutNames(text, names, { whole }).replace(/\s+/gu, " ").trim();
+function cleaned(text: string, names: readonly string[], max: number): string {
+  const plain = withoutNames(text, names).replace(/\s+/gu, " ").trim();
   return plain === "" ? "" : cutAt(plain, max).trim();
 }
 
@@ -151,7 +150,7 @@ function cleaned(text: string, names: readonly string[], max: number, whole = fa
  */
 export function moodFrameOf(facts: MoodFacts): MoodFrame {
   const { personality, coreIdea, competitors } = facts;
-  const offer = cleaned(facts.offer ?? "", competitors, OFFER_MAX, true);
+  const offer = cleaned(facts.offer ?? "", competitors, OFFER_MAX);
   const waitingFor: MoodWaiting[] = [
     ...(offer === "" ? (["business-core"] as const) : []),
     ...(personality === null ? (["identity-frame"] as const) : []),
@@ -161,9 +160,7 @@ export function moodFrameOf(facts: MoodFacts): MoodFrame {
     return { status: "waiting", waitingFor };
   }
   const idea =
-    coreIdea.state === "skipped"
-      ? ""
-      : cleaned(coreIdea.statement, competitors, CORE_IDEA_MAX, true);
+    coreIdea.state === "skipped" ? "" : cleaned(coreIdea.statement, competitors, CORE_IDEA_MAX);
   const look = facts.look;
   const picked = new Set(look?.flatMap((w) => ("id" in w ? [w.id] : [])));
   const words =

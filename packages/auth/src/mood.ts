@@ -36,10 +36,12 @@ import { logStep } from "./log.ts";
 
 /**
  * How many of a shot's newest pictures are read, and how many of the newest drawn from what holds
- * now, beside the one put back. Two, so the picture that stood before a press is among them.
+ * now, beside those of the last two put backs. Two of each, so the picture that stood before a
+ * press is among them, also when the press puts one back over an earlier put back.
  */
 const NEWEST_PER_SHOT = 5;
 const CURRENT_PER_SHOT = 2;
+const PUTS_PER_SHOT = 2;
 
 const uuid = z.string().regex(UUID_FORM);
 const cost = z.number().int().nonnegative();
@@ -91,7 +93,7 @@ export type StoredMoodPicture = MoodStored & {
 };
 
 export interface StoredMood {
-  /** For each shot: the newest five, the two newest from what holds now and the one put back. */
+  /** For each shot: the newest five, the two newest from what holds now and the last two put back. */
   pictures: StoredMoodPicture[];
   picks: MoodPick[];
 }
@@ -129,9 +131,10 @@ const readableOf = (row: typeof moodPicture.$inferSelect): StoredMoodPicture | n
 
 /**
  * What `mood-carry-1` needs of a project, and no more, however many rows are stored: for each shot
- * the picture put back last (also once that shot was drawn again by itself after it, though its pick
- * then counts no longer), the two newest drawn from a frame equal to `frame` but for `drafts`, and
- * the newest five. At most 24 rows, asked for together. A row that no longer parses is left out,
+ * the pictures of the last two put backs (also once that shot was drawn again by itself after them,
+ * though a pick then counts no longer; only the last counts as the pick), the two newest drawn from
+ * a frame equal to `frame` but for `drafts`, and the newest five. At most 27 rows, asked for
+ * together. A row that no longer parses is left out,
  * with one `stored-invalid` line: an optional picture never closes the project. Must run inside
  * `withWorkspace`; the workspace condition is the helper's row security's second wall (security
  * rule 2).
@@ -188,14 +191,14 @@ export async function readMood(
             ),
           )
           .orderBy(desc(moodPick.createdAt), desc(moodPick.id))
-          .limit(1),
+          .limit(PUTS_PER_SHOT),
       ]);
     }),
   );
   const read = new Map<string, StoredMoodPicture | null>();
   const picks: MoodPick[] = [];
-  for (const [newest, current, [put]] of shots) {
-    for (const row of [...newest, ...current, ...(put ? [put.picture] : [])]) {
+  for (const [newest, current, puts] of shots) {
+    for (const row of [...newest, ...current, ...puts.map((p) => p.picture)]) {
       if (read.has(row.id)) continue;
       const picture = readableOf(row);
       read.set(row.id, picture);
@@ -203,6 +206,7 @@ export async function readMood(
         logStep({ step: "mood-round", outcome: "stored-invalid", level: "warn", durationMs: 0 });
       }
     }
+    const [put] = puts;
     if (put && !put.ended && read.get(put.picture.id)) {
       picks.push({ pictureId: put.picture.id, createdAt: put.pick.createdAt.toISOString() });
     }

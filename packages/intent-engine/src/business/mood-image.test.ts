@@ -105,10 +105,10 @@ describe("the frame, moodFrameOf", () => {
       look: [{ text: "อย่าง Starbucks นิ่ง" }, { text: "นกฮูกสามตา" }],
       texts: [{ from: "audience", text: "คน  Starbucks  ทำงาน" }],
     });
-    expect(frame.offer).toBe("ชา แบบ และ");
-    expect(frame.coreIdea).toBe("calm like");
-    expect(frame.own).toEqual(["อย่าง นิ่ง"]);
-    expect(frame.texts).toEqual([{ from: "audience", text: "คน ทำงาน" }]);
+    expect(frame.offer).toBe("ชา แบบ coffee shop และ");
+    expect(frame.coreIdea).toBe("calm like coffee shop");
+    expect(frame.own).toEqual(["อย่าง coffee shop นิ่ง"]);
+    expect(frame.texts).toEqual([{ from: "audience", text: "คน coffee shop ทำงาน" }]);
   });
 
   it("stands the typed words in one fixed order, so another order is the same frame", () => {
@@ -118,20 +118,17 @@ describe("the frame, moodFrameOf", () => {
     expect(look("ไม้เก่า", "ใบไม้เปียกฝน")).toEqual(drawn);
   });
 
-  it("keeps what the business sells in an answer written in capitals", () => {
-    expect(ready({ offer: "Ice Cream Shop" }).offer).toBe("ice cream shop");
-    expect(ready({ offer: "CrossFit" }).offer).toBe("crossfit");
-    const idea = { state: "written", statement: "KOMBUCHA" } as const;
-    expect(ready({ coreIdea: idea }).coreIdea).toBe("kombucha");
-  });
-
-  it("applies the capitals rule to no typed look and no linked text", () => {
+  it("puts Latin letters in small letters in every value, and loses no word", () => {
     const frame = ready({
-      look: [{ text: "Wes Anderson" }],
+      offer: "Handmade Jackets for Women",
+      coreIdea: { state: "written", statement: "KOMBUCHA" },
+      look: [{ text: "Old Money" }],
       texts: [{ from: "audience", text: "KOMBUCHA BREWERS" }],
     });
-    expect(frame.own).toEqual(["Wes"]);
-    expect("texts" in frame).toBe(false);
+    expect(frame.offer).toBe("handmade jackets for women");
+    expect(frame.coreIdea).toBe("kombucha");
+    expect(frame.own).toEqual(["old money"]);
+    expect(frame.texts).toEqual([{ from: "audience", text: "kombucha brewers" }]);
   });
 
   it("cuts each value to its bound at a whole character", () => {
