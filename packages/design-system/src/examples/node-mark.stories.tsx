@@ -48,7 +48,7 @@ function Sample({ moment, part = "cards", id = "positioning", onRun = () => {} }
                 <Row
                   key={node}
                   data-rail={node}
-                  lead={rail === null ? null : <rail.Glyph />}
+                  lead={rail?.Glyph ? <rail.Glyph /> : null}
                   title={nodeTitle(m, node)}
                   end={
                     <span

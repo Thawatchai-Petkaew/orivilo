@@ -1122,16 +1122,20 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
 /**
  * A round asked for over a picked logo that gave nothing keeps its reason until the next press or
  * pick (ORV-374 D35). The engine says no reason where every node is the person's, so it is read as
- * for a draft, and only for a claim made after the pick.
+ * for a draft, and only for a claim made after the pick. An older claim says none.
  */
 function withPickedRound(run: RunView, input: RunInput, picked: StoredLogoPick | null): RunView {
   if (picked === null) return run;
   const last = input.events.filter((e) => e.kind === "claimed" && e.step === "logo").at(-1);
-  if (last?.kind !== "claimed" || last.at <= Date.parse(picked.createdAt)) return run;
-  const { reason, retryAt } = runStepStateOf(RUN_STEPS.logo, {
-    ...input,
-    standings: { ...input.standings, "logo-mark": "draft" },
-  });
+  if (last?.kind !== "claimed") return run;
+  // A pick settles every round before it, also once that logo is out of date.
+  const { reason, retryAt } =
+    last.at <= Date.parse(picked.createdAt)
+      ? { reason: null, retryAt: null }
+      : runStepStateOf(RUN_STEPS.logo, {
+          ...input,
+          standings: { ...input.standings, "logo-mark": "draft" },
+        });
   return {
     ...run,
     steps: run.steps.map((s) =>

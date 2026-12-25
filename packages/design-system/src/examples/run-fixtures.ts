@@ -94,6 +94,14 @@ const askedFor = (step: string): RunEvent => ({
   at: AT + 10,
 });
 
+const askedEnded = (step: string): RunEvent => ({
+  kind: "ended",
+  claimId: `asked-${step}`,
+  outcome: "ai-failed",
+  retryAt: null,
+  at: AT + 20,
+});
+
 /** 14:40 in Bangkok on the day the fixtures were saved. */
 export const RETRY_AT = Date.parse("2026-11-18T07:40:00.000Z");
 
@@ -138,7 +146,11 @@ export type RunMoment =
   | "redrawFailed"
   | "failedGiven"
   | "budgetGiven"
-  | "coreIdeaStale";
+  | "coreIdeaStale"
+  | "stoppedAsked"
+  | "redraftFailed"
+  | "pickedNoRun"
+  | "failedThenPicked";
 
 type Spec = {
   events: RunEvent[];
@@ -364,6 +376,41 @@ const MOMENTS: Record<RunMoment, Spec> = {
     ],
     positioning: true,
     entries: (locale) => [givenEntry(PERSONALITY_ANSWERS[locale])],
+  },
+  // The run is stopped, and a step the person then asked for is being made.
+  stoppedAsked: {
+    events: [...afterPositioning, stopped, askedFor("brand")],
+    positioning: true,
+  },
+  // Another positioning picked, then the core idea asked for again: that try gave nothing.
+  redraftFailed: {
+    ...finished,
+    events: [...finished.events, askedFor("brand"), askedEnded("brand")],
+    choice: "another",
+    entries: agreedAll,
+    picked: "drafts",
+  },
+  // A board that never had a run: a round over its picked logo gave nothing.
+  pickedNoRun: {
+    events: [askedFor("logo"), askedEnded("logo")],
+    positioning: true,
+    brand: true,
+    logo: true,
+    choice: "own",
+    entries: agreedAll,
+    picked: "agreed",
+  },
+  // A round gave nothing, then a picture was picked, which a later answer put out of date.
+  failedThenPicked: {
+    ...finished,
+    events: [
+      ...finished.events,
+      { kind: "claimed", id: "early-logo", step: "logo", by: "person", at: AT - 1 },
+      { kind: "ended", claimId: "early-logo", outcome: "ai-failed", retryAt: null, at: AT - 1 },
+    ],
+    choice: "own",
+    entries: agreedAll,
+    picked: "drafts",
   },
   // Stopped with nothing left to make: only positioning waits, for an answer the form did not get.
   stoppedNoValue: {

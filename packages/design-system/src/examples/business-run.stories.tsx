@@ -1205,3 +1205,171 @@ export const ThePressedButtonStays: Story = {
     });
   },
 };
+
+// ----- every surface says what is so (design section 11) -----
+
+const spokenPlane = (root: ParentNode) => part(planeOf(root), '[role="status"]');
+/** The alerts beside the list, each inside a box that was there to say it. */
+const spokenAlerts = (root: ParentNode) =>
+  [...root.querySelectorAll('[role="alert"] .ds-alert')].map((el) => textOf(el));
+
+/** Only the core idea is drafted again: the region does not name the own personality. */
+export const OnlyTheCoreIdeaIsNamed: Story = {
+  args: { moment: "repickedDrafting" },
+  play: async ({ canvasElement: root }) => {
+    await wide(root, async () => {
+      const core = nodeTitle(th, "core-idea");
+      await expect(textOf(spokenPlane(root))).toContain(
+        fill(th.business.run.drafting, { nodes: core }),
+      );
+      await expect(textOf(spokenPlane(root))).not.toContain(nodeTitle(th, "identity-frame"));
+      await expect(
+        within(region(root) as HTMLElement).getByRole("button", {
+          name: fill(th.business.next.open, { node: core }),
+        }),
+      ).toBeVisible();
+    });
+  },
+};
+
+/** A paid "draft again" that gave nothing is said beside the list and in the slot. */
+export const RedraftGaveNothing: Story = {
+  args: { moment: "redraftFailed" },
+  play: async ({ canvasElement: root, args }) => {
+    await wide(root, async () => {
+      const title = fill(th.business.run.notDrafted, { nodes: nodeTitle(th, "core-idea") });
+      await expect(spokenAlerts(root)).toHaveLength(1);
+      await expect(spokenAlerts(root)[0]).toContain(title);
+      await userEvent.click(within(root).getByRole("button", { name: RETRY_BRAND }));
+      await expect(args.onStep).toHaveBeenCalledWith("brand");
+      const panel = await openStep(root, "core-idea");
+      await expect(textOf(slotOf(panel))).toContain(title);
+    });
+  },
+};
+
+/** A board that never had a run says a paid round that gave nothing, with the step closed. */
+export const NoRunRedrawGaveNothing: Story = {
+  args: { moment: "pickedNoRun" },
+  play: async ({ canvasElement: root }) => {
+    await wide(root, async () => {
+      await expect(region(root)).toBeNull();
+      await expect(spokenAlerts(root)).toHaveLength(1);
+      await expect(spokenAlerts(root)[0]).toContain(th.business.run.notDrawn);
+    });
+  },
+};
+
+/** The box that speaks is there before the round ends, so the alert that arrives is heard. */
+export const TheAlertArrivesInItsBox: Story = {
+  args: { moment: "redrawing", then: ["redrawFailed"] },
+  play: async ({ canvasElement: root }) => {
+    await wide(root, async () => {
+      const boxes = () => [...root.querySelectorAll('[role="alert"]')];
+      const before = boxes();
+      await expect(spokenAlerts(root)).toEqual([]);
+      await advance(root);
+      await waitFor(() => expect(spokenAlerts(root)).toHaveLength(1));
+      const said = root.querySelector('[role="alert"] .ds-alert')?.closest('[role="alert"]');
+      await expect(before).toContain(said);
+    });
+  },
+};
+
+/** While steps are out of date, the open step's foot leads to the first of them. */
+export const TheFootLeadsToTheOutOfDate: Story = {
+  args: { moment: "repicked" },
+  play: async ({ canvasElement: root }) => {
+    await wide(root, async () => {
+      const panel = await openStep(root, "identity-frame");
+      const node = nodeTitle(th, "core-idea");
+      const foot = part(panel, "[data-next-pointer-open]");
+      await expect(textOf(foot)).toBe(fill(th.business.next.inView, { node }));
+      await userEvent.click(foot);
+      await waitFor(() =>
+        expect(textOf(part(root, "[data-step-panel] h2"))).toBe(nodeTitle(th, "core-idea")),
+      );
+    });
+  },
+};
+
+/** A round that gave nothing brings the foot back: the draw button stays where it was. */
+async function drawStaysPlay(root: HTMLElement, width: number, height: number) {
+  await atWindow(width, height, async () => {
+    await ready(root);
+    await userEvent.click(width === 360 ? card(root, "logo-mark") : row(root, "logo-mark"));
+    const panel = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[data-step-panel], [role="dialog"]');
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    const body = part(panel, '[role="region"]');
+    await expect(panel.querySelector("[data-next-step-pointer]")).toBeNull();
+    await settle();
+    body.scrollTop = body.scrollHeight;
+    await waitFor(() => expect(body.scrollTop).toBeGreaterThan(0));
+    await settle();
+    (root.querySelector("[data-advance]") as HTMLElement).click();
+    await waitFor(() => expect(panel.querySelector("[data-next-step-pointer]")).not.toBeNull());
+    await waitFor(() => {
+      const button = part(panel, '[data-choice="draw"]').getBoundingClientRect();
+      const box = body.getBoundingClientRect();
+      expect(button.bottom, "bottom").toBeLessThanOrEqual(box.bottom + 0.5);
+      expect(button.top, "top").toBeGreaterThanOrEqual(box.top - 0.5);
+      expect(button.left, "left").toBeGreaterThanOrEqual(box.left - 0.5);
+      expect(button.right, "right").toBeLessThanOrEqual(box.right + 0.5);
+    });
+  });
+}
+
+export const TheDrawButtonStaysInView: Story = {
+  args: { moment: "redrawing", then: ["redrawFailed"] },
+  play: async ({ canvasElement: root }) => {
+    await drawStaysPlay(root, 1280, 800);
+  },
+};
+
+export const TheDrawButtonStaysInViewOnAPhone: Story = {
+  args: { moment: "redrawing", then: ["redrawFailed"] },
+  play: async ({ canvasElement: root }) => {
+    await drawStaysPlay(root, 360, 640);
+  },
+};
+
+/** Words that wrap keep the spinner on their first line. */
+export const TheSpinnerStandsOnTheFirstLine: Story = {
+  args: { moment: "logo" },
+  decorators: [inEnglish],
+  play: async ({ canvasElement: root }) => {
+    await atWindow(360, 640, async () => {
+      await ready(root);
+      await userEvent.click(card(root, "logo-mark"));
+      const panel = await waitFor(() => {
+        const found = document.querySelector<HTMLElement>('[role="dialog"]');
+        expect(found).not.toBeNull();
+        return found as HTMLElement;
+      });
+      const slot = slotOf(panel);
+      const spinner = part(slot, ".ds-spin").getBoundingClientRect();
+      const line = part(slot, "[data-node-mark] p").getBoundingClientRect();
+      const high = parseFloat(getComputedStyle(part(slot, "[data-node-mark] p")).lineHeight);
+      await expect(line.height).toBeGreaterThan(high * 1.5);
+      const middle = spinner.top + spinner.height / 2 - line.top;
+      await expect(middle).toBeGreaterThan(0);
+      await expect(middle).toBeLessThan(high);
+    });
+  },
+};
+
+/** With the server not reached, no button of the step claims the round is still being drawn. */
+export const NoButtonDrawsOnAfterTheConnectionIsLost: Story = {
+  args: { moment: "redrawing", held: { halted: "unreachable", pending: null, again: "retry" } },
+  play: async ({ canvasElement: root }) => {
+    await wide(root, async () => {
+      const panel = await openStep(root, "logo-mark");
+      await expect(textOf(slotOf(panel))).toContain(th.business.run.offline);
+      await expect(panel.querySelector('[aria-busy="true"]')).toBeNull();
+      await expect(floatOf(root)).toBeNull();
+    });
+  },
+};

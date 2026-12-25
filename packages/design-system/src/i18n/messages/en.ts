@@ -1169,6 +1169,9 @@ export const en: Messages = {
       notStopped: "Could not stop",
       notStoppedLine: "AI is still drafting, but this page starts no new step. Press Stop again.",
       lineNotStopped: "Could not stop, AI is still drafting",
+      notStoppedIdleLine:
+        "This page has started nothing more, and your stop is not saved. Press Stop again.",
+      lineNotStoppedIdle: "Could not stop, this page starts no new step",
       retryCost: "Try again, about {amount}",
       notDrafted: "Could not draft {nodes}",
       notDrawn: "Could not draw the logos",

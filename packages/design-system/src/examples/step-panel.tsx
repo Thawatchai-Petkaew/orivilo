@@ -145,6 +145,32 @@ export function StepBody({ label, children }: { label: string; children: ReactNo
     watch.observe(root, { childList: true, subtree: true, attributeFilter: [FAILURE_ATTRIBUTE] });
     return () => watch.disconnect();
   }, []);
+  // A body read to its end stays there when what is over or under it takes some of its room, so the
+  // button at its end does not leave the view (design section 11).
+  useEffect(() => {
+    const root = content.current;
+    const region = root?.closest<HTMLElement>('[role="region"]');
+    if (!root || !region) return;
+    let height = region.clientHeight;
+    let atEnd = false;
+    const read = () => {
+      atEnd =
+        region.scrollTop > 0 && region.scrollHeight - region.scrollTop - region.clientHeight <= 1;
+    };
+    const resized = new ResizeObserver(() => {
+      if (atEnd && region.clientHeight < height) region.scrollTop = region.scrollHeight;
+      height = region.clientHeight;
+      read();
+    });
+    resized.observe(region);
+    resized.observe(root);
+    const scrolled = new AbortController();
+    region.addEventListener("scroll", read, { passive: true, signal: scrolled.signal });
+    return () => {
+      resized.disconnect();
+      scrolled.abort();
+    };
+  }, []);
   return (
     <ScrollArea label={label} className="-ms-1 min-h-0 flex-1">
       <div ref={content} className="ps-1 pe-3 pb-1" data-step-content="">
@@ -155,8 +181,9 @@ export function StepBody({ label, children }: { label: string; children: ReactNo
 }
 
 /**
- * The one control under the body (design section 3): the way to the next step, or to the guidebook
- * when there is no next one. None while the shown step is the next one: its action is in the body.
+ * The one control under the body (design section 3): the way to the next step, to the first other
+ * step that is out of date where there is no next one, or to the guidebook. None while the shown
+ * step is the next one: its action is in the body.
  * `primary` only when the shown step is done and no editor is open in it.
  */
 export function StepFoot({
@@ -176,7 +203,10 @@ export function StepFoot({
 }) {
   const m = useMessages();
   if (step.kind === "next" && step.node === shown) return null;
-  if (step.kind !== "next" && guidebookHref === undefined) return null;
+  // Settled, but not all of it stands: the guidebook is not yet the next thing.
+  const old = step.kind === "next" ? undefined : outOfDateOf(view).find((id) => id !== shown);
+  const to = step.kind === "next" ? step.node : old;
+  if (to === undefined && guidebookHref === undefined) return null;
   if (editing) return null;
   const done =
     (PATH_NODES as readonly string[]).includes(shown) &&
@@ -187,16 +217,16 @@ export function StepFoot({
   const chevron = <ChevronRightIcon />;
   return (
     <div className="shrink-0" data-next-step-pointer="">
-      {step.kind === "next" ? (
+      {to !== undefined ? (
         <Button
           variant={variant}
           size="lg"
           className="w-full"
           iconTrailing={chevron}
           data-next-pointer-open=""
-          onClick={() => onNext(step.node)}
+          onClick={() => onNext(to)}
         >
-          {fill(m.business.next.inView, { node: nodeTitle(m, step.node) })}
+          {fill(m.business.next.inView, { node: nodeTitle(m, to) })}
         </Button>
       ) : (
         <Button variant={variant} size="lg" className="w-full" iconTrailing={chevron} asChild>

@@ -10,6 +10,22 @@ const board = vi.hoisted(() => ({
   width: 1000,
   view: { x: 0, y: 0, zoom: 1 },
   set: [] as Array<{ x: number; y: number; zoom: number }>,
+  durations: [] as number[],
+  /** No animation frame comes, as in a hidden tab: a glide stays where it is and never ends. */
+  frozen: false,
+  hidden: false,
+  focusin: null as null | (() => void),
+}));
+const domNode = vi.hoisted(() => ({
+  addEventListener: (type: string, heard: () => void) => {
+    if (type === "focusin") board.focusin = heard;
+  },
+  querySelector: () => null,
+  ownerDocument: {
+    get hidden() {
+      return board.hidden;
+    },
+  },
 }));
 vi.mock("@xyflow/react", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@xyflow/react")>()),
@@ -17,17 +33,23 @@ vi.mock("@xyflow/react", async (importOriginal) => ({
   useReactFlow: () => ({
     viewportInitialized: true,
     getViewport: () => ({ ...board.view }),
-    setViewport: (next: { x: number; y: number; zoom: number }) => {
-      board.view = { ...next };
+    setViewport: (next: { x: number; y: number; zoom: number }, how: { duration: number }) => {
       board.set.push({ ...next });
-      return Promise.resolve(true);
+      board.durations.push(how.duration);
+      if (how.duration === 0) {
+        board.view = { ...next };
+        return Promise.resolve(true);
+      }
+      if (board.frozen) return new Promise(() => {});
+      board.view = { ...next };
+      return new Promise((done) => setTimeout(done, how.duration));
     },
   }),
   useStore: (pick: (state: unknown) => unknown) =>
     pick({
       width: board.width,
       height: 700,
-      domNode: { addEventListener: () => {}, querySelector: () => null },
+      domNode,
     }),
   useStoreApi: () => ({ getState: () => ({ nodeLookup: new Map() }) }),
 }));
@@ -171,6 +193,9 @@ describe("the camera leaves a person's view alone (ORV-374 D37)", () => {
     board.view = { x: 0, y: 0, zoom: 1 };
     board.set = [];
     board.width = 1000;
+    board.durations = [];
+    board.frozen = false;
+    board.hidden = false;
     theirs.current = false;
     root = createRoot(container as unknown as Element);
     frame("positioning");
@@ -204,6 +229,34 @@ describe("the camera leaves a person's view alone (ORV-374 D37)", () => {
     await wait(20);
     expect(theirs.current).toBe(false);
     expect(board.set.map((v) => v.x)).toEqual([500, 300, 300]);
+  });
+
+  it("counts a glide as ended when it has ended, not when the clock says so", async () => {
+    board.frozen = true;
+    frame("brand");
+    await wait(2_000);
+    // Long past the time it had: the board has not moved, and nobody moved it.
+    await wait(10_000);
+    board.frozen = false;
+    frame("logo");
+    await wait(2_000);
+    expect(theirs.current).toBe(false);
+    expect(board.set.map((v) => v.x)).toEqual([500, 300, 600]);
+  });
+
+  it("sets the frame with no glide in a hidden tab", async () => {
+    board.hidden = true;
+    frame("brand");
+    await wait(2_000);
+    expect(board.durations).toEqual([0, 0]);
+  });
+
+  it("leaves the view to a person who tabs to a card during a glide", async () => {
+    board.frozen = true;
+    frame("brand");
+    await wait(2_000);
+    board.focusin?.();
+    expect(theirs.current).toBe(true);
   });
 
   it.each([

@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  type BusinessView,
-  RUN_STEPS,
-  type RunStepId,
-  type RunStepView,
-} from "@orivilo/intent-engine";
+import { type BusinessView, RUN_STEPS, type RunStepId } from "@orivilo/intent-engine";
 import { type ReactNode, useId, useLayoutEffect, useRef } from "react";
 import { Alert, Button, Card, CardTitle, Spinner } from "../components/index";
 import { ChevronRightIcon, StopIcon, WarningIcon } from "../components/icons";
@@ -13,14 +8,19 @@ import { formatUsd } from "../i18n/format";
 import type { Locale } from "../i18n/locale";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
-import { FIELD_NOTE, listOfNodes, nodeTitle } from "./business-text";
+import { FIELD_NOTE, nodeTitle } from "./business-text";
 import { Phrases } from "./color-view";
 import type { DraftedNextStep, PathNodeId } from "./next-step";
 import {
+  draftedFor,
+  failedSteps,
   failureReason,
-  nodeMarkOf,
+  failureTitle,
+  nodesOf,
   retryLabel,
   type RunHeld,
+  slotSaysFailure,
+  slotSaysLost,
   standingOf,
   stepOfNode,
   stepsUnderWay,
@@ -37,11 +37,13 @@ import { heldForMarks } from "./run-frame";
 export type RunLineState = { filled: number; total: number } &
   /** `offline`: no answer from the server. `refused`: it answered no. `notStopped`: a lost stop. */
   (
-    | { kind: "on" | "stopping" | "stopped" | "offline" | "refused" | "notStopped" }
+    | { kind: "on" | "stopped" | "offline" | "refused" }
+    /** `idle`: nothing is being made while the stop is sent, or after it did not get through. */
+    | { kind: "stopping" | "notStopped"; idle: boolean }
     /** The run ended with nothing agreed; `node` is where the person starts. */
     | { kind: "done" | "part"; node: PathNodeId }
     /** A step the person asked for is made while the run has no say (D24); `node` is its own. */
-    | { kind: "asked"; node: PathNodeId }
+    | { kind: "asked"; node: PathNodeId; go: boolean }
   );
 
 /** The state of the run's table, or null where the board shows today's next step. */
@@ -53,30 +55,36 @@ export function runLineOf(
   const run = view.run;
   if (run === undefined) return null;
   const at = { filled: run.filled, total: run.total };
-  // A stop or a look that did not get through is said in every state (D19, D21).
-  if (held.stopLost) return { ...at, kind: "notStopped" };
+  const running = run.steps.some((s) => s.state === "running");
+  // A look that did not get through is said in every state (D19), and a stop that did not is said
+  // while the run is still on (D21): once it has ended there is nothing left to stop.
+  if (held.stopLost && run.state === "on") return { ...at, kind: "notStopped", idle: !running };
   const lost = held.halted === "unreachable" ? "offline" : "refused";
   // A press that did not get through on a board with no run is the offer's to say.
   const look = held.again === "retry" || run.state !== "none";
   if (held.halted !== null && look) return { ...at, kind: lost };
-  if (run.state === "none" || run.state === "ended") {
-    const asked = run.asked;
-    if (asked !== null) {
-      const fills = RUN_STEPS[asked].fills as readonly PathNodeId[];
-      const node = fills.find((id) => standingOf(view, id)?.is !== "person") ?? fills[0];
-      if (node !== undefined) return { ...at, kind: "asked", node };
-    }
-    if (run.state === "none") return null;
-  }
-  const running = run.steps.some((s) => s.state === "running");
-  const left =
-    running ||
+  /** Whether a step, `but` apart, is still to be made. */
+  const leftBut = (but: RunStepId | null) =>
     run.steps.some(
       (s) =>
-        s.state === "ready" ||
-        // With no "value" answer no positioning can come, however long it waits.
-        (s.state === "waiting" && !(s.id === "positioning" && view.positioning.needsValue)),
+        s.id !== but &&
+        (s.state === "running" ||
+          s.state === "ready" ||
+          // With no "value" answer no positioning can come, however long it waits.
+          (s.state === "waiting" && !(s.id === "positioning" && view.positioning.needsValue))),
     );
+  const asked = run.asked;
+  if (asked !== null && run.state !== "on") {
+    const fills = RUN_STEPS[asked].fills as readonly PathNodeId[];
+    const node =
+      fills.find((id) => draftedFor(view, id)) ??
+      fills.find((id) => standingOf(view, id)?.is !== "person") ??
+      fills[0];
+    const go = run.state === "stopped" && leftBut(asked);
+    if (node !== undefined) return { ...at, kind: "asked", node, go };
+  }
+  if (run.state === "none") return null;
+  const left = leftBut(null);
   const ended = (): RunLineState | null => {
     const settled = [view.positioning, ...view.foundation].some((n) => n.standing.is === "person");
     if (settled || step.kind !== "next") return null;
@@ -84,20 +92,13 @@ export function runLineOf(
     return { ...at, kind: whole ? "done" : "part", node: step.node };
   };
   if (run.state === "ended") return ended();
-  if (held.pending === "stop" || run.state === "stopped") {
-    if (running) return { ...at, kind: "stopping" };
+  // Until the view reads stopped, the stop is being sent (D21).
+  if (run.state === "stopped") {
+    if (running) return { ...at, kind: "stopping", idle: false };
     return left ? { ...at, kind: "stopped" } : ended();
   }
+  if (held.pending === "stop") return { ...at, kind: "stopping", idle: !running };
   return { ...at, kind: "on" };
-}
-
-/** The titles of the step's nodes that the person has not settled, as one line. */
-function nodesOf(m: Messages, locale: Locale, view: BusinessView, step: RunStepId): string {
-  return listOfNodes(
-    m,
-    locale,
-    RUN_STEPS[step].fills.filter((id) => standingOf(view, id)?.is !== "person"),
-  );
 }
 
 /** What is being made, with the usual time where a step has been timed. */
@@ -156,14 +157,20 @@ function useSettledPress(meaning: string) {
   };
 }
 
-/** An alert for each step that could not make its nodes, with the button that tries it again. */
+/**
+ * An alert for each step that could not make its nodes, with the button that tries it again. Its box
+ * stays on the page when it is empty, so an alert that arrives is spoken.
+ */
 export function RunFailures({
   view,
   onRetry,
   busy = null,
   onFocusLost,
+  hidden = false,
 }: {
   view: BusinessView;
+  /** The region says what did not get through, in place of the failed steps. */
+  hidden?: boolean | undefined;
   /** Absent, no button. */
   onRetry?: ((step: RunStepId) => void) | undefined;
   busy?: RunStepId | null | undefined;
@@ -172,14 +179,9 @@ export function RunFailures({
 }) {
   const m = useMessages();
   const locale = useLocale();
-  // A round that gave nothing over a picked logo is a failed step too (D35).
-  const picked = view.foundation.some((n) => n.id === "logo-mark" && n.pick !== null);
-  const failed =
-    view.run?.steps.filter(
-      (s) => s.state === "failed" || (picked && s.id === "logo" && s.reason !== null),
-    ) ?? [];
+  const failed = hidden ? [] : failedSteps(view);
   const mayRetry = useMayRetry(failed.map((s) => s.retryAt));
-  return failed.map((step) => {
+  const alerts = failed.map((step) => {
     const reason = step.reason ?? "failed";
     const due = reason === "ai-spend-cap" && mayRetry(reason, step.retryAt);
     const seen = due ? "failed" : reason;
@@ -189,7 +191,7 @@ export function RunFailures({
         key={step.id}
         variant={seen === "ai-failed" || seen === "failed" ? "danger" : "warning"}
         live="off"
-        title={<Phrases text={failureTitle(m, locale, view, step)} />}
+        title={<Phrases text={failureTitle(m, locale, view, step.id)} />}
         description={
           <Phrases
             text={
@@ -214,12 +216,11 @@ export function RunFailures({
       />
     );
   });
-}
-
-function failureTitle(m: Messages, locale: Locale, view: BusinessView, step: RunStepView): string {
-  return step.id === "logo"
-    ? m.business.run.notDrawn
-    : fill(m.business.run.notDrafted, { nodes: nodesOf(m, locale, view, step.id) });
+  return (
+    <div role="alert" className="contents">
+      {alerts}
+    </div>
+  );
 }
 
 export interface RunRegionProps {
@@ -235,11 +236,14 @@ export interface RunRegionProps {
   busy?: RunStepId | null | undefined;
   /** The region left the page while it had focus. */
   onFocusLost?: (() => void) | undefined;
+  /** False where the caller draws `RunFailures` itself, in a box that outlasts the region. */
+  alerts?: boolean | undefined;
 }
 
 /** What the region's main button does, which is also what it means to a second press. */
 function mainActOf(state: RunLineState, held: RunHeld): "open" | "stop" | "go" | "retry" {
-  if (state.kind === "done" || state.kind === "part" || state.kind === "asked") return "open";
+  if (state.kind === "done" || state.kind === "part") return "open";
+  if (state.kind === "asked") return state.go ? "go" : "open";
   if (state.kind === "on" || state.kind === "notStopped") return "stop";
   if (state.kind !== "offline" && state.kind !== "refused") return "go";
   const again = held.again ?? (state.kind === "offline" ? "retry" : "go");
@@ -268,6 +272,7 @@ function Region({
   onFocusLost,
   busy,
   state,
+  alerts = true,
 }: RunRegionProps & { state: RunLineState }) {
   const m = useMessages();
   const locale = useLocale();
@@ -288,7 +293,11 @@ function Region({
         : state.kind === "notStopped"
           ? { eyebrow: words.notStopped, headline: count, line: made ?? "" }
           : state.kind === "stopping"
-            ? { eyebrow: words.stopping, headline: count, line: words.stoppingLine }
+            ? {
+                eyebrow: words.stopping,
+                headline: count,
+                line: state.idle ? "" : words.stoppingLine,
+              }
             : state.kind === "stopped"
               ? { eyebrow: words.stopped, headline: count, line: words.kept }
               : // Halted: nobody pressed stop, and the alert under the buttons says why.
@@ -299,7 +308,9 @@ function Region({
                 };
 
   const handedOver = state.kind === "done" || state.kind === "part";
-  const open = step.kind !== "next" ? null : step.node;
+  // While a step the person asked for is made, no next step is named (D24): the second button opens
+  // the node being made.
+  const open = state.kind === "asked" ? state.node : step.kind !== "next" ? null : step.node;
   const openOf = (node: PathNodeId) => fill(m.business.next.open, { node: nodeTitle(m, node) });
   const openWords = open === null ? "" : openOf(open);
   // N12's line under the button: why the step is on another node than the one it concerns.
@@ -333,7 +344,9 @@ function Region({
           key="main"
           size="lg"
           className="w-full"
-          variant={act === "stop" || state.kind === "asked" ? "secondary" : "primary"}
+          variant={
+            act === "stop" || (state.kind === "asked" && !state.go) ? "secondary" : "primary"
+          }
           loading={
             (act === "go" && held.pending === "go") || (act === "retry" && held.looking === true)
           }
@@ -342,14 +355,18 @@ function Region({
           data-run-action={act}
           onClick={() =>
             press(() => {
-              if (state.kind === "done" || state.kind === "part" || state.kind === "asked")
+              if (
+                state.kind === "done" ||
+                state.kind === "part" ||
+                (state.kind === "asked" && !state.go)
+              )
                 onOpen(state.node);
               else if (act === "stop") onStop();
               else onGo();
             })
           }
         >
-          {state.kind === "done" || state.kind === "part" || state.kind === "asked"
+          {state.kind === "done" || state.kind === "part" || (state.kind === "asked" && !state.go)
             ? openOf(state.node)
             : act === "stop"
               ? words.stop
@@ -384,13 +401,15 @@ function Region({
           variant="danger"
           live="off"
           title={<Phrases text={words.notStopped} />}
-          description={<Phrases text={words.notStoppedLine} />}
+          description={
+            <Phrases text={state.idle ? words.notStoppedIdleLine : words.notStoppedLine} />
+          }
         />
       ) : held.halted !== null && (state.kind === "offline" || state.kind === "refused") ? (
         <Halted why={held.halted} />
-      ) : (
+      ) : alerts ? (
         <RunFailures view={view} onRetry={onRetry} busy={busy} onFocusLost={onFocusLost} />
-      )}
+      ) : null}
     </section>
   );
 }
@@ -452,29 +471,50 @@ export function RunLine({
       {act === "retry" ? words.retry : words.go}
     </Button>
   );
-  if (state !== null && state.kind !== "done" && state.kind !== "part" && state.kind !== "asked") {
+  const made = makingLine(m, locale, view, heldForMarks(held, held.stopLost));
+  if (state?.kind === "asked" && state.go && made !== null) {
+    // The run stays stopped beside the person's own step, and can still go on.
+    said = { text: made, working: true, button: go };
+  } else if (
+    state !== null &&
+    state.kind !== "done" &&
+    state.kind !== "part" &&
+    state.kind !== "asked"
+  ) {
     const counts = { filled: String(state.filled), total: String(state.total) };
     said = {
       on: { text: fill(words.lineOn, counts), working: true, button: stop },
-      notStopped: { text: words.lineNotStopped, working: false, failed: true, button: stop },
+      notStopped: {
+        text:
+          state.kind === "notStopped" && state.idle
+            ? words.lineNotStoppedIdle
+            : words.lineNotStopped,
+        working: false,
+        failed: true,
+        button: stop,
+      },
       stopping: { text: words.stopping, working: true, button: go },
       stopped: { text: fill(words.lineStopped, counts), working: false, button: go },
       offline: { text: words.offline, working: false, failed: true, button: go },
       refused: { text: words.refused, working: false, button: go },
     }[state.kind];
     // The open step's slot says it, with the same button.
-    if (state.kind === "offline" && openNode !== undefined) {
-      const open = nodeMarkOf(view, openNode, heldForMarks(held));
-      if (open.kind === "offline") said = null;
-    }
-  } else if (view.run !== undefined && view.run.state !== "none") {
-    const openStep = openNode === undefined ? undefined : stepOfNode(openNode);
-    const failed = view.run.steps.find((s) => s.state === "failed" && s.id !== openStep);
+    if (
+      state.kind === "offline" &&
+      openNode !== undefined &&
+      slotSaysLost(view, openNode, heldForMarks(held))
+    )
+      said = null;
+  } else if (view.run !== undefined) {
+    // Left out only where the open slot says it.
+    const openStep =
+      openNode !== undefined && slotSaysFailure(view, openNode) ? stepOfNode(openNode) : undefined;
+    const failed = failedSteps(view).find((s) => s.id !== openStep);
     if (failed !== undefined) {
       const refused = failure?.step === failed.id ? failure.line : undefined;
       const label = retryLabel(m, locale, failed.id);
       said = {
-        text: refused ?? failureTitle(m, locale, view, failed),
+        text: refused ?? failureTitle(m, locale, view, failed.id),
         working: false,
         failed: true,
         button:
@@ -552,7 +592,10 @@ export function RunOffer({
           </Button>
         </KeepsFocus>
       </Card>
-      {held.halted === null || said ? null : <Halted why={held.halted} />}
+      {/* Always on the page, so what a press did not do is spoken. */}
+      <div role="alert" className="contents">
+        {held.halted === null || said ? null : <Halted why={held.halted} />}
+      </div>
     </div>
   );
 }

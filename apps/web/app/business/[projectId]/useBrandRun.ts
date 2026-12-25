@@ -130,6 +130,12 @@ export function useBrandRun(args: UseBrandRunArgs): BrandRun {
   if (halted !== null && halted.step !== null && run.next !== halted.step) setHalted(null);
   // A page that was read again is an answer from the server.
   if (isLost(halted) && run !== halted?.on) setHalted(null);
+  // A go on whose answer was lost was taken after all once a newer view reads on (D19).
+  const goLost = halted?.from === "press" && halted.why === "unreachable";
+  if (goLost && run !== halted.on && run.state === "on") {
+    setHalted(null);
+    setHold(null);
+  }
   // Only a view newer than the press shows that the stop was written.
   if (hold?.press === "stop" && run !== hold.on && run.state === "stopped") {
     setHold(null);
@@ -294,13 +300,17 @@ export function useBrandRun(args: UseBrandRunArgs): BrandRun {
     attempt(1);
   };
 
+  // A run that has ended has nothing left to stop (D21). The press still holds every call, so a run
+  // that is on again starts nothing and says the lost stop again.
+  const stopStands = stopLost && run.state !== "ended";
+
   let failed: BrandRun["again"] = null;
-  if (stopLost) failed = "stop";
+  if (stopStands) failed = "stop";
   else if (halted !== null) failed = isLost(halted) ? "retry" : "go";
 
   return {
-    halted: stopLost ? null : (halted?.why ?? null),
-    stopLost,
+    halted: stopStands ? null : (halted?.why ?? null),
+    stopLost: stopStands,
     again: failed,
     looking,
     pending: halted === null && !stopLost ? (hold?.press ?? null) : null,

@@ -67,7 +67,7 @@ describe("runLineOf: which state of the table the run is in", () => {
     ["brand", free, "on"],
     ["stopping", free, "stopping"],
     ["brand", stopPressed, "stopping"],
-    ["start", stopPressed, "stopped"],
+    ["start", stopPressed, "stopping"],
     ["stopped", free, "stopped"],
     ["brand", lost, "offline"],
     // D1: a refused call has the say over stop, running or not, as no answer does.
@@ -86,9 +86,13 @@ describe("runLineOf: which state of the table the run is in", () => {
   ] as const)("%s %o is %s", (moment, held, kind) => {
     expect(state(moment, held)).toBe(kind);
   });
-  it("says a lost stop in every state, over a lost look (D21)", () => {
-    for (const moment of ["brand", "done", "offer"] as const)
+  it("says a lost stop while the run is on, over a lost look (D21)", () => {
+    for (const moment of ["brand", "start"] as const)
       expect(state(moment, { ...lost, stopLost: true })).toBe("notStopped");
+    // Nothing is left to stop once the run has ended, or where there never was one.
+    expect(state("done", { ...free, stopLost: true })).toBe("done");
+    expect(state("done", { ...lost, stopLost: true })).toBe("offline");
+    expect(state("offer", { ...free, stopLost: true })).toBeNull();
   });
   it("leaves a lost press on a board with no run to the offer", () => {
     expect(state("offer", { ...lost, again: "go" })).toBeNull();
@@ -211,11 +215,13 @@ describe("RunFailures (row 7)", () => {
     expect(text(out)).toContain("ยังร่างไม่ได้: บุคลิกของแบรนด์และแนวคิดหลัก");
     expect(text(out)).toContain(words);
     expect(text(out).includes(th.business.run.retry)).toBe(retry);
-    expect(out).not.toContain('role="alert"');
+    // The box around them speaks; the alert itself has no role of its own.
+    expect(out.match(/role="alert"/g)).toHaveLength(1);
+    expect(out).toContain('<div role="alert" class="contents">');
   });
   it("names the logo's own title, and shows nothing with no failure", () => {
     expect(failures("logoFailed")).toContain(th.business.run.notDrawn);
-    expect(failures("done")).toBe("");
+    expect(failures("done")).toBe('<div role="alert" class="contents"></div>');
   });
   it("stands in the region under an ended or a running run", () => {
     expect(text(region("failed"))).toContain("ยังร่างไม่ได้: บุคลิกของแบรนด์และแนวคิดหลัก");
@@ -283,6 +289,9 @@ describe("RunOffer: the old board (row 12)", () => {
     expect(out).toContain(th.business.run.refused);
     expect(out).toContain(th.business.run.refusedLine);
     expect(out).not.toContain(th.business.run.offline);
+  });
+  it("keeps a box that speaks on the page before anything did not get through", () => {
+    expect(offer("offer")).toContain('<div role="alert" class="contents"></div>');
   });
   it("is gone once the run is the region's", () => {
     expect(offer("brand")).toBe("");

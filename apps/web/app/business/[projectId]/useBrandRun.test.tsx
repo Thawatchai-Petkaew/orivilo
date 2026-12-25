@@ -625,6 +625,54 @@ describe("stop and go on (row 4)", () => {
     },
   );
 
+  it("D21: a run that ended has no lost stop to say, and starts nothing if it is on again", async () => {
+    const page = mount(running());
+    page.stop();
+    await page.answerPress(0, REFUSED);
+    page.show(view("ended", null));
+    expect(page.hook()).toMatchObject({
+      stopLost: false,
+      halted: null,
+      again: null,
+      pending: null,
+    });
+    page.server.answers = "no";
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    // A look that gets no answer is said again: the lost stop no longer has the say over it.
+    expect(page.hook().halted).toBe("unreachable");
+    page.server.answers = "yes";
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    page.show(ready("logo"));
+    await wait(30_000);
+    // The person's stop still holds, and is said again while the run is on.
+    expect(page.hook()).toMatchObject({ stopLost: true, again: "stop" });
+    expect(page.runStep).not.toHaveBeenCalled();
+  });
+
+  it("D19: a go on the server took, with its answer lost, goes on once a view reads on", async () => {
+    const page = mount(stopped());
+    page.goOn();
+    await page.losePress(0);
+    expect(page.hook()).toMatchObject({ halted: "unreachable", again: "go" });
+    page.server.events = 1;
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    expect(page.refresh).toHaveBeenCalledTimes(1);
+    page.show(view("on", "brand", {}, 1));
+    expect(page.hook()).toMatchObject({ halted: null, again: null, pending: null });
+    expect(page.steps()).toEqual(["brand"]);
+    expect(page.setRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("D19: a lost go on stays said while the views read stopped", async () => {
+    const page = mount(stopped());
+    page.goOn();
+    await page.losePress(0);
+    page.show(stopped());
+    expect(page.hook()).toMatchObject({ halted: "unreachable", again: "go" });
+  });
+
   it("forgets a stop the server did not take once a view shows the run stopped", async () => {
     const page = mount(running());
     page.stop();

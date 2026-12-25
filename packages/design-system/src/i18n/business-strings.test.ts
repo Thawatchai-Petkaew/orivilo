@@ -559,6 +559,8 @@ const RUN_KEYS = [
   "business.run.notStopped",
   "business.run.notStoppedLine",
   "business.run.lineNotStopped",
+  "business.run.notStoppedIdleLine",
+  "business.run.lineNotStoppedIdle",
   "business.run.retryCost",
   "business.intake.lostTitle",
   "business.intake.lostLine",

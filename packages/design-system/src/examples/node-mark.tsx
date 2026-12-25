@@ -10,6 +10,7 @@ import {
   type RunNodeId,
   type RunReason,
   type RunStepId,
+  type RunStepView,
   type Standing,
 } from "@orivilo/intent-engine";
 import { type ComponentType, useEffect, useState } from "react";
@@ -57,8 +58,8 @@ export interface RunHeld {
 export type NodeMark =
   /** `keeps`: the node holds the person's own out of date answer, which stays in view (D28). */
   | { kind: "making"; keeps?: boolean | undefined }
-  /** It was being made, and the server cannot be reached (D19). */
-  | { kind: "offline" }
+  /** It was being made, and the server cannot be reached (D19). `stale`: what it holds is out of date. */
+  | { kind: "offline"; stale?: boolean | undefined }
   | { kind: "draft"; by: "ai" | "rules" | "form" }
   | { kind: "changed"; by: Standing["by"]; again: Standing["again"] }
   | {
@@ -91,6 +92,16 @@ export function standingOf(view: BusinessView, id: string): Standing | undefined
   return id === "positioning" ? view.positioning.standing : foundationOf(view, id)?.standing;
 }
 
+/**
+ * Whether a press or the run drafts the node: not one the person has settled, and not a personality
+ * they answered, also when it is out of date: the job takes it as settled (D28).
+ */
+export function draftedFor(view: BusinessView, id: string): boolean {
+  const standing = standingOf(view, id);
+  if (standing?.is === "person") return false;
+  return !(id === "identity-frame" && standing?.is === "changed" && standing.by === "person");
+}
+
 export const stepOfNode = (id: string): RunStepId | undefined =>
   RUN_STEP_IDS.find((step) => (RUN_STEPS[step].fills as readonly string[]).includes(id));
 
@@ -120,16 +131,16 @@ export function nodeMarkOf(view: BusinessView, id: string, held: RunHeld): NodeM
   if (standing === undefined) return { kind: "plain" };
   const is: NodeStanding = standing.is;
   const step = stepOfNode(id);
-  // A node the person has settled never gets the ring, and neither does a personality they
-  // answered: the job takes it as settled, so nothing is drafted for it (D28).
+  // A node nothing is drafted for never gets the ring.
   const own = is === "changed" && standing.by === "person";
-  if (step !== undefined && is !== "person" && !(own && id === "identity-frame")) {
+  if (step !== undefined && draftedFor(view, id)) {
     if (stepsUnderWay(view, held).includes(step))
       return own ? { kind: "making", keeps: true } : { kind: "making" };
     const made =
       view.run?.steps.some((s) => s.id === step && s.state === "running") === true ||
       (view.run?.state === "on" && view.run.next === step);
-    if (held.halted === "unreachable" && !held.refused && made) return { kind: "offline" };
+    if (held.halted === "unreachable" && !held.refused && made)
+      return is === "changed" ? { kind: "offline", stale: true } : { kind: "offline" };
   }
   const state = nodeState(view, id);
   if (state === "skipped") return { kind: "plain" };
@@ -534,7 +545,8 @@ export function NodeDraft({
 const MakingGlyph = () => <Spinner decorative size="lg" />;
 
 export interface RailMark {
-  Glyph: ComponentType;
+  /** Null keeps the row's own glyph. */
+  Glyph: ComponentType | null;
   word: string;
   ink: "primary" | "secondary";
 }
@@ -555,9 +567,75 @@ export function railMarkOf(m: Messages, mark: NodeMark, id: RunNodeId | string):
       return { Glyph: StaleIcon, word: m.business.mark.changed, ink: "primary" };
     case "failed":
       return { Glyph: WarningIcon, word: rail.notDrafted, ink: "primary" };
+    case "offline":
+      // A check beside these words would still say done.
+      return { Glyph: mark.stale ? StaleIcon : null, word: m.business.run.offline, ink: "primary" };
     default:
       return null;
   }
+}
+
+/** The titles of the nodes the step drafts, as one line. */
+export function nodesOf(m: Messages, locale: Locale, view: BusinessView, step: RunStepId): string {
+  return listOfNodes(
+    m,
+    locale,
+    RUN_STEPS[step].fills.filter((id) => draftedFor(view, id)),
+  );
+}
+
+/** What a step that gave nothing is called, in its alert and in the slot. */
+export function failureTitle(
+  m: Messages,
+  locale: Locale,
+  view: BusinessView,
+  step: RunStepId,
+): string {
+  return step === "logo"
+    ? m.business.run.notDrawn
+    : fill(m.business.run.notDrafted, { nodes: nodesOf(m, locale, view, step) });
+}
+
+/**
+ * The steps whose newest try gave nothing: the failed ones, and a filled one over a node it would
+ * draft that is a draft or out of date, or over a picked logo (D35).
+ */
+export function failedSteps(view: BusinessView): RunStepView[] {
+  const over = (id: string) => {
+    const node = foundationOf(view, id);
+    if (node?.id === "logo-mark" && node.pick !== null) return true;
+    const is = standingOf(view, id)?.is;
+    return (is === "changed" || is === "draft") && draftedFor(view, id);
+  };
+  return (
+    view.run?.steps.filter(
+      (s) =>
+        s.state === "failed" ||
+        (s.state === "filled" && s.reason !== null && RUN_STEPS[s.id].fills.some(over)),
+    ) ?? []
+  );
+}
+
+/** The open slot of the node says why its step's newest try gave nothing. */
+export function slotSaysFailure(view: BusinessView, id: string): boolean {
+  const node = foundationOf(view, id);
+  return draftedFor(view, id) || (node?.id === "logo-mark" && node.pick !== null);
+}
+
+/** The open slot of the node says the server cannot be reached, so no line does (design 2). */
+export function slotSaysLost(view: BusinessView, id: string, held: RunHeld): boolean {
+  if (nodeMarkOf(view, id, held).kind === "offline") return true;
+  return pickedRunning(view, id) && held.halted === "unreachable" && !held.refused;
+}
+
+/** A round runs over the node's picked logo, which reads as settled meanwhile (D35). */
+function pickedRunning(view: BusinessView, id: string): boolean {
+  const node = foundationOf(view, id);
+  return (
+    node?.id === "logo-mark" &&
+    node.pick !== null &&
+    view.run?.steps.some((s) => s.id === "logo" && s.state === "running") === true
+  );
 }
 
 /** The line that says why a step did not make its nodes. */
@@ -712,19 +790,22 @@ export function NodeSlot({
   }
   // Over a picked logo the node reads as settled: what the run does there is said under the check.
   const overPick = picked && mark.kind === "settled" ? tried : undefined;
-  const lost = overPick?.state === "running" && held.halted === "unreachable" && !held.refused;
-  const drawing = overPick?.state === "running" && !lost;
+  const lost = overPick !== undefined && slotSaysLost(view, id, held);
+  // After a lost or a refused look nothing says AI is at work (D26).
+  const drawing = overPick?.state === "running" && held.halted === null;
   if (lost) {
     lines.push({ text: m.business.run.offline, danger: true });
     lines.push({ text: m.business.run.offlineLine });
   }
   // A try that gave nothing over a node that holds something leaves its reason (spec row 7), only
   // where the line names what the screen holds: a draft, an out of date node or a picked logo (D36).
-  if (reason !== null && (mark.kind === "draft" || mark.kind === "changed" || overPick)) {
-    if (overPick) lines.push({ text: m.business.run.notDrawn, danger: true });
+  const drafts = (mark.kind === "draft" || mark.kind === "changed") && draftedFor(view, id);
+  if (reason !== null && stepId !== undefined && (drafts || overPick)) {
+    lines.push({ text: failureTitle(m, locale, view, stepId), danger: true });
     lines.push({ text: failureReason(m, locale, reason, tried?.retryAt ?? null) });
   }
-  const waiting = pressed !== null && (busy === pressed.step || tried?.state === "running");
+  const made = tried?.state === "running" && !held.refused;
+  const waiting = pressed !== null && (busy === pressed.step || made);
   if (waiting && pressed.step === stepId) action = pressed;
   const offline = mark.kind === "offline" || lost;
   const keep =
@@ -747,8 +828,13 @@ export function NodeSlot({
   return (
     <div className="flex min-w-0 shrink-0 flex-wrap items-start gap-3" data-node-slot="">
       <div role="status" className="flex min-w-0 flex-1 flex-col gap-1">
-        <div className="flex min-w-0 items-center gap-2">
-          {mark.kind === "making" && !waiting ? <Spinner decorative /> : null}
+        <div className="flex min-w-0 items-start gap-2">
+          {mark.kind === "making" && !waiting ? (
+            // As high as one line, so the spinner stands on the first of wrapped words.
+            <span className="flex h-6 shrink-0 items-center">
+              <Spinner decorative />
+            </span>
+          ) : null}
           <NodeFirstLine view={view} id={id} mark={mark} inPanel />
         </div>
         {drawing ? (

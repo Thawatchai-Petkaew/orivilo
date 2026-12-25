@@ -707,10 +707,13 @@ function ReadyBoard({
   // While the slot offers the next round, or one is being made, the logo view draws no button. A
   // round the person asked for from the view keeps its button, loading (D35, D36).
   const openMark = openedId === undefined ? null : nodeMarkOf(view, openedId, heldNow);
-  const drawingNow = run !== undefined && view.run?.asked === "logo" && slotPress?.step !== "logo";
+  const asksLogo = view.run?.asked === "logo" && slotPress?.step !== "logo";
+  // With the server not reached or refusing, no button says the round is still being drawn (D19, D26).
+  const drawingNow = run !== undefined && asksLogo && heldNow.halted === null;
   const slotDraws =
     run !== undefined &&
     (noBodyAi("logo") ||
+      (asksLogo && heldNow.halted !== null) ||
       (!drawingNow &&
         (openMark?.kind === "making" ||
           (openMark?.kind === "changed" && openMark.again === "logo"))));
@@ -833,23 +836,13 @@ function ReadyBoard({
         ) : (
           <div className="flex min-w-0 flex-col gap-4">
             {line === null || run === undefined ? (
-              <>
-                <NextStepRegion
-                  step={step}
-                  view={view}
-                  guidebookHref={guidebookHref}
-                  onOpen={openStep("list")}
-                  nextWords={nextWords}
-                />
-                {run === undefined || view.run?.state === "none" ? null : (
-                  <RunFailures
-                    view={view}
-                    onRetry={run.onStep}
-                    busy={run.busy}
-                    onFocusLost={handOver}
-                  />
-                )}
-              </>
+              <NextStepRegion
+                step={step}
+                view={view}
+                guidebookHref={guidebookHref}
+                onOpen={openStep("list")}
+                nextWords={nextWords}
+              />
             ) : (
               <RunRegion
                 view={view}
@@ -861,6 +854,21 @@ function ReadyBoard({
                 onOpen={openStep("list")}
                 onRetry={run.onStep}
                 onFocusLost={handOver}
+                alerts={false}
+              />
+            )}
+            {/* One box under either region, so an alert that arrives as they change is spoken. */}
+            {run === undefined ? null : (
+              <RunFailures
+                view={view}
+                onRetry={run.onStep}
+                busy={run.busy}
+                onFocusLost={handOver}
+                hidden={
+                  line?.kind === "offline" ||
+                  line?.kind === "refused" ||
+                  line?.kind === "notStopped"
+                }
               />
             )}
             {run === undefined ? null : (
@@ -1215,8 +1223,11 @@ function PathRail({
           // the ground of the others, so the view holds one primary bar, the control's.
           const next = state === "next";
           const marked = nodeMarkOf(view, id, held);
-          // The next row keeps its own glyph and word over a draft's.
-          const own = next && marked.kind !== "making" ? null : railMarkOf(m, marked, id);
+          // The next row keeps its own glyph and word over a draft's, not over what says AI.
+          const own =
+            next && marked.kind !== "making" && marked.kind !== "offline"
+              ? null
+              : railMarkOf(m, marked, id);
           const Glyph = own?.Glyph ?? RAIL_GLYPH[state];
           const faint = own === null ? state === "waiting" : own.ink === "secondary";
           return (
