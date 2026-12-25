@@ -9,9 +9,15 @@ import { webMessages } from "../../../i18n/messages";
 // real loader and a service that holds two workspaces. Another workspace's id, an unknown id and an
 // id not in UUID form must give one 404, the same in every byte the page can show.
 vi.mock("server-only", () => ({}));
-vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
+vi.mock("next/headers", () => ({
+  headers: async () => new Headers(),
+  cookies: async () => ({
+    get: () => (state.theme === undefined ? undefined : { value: state.theme }),
+  }),
+}));
 const state = vi.hoisted(() => ({
   locale: "en" as "en" | "th",
+  theme: undefined as string | undefined,
   session: null as unknown,
   throws: null as unknown,
   /** Every id the service was asked for: an id not in UUID form must never get here. */
@@ -75,6 +81,8 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
     }),
   };
 });
+
+vi.mock("../../../i18n/LocaleSwitch", () => ({ LocaleSwitch: () => null }));
 
 const page = await import("./page");
 const { ProjectBoard } = await import("./ProjectBoard");
@@ -262,10 +270,12 @@ describe("links to the guidebook", () => {
     state.locale = "en";
     state.session = session;
     state.throws = throws;
-    const main = (await page.default({ params: Promise.resolve({ projectId: MINE }) })) as {
-      props: { children: Child };
+    const tree = (await page.default({ params: Promise.resolve({ projectId: MINE }) })) as {
+      props: { children: unknown };
     };
-    return main.props.children;
+    // A withheld page is the app header and then `main` (ORV-379); a ready one is `main` alone.
+    const main = Array.isArray(tree.props.children) ? tree.props.children[1] : tree;
+    return (main as { props: { children: Child } }).props.children;
   };
 
   it("hands ProjectBoard the address of this project's guidebook", async () => {
@@ -397,5 +407,36 @@ describe.each(["en", "th"] as const)("/business/[projectId] without content in %
 
   it("lets any other error through", async () => {
     await expect(render(locale, MINE, null, new Error("boom"))).rejects.toThrow("boom");
+  });
+});
+
+// ORV-379 design section 10: the route draws no shell header, so the page draws it where there is no
+// board, and nowhere else; the viewport follows the device's theme on the board's ground.
+describe.each(["en", "th"] as const)("the board's app header in %s", (locale) => {
+  const header = (html: string) => html.match(/<header[^>]*class="mx-auto flex max-w-2xl/g);
+
+  it.each([
+    ["signed out", null, null],
+    ["not allowed", { ...person("ws-a"), user: { id: "u2", email: "x@example.com" } }, null],
+    ["not set up", null, new MissingEnvError("DATABASE_URL")],
+  ])("is over the screen when %s", async (_state, session, throws) => {
+    const html = await render(locale, MINE, session, throws);
+    expect(header(html)).toHaveLength(1);
+    expect(html.indexOf("<header")).toBeLessThan(html.indexOf("<main"));
+  });
+
+  it("is not on a ready board", async () => {
+    expect(header(await render(locale, MINE))).toBeNull();
+  });
+});
+
+describe("the board's viewport", () => {
+  it.each([
+    [undefined, "dark", "#060606"],
+    ["light", "light", "#F1F1F1"],
+  ] as const)("with the cookie %j is %s on its ground", async (cookie, colorScheme, themeColor) => {
+    state.theme = cookie;
+    expect(await page.generateViewport()).toEqual({ colorScheme, themeColor });
+    state.theme = undefined;
   });
 });

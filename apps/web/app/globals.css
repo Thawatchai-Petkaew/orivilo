@@ -1,7 +1,16 @@
 /*
  * The Studio shell runs the neutral profile (DESIGN.md §1). Fonts and the three token layers come
  * from the design-system package; nothing visual is declared here. Mode follows the OS through
- * data-mode="system" on the root boundary (app/layout.tsx), with no script and no flash.
+ * data-mode="system" on the root boundary (app/ShellTheme.tsx), with no script and no flash. The
+ * form and the board take the device's canvas theme there instead (ORV-379).
  */
 @import "@orivilo/design-system/fonts.css";
 @import "@orivilo/design-system/tokens.css";
+
+/*
+ * The browser's own ground (ORV-379 design section 10, T5): the tokens say `color-scheme: light` on
+ * `:root`, so on a light device a dark page would sit on white wherever it has not painted.
+ */
+:root:has([data-shell-theme="dark"]) {
+  color-scheme: dark;
+}
