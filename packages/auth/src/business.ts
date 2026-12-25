@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, businessIntake, businessReading, desc, eq, project, sql } from "@orivilo/db";
 import {
   type BoardItem,
+  type BoardLink,
   BUSINESS_READ_JOB,
   type BusinessReading,
   businessReadingSchema,
@@ -16,7 +17,7 @@ import {
   storedIntakeSchema,
 } from "@orivilo/intent-engine";
 import { type AccessDeps, withWorkspace } from "./access.ts";
-import { readBoard } from "./board.ts";
+import { readBoard, readLinks } from "./board.ts";
 import { brandBasisOf, readBrandDraft, readDraftModels } from "./brand-draft.ts";
 import { readFoundation } from "./foundation.ts";
 import { logStep } from "./log.ts";
@@ -131,6 +132,11 @@ export interface OpenedProject {
    * Empty unless the caller asked for it, so that no door that calls a model ever holds a note.
    */
   board: BoardItem[];
+  /**
+   * The links a person drew between nodes (ORV-372). Read for every caller, unlike the board, because
+   * each door that draws will need them.
+   */
+  links: BoardLink[];
 }
 
 export function businessService(deps: AccessDeps) {
@@ -260,6 +266,7 @@ export function businessService(deps: AccessDeps) {
           .limit(1);
         if (!row) throw new BusinessError("not-found");
         const intake = storedIntakeOfRow(row);
+        const links = await readLinks(tx, workspaceId, found.id);
         // Read before what the steps store, so the count never holds the end of a step whose
         // result the page does not (review S6).
         const run = await readRun(tx, workspaceId, row.id);
@@ -334,6 +341,7 @@ export function businessService(deps: AccessDeps) {
           logo,
           run,
           board: options.board === true ? await readBoard(tx, workspaceId, found.id) : [],
+          links,
         };
       });
     },

@@ -1,11 +1,21 @@
 import { randomUUID } from "node:crypto";
-import { and, asc, boardItem, eq, member, organization, project, sql } from "@orivilo/db";
+import {
+  and,
+  asc,
+  boardItem,
+  boardLink,
+  eq,
+  member,
+  organization,
+  project,
+  sql,
+} from "@orivilo/db";
 import { createTestDatabase, HAS_TEST_DATABASE, type TestDatabase } from "@orivilo/db/testing";
 import { BOARD_NOTES_MAX, type BoardSave } from "@orivilo/intent-engine";
 import { testUtils } from "better-auth/plugins";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { Denied } from "./access.ts";
-import { boardService, readBoard } from "./board.ts";
+import { boardService, readBoard, readLinks } from "./board.ts";
 import { BusinessError, businessService } from "./business.ts";
 import { createAuth } from "./config.ts";
 import { captureLines, expectLineShape } from "./log-testing.ts";
@@ -552,6 +562,247 @@ describe.runIf(HAS_TEST_DATABASE)("the board of a project", () => {
         { step: "board", level: "warn", outcome: "stored-invalid" },
       ]);
       expect(JSON.stringify(capture.lines)).not.toContain("😀");
+    });
+  });
+
+  // ORV-372 tech notes section 3, task L3; spec rows 2, 3, 7, 9 and 12.
+  describe("the links a person draws", () => {
+    const linksOf = (a: Who) =>
+      t.admin
+        .select()
+        .from(boardLink)
+        .where(eq(boardLink.projectId, a.projectId))
+        .orderBy(asc(boardLink.createdAt));
+    const pairs = async (a: Who) => (await linksOf(a)).map((r) => `${r.fromNode}>${r.toNode}`);
+    const link = (from: string, to = "logo-mark"): Change => ({ do: "link", id: `${from}>${to}` });
+    const unlink = (from: string, to = "logo-mark"): Change => ({
+      do: "unlink",
+      id: `${from}>${to}`,
+    });
+    const opened = async (a: Who) =>
+      (await business.open(a.headers, a.workspaceId, a.projectId)).links;
+
+    it("link: one row, and the same link again changes nothing", async () => {
+      const a = await start();
+      expect(await save(a, link("audience"))).toEqual({ refused: [] });
+      const first = await linksOf(a);
+      expect(first).toMatchObject([
+        {
+          workspaceId: a.workspaceId,
+          projectId: a.projectId,
+          fromNode: "audience",
+          toNode: "logo-mark",
+          createdBy: a.userId,
+        },
+      ]);
+      expect(await save(a, link("audience"))).toEqual({ refused: [] });
+      expect(await linksOf(a)).toEqual(first);
+      expect(await rowsOf(a)).toEqual([]);
+    });
+
+    it("unlink: takes that link away and no other, and with no link does nothing", async () => {
+      const a = await start();
+      await save(a, link("audience"), link("positioning"), link("business-core"));
+      expect(await save(a, unlink("audience"), unlink("business-core"))).toEqual({ refused: [] });
+      expect(await pairs(a)).toEqual(["positioning>logo-mark"]);
+      expect(await save(a, unlink("audience"), unlink("color", "audience"))).toEqual({
+        refused: [],
+      });
+      expect(await pairs(a)).toEqual(["positioning>logo-mark"]);
+      await save(a, link("audience"));
+      expect(await pairs(a)).toEqual(["positioning>logo-mark", "audience>logo-mark"]);
+    });
+
+    it("judges each pair again, and a refused one never costs the rest (B4, row 7)", async () => {
+      const a = await start();
+      const answer = await save(
+        a,
+        link("logo-mark"),
+        link("name"),
+        link("logo-mark", "color"),
+        link("typography", "color"),
+        link("competitive-frame"),
+        link("situation"),
+        link("guidebook"),
+        { do: "link", id: "audience" },
+        { do: "set", id: "situation", at: at(24) },
+        link("audience"),
+      );
+      const why = Object.fromEntries(answer.refused.map(({ id, why }) => [id, why]));
+      expect(why).toEqual({
+        "logo-mark>logo-mark": "self",
+        "name>logo-mark": "used",
+        "logo-mark>color": "circle",
+        "typography>color": "not-taken",
+        "competitive-frame>logo-mark": "brands",
+        "situation>logo-mark": "no-use",
+        "guidebook>logo-mark": "unknown",
+        audience: "invalid",
+      });
+      expect(await pairs(a)).toEqual(["audience>logo-mark"]);
+      expect(await rowsOf(a)).toMatchObject([{ id: "situation", x: 24 }]);
+    });
+
+    it("refuses the fourth into a node (row 9), within a list and after it", async () => {
+      const a = await start();
+      const fourth = { refused: [{ id: "identity-frame>logo-mark", why: "full" }] };
+      expect(
+        await save(
+          a,
+          link("audience"),
+          link("positioning"),
+          link("business-core"),
+          link("identity-frame"),
+        ),
+      ).toEqual(fourth);
+      expect(await save(a, link("identity-frame"))).toEqual(fourth);
+      expect(await linksOf(a)).toHaveLength(3);
+      // One that stands is a repeat, also at three.
+      expect(await save(a, link("audience"))).toEqual({ refused: [] });
+    });
+
+    it("takes one away and adds one at three, whatever their order in the list", async () => {
+      const a = await start();
+      await save(a, link("audience"), link("positioning"), link("business-core"));
+      expect(await save(a, link("identity-frame"), unlink("audience"))).toEqual({ refused: [] });
+      // The one that stays is still there when the list links it again.
+      expect(
+        await save(a, unlink("identity-frame"), link("audience"), link("positioning")),
+      ).toEqual({ refused: [] });
+      expect((await pairs(a)).sort()).toEqual([
+        "audience>logo-mark",
+        "business-core>logo-mark",
+        "positioning>logo-mark",
+      ]);
+    });
+
+    it("holds three under two saves at once", async () => {
+      const a = await start();
+      await save(a, link("audience"), link("positioning"));
+      const answers = await Promise.all(
+        ["business-core", "identity-frame"].map((from) => save(a, link(from))),
+      );
+      expect(answers.flatMap(({ refused }) => refused.map(({ why }) => why))).toEqual(["full"]);
+      expect(await linksOf(a)).toHaveLength(3);
+    });
+
+    it("counts and removes in this project alone", async () => {
+      const a = await start();
+      const other = {
+        ...a,
+        ...(await business.create(a.headers, a.workspaceId, {
+          projectName: "อีกแบรนด์",
+          idea: "อีกแบรนด์",
+        })),
+      };
+      await save(other, link("audience"), link("positioning"), link("business-core"));
+      expect(await save(a, link("audience"), link("identity-frame"))).toEqual({ refused: [] });
+      await save(a, unlink("audience"));
+      expect(await linksOf(other)).toHaveLength(3);
+      expect(await opened(a)).toEqual([{ from: "identity-frame", to: "logo-mark" }]);
+    });
+
+    it("comes back when the project is opened, also for a caller that asks for no board", async () => {
+      const a = await start();
+      expect(await opened(a)).toEqual([]);
+      await save(a, link("positioning"));
+      await save(a, link("audience"));
+      expect(await opened(a)).toEqual([
+        { from: "positioning", to: "logo-mark" },
+        { from: "audience", to: "logo-mark" },
+      ]);
+    });
+
+    it("leaves out a node or a pair this app does not know, without a line, and counts neither", async () => {
+      const a = await start();
+      const old = (fromNode: string, toNode: string) => ({
+        workspaceId: a.workspaceId,
+        projectId: a.projectId,
+        fromNode,
+        toNode,
+        createdBy: "u",
+      });
+      await t.admin
+        .insert(boardLink)
+        .values([
+          old("card-of-old", "logo-mark"),
+          old("audience", "card-of-old"),
+          old("situation", "logo-mark"),
+          old("audience", "logo-mark"),
+        ]);
+      const capture = captureLines();
+      try {
+        expect(await opened(a)).toEqual([{ from: "audience", to: "logo-mark" }]);
+        expect(await save(a, link("positioning"), link("business-core"))).toEqual({ refused: [] });
+        // A pair that has left the list can still be taken away.
+        await save(a, unlink("situation"), unlink("audience"));
+      } finally {
+        capture.restore();
+      }
+      expect(capture.lines).toEqual([]);
+      expect((await pairs(a)).sort()).toEqual([
+        "audience>card-of-old",
+        "business-core>logo-mark",
+        "card-of-old>logo-mark",
+        "positioning>logo-mark",
+      ]);
+    });
+
+    it("an unknown project, another workspace's and no workspace store nothing (row 12)", async () => {
+      const a = await start();
+      const b = await start();
+      await save(a, link("audience"));
+      for (const projectId of [randomUUID(), a.projectId]) {
+        for (const change of [link("positioning"), unlink("audience")]) {
+          const error = await refusal(
+            board.save(b.headers, b.workspaceId, { projectId, changes: [change] }),
+          );
+          expect(error).toMatchObject({ reason: "not-found" });
+        }
+      }
+      const input = { projectId: a.projectId, changes: [link("positioning")] };
+      expect(await refusal(board.save(a.headers, null, input))).toMatchObject({ status: 403 });
+      expect(await pairs(a)).toEqual(["audience>logo-mark"]);
+    });
+
+    it("with row security out of the way, another workspace's links are still not read", async () => {
+      const a = await start();
+      const b = await start();
+      await save(a, link("audience"));
+      expect(await t.admin.transaction((tx) => readLinks(tx, b.workspaceId, a.projectId))).toEqual(
+        [],
+      );
+    });
+
+    it("is not saved in part when the database refuses a place in the same list", async () => {
+      const a = await start();
+      await save(a, link("audience"));
+      await t.admin.execute(sql`alter table board_item add constraint test_link check (x <> 7776)`);
+      try {
+        const error = await refusal(
+          save(a, unlink("audience"), link("positioning"), {
+            do: "set",
+            id: "situation",
+            at: at(7776),
+          }),
+        );
+        expect(error).toMatchObject({ reason: "not-saved" });
+      } finally {
+        await t.admin.execute(sql`alter table board_item drop constraint test_link`);
+      }
+      expect(await pairs(a)).toEqual(["audience>logo-mark"]);
+    });
+
+    it("answers a link the database refuses with the closed word", async () => {
+      const a = await start();
+      await t.admin.execute(
+        sql`alter table board_link add constraint test_link check (from_node <> 'positioning') not valid`,
+      );
+      try {
+        expect(await refusal(save(a, link("positioning")))).toMatchObject({ reason: "not-saved" });
+      } finally {
+        await t.admin.execute(sql`alter table board_link drop constraint test_link`);
+      }
     });
   });
 
