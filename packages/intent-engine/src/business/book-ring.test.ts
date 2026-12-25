@@ -10,6 +10,10 @@ const TEA = [
   { name: "คาเฟ่มุมตึก", hex: "#3B2A20" },
 ];
 const ring = bookRingOf("หมอกเช้า", "#5A7D61", TEA);
+function must<T>(value: T | undefined): T {
+  if (value === undefined) throw new Error("the value is missing");
+  return value;
+}
 /** The degrees of a point from the top of the ring, clockwise. */
 const degrees = ({ x, y }: { x: number; y: number }) =>
   (Math.round((Math.atan2(x - 250, 277 - y) * 180) / Math.PI) + 360) % 360;
@@ -28,7 +32,7 @@ describe("the ring of the market", () => {
   it("stands the brand in the middle with a hand to its place", () => {
     expect(ring.own).toMatchObject({ x: 250, y: 277, radius: 66, hex: "#5A7D61" });
     const { start, end } = ring.own.hand ?? { start: ring.own, end: ring.own };
-    expect([distance(start), distance(end)]).toEqual([70, 98]);
+    expect([distance(start), distance(end)]).toEqual([70, 84]);
     expect(degrees(end)).toBe(132);
     expect(ring.own.short).toBe("หมอกเช้า");
     expect(bookRingOf("A brand with a long name", "#5A7D61", TEA).own.short).toBeNull();
@@ -40,10 +44,18 @@ describe("the ring of the market", () => {
 
   it("names every family in the middle of its band, inside the ring", () => {
     expect(ring.families).toHaveLength(10);
-    expect(ring.families.map(distance)).toEqual(Array<number>(10).fill(150));
+    const at = (family: string) => must(ring.families.find((f) => f.family === family));
+    // "เขียวมะนาว" stands further out, and the two names at the foot each to their side.
+    expect(distance(at("lime"))).toBe(160);
+    expect(at("teal").x).toBeCloseTo(250 + 150 * Math.sin((167.5 * Math.PI) / 180) + 4, 1);
+    expect(at("cyan").x).toBeCloseTo(250 + 150 * Math.sin((195 * Math.PI) / 180) - 4, 1);
+    const plain = ring.families.filter((f) => !["lime", "teal", "cyan"].includes(f.family));
+    expect(plain.map(distance)).toEqual(Array<number>(7).fill(150));
     const middle = [357.5, 27.5, 55, 80, 122.5, 167.5, 195, 222.5, 265, 317.5];
-    ring.families.forEach((f, i) =>
-      expect(Math.abs(degrees(f) - (middle[i] ?? 0)), f.family).toBeLessThanOrEqual(0.5),
+    ring.families.forEach(
+      (f, i) =>
+        ["teal", "cyan"].includes(f.family) ||
+        expect(Math.abs(degrees(f) - (middle[i] ?? 0)), f.family).toBeLessThanOrEqual(0.5),
     );
   });
 
@@ -200,6 +212,14 @@ const CROWDS: Array<[string, Array<{ name: string; hex: string }>]> = [
 ];
 
 describe("the ring with many brands", () => {
+  it("gives the name of a near-black brand 108 units", () => {
+    const found = bookRingOf("A", "#5A7D61", [{ name: "W".repeat(16), hex: "#111111" }]);
+    const shown = found.greys[0]?.name ?? "";
+    expect(width(shown)).toBeLessThanOrEqual(108);
+    // One letter more would not fit, so no less than 108 is given.
+    expect(width(`${"W".repeat(shown.length)}…`)).toBeGreaterThan(108);
+  });
+
   it("names two at most in one label and counts the rest", () => {
     const found = bookRingOf("A", "#5A7D61", CROWDS[1]?.[1] ?? []);
     expect(found.labels).toHaveLength(1);

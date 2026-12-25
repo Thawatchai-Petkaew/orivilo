@@ -626,9 +626,10 @@ describe("the lines each text may take on the sheet", () => {
     expect(value(brandBookOf(view), "atWork").subheading).toMatchObject({ cut: true, maxLines: 3 });
   });
 
-  it("counts running Thai word by word, so a text that fits says no cut", () => {
+  it("counts running Thai piece by piece, as the page may break it", () => {
     const found = value(bookOf(TEA), "atWork");
-    expect(found.subheading).toMatchObject({ cut: false });
+    // phrase-first-2: the pieces take a fourth line where single words took three.
+    expect(found.subheading).toMatchObject({ cut: true, maxLines: 3 });
     expect(found.reading).toMatchObject({ cut: false });
   });
 

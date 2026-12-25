@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  bookCloseOf,
   BOOK_BRIEF_IDEAS,
   BOOK_PAGES,
   bookPagesOf,
@@ -8,7 +9,7 @@ import {
   type BookSheetId,
   type BookSheetValue,
 } from "./book-pages";
-import { BOOK_PAGE_BOXES, bookSetIn, bookWidthOf } from "./book-fit";
+import { BOOK_PAGE_BOXES, bookSetIn, bookSetLinesOf, bookWidthOf } from "./book-fit";
 import {
   CLINIC,
   own,
@@ -25,6 +26,7 @@ import {
   TEA_STATEMENT,
   withRound,
 } from "./brand-book-fixtures";
+import { bookContrast, bookMixOf, bookThemeOf } from "./book-paint";
 import { at, AXES, entry, SKIPPED_STEPS, STALE } from "./guidebook-fixtures";
 import { LOGO_PROMPT_VERSION } from "./logo-image";
 import { logoIdeasOf } from "./logo-prompt";
@@ -789,14 +791,17 @@ describe("the parts of the pages", () => {
   it("sets six sizes, the brand's own line where it fits and the sample letters where not", () => {
     const { sizes } = value(book, "typeSizes");
     expect(sizes.map((s) => s.px)).toEqual([84, 48, 36, 30, 24, 22]);
-    expect(sizes[0]).toMatchObject({ text: "เช้าที่ไม่ต้องรีบ", face: "heading" });
+    // The idea is one piece, wider than the phone's line at the first size: the name stands there.
+    expect(sizes[0]).toMatchObject({ text: TEA_NAME, face: "heading" });
+    expect(sizes[1]).toMatchObject({ text: "เช้าที่ไม่ต้องรีบ" });
     expect(sizes[5]).toMatchObject({ text: TEA_INTAKE.idea, face: "reading", leading: 1.8 });
     const long = structuredClone(TEA);
     long.foundation = entriesOf(long).map((e) =>
       e.node === "name" ? { ...e, payload: { name: "ชื่อยาวมาก".repeat(6) } } : e,
     );
     long.foundation = entriesOf(long).filter((e) => e.node !== "core-idea");
-    expect(value(bookOf(long), "typeSizes").sizes[0]?.text).toBe("กขค อักษรของแบรนด์ Aa 123");
+    // With "Aa 123" the sample letters are wider than 900 at 84, so they stand without.
+    expect(value(bookOf(long), "typeSizes").sizes[0]?.text).toBe("กขค อักษรของแบรนด์");
   });
 
   it("sets one line in each script at one size, with the statement beside", () => {
@@ -1144,7 +1149,10 @@ describe("P8: the corners of page 19 with a colour and no personality", () => {
       );
       expect(value(book, "reads").pairs).toHaveLength(2);
       const [, headEnd, , footEnd] = sheet(book, "reads").corners;
-      expect([headEnd, footEnd]).toEqual(["signature", "signature"]);
+      // Two pairs stand in one row: the end corners are the last field's.
+      const last = value(book, "reads").pairs[1]?.ground;
+      expect([headEnd, footEnd]).toEqual([last, last]);
+      expect(value(book, "reads").pairs.map((p) => p.tall)).toEqual([true, true]);
     }
   });
 });
@@ -1214,24 +1222,39 @@ describe("P10, S5 and T2: a text that is cut says so at the foot", () => {
     expect(value(never("o".repeat(most + 1)), "personality").neverCut).toBe(true);
   });
 
-  it("flags an offer that is wider than its row on page 23", () => {
-    const offer = (idea: string) =>
-      bookOf({ ...TEA, intake: { ...TEA.intake, idea } as typeof TEA.intake });
-    const short = offer("ชาจากไร่เดียว");
-    expect(value(short, "typeSizes").sizes.map((s) => s.cut)).toEqual(
-      Array.from({ length: 6 }, () => false),
-    );
-    expect(sheet(short, "typeSizes").row?.cut).toBe(false);
-    const long = offer("ก".repeat(128));
-    expect(value(long, "typeSizes").sizes.map((s) => s.cut)).toEqual([
-      false,
-      false,
-      false,
-      false,
-      true,
-      true,
+  const offered = (idea: string) =>
+    value(bookOf({ ...TEA, intake: { ...TEA.intake, idea } as typeof TEA.intake }), "typeSizes")
+      .sizes.slice(4)
+      .map((s) => s.text);
+
+  it("takes what they sell for the reading rows when it fits 900 units, else its first phrases", () => {
+    expect(offered("ชาจากไร่เดียว")).toEqual(["ชาจากไร่เดียว", "ชาจากไร่เดียว"]);
+    const thai = "ชาใบเต็มจากไร่เดียวบนดอย ส่งถึงออฟฟิศในกรุงเทพฯ ทุกเช้าวันจันทร์ "
+      .repeat(2)
+      .trim();
+    const [first] = offered(thai);
+    expect(thai.startsWith(`${first} `)).toBe(true);
+    expect(bookWidthOf(must(first), "reading") * 24).toBeLessThanOrEqual(900);
+    const latin =
+      "Fresh tea from one hill, sent to your office every Monday. Packed by hand on the morning it leaves and dated";
+    expect(offered(latin)[0]).toBe("Fresh tea from one hill, sent to your office every Monday");
+  });
+
+  it("takes the sample letters when no first phrase fits", () => {
+    expect(offered("ก".repeat(128))).toEqual([
+      "กขค อักษรของแบรนด์ Aa 123",
+      "กขค อักษรของแบรนด์ Aa 123",
     ]);
-    expect(sheet(long, "typeSizes").row?.cut).toBe(true);
+  });
+
+  it("gives no heading row a text past 900 units, or a piece past the phone's column", () => {
+    const long = structuredClone(TEA);
+    long.foundation = entriesOf(long)
+      .filter((e) => e.node !== "core-idea")
+      .map((e) => (e.node === "name" ? { ...e, payload: { name: "ชื่อยาวมาก".repeat(6) } } : e));
+    for (const size of value(bookOf(long), "typeSizes").sizes.slice(0, 4)) {
+      expect(bookWidthOf(size.text, "heading") * size.px).toBeLessThanOrEqual(900);
+    }
   });
 });
 
@@ -1261,5 +1284,154 @@ describe("S8: the core idea over what they sell on the dark grounds page", () =>
     expect(value(bookOf(saved), "onDark").set.idea?.size).toBe(
       bookSetIn(statement, under, TEA_NAME).size,
     );
+  });
+});
+
+// Version 3 of the design, the record's half (sections 5, 7 and 11).
+
+describe("the last cell of the page of don'ts", () => {
+  const levels = [0, 36, 73, 109, 146, 182, 219, 255].map((n) => n.toString(16).padStart(2, "0"));
+  const colours = levels.flatMap((r) =>
+    levels.flatMap((g) => levels.map((b) => `#${r}${g}${b}`.toUpperCase())),
+  );
+  const themes = (["warm", "near", "cool"] as const).flatMap((neutral) =>
+    colours
+      .filter((_, i) => i % 2 === 0 || neutral === "near")
+      .map((hex) => bookThemeOf({ light: hex, dark: hex }, neutral, "bright")),
+  );
+
+  it("stands 1.15 to 1.5 from the logo, with words that read on it", () => {
+    expect(themes.length).toBeGreaterThanOrEqual(896);
+    for (const theme of themes) {
+      const { hex, ink } = bookCloseOf(theme);
+      const far = bookContrast(hex, theme.logo);
+      expect(far, theme.logo).toBeGreaterThanOrEqual(1.15);
+      expect(far, theme.logo).toBeLessThanOrEqual(1.5);
+      expect(bookContrast(ink, hex), theme.logo).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("takes the brand's value nearest to the logo, else moves the logo's colour to white", () => {
+    const base = bookThemeOf({ light: "#1B2A4A", dark: "#1B2A4A" }, "cool", "bright");
+    const theme = { ...base, logo: "#000000" };
+    // 1.5 is in and 1.15 is in; the nearest of those in stands, whatever their order.
+    const grey = (hex: string) => ({ ...theme, dark: hex, grey: hex, line: hex, hair: hex });
+    expect(bookContrast("#1F1F1F", "#000000")).toBeGreaterThan(1.15);
+    expect(bookCloseOf({ ...grey("#2A2A2A"), line: "#1F1F1F" }).hex).toBe("#1F1F1F");
+    // None in: white 10 per cent.
+    expect(bookCloseOf(grey("#FFFFFF")).hex).toBe(bookMixOf("#FFFFFF", "#000000", 0.1));
+    expect(bookCloseOf({ ...grey("#FFFFFF"), logo: "#1B2A4A" }).hex).toBe(
+      bookMixOf("#FFFFFF", "#1B2A4A", 0.1),
+    );
+    // And on by twos until it stands 1.2 from the logo.
+    const light = bookCloseOf({ ...grey("#000000"), logo: "#9A9A9A" }).hex;
+    const steps = Array.from({ length: 46 }, (_, i) =>
+      bookMixOf("#FFFFFF", "#9A9A9A", (10 + 2 * i) / 100),
+    );
+    expect(light).toBe(steps.find((hex) => bookContrast(hex, "#9A9A9A") >= 1.2));
+    expect(light).not.toBe(steps[0]);
+  });
+});
+
+describe("what version 3 changes in the record", () => {
+  const ownOnly = bookOf(
+    savedOf({
+      name: TEA_NAME,
+      intake: TEA_INTAKE,
+      statement: TEA_STATEMENT,
+      entries: [own("#5A7D61")],
+    }),
+  );
+
+  it("tells no share of the colours unless all three stand", () => {
+    const fields = value(ownOnly, "colours").fields;
+    expect(fields.length).toBeGreaterThan(0);
+    expect(fields.every((f) => f.share === null)).toBe(true);
+  });
+
+  it("names the first step alone at the foot of the drafts", () => {
+    expect(BOOK_PAGES.find((p) => p.id === "history")?.split).toBe(true);
+    const drafts = bookOf(STALL_DRAFTS);
+    expect(sheet(drafts, "history").waitsFor.length).toBeGreaterThan(1);
+    expect(sheet(drafts, "history").row?.nodes).toHaveLength(1);
+  });
+
+  it("gives a note of page 4 a second step of 16 units in four lines", () => {
+    const at = (offer: number) =>
+      value(
+        bookOf({
+          ...TEA,
+          intake: { ...TEA.intake, idea: "ชา ".repeat(offer).trim() } as typeof TEA.intake,
+        }),
+        "idea",
+      ).notes[0]?.set;
+    const seen: string[] = [];
+    for (let n = 1; n <= 80 && !seen.includes("16:4:true"); n += 3) {
+      const set = at(n);
+      seen.push(`${set?.size}:${set?.maxLines}:${set?.cut}`);
+    }
+    expect([...new Set(seen)]).toEqual(["18:3:false", "16:4:false", "16:4:true"]);
+  });
+
+  it("says when the name does not fit its bar of the colour rules", () => {
+    expect(value(bookOf(TEA), "colourRules").nameFits).toBe(true);
+    const long = structuredClone(TEA);
+    long.foundation = entriesOf(long).map((e) =>
+      e.node === "name" ? { ...e, payload: { name: "W".repeat(60) } } : e,
+    );
+    expect(value(bookOf(long), "colourRules").nameFits).toBe(false);
+  });
+
+  it("holds both lines of page 34 in 300 units, and in 288 under a high mark", () => {
+    const linesFor = (statement: string) =>
+      value(
+        changed("core-idea", (held) => {
+          held.statement = { ...(held.statement as object), text: statement };
+        }),
+        "thaiLatin",
+      ).lines;
+    const height = (lines: ReturnType<typeof linesFor>) =>
+      lines.reduce((sum, line) => sum + bookSetLinesOf(line, 1178) * line.leading * line.size, 0);
+    for (const n of [1, 2, 3, 4]) {
+      for (const phrase of ["เช้าบนดอย ", "ที่พักริมคลอง "]) {
+        const lines = linesFor(phrase.repeat(n).trim());
+        expect(new Set(lines.map((l) => l.size)).size).toBe(1);
+        expect(height(lines), `${phrase} ${n}`).toBeLessThanOrEqual(
+          lines.some((l) => l.high) ? 288 : 300,
+        );
+      }
+    }
+  });
+});
+
+describe("the height of both lines of page 34", () => {
+  // Two lines of each script at 64: the Latin ones take 143 units.
+  const latin = "We bring fresh tea to your desk every Monday morning";
+  const linesWith = (thai: string) => {
+    const view = structuredClone(toBusinessView(TEA)) as BusinessView;
+    const idea = view.foundation.find((n) => n.id === "core-idea") as unknown as {
+      statement: { text: string };
+    };
+    idea.statement = { ...idea.statement, text: thai };
+    view.positioning.statement = { ...must(view.positioning.statement), text: latin };
+    return value(bookPagesOf(view), "thaiLatin").lines;
+  };
+  const at64 = (text: string) =>
+    bookSetIn(text, { ...BOOK_PAGE_BOXES.pairLine, steps: [64] }, TEA_NAME);
+  const heightAt64 = (text: string) => bookSetLinesOf(at64(text), 1178) * at64(text).leading * 64;
+
+  it.each([
+    // Under 300 on their own lead, over it together.
+    ["ใหม่จากชุมชนใกล้คุณ ใหม่จากชุมชนใกล้คุณ ใหม่จากชุมชนใกล้คุณ", false, 300],
+    // A high mark lowers the room to 288.
+    ["ที่พักริมคลองของเรา ที่พักริมคลองของเรา ที่พักริมคลองของเรา", true, 288],
+  ] as const)("takes a smaller size where %s passes its room", (thai, high, room) => {
+    expect(at64(thai)).toMatchObject({ cut: false, high });
+    const together = heightAt64(thai) + heightAt64(latin);
+    expect(heightAt64(thai)).toBeLessThanOrEqual(172);
+    expect(heightAt64(latin)).toBeLessThanOrEqual(172);
+    expect(together).toBeGreaterThan(room);
+    expect(together).toBeLessThanOrEqual(room + 12 + (high ? 0 : 88));
+    expect(linesWith(thai).map((l) => l.size)).toEqual([56, 56]);
   });
 });

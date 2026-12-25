@@ -1,15 +1,15 @@
 ---
 issue: ORV-361
 spec: docs/specs/ORV-361/spec.md v3
-design: docs/specs/ORV-361/design.md v2
-version: 3
+design: docs/specs/ORV-361/design.md v3
+version: 4
 author: builder
 date: 2026-12-25
 ---
 
 # ORV-361 tech notes: the record of the 25 pages, in the engine
 
-Contract of `packages/intent-engine/src/business/` `book-pages.ts`, `book-paint.ts`, `book-fit.ts` and `book-ring.ts`. Pure TypeScript: no model, clock or random source; keys and values only, never a sentence. `brand-book.ts` (the 12 pages of v1) stays for today's screens and reads its state and maker rules from `book-pages.ts`; it goes when the screens move over.
+Contract of `packages/intent-engine/src/business/` `book-pages.ts`, `book-paint.ts`, `book-fit.ts`, `thai-phrases.ts` and `book-ring.ts`. Pure TypeScript: no model, clock or random source; keys and values only, never a sentence. `brand-book.ts` (the 12 pages of v1) stays for today's screens and reads its state and maker rules from `book-pages.ts`; it goes when the screens move over.
 
 ## What the record holds
 
@@ -32,7 +32,7 @@ A `BookSheet` holds `id`, `n`, `proto`, `section`, `ground` (the prototype's nam
 - `corners`: the ground under each corner of the frame.
 - `edition`: "ฉบับร่าง" stands beside the name.
 - `logoArt`: the model id of the logo's label, on a page whose body shows the logo (`logo`) or a piece of it (`piece`). Whether there is a piece is what the cut finds (ORV-375), so for `piece` the screen decides.
-- `value`: one arm for each page, `BookSheetValue`; null while the page asks. Its `set` holds the sized texts of the person (`BookText`: size, line height, lines, cut, phone size, runs).
+- `value`: one arm for each page, `BookSheetValue`; null while the page asks. Its `set` holds the sized texts of the person (`BookText`: size, line height, lines, cut, phone size, `high`, runs).
 
 A sentence of ours is sized by the screen with `bookSetIn(text, BOOK_PAGE_BOXES.<box>)` (`ask`, `brief`), or has the fixed size of the mock. The record holds no sentence.
 
@@ -50,7 +50,7 @@ A sentence of ours is sized by the screen with `bookSetIn(text, BOOK_PAGE_BOXES.
 | 11                 | The words on one line or the sentence; the five bars; `neverCut`                                                                               |
 | 15                 | `sumTop`; the name, and the core idea or else what they sell. With neither the page asks                                                       |
 | 18                 | The fields with the logo's ink on each; two while there is no colour                                                                           |
-| 22                 | The cases, the last cell's grey and ink, the typed name                                                                                        |
+| 22                 | The cases; the last cell's ground, 1.15 to 1.5 from the logo (`bookCloseOf`), and its ink; the typed name, 17, 15 or 13 px on a phone          |
 | 23                 | A pick of an older round first; `mark`, ground and line of each column; `column` and `picture` widths                                          |
 | 27, 28, 29, 30, 31 | The strip; the reasons and swatches; the pairs with ground, line and `tall`; the six dark values; the rule keys, cautions, proof, shade, lines |
 | 32, 33, 34         | One field for each family; six sizes; one line for each script at one size                                                                     |
@@ -61,12 +61,35 @@ A sentence of ours is sized by the screen with `bookSetIn(text, BOOK_PAGE_BOXES.
 - State and maker: design section 5 over the nodes whose value the page shows. The openers, the contents and page 51 rest on nothing. `colours`, `reads`, `onDark` and `colourRules` rest on the personality too while a grey or the background shows; `grounds` on the colour.
 - Colour: `bookThemeOf` gives the grounds, inks and mixes of design section 3 and of the mock's style block 2. `bookGlowInkOf(flood, glows, ink, symbol)` lowers a glow by hundredths until that ink reads 4.5 with the symbol on top. The cover is not measured: its words stand before x .42, on the colour or darker. `bookFieldsIn` orders touching fields and draws a line under 1.5 to 1.
 - Value for dark grounds (`brand-color.ts`): a colour at 7 to 1 on `#1C1915` keeps its hex, else the first lighter value of its hue that is at 7 there and 1.5 from the colour.
-- Text: `bookSetIn` is `book-fit-1` with `book-lead-1` and the phone steps 88 to 24. `thai-keep-1` holds "คน" too, a number keeps its unit, and `name-keep-2` never ends a line of the name on a title. Two `keep` runs side by side may break between them: the screen puts a break opportunity there.
-- A number written in Thai words keeps the word after it, as a number in digits keeps its unit. In a name of two scripts the Latin words stay together while they are 8 em or less (`BOOK_PHRASE_EM`).
-- In a large text (`bookSetIn`, `bookSet`) a name of 24 letters or less is one run only while it also fits the phone's line at the smallest phone step: `phoneWidth` (288, or the box's own) divided by 24 (28 on the older sheet) em. A wider one breaks at its groups or spaces. Small texts (`bookNote`, `bookAnswer`, `bookClamp`) keep the limit of 24 letters alone.
-- `book-fit-1` counts its lines over the runs the page draws: a line may end at a space, between Thai words and between two `keep` runs, never inside a `keep` run. A Latin name is measured by its words.
+- Text: `bookSetIn` is `book-fit-1` with `book-lead-1` and the phone steps 88 to 24. Where a Thai line ends is `phrase-first-2` (`thai-phrases.ts`, a port of `mock/phrase-first-2.mjs`); it takes the place of `phrase-first-1` and `thai-keep-1`. The test holds the lists, the pieces and the lines against the mock over every recorded Thai text.
+- A `BookRun` of Thai text is a piece: `keep` unless it is wider than its line at the smallest step. In large type `line` says a line starts at it, on the `sheet`, the `phone` or `both`; small texts carry no `line`, and their lines are counted as running text over the pieces. Latin text is cut as before (spaces, the kept name, digits).
+- `name-keep-1` and `name-keep-2` hold: a name of 24 letters or less that fits the phone's line at its smallest step is one word; a wider one, and the name alone, break at their groups.
+- `book-fit-1` for Thai also asks that a phrase of 8 em or less, and a stretch of 8 em or less (9.4 on a phone), stands on one line, and that a longer stretch takes at most one line for every 8 em of it.
+- A box may name its own `phoneSteps`, `face` and `lead`: the typed name of page 22 does.
 - A Latin or two-script name of 120 characters fits `cover`, `coverDarkInk`, `coverNoSymbol` and `nameRun`; their last steps are 36 (cover) and 50 (name run).
 - AI readings of the answers never reach a value.
+
+## One book on every machine
+
+`Intl.Segmenter` gives the words, and its dictionary belongs to the engine that runs it. The record is made by `bookPagesOf` on the server, and a person's text travels as pieces and marked lines; what draws the record puts them down and cuts nothing again. So `bookPagesOf` must stay on the server, also for the board's cards and the viewer (B3): the browser takes its result as data. The one exception is a sentence of ours, which `SayOurs` sizes with `bookSetIn` in a client component: the pages task should size it where no second engine can disagree, or accept a difference in our own fixed sentences. The rows of the mock and the sweep of recorded texts run in CI on the server's Node, so a new dictionary shows there.
+
+## Version 3 of the design: what the pages task takes in
+
+| Value                               | Meaning, and what the page does with it                                                                                             |
+| ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `run.line`                          | A line starts at this run on the named form: the page puts its break there, and `<wbr>` between two pieces stays for a narrow phone |
+| `text.high`                         | The text starts 12 units (12 px on a phone) lower under a label; on page 34 its box is 12 less high                                 |
+| `note.size`, `note.maxLines` (p. 4) | 18 in three lines, else 16 in four; with four in one, the notes start at .705                                                       |
+| `set.words` (page `personality`)    | No comma; half a size between two words, nothing after the last; drawn in pieces, one `phoneSize` for all                           |
+| `value.close` (page `doNot`)        | The ground and ink of the last cell; with seven cases that cell takes two places and the corner its ink                             |
+| `pairs[].tall`, `corners` (`reads`) | Up to three pairs are all tall, in one row                                                                                          |
+| `fields[].share` (`colours`)        | Null unless background, text and main colour all stand: then no numeral                                                             |
+| `row.nodes` (`history`)             | The first step alone                                                                                                                |
+| `sizes[].text` (`typeSizes`)        | Always fits its row; `sizes[].cut` is gone                                                                                          |
+| `value.nameFits` (`colourRules`)    | False: the sheet shows the sample letters in the bar in place of the name                                                           |
+| `lines` (page `thaiLatin`)          | One size, both lines within 300 units, 288 under a high mark                                                                        |
+
+The table below is the one of the early read. Where it says 44 units after a word, `sizes[i].cut`, or end corners `signature`, the table above holds.
 
 ## What the screens read after the early read of the book
 
@@ -113,6 +136,7 @@ Values the record gained for the screens:
 
 ## Impact
 
+- Version 3: `BookRun.line` and `BookText.high` are new, `BookTypeSize.cut` is gone, `value.nameFits` of `colourRules` is new, `bookCloseOf`, `bookFitsIn`, `bookSetLinesOf` are new exports, and `BOOK_SMALL_WORDS` left the engine index with `thai-keep-1` (no app or package imported it; the new set of 38 is in `thai-phrases.ts`). Sizes and lines of Thai change everywhere, the older book included: page 4.2 of v1 now cuts the tea brand's third text at three lines.
 - Engine index: new `book-ring.ts`. Changed: `BookTheme` (more fields), `BOOK_PAGE_BOXES` (new keys), `bookSetIn` (new line heights and phone steps), `bookGlowInkOf` (takes the ink and the symbol), `BOOK_EDGE_UNDER` 1.5, `BookPages.contents` (was per chapter, with `closing` beside it), the values of `positioning`, `audience`, `primary`, `name` and `colourOpener`. No screen reads any of these yet.
 - Seen on today's screens: the value for dark grounds of a person's or a drafted colour is lighter (ORV-363 takes the same rule), the old book draws its line between grounds from 1.5, and "คน" and numbers no longer break.
 - No schema, database, route or token changes. Left for the screens task: the words, the pieces of the logo (ORV-375), page 24.

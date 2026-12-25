@@ -14,12 +14,15 @@ import type { BrandPalette } from "./brand-color";
 import {
   BOOK_PAGE_BOXES,
   BOOK_SPECIMENS,
+  bookFitsIn,
   bookLeadOf,
   bookNote,
   bookRunsOf,
   bookSetIn,
+  bookSetLinesOf,
   bookWidthOf,
   bookWordRow,
+  type BookRoom,
   type BookRun,
   type BookText,
 } from "./book-fit";
@@ -446,8 +449,6 @@ export type BookTypeSize = {
   text: string;
   lang: "th" | "en";
   leading: number;
-  /** True when the sheet ends a reading row with an ellipsis. */
-  cut: boolean;
   runs: BookRun[][];
 };
 
@@ -657,6 +658,8 @@ export type BookSheetValue =
       two: "rules.2" | "rules.2same" | "rules.2ground";
       three: "rules.3white" | "rules.3black" | "rules.3large";
       proof: "name" | "large";
+      /** False when the name does not fit its bar at 16: a sheet shows the sample letters. */
+      nameFits: boolean;
       /** The shade that rule 4 crosses out. */
       wrong: string;
       lines: {
@@ -860,10 +863,13 @@ const PAIR_GROUNDS: Record<BookReadId, BookGroundName> = {
 
 /** The pairs in their fields, three in a row, with the line each takes from its neighbour. */
 function readFieldsOf(pairs: readonly BookReadPair[], same: boolean): BookReadField[] {
+  // Up to three pairs stand in one row, each over the full height.
+  const oneRow = pairs.length <= 3;
   return pairs.map((pair, i) => {
-    const tall = same && i === 0;
+    const tall = oneRow || (same && i === 0);
     // Beside the tall field stands the first of the second row.
-    const beside = i === 0 ? null : same && i === 3 ? pairs[0] : i % 3 === 0 ? null : pairs[i - 1];
+    const beside =
+      i === 0 ? null : same && !oneRow && i === 3 ? pairs[0] : i % 3 === 0 ? null : pairs[i - 1];
     const line =
       beside === null || beside === undefined
         ? null
@@ -905,21 +911,34 @@ const SUM_TOP = { brief: 330, bare: 200 } as const;
 const BAR_SHARE: Record<AxisPoint, number> = { 1: 68, 2: 60, 3: 50, 4: 40, 5: 32 };
 /** The line of page 9, and the room beside the longer of its two labels. */
 const NEVER = { size: 18, width: 960 } as const;
-/** The room of a reading row of page 23, which is one line. */
-const SIZE_ROW = 914;
 const DRAFT_COLUMN = { picture: 460, pad: 92 } as const;
 const SIZE_TIMES = [3.5, 2, 1.5, 1.25, 1, 0.9] as const;
 const SIZE_BASE = 24;
+/** A heading row on a phone: its times of this, in the phone column. */
+const PHONE_BASE = 15;
+const PHONE_ROW = 288;
 const SIZE_WIDTH = 900;
 const THAI = /[\u0E00-\u0E7F]/;
 const langOf = (text: string): "th" | "en" => (THAI.test(text) ? "th" : "en");
 const sampleOf = (script: BookScript) => (script === "latin" ? "Aa" : "กข");
 
-/** The brand's grey nearest to the logo, for the cell that shows it laid there. */
-function closeOf(theme: BookTheme): { hex: string; ink: string } {
-  const [hex = theme.dark] = [theme.dark, theme.grey, theme.line, theme.hair].sort(
-    (a, b) => bookContrast(a, theme.logo) - bookContrast(b, theme.logo),
-  );
+/** How far the ground of the last cell of the don'ts stands from the logo on it. */
+const CLOSE = { from: 1.15, to: 1.5, moved: 1.2 } as const;
+
+/**
+ * The ground of the cell that shows the logo on a colour close to its own: the brand's value nearest
+ * to the logo that stands 1.15 to 1.5 from it, else the logo's colour moved toward white.
+ */
+export function bookCloseOf(theme: BookTheme): { hex: string; ink: string } {
+  const [near] = [theme.dark, theme.grey, theme.line, theme.hair]
+    .map((hex) => ({ hex, far: bookContrast(hex, theme.logo) }))
+    .filter(({ far }) => far >= CLOSE.from && far <= CLOSE.to)
+    .sort((a, b) => a.far - b.far);
+  let hex = near?.hex;
+  for (let share = 10; hex === undefined; share += 2) {
+    const moved = bookMixOf(BOOK_WHITE, theme.logo, share / 100);
+    if (bookContrast(moved, theme.logo) >= CLOSE.moved || share >= 100) hex = moved;
+  }
   return {
     hex,
     ink: bookContrast(BOOK_WHITE, hex) >= BOOK_SMALL_MIN ? BOOK_WHITE : BOOK_BLACK,
@@ -934,17 +953,38 @@ const swatchInkOf = (theme: BookTheme, hex: string): string =>
       ? theme.ink
       : bookInkOf(hex);
 
+/** True when every piece of a heading row fits the phone's column at its size. */
+const fitsPhone = (text: string, times: number): boolean =>
+  bookRunsOf(text, undefined, true)
+    .flat()
+    .flatMap((run) => (run.keep ? [run.text] : run.text.split(/\s+/)))
+    .every((piece) => bookWidthOf(piece.trim(), "heading") * times * PHONE_BASE <= PHONE_ROW);
+
+/** What a reading row can hold of a text: all of it, else its first phrases; null for none. */
+function openingOf(text: string): string | null {
+  const fits = (part: string) => bookWidthOf(part, "reading") * SIZE_BASE <= SIZE_WIDTH;
+  if (fits(text)) return text;
+  // A Thai phrase ends at a space, a Latin one at a comma or a full stop, which goes.
+  const end = THAI.test(text) ? /\s+/g : /[,.](?=\s)/g;
+  const parts = [...text.matchAll(end)].map((found) => text.slice(0, found.index));
+  return parts.filter(fits).at(-1) ?? null;
+}
+
 function typeSizesOf(script: BookScript, name: string, idea: string | null, offer: string | null) {
   const { sample } = BOOK_SPECIMENS;
   const specimen =
     script === "latin" ? sample.latin : script === "thai" ? sample.thaiOnly : sample.thai;
+  const opening = offer === null ? null : openingOf(offer);
   return SIZE_TIMES.map((times, i): BookTypeSize => {
     const px = Math.round(times * SIZE_BASE);
     const heading = i < 4;
-    const held = [idea, name].find(
-      (text): text is string => text !== null && bookWidthOf(text, "heading") * px <= SIZE_WIDTH,
+    const fits = (text: string) => bookWidthOf(text, "heading") * px <= SIZE_WIDTH;
+    const own = [idea, name].find(
+      (text): text is string => text !== null && fits(text) && fitsPhone(text, times),
     );
-    const text = heading ? (held ?? specimen) : (offer ?? specimen);
+    // Where the sample letters do not fit with "Aa 123", they stand without.
+    const letters = fits(specimen) || script === "latin" ? specimen : sample.thaiOnly;
+    const text = heading ? (own ?? letters) : (opening ?? specimen);
     return {
       step: (i + 1) as BookTypeSize["step"],
       times,
@@ -952,12 +992,30 @@ function typeSizesOf(script: BookScript, name: string, idea: string | null, offe
       face: heading ? "heading" : "reading",
       text,
       lang: langOf(text),
-      cut: !heading && bookWidthOf(text, "reading") * px > SIZE_ROW,
       // Large lines stand in their row with room over and under.
       leading: heading ? Math.round((bookLeadOf(text) + 0.28) * 100) / 100 : 1.8,
       runs: bookRunsOf(text, name, heading),
     };
   });
+}
+
+/** The height of the line, or of both lines, of the pairing page; less under a high mark. */
+const PAIR_HEIGHT = { whole: 300, high: 288 } as const;
+
+/** One line in each script, all at the largest size at which each fits and both together do. */
+function pairLinesOf(texts: readonly string[], box: BookRoom, name: string): BookText[] {
+  const setAt = (size: number) =>
+    texts.map((text) => bookSetIn(text, { ...box, steps: [size] }, name));
+  const most = Math.min(...texts.map((text) => bookSetIn(text, box, name).size));
+  const holds = (lines: readonly BookText[]) => {
+    const used = lines.reduce(
+      (sum, line) => sum + bookSetLinesOf(line, box.width) * line.leading * line.size,
+      0,
+    );
+    return used <= (lines.some((line) => line.high) ? PAIR_HEIGHT.high : PAIR_HEIGHT.whole);
+  };
+  const found = box.steps.find((size) => size <= most && holds(setAt(size)));
+  return setAt(found ?? Math.min(...box.steps));
 }
 
 /** The pages of this card, in the order of the book. */
@@ -1055,7 +1113,15 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
           notes: notes.map(({ id, text }, i) => ({
             id,
             x: NOTE_X[i] as number,
-            set: bookNote(text, NOTE_WIDTH, [[18, 3]], name),
+            set: bookNote(
+              text,
+              NOTE_WIDTH,
+              [
+                [18, 3],
+                [16, 4],
+              ],
+              name,
+            ),
           })),
         },
       };
@@ -1371,7 +1437,7 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
             "near",
           ],
           ink: theme.logo,
-          close: closeOf(theme),
+          close: bookCloseOf(theme),
           wrong: theme.wrong,
           set: { typed: bookSetIn(name, BOOK_PAGE_BOXES.typed, name) },
         },
@@ -1387,6 +1453,7 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     asks: "logo-mark",
     after: "primary",
     art: "logo",
+    split: true,
     read: (context) => {
       const { round, pick, drafted } = bookNodeOf(context.view, "logo-mark");
       if (round === null || round.drafts.length === 0) return null;
@@ -1462,8 +1529,12 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     read: colourPage((palette, { values, theme }) => {
       const { signature, greys, background, onSignature } = palette;
       const same = signature.light === signature.dark;
+      // The three shares are told together or not at all.
+      const shared = background !== null && greys !== null;
       const field = (id: BookColourFieldId, hex: string | undefined, share: 60 | 30 | 10 | null) =>
-        hex === undefined ? [] : [{ id, hex, ink: swatchInkOf(theme, hex), share }];
+        hex === undefined
+          ? []
+          : [{ id, hex, ink: swatchInkOf(theme, hex), share: shared ? share : null }];
       return {
         value: {
           page: "colours",
@@ -1690,6 +1761,7 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
                 : "rules.2ground",
           three: white ? "rules.3white" : ratio >= BOOK_SMALL_MIN ? "rules.3black" : "rules.3large",
           proof: ratio >= BOOK_SMALL_MIN ? "name" : "large",
+          nameFits: bookFitsIn(name, BOOK_PAGE_BOXES.nameBar, name),
           // A shade that can be seen on the colour: a darker one, lighter for a near-black colour.
           wrong:
             bookContrast(main, theme.dark) < 2
@@ -1781,7 +1853,6 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
       const thai = held.find((text) => THAI.test(text)) ?? BOOK_SPECIMENS.sample.thaiOnly;
       const lines = both ? [thai, latin] : [script === "thai" ? thai : latin];
       const box = both ? BOOK_PAGE_BOXES.pairLine : BOOK_PAGE_BOXES.pairLineOne;
-      const size = Math.min(...lines.map((text) => bookSetIn(text, box, name).size));
       return {
         page: "thaiLatin",
         rows,
@@ -1790,7 +1861,7 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
         idea,
         statement,
         offer: bookAnswerOf(view, "offer"),
-        lines: lines.map((text) => bookSetIn(text, { ...box, steps: [size] }, name)),
+        lines: pairLinesOf(lines, box, name),
         para:
           statement === null
             ? null
@@ -1993,13 +2064,9 @@ function cornersOf(value: BookSheetValue | null): BookSheet["corners"] {
     case "reads": {
       const of = (i: number) => value.pairs[i]?.ground ?? value.pairs[0]?.ground ?? "canvas";
       const last = value.pairs.length - 1;
-      const low = value.pairs[0]?.tall ? 0 : 3;
-      // With no third column the page's own ground shows at both ends.
-      const [headEnd, footEnd] =
-        value.pairs.length < 3
-          ? (["signature", "signature"] as const)
-          : [of(Math.min(2, last)), of(last)];
-      return [of(0), headEnd, of(low), footEnd];
+      // In one row the last field is under both end corners.
+      if (value.pairs.length <= 3) return [of(0), of(last), of(0), of(last)];
+      return [of(0), of(2), of(value.pairs[0]?.tall ? 0 : 3), of(last)];
     }
     case "audience":
     case "personality":

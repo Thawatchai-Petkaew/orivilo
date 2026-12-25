@@ -4,7 +4,6 @@ import { BOOK_ADVANCES, BOOK_FONT_HASHES } from "./book-advances";
 import {
   BOOK_BOXES,
   BOOK_PHRASE_EM,
-  BOOK_SMALL_WORDS,
   BOOK_SPECIMENS,
   bookAnswer,
   bookRunsOf,
@@ -23,8 +22,10 @@ import {
   bookWordRow,
   type BookRoom,
 } from "./book-fit";
+import { bookLineStartsOf, bookPhrasesOf, bookStretchesOf } from "./thai-phrases";
 
-// ORV-361 design section 5: `book-fit-1`, `phrase-first-1`, `thai-keep-1`, `name-keep-1`.
+// ORV-361 design section 6: `book-fit-1`, `phrase-first-2`, `name-keep-1`; the rule of the lines
+// itself is in `thai-phrases.test.ts`.
 
 /** A value the test needs; a missing one fails it with a line of its own. */
 function must<T>(value: T | null | undefined): T {
@@ -209,51 +210,173 @@ describe("the four answers and the column extras", () => {
   });
 });
 
-describe("phrase-first-1", () => {
-  it("makes a block of each stretch between two spaces in large Thai type", () => {
-    const set = bookSet("กลับไปเดินในแบบของคุณ  ไม่ใช่แบบในตำรา", "idea");
-    expect(set.runs.map(textOf)).toEqual(["กลับไปเดินในแบบของคุณ", "ไม่ใช่แบบในตำรา"]);
+/** The lines of a set text as the record chose them for one form. */
+const linesOn = (set: BookText, form: "sheet" | "phone") => {
+  const lines = [""];
+  set.runs.forEach((block, b) => {
+    block.forEach((run, i) => {
+      const starts = run.line === form || run.line === "both";
+      const space = i === 0 && b > 0 && !starts ? " " : "";
+      if (starts) lines.push(run.text);
+      else lines[lines.length - 1] += space + run.text;
+    });
+  });
+  return lines.map((line) => line.trim());
+};
+
+describe("the lines the record chooses (design section 6, the table)", () => {
+  it.each([
+    [
+      "marketAlone",
+      "นมกล่องจากร้านสะดวกซื้อและรถเข็นหน้าตลาด",
+      114,
+      ["นมกล่อง", "จากร้านสะดวกซื้อ", "และรถเข็นหน้าตลาด"],
+    ],
+    [
+      "customers",
+      "ผู้ปกครองที่อยากให้ลูกใช้เวลาหน้าจอให้เกิดประโยชน์",
+      60,
+      ["ผู้ปกครอง", "ที่อยากให้ลูก", "ใช้เวลาหน้าจอ", "ให้เกิดประโยชน์"],
+    ],
+    [
+      "customers",
+      "ไรเดอร์ส่งของที่ใช้รถวันละหลายชั่วโมง",
+      60,
+      ["ไรเดอร์ส่งของที่ใช้รถ", "วันละหลายชั่วโมง"],
+    ],
+    [
+      "problem",
+      "ร้านซ่อมทั่วไปเปลี่ยนสายหรือซิปที่สีไม่เข้ากับของเดิม",
+      48,
+      ["ร้านซ่อมทั่วไปเปลี่ยนสาย", "หรือซิป", "ที่สีไม่เข้ากับของเดิม"],
+    ],
+  ] as const)("on the sheet, %s: %s", (box, text, size, lines) => {
+    const set = bookSetIn(text, BOOK_PAGE_BOXES[box]);
+    expect(set.size).toBe(size);
+    expect(linesOn(set, "sheet")).toEqual(lines);
   });
 
-  it("leaves Latin large type, and small type in both scripts, as one block", () => {
-    expect(bookSet("Lunch you can hear", "idea").runs).toHaveLength(1);
-    expect(bookAnswer("ชา ใบ เต็ม").runs.map(textOf)).toEqual(["ชา ใบ เต็ม"]);
+  it.each([
+    [
+      "statement",
+      "ส่งคลิปสั้นวันละสองครั้งและรับแมวไม่เกินแปดตัว",
+      ["ส่งคลิปสั้น", "วันละสองครั้ง", "และรับแมว", "ไม่เกินแปดตัว"],
+    ],
+    [
+      "statement",
+      "น้ำเต้าหู้คั้นสดส่งถึงบ้านตอนเช้าสำหรับครอบครัวที่ต้องรีบออกจากบ้านในขวดแก้วที่เก็บคืน",
+      [
+        "น้ำเต้าหู้คั้นสด",
+        "ส่งถึงบ้านตอนเช้า",
+        "สำหรับครอบครัว",
+        "ที่ต้องรีบออกจากบ้าน",
+        "ในขวดแก้วที่เก็บคืน",
+      ],
+    ],
+  ] as const)("on a phone, %s: %s", (box, text, lines) => {
+    expect(linesOn(bookSetIn(text, BOOK_PAGE_BOXES[box]), "phone")).toEqual(lines);
   });
-});
 
-describe("thai-keep-1", () => {
-  it("has the closed list of section 5, in its order", () => {
-    expect(BOOK_SMALL_WORDS).toEqual(
-      "ไม่ ที่ และ หรือ ของ ให้ ใน จาก กับ เพื่อ โดย คือ เป็น แต่ กว่า ทุก ใจ การ ความ นัก ใบ คน".split(
-        " ",
-      ),
+  it("marks a line on the form it starts on, and adds no character", () => {
+    const text = "นมกล่องจากร้านสะดวกซื้อและรถเข็นหน้าตลาด";
+    const set = bookSetIn(text, BOOK_PAGE_BOXES.marketAlone);
+    const runs = set.runs.flat();
+    expect(runs.map((r) => r.text).join("")).toBe(text);
+    expect(runs[0]).not.toHaveProperty("line");
+    // Every piece is a run that does not break.
+    expect(runs.every((r) => r.keep)).toBe(true);
+    const long = bookSetIn(
+      "น้ำเต้าหู้คั้นสดส่งถึงบ้านตอนเช้าสำหรับครอบครัวที่ต้องรีบออกจากบ้านในขวดแก้วที่เก็บคืน",
+      BOOK_PAGE_BOXES.statement,
     );
+    const marks = new Set(long.runs.flat().map((r) => r.line));
+    expect(marks.has("phone")).toBe(true);
+    expect(linesOn(long, "sheet")).not.toEqual(linesOn(long, "phone"));
   });
 
-  it.each(BOOK_SMALL_WORDS)("keeps %s with the first letter after it", (word) => {
-    const text = `ก${word}มา`;
-    const set = bookAnswer(text);
-    expect(kept(set)).toEqual([`${word}ม`]);
-    expect(set.runs.map(textOf)).toEqual([text]);
+  it("leaves a piece wider than its line at the smallest step for the browser to break", () => {
+    const room = { steps: [40], width: 120, height: 400, phoneHeight: 400 };
+    const set = bookSetIn("ร้านสะดวกซื้อ", room);
+    expect(set.runs.flat()).toEqual([{ text: "ร้านสะดวกซื้อ", keep: false }]);
   });
 
-  it("takes a leading vowel with its consonant, and the marks of that letter", () => {
-    expect(kept(bookAnswer("ชาที่เก็บ"))).toEqual(["ที่เก็"]);
-    // Small words in a row hold together with the letter after the last.
-    expect(kept(bookAnswer("ของที่ดี"))).toEqual(["ของที่ดี"]);
+  it("marks no line in Latin type, which is balanced by the stylesheet", () => {
+    const set = bookSetIn("Tea picked on one hill and sent to your office", BOOK_PAGE_BOXES.idea);
+    expect(set.runs).toHaveLength(1);
+    expect(set.runs.flat().some((r) => "line" in r)).toBe(false);
   });
 
-  it("adds no character", () => {
-    const text = "ความรู้สึกที่แบรนด์ไม่ควรให้กับคนที่มา";
-    expect(bookAnswer(text).runs.map(textOf).join("")).toBe(text);
+  it("counts a stretch of 8 em or less as one line on the sheet and of 9.4 on a phone", () => {
+    const text = "สำหรับครอบครัว";
+    const em = bookWidthOf(text, "heading");
+    const room = (size: number, width: number) => ({
+      steps: [100, size],
+      width,
+      height: 4000,
+      phoneHeight: 4000,
+      phoneSteps: [100, 20],
+      phoneWidth: width,
+    });
+    // The stretch is under 8 em: a box a little under it at 100 takes the smaller step.
+    const narrow = bookSetIn(text, room(50, ((em - 0.2) * 100) / 0.985));
+    expect(em).toBeLessThan(BOOK_PHRASE_EM);
+    expect([narrow.size, narrow.phoneSize]).toEqual([50, 20]);
+  });
+
+  /** A room whose line holds `em` at 100 units, with all the height it can use. */
+  const narrow = (em: number) => ({
+    steps: [100, 40],
+    width: (em * 100) / 0.985,
+    height: 4000,
+    phoneHeight: 4000,
+  });
+
+  it("keeps a phrase of 8 em or less on one line, though its stretches would each fit", () => {
+    const text = "ชาเย็นและขนมไทย";
+    const em = bookWidthOf(text, "heading");
+    expect(em).toBeLessThan(BOOK_PHRASE_EM);
+    expect(bookStretchesOf(bookPhrasesOf(text)[0]?.pieces ?? []).length).toBeGreaterThan(1);
+    expect(bookSetIn(text, narrow(em - 0.1)).size).toBe(40);
+    expect(bookSetIn(text, narrow(em + 0.1)).size).toBe(100);
+  });
+
+  it("gives a longer stretch a line for every 8 em of it at most", () => {
+    const text = "สะดวกซื้อโรงพยาบาลโรงอาหาร";
+    const phrase = must(bookPhrasesOf(text)[0]);
+    expect(bookStretchesOf(phrase.pieces)).toHaveLength(1);
+    const em = bookWidthOf(text, "heading");
+    expect(em).toBeGreaterThan(9.4);
+    expect(em).toBeLessThanOrEqual(16);
+    const widest = Math.max(...phrase.pieces.map((p) => bookWidthOf(p.text, "heading")));
+    const room = widest + 0.1;
+    const lines = bookLineStartsOf([phrase], room, (t) => bookWidthOf(t, "heading")).length;
+    expect(lines).toBeGreaterThan(Math.ceil(em / BOOK_PHRASE_EM));
+    // Every piece fits at 100 and the height holds any number of lines, yet the step is not taken.
+    expect(bookSetIn(text, narrow(room)).size).toBe(40);
+  });
+
+  it("says when a tone mark stands on a vowel in the first stretch", () => {
+    expect(bookSetIn("ที่พักริมคลอง", BOOK_PAGE_BOXES.idea).high).toBe(true);
+    expect(bookSetIn("ซื้อของฝาก", BOOK_PAGE_BOXES.idea).high).toBe(true);
+    // The mark stands in a later stretch.
+    expect(bookSetIn("เช้าบนดอยและที่บ้าน", BOOK_PAGE_BOXES.idea).high).toBe(false);
+    expect(bookSetIn("Tea", BOOK_PAGE_BOXES.idea).high).toBe(false);
+    expect(bookNote("ที่พัก", 366, [[18, 3]]).high).toBe(true);
   });
 });
+
+/** The pieces the runs of a text give, with a flag on the kept ones. */
+const piecesIn = (text: string, name?: string) =>
+  bookRunsOf(text, name)
+    .flat()
+    .filter((r) => r.keep)
+    .map((r) => r.text);
 
 describe("name-keep-1", () => {
   const name = "ชาหมอกเช้า";
   it("keeps every place the name stands in one run", () => {
     const set = bookAnswer(`${name} คือชา และ${name}ก็ชา`, name);
-    expect(kept(set).filter((t) => t === name)).toHaveLength(2);
+    expect(kept(set).filter((t) => t.includes(name))).toHaveLength(2);
   });
 
   it("does not split a name of two words into two blocks", () => {
@@ -269,7 +392,7 @@ describe("name-keep-1", () => {
     expect(kept(bookAnswer(`We are ${over}.`, over))).toEqual([]);
     // Letters, not code units: a mark above a Thai letter is not a letter of its own.
     const thai = "ที่".repeat(24);
-    expect(kept(bookAnswer(`ก ${thai}`, thai))).toContain(thai);
+    expect(piecesIn(`ก ${thai}`, thai)).toContain(thai);
   });
 
   it("leaves a heading that is the name alone", () => {
@@ -348,7 +471,7 @@ describe("bookSetIn, a text for a box the caller gives", () => {
     const set = bookSetIn("word ".repeat(600).trim(), room);
     expect(set).toMatchObject({ size: 14, cut: true, maxLines: 7 });
   });
-  it("keeps the Thai rules: blocks at spaces and a small word kept with the next", () => {
+  it("keeps the Thai rules: blocks at spaces and pieces that do not break", () => {
     const set = bookSetIn("เช้าที่ไม่ต้องรีบ ชาจากไร่เดียว", { ...room, width: 1178 });
     expect(set.runs).toHaveLength(2);
     expect(set.runs.flat().some((run) => run.keep)).toBe(true);
@@ -404,8 +527,7 @@ describe("a number keeps its unit", () => {
 
   it("holds the small word, the number and the unit in one run and one block", () => {
     const set = bookSetIn("ชงเย็นได้ ใน 5 นาที โดยไม่ขม", BOOK_PAGE_BOXES.statement);
-    expect(set.runs.map(textOf)).toContain("ใน 5 นาที");
-    expect(set.runs.flat()).toContainEqual({ text: "ใน 5 นาที", keep: true });
+    expect(kept(set).some((run) => run.includes("ใน 5 นาที"))).toBe(true);
   });
 
   it("adds and drops no character", () => {
@@ -415,7 +537,8 @@ describe("a number keeps its unit", () => {
         .runs.map(textOf)
         .join(""),
     ).toBe(text);
-    expect(keptOf("ครบ 3 ปี")).toContain("3 ปี");
+    expect(keptOf("ครบ 3 ปี").some((run) => run.includes("3 ปี"))).toBe(true);
+    expect(keptOf("Open 24 hours")).toEqual(["24"]);
   });
 });
 
@@ -489,10 +612,11 @@ describe("what the real drafts showed", () => {
       ["ลูกค้าอีกสิบสองคนที่รอ", "สิบสองคน"],
       ["ชงสามแบบในหม้อเดียว", "สามแบบ"],
     ] as const) {
-      expect(kept(bookRunsOf(text)[0] ?? []), text).toContain(run);
+      expect(
+        piecesIn(text).some((piece) => piece.includes(run)),
+        text,
+      ).toBe(true);
     }
-    // A number inside another word is no number.
-    expect(kept(bookRunsOf("เราสามารถช่วยคุณได้")[0] ?? [])).not.toContain("สามารถ");
   });
 
   it("breaks a name in two scripts between them, not inside the Latin part", () => {
@@ -692,10 +816,9 @@ describe("S6: a name too wide for the phone is not one run", () => {
 describe("S2: the words of the personality as the page draws them", () => {
   const drawn = (row: BookText[]) =>
     row.reduce((sum, word) => sum + bookWidthOf(word.text, "heading") * word.size, 0) +
-    44 * row.length +
-    9 * (row.length - 1);
+    0.5 * (row[0]?.size ?? 0) * (row.length - 1);
 
-  it("counts 44 after each word and 9 between two", () => {
+  it("counts half a size between two words and nothing after the last", () => {
     for (const text of [
       "ตรงเวลา, เรียบง่าย, พึ่งพาได้",
       "สงบ จริงใจ สดชื่น",
@@ -706,10 +829,40 @@ describe("S2: the words of the personality as the page draws them", () => {
     }
   });
 
+  it("drops the comma at the end of a word, and draws the words in pieces", () => {
+    const row = must(bookWordRow("ตรงเวลา, เรียบง่าย, พึ่งพาได้"));
+    expect(row.map((w) => w.text)).toEqual(["ตรงเวลา", "เรียบง่าย", "พึ่งพาได้"]);
+    expect(row.every((w) => w.runs.flat().every((run) => run.keep))).toBe(true);
+    expect(must(bookWordRow("Loud, quick, generous")).map((w) => w.text)).toEqual([
+      "Loud",
+      "quick",
+      "generous",
+    ]);
+  });
+
+  it("sets every recorded draft of a personality on one row", () => {
+    const file = readFileSync(new URL("./brand-eval/recorded.json", import.meta.url), "utf8");
+    const drafts: string[][] = [];
+    const walk = (value: unknown): void => {
+      if (typeof value === "string" && value.startsWith("{")) return walk(JSON.parse(value));
+      if (typeof value !== "object" || value === null) return;
+      const words = (value as { words?: unknown }).words;
+      if (Array.isArray(words)) drafts.push(words as string[]);
+      else Object.values(value).forEach(walk);
+    };
+    walk(JSON.parse(file));
+    expect(drafts.length).toBeGreaterThanOrEqual(20);
+    for (const words of drafts) {
+      const row = bookWordRow(words.join(", "));
+      expect(row, words.join()).not.toBeNull();
+      expect(drawn(must(row))).toBeLessThanOrEqual(1178);
+    }
+  });
+
   it("sizes a phone word so the widest one fits 288 px, all at one size", () => {
     const row = must(bookWordRow("Straightforward, generous, loud"));
     const phone = new Set(row.map((w) => w.phoneSize));
-    expect(phone.size).toBe(1);
+    expect([...phone]).toEqual([34]);
     for (const word of row) {
       expect(bookWidthOf(word.text, "heading") * must(word.phoneSize)).toBeLessThanOrEqual(288);
     }
@@ -766,14 +919,44 @@ describe("S2: the size of a row of words", () => {
     for (let a = 2; a <= 11; a += 1) {
       for (let b = 2; b <= 11; b += 1) {
         for (let c = 2; c <= 11; c += 1) {
-          // The commas typed stay on their words.
-          const typed = [a, b, c, 9].map((n, i) => "i".repeat(n * 2) + (i < 3 ? "," : ""));
+          const typed = [a, b, c, 9].map((n) => "i".repeat(n * 2));
           const total = typed.reduce((sum, p) => sum + bookWidthOf(p, "heading"), 0);
-          const drawn = (size: number) => total * size + 44 * 4 + 9 * 3;
-          const size = STEPS.find((step) => drawn(step) <= 1178);
-          expect(bookWordRow(typed.join(" "))?.[0]?.size).toBe(size);
+          const size = STEPS.find((step) => (total + 0.5 * 3) * step <= 1178);
+          expect(bookWordRow(typed.join(", "))?.[0]?.size).toBe(size);
         }
       }
     }
+  });
+});
+
+describe("the typed name of the page of don'ts", () => {
+  const box = BOOK_PAGE_BOXES.typed;
+
+  it("takes the first of 17, 15 and 13 px that fits the 84 px of its place", () => {
+    const sizes = new Set<number>();
+    for (let letters = 2; letters <= 12; letters += 1) {
+      for (let count = 1; count <= 12; count += 1) {
+        const name = Array.from({ length: count }, () => "n".repeat(letters)).join(" ");
+        const size = bookSetIn(name, box, name).phoneSize as number;
+        sizes.add(size);
+        // A size over 13 is one at which the name takes 84 px at the most.
+        if (size === 13) continue;
+        const lines = bookLinesOf(name, (124 / size) * 0.985, "reading");
+        expect(lines * 1.5 * size, name).toBeLessThanOrEqual(84);
+      }
+    }
+    expect([...sizes].sort((a, b) => b - a)).toEqual([17, 15, 13]);
+    expect(box).toMatchObject({ phoneSteps: [17, 15, 13], phoneHeight: 84, phoneWidth: 124 });
+  });
+
+  it("is measured in the reading face, 1.5 apart", () => {
+    expect(box).toMatchObject({ face: "reading", lead: 1.5 });
+    expect(bookSetIn("ชา", box, "ชา").leading).toBe(1.5);
+  });
+});
+
+describe("the dark scene's idea", () => {
+  it("goes down to 34, 30 and 27", () => {
+    expect(BOOK_PAGE_BOXES.darkIdea.steps.slice(-4)).toEqual([38, 34, 30, 27]);
   });
 });

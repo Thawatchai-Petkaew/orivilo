@@ -20,9 +20,13 @@ const CENTRE = { x: 250, y: 277 };
 /** The radius of the ring, of the families' names inside it and of the brands' names outside. */
 const RADIUS = 190;
 const FAMILY_RADIUS = 150;
+/** "เขียวมะนาว" is wide and stands where the hand points, so it stands further out. */
+const LIME_RADIUS = 160;
+/** The two names at the foot of the ring each stand this far further out to their side. */
+const ASIDE: Partial<Record<ChromaticFamily, number>> = { teal: 4, cyan: -4 };
 const LABEL_RADIUS = 224;
 const OWN_RADIUS = 66;
-const HAND = { from: 70, to: 98 };
+const HAND = { from: 70, to: 84 };
 /** Dots nearer than this many degrees share a label. */
 const SHARE_UNDER = 8;
 /** A name of more letters is shortened on the ring. */
@@ -41,7 +45,7 @@ const GREY_STEP = 150;
 /** The near-black and near-white brands named in their row; the rest are counted. */
 const GREYS_NAMED = 3;
 /** The room of a name in that row: its step, less its dot and a gap. */
-const GREY_ROOM = GREY_STEP - 26;
+const GREY_ROOM = 108;
 /** Room kept for "and {n} more", a sentence of ours. */
 const MORE_WIDTH = 80;
 
@@ -246,8 +250,9 @@ export function bookRingOf(
   return {
     families: CHROMATIC_FAMILIES.map((of) => {
       const { from, to } = bandOf(of);
-      const point = placeOf((from + to) / 2, FAMILY_RADIUS);
-      return { family: of, ...point, anchor: sideOf(point.x, "end", "start") };
+      const point = placeOf((from + to) / 2, of === "lime" ? LIME_RADIUS : FAMILY_RADIUS);
+      const x = point.x + (ASIDE[of] ?? 0);
+      return { family: of, x, y: point.y, anchor: sideOf(point.x, "end", "start") };
     }),
     bands: CHROMATIC_FAMILIES.filter((of) => count(of) > 1).map((of) => {
       const { from, to } = bandOf(of);
