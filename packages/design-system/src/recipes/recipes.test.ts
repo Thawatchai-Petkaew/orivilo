@@ -879,10 +879,10 @@ describe("recipe contrast pairs", () => {
     }
   }
 
-  it("counts 418 floored pairs: 274 at the text floor and 144 at 3 (tech notes 55.2, ORV-347 3.6 adds three, ORV-379 eight, ORV-380 nineteen)", () => {
-    expect(RECIPE_PAIRS).toHaveLength(418);
-    expect(RECIPE_PAIRS.filter((p) => p.floor === 4.5)).toHaveLength(274);
-    expect(RECIPE_PAIRS.filter((p) => p.floor === 3)).toHaveLength(144);
+  it("counts 423 floored pairs: 276 at the text floor and 147 at 3 (tech notes 55.2, ORV-347 3.6 adds three, ORV-379 eight, ORV-380 nineteen, ORV-376 five)", () => {
+    expect(RECIPE_PAIRS).toHaveLength(423);
+    expect(RECIPE_PAIRS.filter((p) => p.floor === 4.5)).toHaveLength(276);
+    expect(RECIPE_PAIRS.filter((p) => p.floor === 3)).toHaveLength(147);
   });
 
   /**

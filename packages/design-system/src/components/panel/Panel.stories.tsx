@@ -9,6 +9,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../collapsi
 import { Field } from "../field/Field";
 import { collapsibleFixtures, rowFixtures } from "../fixtures";
 import { Input } from "../input/Input";
+import { NodeStateMark } from "../canvas-node/NodeStateMark";
+import { nodePartsFixtures } from "../node-parts/fixtures";
 import { Kbd } from "../kbd/Kbd";
 import { Matrix, Narrow } from "../matrix";
 import { Progress } from "../progress/Progress";
@@ -140,6 +142,59 @@ export const WithTiles: Story = {
     for (const tile of canvasElement.querySelectorAll(".ds-stat-tile")) {
       expectGround(tile, "--cmp-row-bg");
       await expect(rimOf(tile)).not.toBeNull();
+    }
+  },
+};
+
+const longTitle = th.long;
+const { marks } = nodePartsFixtures.th;
+
+/** A state mark at the end of the head (ORV-376): centred on the title, which keeps its height. */
+export const EndMark: Story = {
+  render: () => (
+    <Narrow>
+      <div className="flex flex-col gap-3">
+        <Panel
+          title={longTitle}
+          end={<NodeStateMark state="waiting" word={marks.waiting} />}
+          data-testid="with"
+        >
+          <p>{th.rows[0].meta}</p>
+        </Panel>
+        <Panel title={longTitle} data-testid="without">
+          <p>{th.rows[0].meta}</p>
+        </Panel>
+        <Panel title={th.panelTitle} end={<NodeStateMark state="done" word={marks.done} />}>
+          <p>{th.rows[0].meta}</p>
+        </Panel>
+        <Panel title={th.panelTitle}>
+          <p>{th.rows[0].meta}</p>
+        </Panel>
+      </div>
+    </Narrow>
+  ),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    const panels = [...canvasElement.querySelectorAll<HTMLElement>(".ds-panel")];
+    const bodyTop = (panel: HTMLElement) =>
+      (panel.querySelector("p") as HTMLElement).getBoundingClientRect().top -
+      panel.getBoundingClientRect().top;
+    // A short title: the head is as high with the mark as without.
+    await expect(bodyTop(panels[2] as HTMLElement)).toBeCloseTo(
+      bodyTop(panels[3] as HTMLElement),
+      0,
+    );
+    for (const panel of [panels[0], panels[2]] as HTMLElement[]) {
+      const box = panel.getBoundingClientRect();
+      const title = (
+        panel.querySelector(".ds-panel__title") as HTMLElement
+      ).getBoundingClientRect();
+      const end = (panel.querySelector(".ds-panel__end") as HTMLElement).getBoundingClientRect();
+      const inset = lengthToken(panel, "--cmp-panel-padding");
+      await expect(end.right).toBeCloseTo(box.right - inset, 0);
+      await expect((end.top + end.bottom) / 2).toBeCloseTo((title.top + title.bottom) / 2, 0);
+      await expect(title.right).toBeLessThanOrEqual(end.left + 0.5);
+      await expect(panel.scrollWidth).toBeLessThanOrEqual(panel.clientWidth + 0.5);
     }
   },
 };

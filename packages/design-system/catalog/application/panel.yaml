@@ -22,6 +22,7 @@ rules:
   - "Never holds a panel; a top panel holds tiles, never a panel"
   - "A Collapsible that is a direct child of a panel gives up its content's inline inset, since the panel already insets it: the content sits on the panel's content edge, the trigger's box edge (ORV-325 R3-F.3)"
   - 'An image inside a panel sits in a `relative` box marked `data-swatch="image"`: the swatch edge is drawn over its outermost pixel, so a picture of unknown ground keeps its bounds and its own colours are not changed (ORV-339 design I3)'
+  - "`end` is a mark or a badge at the end of the head, centred on the title and no taller than it, so a head is as high with it as without; no menu and no button there. `meta` stays a count after the title"
   - "Empty is one line of text in the secondary ink that says what to do; the panel draws no illustration"
 a11y:
   - "A section panel is labelled by its title through `aria-labelledby`; a section needs a title"

@@ -906,12 +906,12 @@ describe("round 2: primitives (tech notes 25)", () => {
     expect(tokens.get("primitive", "blur.panel")?.type).toBe("dimension");
   });
 
-  it("keeps the layer sizes of tech notes 49 and R3-B.4a, plus ORV-351 (tech notes 2), ORV-379 design 14 and ORV-380 design 12: 228 primitives, 210 semantic, 947 component", () => {
+  it("keeps the layer sizes of tech notes 49 and R3-B.4a, plus ORV-351 (tech notes 2), ORV-379 design 14 and ORV-380 design 12 and ORV-376 design 8: 228 primitives, 210 semantic, 952 component", () => {
     expect([
       tokens.layer("primitive").length,
       tokens.layer("semantic").length,
       tokens.layer("component").length,
-    ]).toEqual([228, 210, 947]);
+    ]).toEqual([228, 210, 952]);
   });
 });
 

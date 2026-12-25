@@ -1684,6 +1684,11 @@
   --cmp-node-turn-fg: var(--ds-text-on-action);
   --cmp-node-quotes-bar: var(--ds-border-control-hover);
   --cmp-node-quotes-label: var(--ds-text-secondary);
+  --cmp-node-parts-label: var(--ds-text-secondary);
+  --cmp-node-parts-number: var(--ds-text-secondary);
+  --cmp-node-parts-mark-waiting: var(--ds-text-primary);
+  --cmp-node-parts-mark-done: var(--ds-feedback-success-fg);
+  --cmp-node-parts-mark-changed: var(--ds-status-stale);
   --cmp-node-statement-underline: var(--ds-text-secondary);
   --cmp-node-statement-label: var(--ds-text-secondary);
   --cmp-node-scales-tag-bg: var(--ds-surface-hover);

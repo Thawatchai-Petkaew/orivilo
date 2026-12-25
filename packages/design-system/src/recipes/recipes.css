@@ -3955,7 +3955,8 @@
 .ds-node-quotes__text,
 .ds-node-scales__said-text,
 .ds-node-scales__feel,
-.ds-node-statement__text {
+.ds-node-statement__text,
+.ds-node-parts__text {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   overflow: hidden;
@@ -3981,6 +3982,107 @@
   flex: none;
   inline-size: var(--ds-size-icon-xs);
   block-size: var(--ds-size-icon-xs);
+}
+
+/* NodeParts (ORV-376 design 2.1 and 2.2): named parts under each other. */
+.ds-node-parts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-inline-lg);
+  margin: 0;
+  font-size: var(--ds-type-body-sm-font-size);
+  line-height: var(--ds-type-body-sm-line-height);
+}
+.ds-node-parts__part {
+  min-inline-size: 0;
+}
+.ds-node-parts dt {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--ds-space-inline-md);
+  color: var(--cmp-node-parts-label);
+  font-family: var(--ds-font-chrome);
+  font-size: var(--ds-type-label-sm-font-size);
+  line-height: var(--ds-type-label-sm-line-height);
+  font-weight: var(--ds-type-label-sm-font-weight);
+}
+.ds-node-parts dd {
+  margin: 0;
+  margin-block-start: calc(var(--ds-space-inline-sm) / 2);
+}
+.ds-node-parts :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ds-node-parts ol {
+  counter-reset: node-part;
+}
+.ds-node-parts ol > li {
+  counter-increment: node-part;
+  display: grid;
+  grid-template-columns: calc(var(--ds-space-inline-lg) * 1.5) minmax(0, 1fr);
+}
+.ds-node-parts ol > li::before {
+  content: counter(node-part);
+  color: var(--cmp-node-parts-number);
+  font-variant-numeric: tabular-nums;
+}
+.ds-node-parts__text {
+  -webkit-line-clamp: 1;
+}
+.ds-node-parts__part[data-look="text"] .ds-node-parts__text {
+  -webkit-line-clamp: 2;
+}
+.ds-node-parts__part[data-look="lead"] .ds-node-parts__text {
+  font-family: var(--ds-type-body-md-font-family);
+  font-size: var(--ds-type-body-md-font-size);
+  line-height: var(--ds-type-body-md-line-height);
+  font-weight: var(--ds-type-label-md-font-weight);
+  -webkit-line-clamp: 3;
+}
+.ds-node-parts__part[data-look="lead"] .ds-node-parts__text[data-second] {
+  /* The room for a Thai mark, which the margin takes back elsewhere, is the gap here. */
+  margin-block-start: 0;
+  font-family: var(--ds-type-body-sm-font-family);
+  font-size: var(--ds-type-body-sm-font-size);
+  line-height: var(--ds-type-body-sm-line-height);
+  font-weight: var(--ds-type-body-sm-font-weight);
+}
+.ds-node-parts__more,
+.ds-node-parts__none {
+  margin: 0;
+  color: var(--cmp-node-parts-label);
+}
+.ds-node-parts__none {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-inline-md);
+}
+.ds-node-parts__none svg,
+.ds-node-parts__mark svg {
+  flex: none;
+  inline-size: var(--ds-size-icon-xs);
+  block-size: var(--ds-size-icon-xs);
+}
+.ds-node-parts__wait {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-inline-md);
+  padding-block: calc(var(--ds-space-inline-sm) * 1.5) var(--ds-space-inline-sm);
+}
+.ds-node-parts__mark {
+  display: inline-flex;
+}
+.ds-node-parts__mark[data-state="waiting"] {
+  color: var(--cmp-node-parts-mark-waiting);
+}
+.ds-node-parts__mark[data-state="done"] {
+  color: var(--cmp-node-parts-mark-done);
+}
+.ds-node-parts__mark[data-state="changed"] {
+  color: var(--cmp-node-parts-mark-changed);
 }
 
 .ds-node-statement {
@@ -8376,8 +8478,21 @@ button.ds-tag__main {
   border-radius: var(--cmp-panel-radius);
   background: var(--cmp-panel-bg);
 }
-.ds-panel > :not(.ds-panel__title, .ds-panel__meta) {
+.ds-panel > :not(.ds-panel__title, .ds-panel__meta, .ds-panel__end) {
   flex: 1 0 100%;
+}
+/* The slot at the end of the head (ORV-376): centred on the title, which takes the width that is
+ * left and wraps before the mark would. */
+.ds-panel > .ds-panel__end {
+  display: flex;
+  flex: none;
+  align-self: center;
+  margin-inline-start: auto;
+}
+.ds-panel > .ds-panel__title:has(+ .ds-panel__end) {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 .ds-panel__title {
   margin: 0;

@@ -2133,6 +2133,29 @@
       "$value": "{text.secondary}"
     }
   },
+  "node-parts": {
+    "$description": "A node body of named parts (ORV-376)",
+    "label": {
+      "$type": "color",
+      "$value": "{text.secondary}"
+    },
+    "number": {
+      "$type": "color",
+      "$value": "{text.secondary}"
+    },
+    "mark-waiting": {
+      "$type": "color",
+      "$value": "{text.primary}"
+    },
+    "mark-done": {
+      "$type": "color",
+      "$value": "{feedback.success.fg}"
+    },
+    "mark-changed": {
+      "$type": "color",
+      "$value": "{status.stale}"
+    }
+  },
   "node-statement": {
     "$description": "A node body of one large sentence (ORV-380)",
     "underline": {

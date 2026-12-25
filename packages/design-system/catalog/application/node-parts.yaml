@@ -1,0 +1,30 @@
+name: NodeParts
+tier: application
+status: draft
+since: ORV-376
+import: "@orivilo/design-system"
+story: application-node-parts
+useWhen:
+  - "A node's tray shows several named parts of one thing, such as a brand's words"
+avoidWhen:
+  - "The person's own answers (use NodeQuotes: its bar says whose words they are)"
+  - "Records one can press (use RowList)"
+contract: NodePartsProps
+variants: [default]
+sizes: []
+states: [default, loading, missing]
+recipes: [neutral, professional, friendly]
+examples: []
+rules:
+  - "Props: parts ({ id, label, look, content, mark }), missing, more, loading; no size, variant or className"
+  - "Four looks: lead (16 px over a second text, three lines each), lines (one line each, four), text (two lines), numbered (one line each, four; of five, three and the words of `more`)"
+  - "A part with nothing (`content` null) keeps its name, with a dashed circle and the words of `missing`"
+  - "A mark is waiting, done or changed, at the end of the part's name; the caller sets it only while the parts do not all stand alike"
+  - "Every text goes through PhraseText: a Thai phrase of 26 letters or fewer in the lead and 30 in the rest never breaks"
+  - "No bullet, indent, badge or bar; texts are text in `bdi`, never markup"
+  - "Its node is 320 wide with a room of 704 on the board"
+a11y:
+  - "A `dl`: each part's name is the term of its content"
+  - "A mark is a shape with its word for a screen reader"
+  - "Not a control: no focus and no hover"
+  - "Loading is grey lines and no status of its own: the node that holds the body says it is being drafted"

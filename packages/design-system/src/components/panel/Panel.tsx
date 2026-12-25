@@ -11,6 +11,8 @@ interface PanelBaseProps extends Omit<ComponentPropsWithoutRef<"div">, "title"> 
   titleAs?: PanelTitleTag | undefined;
   /** The quiet part of the head (a count), after the title on its baseline. */
   meta?: ReactNode | undefined;
+  /** A mark or a badge at the end of the head, centred on it. Never a control. */
+  end?: ReactNode | undefined;
   /** Tiles, row tiles, controls or text; each is a full line. */
   children: ReactNode;
 }
@@ -43,6 +45,7 @@ export function Panel({
   title,
   titleAs = "h3",
   meta,
+  end,
   as = "div",
   className,
   children,
@@ -65,6 +68,9 @@ export function Panel({
           : null,
         meta === undefined || meta === null || meta === false ? null : (
           <span className="ds-panel__meta">{meta}</span>
+        ),
+        end === undefined || end === null || end === false ? null : (
+          <span className="ds-panel__end">{end}</span>
         ),
         children,
       )}
