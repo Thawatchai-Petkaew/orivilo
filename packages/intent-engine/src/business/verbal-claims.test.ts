@@ -404,6 +404,47 @@ describe("an answer holds only the claim it makes", () => {
   ])("%s holds %s", (problem, text) => {
     expect(claimsIn(text, { problem }, null)).toEqual([]);
   });
+
+  // อันดับแรก before ของ or ใน is its own form, so it holds no other rank.
+  it.each(["ความสะอาดเป็นอันดับแรกของเรา", "ความสะอาดมาเป็นอันดับแรก ในครัวมีกล้องให้ดู"])(
+    "%s does not hold another rank",
+    (problem) => {
+      expect(claimsIn("ร้านขนมอันดับหนึ่งของประเทศ", { ...PLAIN_TH, problem }, null)).toEqual([
+        "rank",
+      ]);
+    },
+  );
+});
+
+describe("the brand's name is excused only where it stands", () => {
+  it.each([
+    ["test", "the fastest bakery", "rank"],
+    ["a", "an award-winning bakery", "award"],
+    ["แรก", "เจ้าแรกในซอย", "rank"],
+    ["ไทย", "ส่งทั่วไทย", "place"],
+    ["champion", "a line of champions", "award"],
+    ["Mist", "bread from Misty", "place"],
+  ])("a brand named %s does not excuse %s", (name, text, kind) => {
+    const answers = text.startsWith("เ") || text.startsWith("ส") ? PLAIN_TH : PLAIN_EN;
+    expect(claimsIn(text, answers, name)).toEqual([kind]);
+  });
+
+  it.each([
+    ["Best Bread", "Best Bread is baked here"],
+    ["Champion", "Champion\u2019s bread"],
+    ["Morning Mist", "bread from Morning Mist"],
+    ["Morning Mist", "bread from Morning Mist's oven"],
+    ["เจ้าแรก", "ขนมจากเจ้าแรก"],
+    ["เเชมป์", "ขนมจากแชมป์"],
+  ])("a brand named %s is taken out of %s", (name, text) => {
+    expect(claimsIn(text, PLAIN_EN, name)).toEqual([]);
+  });
+
+  it("reads the next capital word after a held long place as inside a sentence", () => {
+    const answers = { idea: "tea from Chiang Mai" };
+    expect(claimsIn("tea from Chiang Mai", answers, null)).toEqual([]);
+    expect(claimsIn("Chiang Mai Valley tea", answers, null)).toEqual(["place"]);
+  });
 });
 
 describe("everyday Thai is no claim", () => {
@@ -447,5 +488,19 @@ describe("two spellings that look the same", () => {
 
   it("finds a form typed with the other spelling in the text", () => {
     expect(claimsIn("ขนม เเม่ฮ่องสอน", PLAIN_TH, null)).toEqual(["place"]);
+  });
+
+  it.each([
+    ["baked in Bangkok\u0027s old town", "a bakery in Bangkok"],
+    ["baked in Bangkok\u2019s old town", "a bakery in Bangkok"],
+    ["ขนมจาก Bangkok's", "ร้านใน Bangkok"],
+    ["we bake for Ann\u2019s table", "for Ann's table"],
+    ["we bake for Ann's table", "for Ann\u2019s table"],
+  ])("holds an owner's form or either apostrophe: %s", (text, idea) => {
+    expect(claimsIn(text, { idea }, null)).toEqual([]);
+  });
+
+  it("but a place no answer holds is found in its owner's form too", () => {
+    expect(claimsIn("baked in Bangkok\u2019s old town", PLAIN_EN, null)).toEqual(["place"]);
   });
 });

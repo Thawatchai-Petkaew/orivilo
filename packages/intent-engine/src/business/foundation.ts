@@ -5,7 +5,7 @@ import type { StoredBrandDraft } from "./brand-draft";
 import type { StoredColorDraft } from "./color-draft";
 import { ANSWER_MAX_CHARS, RAW_MAX_CHARS } from "./intake";
 import { POSITIONING_STATEMENT_MAX } from "./positioning";
-import { BUSINESS_ANSWER_KEYS, type BusinessAnswers } from "./reading";
+import { BUSINESS_ANSWER_KEYS } from "./reading";
 import type { StoredVerbalDraft } from "./verbal-draft";
 
 /**
@@ -441,21 +441,6 @@ export const verbalOnSchema = colorOnSchema.extend({
 });
 
 export type VerbalOn = z.infer<typeof verbalOnSchema>;
-
-/**
- * The name as the basis records it. A name nobody has saved that one of the given answers holds, in
- * any case, is the owner's ordinary word and no brand name: it is recorded as null, so saving the
- * first brand name marks nothing.
- */
-export function verbalBasisName(
-  name: { status: "agreed" | "draft"; text: string } | null,
-  answers: BusinessAnswers,
-): string | null {
-  if (name === null || name.status === "agreed") return name?.text ?? null;
-  const word = name.text.toLowerCase();
-  const held = Object.values(answers).some((answer) => answer?.toLowerCase().includes(word));
-  return held ? null : name.text;
-}
 
 /** One quote of a value or a message: the owner's own words, with their place in an answer. */
 export const verbalQuoteSchema = z

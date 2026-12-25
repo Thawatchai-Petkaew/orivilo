@@ -1,6 +1,7 @@
 import { BUSINESS_ANSWER_KEYS, type BusinessAnswers } from "./reading";
-import { thaiSpelled } from "./thai-spelling";
+import { nameSpans, withoutName } from "./verbal-name";
 import { LONG_PLACE_NAMES, OTHER_NAMES } from "./verbal-pairs";
+import { verbalSpelled } from "./verbal-spelling";
 
 /**
  * `verbal-claims-1` (ORV-376 tech notes section 4): a closed list of the claims that only the
@@ -65,8 +66,9 @@ const FORMS: Record<ClaimKind, RegExp[]> = {
   ],
   rank: [
     // ในที่สุด is "at last", อันดับแรก "comes first" and ผู้นำเข้า "importer": none claims a rank.
-    // อันดับแรก straight before ของ or ใน is a place in a ranking again ("first in the country").
-    /(?<!ใน)ที่สุด|อันดับ(?!แรก(?!ของ|ใน))|เบอร์หนึ่ง|ที่หนึ่ง|หนึ่งเดียว|ชั้นนำ|แถวหน้า|ผู้นำ(?!เข้า)|เหนือกว่า|ไม่มีใครเทียบ|กว่า(?:ใคร|ที่อื่น|เจ้าอื่น|ร้านอื่น)|(?:เจ้า|ราย|แห่ง)(?:แรก|เดียว)/g,
+    // อันดับแรก straight before ของ or ใน is a place in a ranking again ("first in the country"), and
+    // a form of its own, so that "comes first" in an answer holds no "number one" in a text.
+    /(?<!ใน)ที่สุด|อันดับแรก(?=ของ|ใน)|อันดับ(?!แรก)|เบอร์หนึ่ง|ที่หนึ่ง|หนึ่งเดียว|ชั้นนำ|แถวหน้า|ผู้นำ(?!เข้า)|เหนือกว่า|ไม่มีใครเทียบ|กว่า(?:ใคร|ที่อื่น|เจ้าอื่น|ร้านอื่น)|(?:เจ้า|ราย|แห่ง)(?:แรก|เดียว)/g,
     /\b(?:best|finest|greatest|fastest|cheapest|freshest|largest|biggest|safest|number one|leading|leaders?|top-rated|world[- ]class|first[- ]class|unrivall?ed|unmatched|the only|better than)\b/gi,
   ],
   guarantee: [
@@ -114,10 +116,11 @@ const unhyphened = (words: string) =>
     .replace(/\bnon?-[a-z0-9'-]+/g, " ")
     .replace(/[- ]+/g, " ")
     .trim();
-/** A Latin form and what it is as a singular: a plural is held by its singular. */
+/** A Latin form, as a singular and without an owner's ending: each is held by the word alone. */
 const singularsOf = (word: string) =>
   [
     word,
+    word.replace(/'s$/, ""),
     word.replace(/s$/, ""),
     word.replace(/ies$/, "y"),
     word.replace(/(ch|sh|ss|x)es$/, "$1"),
@@ -171,7 +174,7 @@ function foundAt(text: string, form: string, at: number): Found {
 
 /** Whether an answer holds the form that was found (tech notes section 4, "How a form is held"). */
 function holderOf(answers: BusinessAnswers): (found: Found, kind: ClaimKind) => boolean {
-  const given = BUSINESS_ANSWER_KEYS.flatMap((key) => answers[key] ?? []).map(thaiSpelled);
+  const given = BUSINESS_ANSWER_KEYS.flatMap((key) => answers[key] ?? []).map(verbalSpelled);
   const numbers = new Set(given.flatMap(numbersIn));
   const latin = given.map((text) => ` ${latinWords(text)} `);
   const apart = latin.map((text) => ` ${unhyphened(text)} `);
@@ -256,18 +259,25 @@ function withoutHeldPlaces(text: string, held: (found: Found, kind: ClaimKind) =
 }
 
 /**
- * The kinds of claim in `text` that no answer holds, in the order of `CLAIM_KINDS`. The brand's name
- * is taken out of the text first. Only the six answers can hold a claim.
+ * The kinds of claim in `text` that no answer holds, in the order of `CLAIM_KINDS`. A form is looked
+ * for in the whole text and excused only where it lies inside the brand's name, where that stands.
+ * Only the six answers can hold a claim.
  */
 export function claimsIn(text: string, answers: BusinessAnswers, name: string | null): ClaimKind[] {
-  const read = thaiSpelled(text);
-  const own = name ? read.split(thaiSpelled(name)).join(" ") : read;
+  const read = verbalSpelled(text);
+  const spans = name ? nameSpans(read, name) : [];
+  const inName = (at: number, form: string) =>
+    spans.some(([start, end]) => at >= start && at + form.length <= end);
+  // The capital words are read with the name blanked, so it starts no sentence of its own.
+  const own = name ? withoutName(read, name) : read;
   const held = holderOf(answers);
   const names = withoutHeldPlaces(own, held);
   const capitals = [...names.matchAll(THAI.test(own) ? LATIN_IN_THAI : NAMED_IN_ENGLISH)];
   return CLAIM_KINDS.filter((kind) => {
     const found = FORMS[kind].flatMap((form) =>
-      [...own.matchAll(form)].map((match) => foundAt(own, match[0], match.index)),
+      [...read.matchAll(form)]
+        .filter((match) => !inName(match.index, match[0]))
+        .map((match) => foundAt(read, match[0], match.index)),
     );
     if (kind === "place") {
       found.push(

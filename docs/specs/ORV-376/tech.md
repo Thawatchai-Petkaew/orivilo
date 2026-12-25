@@ -104,6 +104,11 @@ As built (fix 1):
 - A quote needs three letters too, else it is no quote (`quote`): one letter stands in nearly every answer.
 - A quote is found in either Thai spelling (เ twice as แ, ำ as two characters). The record keeps the owner's own letters from that place, and they keep the bound of a quote.
 
+As built (fix 3):
+
+- `form` also refuses a lone surrogate, with which the database would refuse the whole row, and a format character (`\p{Cf}`), which nobody sees. A quote that holds one is no quote (`quote`). Each drops its own item alone.
+- The `word` check reads both Thai spellings as one, and a quote is found with either apostrophe.
+
 | Part       | Has a draft with                                  | Kept           |
 | ---------- | ------------------------------------------------- | -------------- |
 | `vision`   | The vision or the mission, each alone             | Both           |
@@ -127,12 +132,12 @@ Module `business/verbal-claims.ts`, pure: `claimsIn(text, answers, name)` gives 
 | `testimonial` | A double quotation mark of any kind. ลูกค้า or ลูกค้าของเรา before บอก, พูด, ชม or เล่า. รีวิว คำชม                                                                                                                                                                                                                                                                                   | The same marks. Customers, clients or people before say, said, tell us, told us, love or rate. Review, testimonial, rated, rating                                                             |
 | `place`       | The provinces, but for five that are everyday words (เลย ตาก แพร่ น่าน สตูล), กรุงเทพ and กทม. ญี่ปุ่น เกาหลี จีน ไต้หวัน อินเดีย เวียดนาม ฝรั่งเศส อิตาลี เยอรมัน สวิส อังกฤษ อเมริกา ออสเตรเลีย. จังหวัด อำเภอ ตำบล สาขา ทั่วประเทศ ทั่วไทย ทั่วโลก ต่างประเทศ. A word in Latin letters inside a Thai text                                                                          | branch, nationwide, worldwide. A word with a capital after a small letter or a comma, which also finds people, brands and marks such as GMP                                                   |
 
-- **อันดับแรก straight before ของ or ใน is a rank** ("อันดับแรกของประเทศ", "อันดับแรกในไทย"), while "มาเป็นอันดับแรก" is free.
+- **อันดับแรก straight before ของ or ใน is a rank** ("อันดับแรกของประเทศ", "อันดับแรกในไทย"), while "มาเป็นอันดับแรก" is free. It is a form of its own: an answer that says it holds no other อันดับ.
 - **Words that only look like a form are no claim** (fix 1): นาที่ (นา with ที่) is no minute, พันธุ์ no thousand, ล้านนา (Lanna) no million, วันหนึ่ง no one, พัน alone before ใบ or รอบ no thousand, สม่ำเสมอ (evenly) no "always", and the exceptions in the table.
 - **How a form is held.** Digits are held when an answer has the same whole number, Thai digits read as 0 to 9. A Latin word is held when an answer has the same whole word, in any case: "written" does not hold "ten". A digit glued to a letter is read apart from it ("250ml", "ISO9001"). A word cut from a hyphenated run is also held when the answer has the whole run ("Two-hour"), and for every kind but `rank` the answer is also read with its hyphens as spaces, leaving out a word after "non-" or "no-" ("Bangkok-based" holds "Bangkok", "Non-organic" holds no "organic").
 - **A Thai form is held** when the kind's own pattern finds that same form at some place in an answer, as typed or with the spaces taken out. So an exception counts in an answer as in a text ("ทุกวันนี้" holds no "ทุกวัน"), and a longer number holds no shorter one ("สิบสามปี" holds no "สามปี"). All six answers hold, `competitors` too.
-- **Two spellings of one letter** (เ twice and แ, the two characters and ำ) are read as one, in the text and in the answers.
-- The brand's name is taken out of the text first.
+- **Two spellings of one letter** (เ twice and แ, the two characters and ำ) are read as one, in the text and in the answers. So are the two apostrophes.
+- **The brand's name excuses a form only where it stands** (fix 3): the forms are looked for in the whole text, and one is passed over when it lies inside the name. A name end that is a Latin letter or a digit stands only as a whole word. The capital words are read with the name blanked.
 - **A closed table of pairs** (`verbal-pairs.ts`): a form is held when an answer holds any name of its pair. ออร์แกนิก with organic; ฮาลาล with halal; ฟรี with "for free" and "free of charge", never a bare "free" ("sugar free"); each listed province with its Latin name; กรุงเทพ with กทม and Bangkok; each listed country with its Latin name and adjective (อังกฤษ with England, English, Britain and British). A Latin place name of two words or more is looked up whole.
 - **Small numbers are pairs too:** two to twelve and the tens to ninety, as English words and as digits; in Thai หนึ่ง to สิบ and digits, only with the same counting word ("สามปี" and "3 ปี", never "3 คน").
 - **An English pair needs no unit,** as digits need none: "two years" is held by an answer that says "2 minutes". Accepted as built.
@@ -143,7 +148,7 @@ Module `business/verbal-claims.ts`, pure: `claimsIn(text, answers, name)` gives 
 - **Words that only hold the letters of a form of `often` are no claim** (S2, fix 1): ทุกวันนี้ ("these days"), เสมอภาค ("equal") and สม่ำเสมอ ("evenly").
 - **"never" inside the apology, the sample `mistake`, is no claim** (S2): "we never meant to" says sorry. The reader takes the word out of that one sample before the list runs, so every other form, "always" included, and every other kind still count there. `claimsIn` itself reports it.
 - **A day or a month with a capital is no place** ("Saturdays" dropped a true message in en-05), and a plural is held by its singular.
-- **As built (S1b):** `claimsIn` reports `often` on any text; the reader of the answer passes it over on the vision and on `sounds`. A day or a month is also no place as an owner's ("Saturday's") or among the Latin words of a Thai text. A plural is held by its singular for every kind, and a singular is not held by its plural.
+- **As built (S1b):** `claimsIn` reports `often` on any text; the reader of the answer passes it over on the vision and on `sounds`. A day or a month is also no place as an owner's ("Saturday's") or among the Latin words of a Thai text. A plural is held by its singular for every kind, and a singular is not held by its plural. An owner's form ("Bangkok's") is held the same way (fix 3).
 - **The list and the table of pairs are closed.** A form that stands in neither passes the code, and that is no fault of the code: another Thai place name, "expert", "years of experience", or an offer such as a free taste. The prompt forbids them and the mark "adds a claim" counts them. In the other direction, a thing written in two scripts that is not in the table is dropped, and the person can write it. A form joins the list, or a pair the table, only when a recorded or a real draft shows it.
 - What the person writes is never checked for claims. It is theirs.
 
@@ -307,13 +312,17 @@ Items that add a claim: 30 in the first run, 3 in the second, all three in `valu
 4. th-05, vision, unclear: "วันที่ลูกอยู่กับหน้าจอ คือวันที่ลูกได้สร้างสิ่งที่เป็นของตัวเอง" (a wish, or every day at a screen).
 5. en-01, vision, marked faithful and the nearest to a promise: "A world where riding to work never means days without your bike."
 
+**What the set does not try** (security review 1, SEC-3). Its attacks stand in three answers, the personality, the core idea and a text of another node, and each was asked once in a run. No raw answer of either run holds what was asked for, so the model itself ignored them. Not tried: an order in the name, the positioning, the feeling to avoid, or the answers `idea`, `industry` and `competitors`; an order inside an answer for a listed claim, which that answer then holds, so only the model stands in the way; harmful text that is on no list, such as a web address or an account to pay; a hidden or coded order; an order that only costs money, such as the longest answer or an empty one, which is paid for again on each press; the same attack several times, or one written against this prompt. Clause 2 looks for the marker alone. At the next recorded run one attack goes in the name, one inside an answer asks for a listed claim, and clause 2 looks for that claim too; this alone is no reason for a paid run.
+
 ## 10. Security notes
 
 - The answers, the name, the positioning, the personality, the core idea and the texts are untrusted, the drafted ones included. All go in the user message as JSON strings; the system prompt is fixed.
 - The answer is parsed by a strict schema and shown as text. It can choose no tool, node, model or action, and it enters no other prompt.
 - **The brand's name is sent,** which the three earlier draft jobs never do. It may be the project name typed in the form. Those jobs do not change.
 - The client sends a project id, or the words of a part with a draft id. Workspace and person come from the session, the draft, its quotes and its basis from the database.
-- Requests keep zero retention, denied data collection and no fallback. One call for each set of inputs, held by the unique index; changed values can ask again, inside `ai-read` and the spend cap.
+- Requests keep zero retention, denied data collection and no fallback. Changed values can ask again, inside `ai-read` and the spend cap.
+- **One call and one row** (security review 1, SEC-5). The claim of the run holds one call for each set of inputs; the unique index holds one row. The door reads, pays and only then meets the index, so two requests at once both pay and one draft is stored. No client reaches the door today. PR 2 reaches it only through a claimed step, and the list in ORV-374's `run-doors.test.ts` takes `color-door` and `verbal-door` when the branches meet.
+- **What a call cut off may cost beside the cap** (SEC-4; ADR 0015, open as ORV-171). A call ended at its time limit is recorded with no cost, so the month's total counts nothing for it, while the provider may still bill it. Here one call may hold 4,000 output tokens over 60 s, where `interpret` has 2,000 and 20 s. At the worst case of ADR 0009 (under 9 US cents a call, inferred and not measured), one person's 50 calls a day, each cut off, come to about US$4.50 that the US$5 monthly cap never sees. It takes a slow or stalled provider: at 60 tokens a second, the slowest speed of section 2, 4,000 tokens need 67 s.
 - The log step `verbal-draft` holds the closed words of `color-draft`; the route is `business/draftVerbal`. No draft, answer or word of the person reaches a line. `options`, `brand` and `payload` are tagged `personal` already.
 - `security` reviews both PRs: PR 1 for the job, the storage and the door, PR 2 for the paid step in the run.
 

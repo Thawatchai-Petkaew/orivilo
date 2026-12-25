@@ -2,7 +2,6 @@ import { fingerprintOf } from "../resolver";
 import {
   draftedWords,
   sameVerbalWords,
-  verbalBasisName,
   verbalOnSchema,
   verbalTextsOf,
   verbalWordsOf,
@@ -22,6 +21,8 @@ import {
   type StoredVerbalDraft,
   type VerbalPartId,
 } from "./verbal-draft";
+import { nameSpans, withoutName } from "./verbal-name";
+import { verbalSpelled } from "./verbal-spelling";
 
 /**
  * What the brand words rest on, when they are out of date and the four parts with their state
@@ -50,28 +51,28 @@ export function verbalBasisNow(
   const answers = givenAnswers(intake);
   return {
     answers: fingerprintOf(answers),
-    name: verbalBasisName(verbalNameNow(newest, projectName), answers),
+    name: verbalNameNow(newest, projectName)?.text ?? null,
     ...colourBasisNow(positioning, newest, brandDraft),
   };
 }
 
 /**
  * Whether words that rested on `on` are out of date. The answers and the colour's three sources
- * count as they are; the name counts only where the old name stands in one of the texts, so a name
- * saved for the first time never marks words it is not in. A new name that holds the old one is
- * taken out first, so words that already hold it are not marked.
+ * count as they are; the name counts only where the old name stands in one of the texts (a Latin one
+ * as a whole word), so a name saved for the first time never marks words it is not in. A new name
+ * that holds the old one is taken out first, so words that already hold it are not marked.
  */
 export function verbalMoved(on: VerbalOn, now: VerbalOn, texts: readonly string[]): boolean {
   const { name } = on;
   const next = now.name;
+  const holdsOld = (text: string) => {
+    const newHoldsOld = next !== null && verbalSpelled(next).includes(verbalSpelled(name ?? ""));
+    return nameSpans(newHoldsOld ? withoutName(text, next) : text, name ?? "").length > 0;
+  };
   return (
     on.answers !== now.answers ||
     colourMoved(on, now) ||
-    (name !== null &&
-      name !== next &&
-      texts.some((text) =>
-        (next?.includes(name) ? text.replaceAll(next, " ") : text).includes(name),
-      ))
+    (name !== null && name !== next && texts.some(holdsOld))
   );
 }
 

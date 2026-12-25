@@ -9,7 +9,6 @@ import {
   VERBAL_KEPT,
   VERBAL_QUOTE_MAX,
   VERBAL_SAMPLE_KEYS,
-  verbalBasisName,
   verbalOnSchema,
   verbalQuoteSchema,
   type PersonalityOn,
@@ -19,8 +18,8 @@ import { axisPointOf } from "./foundation-marks";
 import type { IntakeAnswers } from "./intake";
 import { linkedTextsSchema, type LinkedText } from "./linked-texts";
 import { BUSINESS_ANSWER_KEYS, givenAnswers, type BusinessAnswers } from "./reading";
-import { thaiSpanOf } from "./thai-spelling";
 import { claimsIn } from "./verbal-claims";
+import { verbalSpanOf, verbalSpelled } from "./verbal-spelling";
 
 /**
  * The `verbal-draft` adapter (ORV-376 tech notes sections 2 and 3, ADR 0009 addition of 2026-12-24).
@@ -339,7 +338,7 @@ function basisOf(
 ): VerbalBasis {
   return {
     answers: fingerprintOf(answers),
-    name: verbalBasisName(name, answers),
+    name: name?.text ?? null,
     positioning: positioning?.statement ?? null,
     personality: personality?.settled ?? null,
     coreIdea: coreIdea?.statement ?? null,
@@ -354,7 +353,6 @@ function basisOf(
  * spaces the database writes.
  */
 export function verbalDraftFits(sources: VerbalSources): boolean {
-  // With no answers the name is recorded whatever it is, the longest the record can be.
   const on = basisOf({}, partsOf(sources));
   return JSON.stringify({ on }, null, 1).length <= BRAND_MAX_CHARS;
 }
@@ -379,6 +377,9 @@ export type VerbalAnswerRead = {
   items: Record<VerbalList, VerbalItemCounts>;
 };
 
+// Half of a character pair, which the database refuses with its whole row, and a format character,
+// which nobody sees and so cannot agree to.
+const HIDDEN = /[\p{Cs}\p{Cf}]/u;
 // Control characters, a middle dot, a long dash.
 const FORBIDDEN = /[\p{Cc}·—]/u;
 // ครับ, ค่ะ or คะ where a sentence ends: no Thai letter or mark follows (so คะแนน is a word).
@@ -391,6 +392,7 @@ const lettersIn = (text: string) => text.match(LETTERS)?.length ?? 0;
 const formOk = (text: string, max: number, letters = LETTERS_MIN) =>
   text.length <= max &&
   lettersIn(text) >= letters &&
+  !HIDDEN.test(text) &&
   !FORBIDDEN.test(text) &&
   !POLITE_ENDING.test(text);
 /** A text as a repeat is found: case, spaces and punctuation taken out. */
@@ -447,7 +449,7 @@ export function readVerbalAnswer(
     samples: counts(),
     messages: counts(),
   };
-  const words = sources.personality?.person ?? "";
+  const words = verbalSpelled(sources.personality?.person ?? "");
   const name = sources.name?.text ?? null;
   /** The texts an item may not repeat: the two statements, then what the parts before it keep. */
   const seen = new Set(
@@ -474,7 +476,7 @@ export function readVerbalAnswer(
         count.dropped[fault] += 1;
       } else if (kept.length < max) {
         kept.push(item.kept);
-        if (item.word !== undefined) lineWords.add(item.word);
+        if (item.word !== undefined) lineWords.add(verbalSpelled(item.word));
         for (const text of item.compared) own.add(plain(text));
       }
     }
@@ -488,7 +490,7 @@ export function readVerbalAnswer(
     );
     if (misshaped || item.longQuote) return "form";
     if (item.quoted === false) return "quote";
-    const { word } = item;
+    const word = item.word === undefined ? undefined : verbalSpelled(item.word);
     if (word !== undefined && (!words.includes(word) || lineWords.has(word))) return "word";
     const claims = (text: string) =>
       claimsIn(item.apology ? text.replace(/\bnever\b/gi, " ") : text, answers, name).some(
@@ -503,13 +505,15 @@ export function readVerbalAnswer(
   /**
    * The quotes of one value or message. A quote is the owner's own words, so of the form checks only
    * its length applies; without one or two that stand in the answers they name, each with three
-   * letters, there is no quote. It is found in either Thai spelling and kept in the owner's letters.
+   * letters and no hidden character, there is no quote. It is found in either Thai spelling and with
+   * either apostrophe, and kept in the owner's letters.
    */
   function quoted(quotes: (typeof answer.messages)[number]["quotes"]) {
     const texts = quotes.map((q) => ({ answer: q.answer, text: q.text.trim() }));
     const spans = texts.flatMap(({ answer: key, text }) => {
       const typed = answers[key] ?? "";
-      const span = lettersIn(text) < LETTERS_MIN ? null : thaiSpanOf(typed, text);
+      const unread = lettersIn(text) < LETTERS_MIN || HIDDEN.test(text);
+      const span = unread ? null : verbalSpanOf(typed, text);
       return span ? [{ answer: key, ...span, text: typed.slice(span.start, span.end) }] : [];
     });
     return {

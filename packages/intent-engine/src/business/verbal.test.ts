@@ -191,6 +191,22 @@ describe("out of date", () => {
     expect(verbalDraftMoved(draft, NOW)).toBe(false);
   });
 
+  it.each([
+    ["Ink", "Cold drinks for offices", false],
+    ["Ink", "Printed with Inks", false],
+    ["Ink", "Ask at SkyInk", false],
+    ["Ink", "Ink2 refills", false],
+    ["Ink", "Hi from Ink.", true],
+    ["Ink", "ร้านInkของเรา", true],
+    ["Oak Room", "Come to the Oak Room", true],
+    ["หมอกเช้า", "กาแฟจากหมอกเช้าทุกถุง", true],
+    ["Ann's", "Hi from Ann\u2019s", true],
+    ["เเสงทอง", "ร้านแสงทอง", true],
+  ])("finds the old name %s in %s: %s", (name, text, moved) => {
+    const on = { ...NOW, name };
+    expect(verbalMoved(on, { ...NOW, name: "Evening Rain" }, [text])).toBe(moved);
+  });
+
   it("marks only a part that holds the old name", async () => {
     const renamed = { ...NOW, name: "Evening Rain" };
     expect(partsOf(saved(), null, renamed).map((p) => p.is)).toEqual([
@@ -460,14 +476,14 @@ describe("a name that is an ordinary word of the owner's", () => {
     verbalBasisNow(INTAKE_WORD, projectName, null, newestByNode(entries), null);
   const saved = entry("name", { name: "Evening Rain" });
 
-  it("is not recorded while nobody has saved it, whatever its case", () => {
-    expect(basis("tea").name).toBeNull();
-    expect(basis("SHADE").name).toBeNull();
+  it("is recorded like a saved one, though an answer holds it", () => {
+    expect(basis("tea").name).toBe("tea");
+    expect(basis("SHADE").name).toBe("SHADE");
     expect(basis("Morning Mist").name).toBe("Morning Mist");
     expect(basis("tea", [entry("name", { name: "Tea" })]).name).toBe("Tea");
   });
 
-  it("marks no part when the first name is saved, and matches the draft's own record", async () => {
+  it("matches the draft's own record, and marks only the parts that hold the word", async () => {
     const before = basis("tea");
     const record = await draftVerbal(
       {
@@ -495,10 +511,10 @@ describe("a name that is an ordinary word of the owner's", () => {
     expect(record.brand.on).toEqual(before);
     const draft = { ...record, id: DRAFT_ID };
     const after = basis("tea", [saved]);
-    expect(verbalDraftMoved(draft, after)).toBe(false);
-    expect(verbalPartsOf(newestByNode([saved]), draft, after).map((p) => p.is)).not.toContain(
-      "changed",
-    );
+    // "tea" stands in the vision and a sample: marks too many, which agreeing once clears.
+    expect(verbalDraftMoved(draft, after)).toBe(true);
+    const parts = verbalPartsOf(newestByNode([saved]), draft, after);
+    expect(parts.filter((p) => p.is === "changed").map((p) => p.id)).toEqual(["vision", "voice"]);
   });
 });
 

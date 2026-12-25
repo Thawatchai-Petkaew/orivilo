@@ -378,26 +378,27 @@ describe("verbal-chain-1: another basis makes one call", () => {
   });
 });
 
-// A project name that is one of the owner's own words is no brand name until somebody saves it.
+// A project name nobody has saved is recorded like a saved one, also when it is one of the owner's
+// own words (tech notes section 6).
 describe("verbal-chain-1: an ordinary word as the project name", () => {
-  it("makes no second call when the first brand name is saved", async () => {
+  it("makes no second call when the first brand name is saved and the word is in no text", async () => {
     const word = IDEA.split(" ")[0]!;
     const opened = openedProject({
       choice: written,
       foundation: [given, idea, entry("name", "given", { name: "หมอก" })],
-      verbalDraft: storedOn({ name: null }, `${word} ข้อความ`),
+      verbalDraft: storedOn({ name: word }, "ข้อความ"),
     });
     state.opened = { ...opened, project: { ...opened.project, name: word } };
     expect(await draft()).toEqual({ ok: true, value: { draftId: STORED_DRAFT_ID } });
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it("records no name in the draft it pays for", async () => {
+  it("records the name in the draft it pays for", async () => {
     const word = IDEA.split(" ")[0]!;
     const opened = openedProject();
     state.opened = { ...opened, project: { ...opened.project, name: word } };
     expect(await draft()).toMatchObject({ ok: true });
-    expect(state.saved).toMatchObject([{ brand: { on: { name: null } } }]);
+    expect(state.saved).toMatchObject([{ brand: { on: { name: word } } }]);
     expect(sent()).toMatchObject({ name: { status: "draft", text: word } });
   });
 });

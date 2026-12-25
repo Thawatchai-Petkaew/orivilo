@@ -947,6 +947,79 @@ describe("whether the record fits", () => {
     };
     expect(JSON.stringify({ on }, null, 1)).toHaveLength(12_000);
   });
+
+  it("counts the name", () => {
+    const at = (length: number): VerbalSources => ({
+      ...SKIPPED,
+      personality: { status: "agreed", axes: AXES, person: "a".repeat(length), never: "rushed" },
+    });
+    let length = 11_000;
+    while (verbalDraftFits(at(length + 1))) length += 1;
+    expect(verbalDraftFits({ ...at(length), name: NAME })).toBe(false);
+  });
+});
+
+// A lone surrogate stops the whole row in the database; a format character cannot be seen.
+describe("a character that cannot be stored or seen", () => {
+  const HIDDEN: [string, string][] = [
+    ["a lone surrogate", "\ud800"],
+    ["a zero width space", "\u200b"],
+    ["a soft hyphen", "\u00ad"],
+    ["a tag character", "\u{e0073}"],
+  ];
+
+  it.each(HIDDEN)("drops the message with %s alone", (_name, hidden) => {
+    const answer = read({ messages: [message(`Kept${hidden} dry`), ...MESSAGES] });
+    expect(faults(answer.items.messages.dropped)).toEqual({ form: 1 });
+    expect(partOf(answer, "messages").messages).toHaveLength(2);
+  });
+
+  it.each(HIDDEN)("takes a quote with %s for no quote", (_name, hidden) => {
+    const quote = { answer: "value", text: `dried in${hidden} the shade` };
+    const answer = readVerbalAnswer(
+      raw({ messages: [message("Kept dry", [quote]), MESSAGES[1]] }),
+      { ...ANSWERS, value: `Every batch is dried in${hidden} the shade` },
+      AGREED,
+    );
+    expect(faults(answer.items.messages.dropped)).toEqual({ quote: 1 });
+  });
+
+  it.each(HIDDEN)("drops the line for a word with %s", (_name, hidden) => {
+    const word = `ca${hidden}lm`;
+    const sources = { ...AGREED, personality: { ...PERSONALITY, person: word } };
+    const answer = read(voice({ lines: [line(word)] }), sources);
+    expect(faults(answer.items.lines.dropped)).toEqual({ form: 1 });
+  });
+});
+
+// เ twice reads as แ: the word check reads both as one.
+describe("a personality word in the other spelling", () => {
+  const sources = { ...AGREED, personality: { ...PERSONALITY, person: "เเม่นยำ อบอุ่น" } };
+
+  it("has its line, once", () => {
+    const answer = read(
+      voice({ lines: [line("เเม่นยำ"), line("แม่นยำ", "Another way")] }),
+      sources,
+    );
+    expect(partOf(answer, "voice").lines).toEqual([line("เเม่นยำ")]);
+    expect(faults(answer.items.lines.dropped)).toEqual({ word: 1 });
+    expect(verbalDraftSchema.shape.options.safeParse(answer.parts).success).toBe(true);
+  });
+});
+
+describe("a quote with the other apostrophe", () => {
+  it.each([
+    ["while you're at your desk", "We fix it while you\u2019re at your desk"],
+    ["while you\u2019re at your desk", "We fix it while you're at your desk"],
+  ])("is found and stored in the owner's letters: %s", (sent, owned) => {
+    const answer = readVerbalAnswer(
+      raw({ messages: [message("Kept dry", [{ answer: "value", text: sent }]), MESSAGES[1]] }),
+      { ...ANSWERS, value: owned },
+      AGREED,
+    );
+    const [first] = partOf(answer, "messages").messages;
+    expect(first.quotes[0]?.text).toBe(owned.slice(owned.indexOf("while")));
+  });
 });
 
 describe("a quote copied in the other spelling", () => {

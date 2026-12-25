@@ -164,12 +164,14 @@ export const businessReading = pgTable(
  * ORV-292) gives two or three options with the words of the owner each rests on, as checked JSON.
  * `brand-draft` (ORV-362 tech notes section 4.1) gives three core ideas in the same form and the
  * personality in `brand`. `color-draft` (ORV-363 tech notes section 6) gives two or three colours and
- * what they rested on in `brand`. One row per intake, job and basis (ORV-368), so a second request for the
- * same answers and the same basis is a replay, never a second call. A stopped request stores nothing. A draft is never a value: only what
- * a person chose or saved counts. Written and read only through `positioningService`,
- * `brandDraftService` and `colorDraftService` in @orivilo/auth, inside `withWorkspace`; the job's engine schema parses the
- * record before every insert and after every read. A row is never changed: the app role may insert
- * and select, never update or delete (migration 0021).
+ * what they rested on in `brand`. `verbal-draft` (ORV-376 tech notes section 5) gives the words of
+ * the brand in one to four parts and what they rested on in `brand`. One row per intake, job and
+ * basis (ORV-368), so a second request for the same answers and the same basis is a replay once a
+ * row is stored. A stopped request stores nothing. A draft is never a value: only what a person
+ * chose or saved counts. Written and read only through `positioningService`, `brandDraftService`,
+ * `colorDraftService` and `verbalDraftService` in @orivilo/auth, inside `withWorkspace`; the job's
+ * engine schema parses the record before every insert and after every read. A row is never changed:
+ * the app role may insert and select, never update or delete (migration 0021).
  */
 export const businessDraft = pgTable(
   "business_draft",
