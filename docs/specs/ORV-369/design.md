@@ -131,6 +131,27 @@ The limit names a clock time, not a wait: the line stays on screen and a wait wo
 - **"Go to latest" comes back** after a press, when new words lie under the view again. The log still never follows by itself.
 - **What a screen reader hears:** the status region says that AI is answering at every send, is emptied when the answer ends, and says the cut line when an answer was cut. It never holds the words of an earlier question.
 
+## Send and Stop (ORV-385 design, section 6)
+
+Taken over for Q1 and Q2 of ORV-369-qa-1, for the panel and the sidebar; `box` in the text below is ORV-385's and is not built here. So is the exception for a finger in its last line, which belongs to section 12 of that design. This replaces "the send and Stop buttons" under "Not to be re-laid" in section 5 as to behaviour; their look is unchanged.
+
+One place, two buttons. Q1 and Q2 of ORV-369-qa-1 have one cause: the button changes under a press that has not ended. Three rules settle it, for `sidebar` as for `box`.
+
+1. **Two elements.** Send is `type="submit"`, Stop is `type="button"`, each with a `key` of its own, so React never turns the one into the other while the browser is still busy with the press.
+2. **The one that has just come takes no press for 500 ms,** the time of a double click. Each press held back starts the time again. It is held back in the capture phase of `click`, with `preventDefault`. It looks no different meanwhile.
+3. **A press there takes no focus** (`mousedown` prevented), so the field keeps it and a phone keeps its keyboard. Enter in the field is no press on this place: it sends at once, also right after Stop, but its repeats (`event.repeat`) send nothing.
+
+| The person                                                                                            | What happens                                      |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------- |
+| double clicks or double taps Send                                                                     | the question goes; the answer is not stopped      |
+| presses Stop with words in the field, once or twice, by mouse, finger, Enter or Space, also held down | the answer stops, the words stay, nothing is sent |
+| presses Stop just as the answer ends                                                                  | nothing is sent                                   |
+| presses Send half a second later                                                                      | the words go                                      |
+
+Each row was tried in the mock with real presses in Chromium. Synthetic clicks do not show the fault, so the plays use `userEvent` of `vitest/browser` (QA's note on Q1).
+
+After a send the focus is in the field; after Stop too, but for a finger (section 12).
+
 ## 6. States to have as stories
 
 Empty (node, brand); being written, before and after the first word; finished with 1 and 5 nodes and with none; stopped with and without words; cut; each failure line; send disabled, ready, Stop; field focused, 3 lines, 1,800 letters; a conversation whose questions are about two nodes and the brand. Reduced motion: the spinner stands still, as today.

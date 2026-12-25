@@ -10,6 +10,7 @@ import {
   type ChangeEvent,
   type FormEvent,
   type KeyboardEvent,
+  type MouseEvent,
 } from "react";
 import { surfaceCommands } from "../../commands/index";
 import { LOCALE_TAGS } from "../../i18n/locale";
@@ -138,6 +139,8 @@ const COUNTER_FROM = 1800;
 const FOLLOW_SLACK = 32;
 /** How long "Reply copied" and the tick stay after the write resolves (ORV-217 copy-status-1). */
 const COPIED_MS = 2000;
+/** Send, or Stop, takes no press this long after it has come: the time of a double click. */
+const PRESS_HOLD_MS = 500;
 const NO_MENTIONS: readonly string[] = [];
 
 /** The one copy result of the chat: which reply, and whether the write worked. */
@@ -247,6 +250,14 @@ export function CanvasChat({
 
   const latest = exchanges[exchanges.length - 1];
   const streaming = latest?.status === "streaming";
+  // When Send or Stop last took the other's place, or had a press held back.
+  const cameAt = useRef(-Infinity);
+  const wasStreaming = useRef(streaming);
+  useLayoutEffect(() => {
+    if (wasStreaming.current === streaming) return;
+    wasStreaming.current = streaming;
+    cameAt.current = performance.now();
+  }, [streaming]);
   const trimmed = draft.trim();
   const length = countGraphemes(draft, LOCALE_TAGS[locale]);
   const blocked = trimmed === "" || length > MAX_LENGTH;
@@ -659,6 +670,17 @@ export function CanvasChat({
     textarea()?.focus();
   };
 
+  // The second press of a double click, or a press aimed at the button that was there, does nothing.
+  const holdBack = (event: MouseEvent) => {
+    const now = performance.now();
+    if (now - cameAt.current >= PRESS_HOLD_MS) return;
+    cameAt.current = now;
+    event.preventDefault();
+    event.stopPropagation();
+  };
+  // A press on Send or Stop takes no focus, so the field keeps it and a phone keeps its keyboard.
+  const keepFieldFocus = (event: MouseEvent) => event.preventDefault();
+
   const onFormSubmit = (event: FormEvent) => {
     event.preventDefault();
     submit();
@@ -697,7 +719,8 @@ export function CanvasChat({
     if (event.key !== "Enter" || event.shiftKey) return;
     if (isComposing) return;
     event.preventDefault();
-    submit();
+    // A held Enter repeats. One that was pressed on Stop goes on in the field and sends nothing.
+    if (!event.repeat) submit();
   };
 
   return (
@@ -1035,20 +1058,24 @@ export function CanvasChat({
               </Tooltip>
             ) : null}
             {streaming ? (
-              <Tooltip content={m.chat.stop}>
+              // Two keys, two buttons: React never turns the one into the other under a press,
+              // which would submit the form with the press that was meant for Stop.
+              <Tooltip key="stop" content={m.chat.stop}>
                 <Button
                   variant="secondary"
                   size="sm"
                   iconOnly
                   aria-label={m.chat.stop}
                   className="ds-chat__send"
+                  onClickCapture={holdBack}
+                  onMouseDown={keepFieldFocus}
                   onClick={stop}
                 >
                   <StopIcon />
                 </Button>
               </Tooltip>
             ) : (
-              <Tooltip content={m.chat.send}>
+              <Tooltip key="send" content={m.chat.send}>
                 <Button
                   type="submit"
                   variant="intent"
@@ -1056,6 +1083,8 @@ export function CanvasChat({
                   iconOnly
                   aria-label={m.chat.send}
                   className="ds-chat__send"
+                  onClickCapture={holdBack}
+                  onMouseDown={keepFieldFocus}
                   aria-disabled={blocked}
                 >
                   <SendIcon />
