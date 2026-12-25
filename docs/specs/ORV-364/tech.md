@@ -39,7 +39,7 @@ Built on `1d8c8aa` and on the code of ORV-362, ORV-367 and ORV-368, read on thei
 | Today's rules                                                     | The light `brand.signature`: lime `#D9F66F`, cyan `#45C3ED` or magenta `#B0247E` | The family, as today                  |
 | None, both families crowded, or a hex held back by a failed check | No key                                                                           | `null`, and `madeWithout` has `color` |
 
-**When `drafts` names `color`** (merge with ORV-368, its review R2): the frame holds a colour and the Colour node is a draft, or the colour was compared with no competitors' colours, or the rules have not decided the signature. The last holds with an own colour beside it too, in the row of an own colour above, so no line says the colour is decided and N15 (section 6) is not offered for it. A frame with no colour names none. ORV-363, which makes an own colour the brand's signature, replaces the third condition.
+**When `drafts` names `color`** (as ORV-363 has it since the two cards met): the frame holds a colour that nobody picked: an offer AI made, or the rules' own while the Colour node is a draft. A colour the person gave or picked is never named. A frame with no colour names none.
 
 On `develop` as it stands the same value is `own.hex`, else the light `brand.signature` of the node's `roles`. `CarriedColour.picture`, the stopgap for this card, goes.
 
@@ -257,7 +257,7 @@ PR 1 is T1, T2 and the run: rows 2, 3 and 5 to 9. It does not merge before the r
 
 - **PR 1 stands on ORV-368's engine task**, so it merges after that PR. Should that PR be late, T1 reads `own` and `roles` on `develop` instead (section 2) and leaves section 7 to whichever comes second.
 - **Before ORV-363 merges**, all of PR 1 can be built, run and merged: an own colour and today's families give it a hex. PR 2 can be built but not merged. Without ORV-363 the Colour step still stops at "Give competitors' colours", and with the new order the bar would never reach the logo.
-- **To staging with ORV-363** (review 2, R1-4). This card goes to staging together with ORV-363. At that merge ORV-363's line of `logoFrameOf` is taken, and with it go the three places that pin this card's line: the test "draws in the own colour and names it a draft while the rules decide no signature" in `standing.test.ts`, `drafted: true` in `logo-mark-text.test.ts` with the comment on that case's family, and the third condition of **When `drafts` names `color`** (section 2).
+- **To staging with ORV-363** (review 2, R1-4). This card goes to staging together with ORV-363, whose line of `logoFrameOf` is taken on its branch, with the tests that pinned the older line.
 - T3 needs no design of its own: the offer uses the parts the bar has. The designer looks at it in the visual QA.
 - ORV-369 reads `frame.signature` in `chat-board.ts`. One line lets the chat say `frame.colour`; whichever merges second adds it.
 

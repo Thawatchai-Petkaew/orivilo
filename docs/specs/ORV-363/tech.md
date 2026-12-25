@@ -21,7 +21,7 @@ Built on `f00ca62`, on the code of ORV-362 at `bdf202a`, and on the engine part 
 | P4  | Which colour stands | `colour-carry-2`: the person's; else offer 1 of the draft; else the rules' signature, which keeps a saved brand as it was; else none (section 5)                                   |
 | P5  | Storage             | The draft is one more job in `business_draft`. A pick and an own colour are the same entry, `color` `own`, which may now be saved again (section 6)                                |
 | P6  | Out of date         | By comparing values, as the draft notes do: positioning, personality, core idea (section 6)                                                                                        |
-| P7  | The run             | One more step, `color`, between `brand` and `logo`. The line at the form becomes about US$0.27 (section 7)                                                                         |
+| P7  | The run             | One more step, `color`, between `brand` and `logo`. The line at the form becomes about US$0.28 (section 7)                                                                         |
 | P8  | Evaluation          | 18 cases, about US$0.27, at most US$1.03 (section 9)                                                                                                                               |
 | P9  | Order               | PR 1 is the server side and shows nothing new. PR 2 turns the step on and brings the screens. PR 2 and ORV-364 reach staging in one release (section 12)                           |
 
@@ -282,7 +282,7 @@ Six of 54 add a claim, within the eight that would put a line of the prompt at f
 
 ## 12. Builder tasks
 
-PR 1 is S1 to S3, server side. PR 2 is U1 and U2, after a short `design.md` for the offers, the cautions, the palette and the words that stop being true.
+PR 1 (PR 329) is S1 to S3 and U1, the server side with the step in the run. PR 2 is U2, after a short `design.md` for the offers, the cautions, the palette and the words that stop being true.
 
 | Task                                     | Files                                                                                                                                                                                                                                                                                              | Test files                                                                                                                                                                                                                                         |
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

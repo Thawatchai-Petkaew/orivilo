@@ -1,7 +1,7 @@
 ---
 issue: ORV-363
 lane: L
-version: 3
+version: 4
 ---
 
 # ORV-363: three colours that fit the brand to choose from, and competitor colours become optional
@@ -46,9 +46,15 @@ The prompt has one optional part for texts from other nodes, from its first vers
 - Text in Thai and English together, from the string files. No middle dot and no long dash.
 - An AI offer stays labelled as an AI draft (`plain-label-1` of `docs/specs/ORV-360/spec.md`).
 
+## Rows per PR
+
+- PR 329: rows 4, 7-11
+
+PR 329 is the server side and the rules of which colour stands: the job with its recorded runs, the stored draft, the pick, and the step in the run. Rows 4 and 7 are seen on today's Colour step. Rows 8, 9 and 11 hold on stored data; the offers in the panel and on the node, with rows 1 to 3, 5 and 6, come with the next pull request.
+
 ## Rows that render nothing
 
-- Rows: 10
+- Rows: 8-11
 
 ## Out of scope
 
@@ -56,6 +62,7 @@ The full palette for product screens (ORV-316), the logo drawn in the colour (OR
 
 ## Changelog
 
+- v4 (2026-12-25): which rows PR 329 holds. No row changed.
 - v3 (2026-12-24): row 11, from the canvas study (ORV-363 comment 11519): a new round never replaces the pick. The four named values that the Brand Book takes (signature, its value for dark grounds, text colour, background) are those of `brand-palette-1` in `tech.md`.
 - v2 (2026-12-24): from the tech notes. Row 5 names every family of the status colours; `colour-offer-1` names the background its light check runs on. No row changes what the person gets.
 - v1 (2026-12-24): first version, from slice C of ORV-360 and ORV-363 comment 11498.
