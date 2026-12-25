@@ -4,6 +4,7 @@ import { inWorkspace, type Tx } from "./client.ts";
 import {
   aiUsage,
   boardItem,
+  boardPicture,
   businessDraft,
   businessFoundationEntry,
   businessIntake,
@@ -175,7 +176,9 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
     });
 
     it.each<[string, string, Partial<typeof boardItem.$inferInsert>]>([
-      ["a kind outside the list", "board_item_kind_check", { ...note(), kind: "picture" }],
+      ["a kind outside the list", "board_item_kind_check", { ...note(), kind: "link" }],
+      ["a picture with a node's id", "board_item_id_check", { ...node("color"), kind: "picture" }],
+      ["a picture with a text", "board_item_shape", { ...note(NOTE, ""), kind: "picture" }],
       ["a node with a note's id", "board_item_id_check", node(NOTE)],
       ["a note with a node's id", "board_item_id_check", note("color")],
       ["an id with a capital", "board_item_id_check", node("Color")],
@@ -212,6 +215,8 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
           { ...note(other(1), "ก".repeat(1_500)), x: -20_000, y: 20_000 },
           note(other(2), ""),
           { ...note(other(3), ""), removedAt: new Date() },
+          { ...node(other(4)), kind: "picture" },
+          { ...node(other(5)), kind: "picture", removedAt: new Date() },
         ]);
     });
 
@@ -222,6 +227,134 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
       expect(await t.admin.select().from(boardItem).where(eq(boardItem.projectId, "p-e"))).toEqual(
         [],
       );
+    });
+  });
+  // ORV-383 tech notes section 3: the file of a reference picture. Its row changes state and goes with
+  // the file, so the app role may change and delete it.
+  describe("board_picture", () => {
+    const uuid = (n: number) => `0f8fad5b-d9cb-469f-a165-${String(n).padStart(12, "0")}`;
+    let next = 0;
+    const picture = (
+      more: Partial<typeof boardPicture.$inferInsert> = {},
+    ): typeof boardPicture.$inferInsert => {
+      const workspaceId = more.workspaceId ?? "ws-a";
+      next += 1;
+      return {
+        workspaceId,
+        projectId: "p-a",
+        id: uuid(next),
+        storageKey: `${workspaceId}/${uuid(next)}`,
+        byteCount: 1_000,
+        sha256: "a".repeat(64),
+        width: 640,
+        height: 480,
+        state: "coming",
+        createdBy: "u-1",
+        ...more,
+      };
+    };
+    const inA = <T>(run: (tx: Tx) => Promise<T>) => inWorkspace(t.app, "ws-a", run);
+    const failsWith = async (run: Promise<unknown>, code: string, constraint?: string) => {
+      const error = await run.then(
+        () => null,
+        (e: unknown) => e,
+      );
+      const cause = (error as { cause?: { code?: string; constraint_name?: string } } | null)
+        ?.cause;
+      expect(cause?.code).toBe(code);
+      if (constraint) expect(cause?.constraint_name).toBe(constraint);
+    };
+
+    it("lets the app role read, add, change and delete the rows of its own workspace only", async () => {
+      const theirs = picture({ workspaceId: "ws-b", projectId: "p-b" });
+      await t.admin.insert(boardPicture).values(theirs);
+      await inA((tx) => tx.insert(boardPicture).values(picture()));
+      await inA((tx) => tx.update(boardPicture).set({ state: "stored" }));
+      expect(await inA((tx) => tx.select().from(boardPicture))).toMatchObject([
+        { workspaceId: "ws-a", state: "stored" },
+      ]);
+      await inA((tx) => tx.delete(boardPicture));
+      expect(await t.app.select().from(boardPicture)).toEqual([]);
+      expect(await t.admin.select().from(boardPicture)).toMatchObject([
+        { id: theirs.id, state: "coming" },
+      ]);
+      await failsWith(
+        inA((tx) =>
+          tx.insert(boardPicture).values(picture({ workspaceId: "ws-b", projectId: "p-b" })),
+        ),
+        "42501",
+      );
+    });
+
+    it("has the app role as its only grantee", async () => {
+      const grants = await t.admin.execute<{ grantee: string; privilege_type: string }>(
+        sql`select grantee, privilege_type from information_schema.role_table_grants
+            where table_name = 'board_picture' and grantee <> current_user order by privilege_type`,
+      );
+      expect([...grants].map((g) => `${g.grantee} ${g.privilege_type}`)).toEqual(
+        ["DELETE", "INSERT", "SELECT", "UPDATE"].map((privilege) => `orivilo_app ${privilege}`),
+      );
+    });
+
+    it("refuses a row whose project sits in another workspace", async () => {
+      await failsWith(
+        t.admin.insert(boardPicture).values(picture({ projectId: "p-b" })),
+        "23503",
+        "board_picture_project_fk",
+      );
+    });
+
+    it("holds an id once in a project, and a key once at all", async () => {
+      const one = picture();
+      await t.admin.insert(boardPicture).values(one);
+      await failsWith(t.admin.insert(boardPicture).values(picture({ id: one.id })), "23505");
+      await failsWith(
+        t.admin.insert(boardPicture).values(picture({ storageKey: one.storageKey })),
+        "23505",
+        "board_picture_storage_key_unique",
+      );
+    });
+
+    it.each<[string, string, Partial<typeof boardPicture.$inferInsert>]>([
+      ["a node's id", "id", { id: "color" }],
+      ["an id with a line break behind it", "id", { id: `${uuid(900)}\n` }],
+      ["a key of another workspace", "storage_key_prefix", { storageKey: `ws-b/${uuid(901)}` }],
+      ["a key with the file's name", "storage_key_form", { storageKey: "ws-a/shop.webp" }],
+      ["a key with an ending", "storage_key_form", { storageKey: `ws-a/${uuid(902)}.webp` }],
+      ["no byte", "byte_count", { byteCount: 0 }],
+      ["a byte over the bucket's cap", "byte_count", { byteCount: 4_194_305 }],
+      ["a hash of 63 letters", "sha256", { sha256: "a".repeat(63) }],
+      ["a hash with a capital", "sha256", { sha256: "A".repeat(64) }],
+      ["no width", "size", { width: 0 }],
+      ["a width over the most", "size", { width: 2_049 }],
+      ["no height", "size", { height: 0 }],
+      ["a height over the most", "size", { height: 2_049 }],
+      ["a state outside the list", "state", { state: "gone" }],
+    ])("refuses %s", async (_name, name, more) => {
+      await failsWith(
+        t.admin.insert(boardPicture).values(picture(more)),
+        "23514",
+        `board_picture_${name}_check`,
+      );
+    });
+
+    it("keeps what stands on every bound, in each state", async () => {
+      await t.admin
+        .insert(boardPicture)
+        .values([
+          picture({ byteCount: 1, width: 1, height: 1, state: "coming" }),
+          picture({ byteCount: 4_194_304, width: 2_048, height: 2_048, state: "stored" }),
+          picture({ state: "leaving" }),
+        ]);
+    });
+
+    it("goes with its project, by the cascade", async () => {
+      await t.admin.insert(project).values({ id: "p-f", workspaceId: "ws-a", name: "F project" });
+      await t.admin.insert(boardPicture).values(picture({ projectId: "p-f" }));
+      await t.admin.delete(project).where(eq(project.id, "p-f"));
+      expect(
+        await t.admin.select().from(boardPicture).where(eq(boardPicture.projectId, "p-f")),
+      ).toEqual([]);
     });
   });
   // ORV-121 row 13: AI usage records are workspace data. The app role adds and reads the rows of
@@ -2926,6 +3059,7 @@ describe.runIf(HAS_TEST_DATABASE)("business tables under the host's default priv
 
   it.each([
     "board_item",
+    "board_picture",
     "business_intake",
     "business_reading",
     "business_positioning_choice",

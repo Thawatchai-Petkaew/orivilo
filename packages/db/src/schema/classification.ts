@@ -107,6 +107,20 @@ export const CLASSIFICATION = {
     createdAt: "internal", // record
     updatedAt: "internal", // record
   },
+  boardPicture: {
+    workspaceId: "internal", // workspace-key
+    projectId: "internal", // row-key
+    id: "internal", // row-key
+    storageKey: "secret", // credential
+    byteCount: "internal", // record
+    sha256: "internal", // record
+    width: "internal", // record
+    height: "internal", // record
+    state: "internal", // record
+    stateAt: "internal", // record
+    createdBy: "personal", // user-ref
+    createdAt: "internal", // record
+  },
   direction: {
     id: "internal", // row-key
     workspaceId: "internal", // workspace-key

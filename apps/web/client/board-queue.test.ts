@@ -104,6 +104,7 @@ function fakeServer(board: readonly BoardItem[] = []) {
         return null;
       }
       default:
+        if ("picture" in change) return "gone";
         if (change.do === "add" && row?.removed) return "gone";
         if ((!row || row.removed) && notes() >= BOARD_NOTES_MAX) return "full";
         rows.set(change.id, { at: change.at, text: change.text, removed: false });

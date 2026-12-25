@@ -133,7 +133,8 @@ export function createBoardQueue(
   const notes = new Map<string, Note>();
   for (const item of board) {
     if (item.kind === "node") nodes.set(item.id, item.at);
-    else {
+    // A picture (ORV-383) is in no save of this queue until the board draws one.
+    else if (item.kind === "note") {
       const { at, text } = item;
       notes.set(item.id, { on: true, at, text, fitted: text, stored: text, lost: null });
     }
@@ -194,6 +195,7 @@ export function createBoardQueue(
 
   /** Puts a change on the board, and into the queue what can be saved of it. */
   function hold(change: BoardChange) {
+    if ("picture" in change) return; // the board draws no picture yet
     const { id } = change;
     const note = notes.get(id);
     switch (change.do) {

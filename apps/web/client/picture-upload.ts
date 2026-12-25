@@ -1,3 +1,4 @@
+import type { BoardPlace } from "@orivilo/intent-engine";
 import { z } from "zod";
 import { fetchWithRetry, type RetryDeps } from "./retry";
 
@@ -7,12 +8,6 @@ import { fetchWithRetry, type RetryDeps } from "./retry";
  * the board has to save for it afterwards. Nothing here outlives the tab: after a reload a file that
  * was not stored is gone.
  */
-
-/** Whole board pixels inside the board's range, as every place on the board. */
-export interface Place {
-  x: number;
-  y: number;
-}
 
 /** Why a file is not stored. `too-large` and `unreadable` are about the file: it gets them every time. */
 export type UploadProblem =
@@ -34,13 +29,13 @@ type UploadState =
   | { state: "failed"; reason: UploadProblem; retryAfter?: number };
 
 /** One file as the page draws it. `name` is the file's own, for the page alone: it is never sent. */
-export type PictureUpload = Readonly<{ id: string; name: string; at: Place } & UploadState>;
+export type PictureUpload = Readonly<{ id: string; name: string; at: BoardPlace } & UploadState>;
 
 /** What the board saves for a file that the server has seen. */
 export type PictureChange =
-  | { do: "set"; id: string; at: Place }
+  | { do: "set"; id: string; at: BoardPlace }
   | { do: "remove"; id: string }
-  | { do: "restore"; id: string; at: Place; picture: true };
+  | { do: "restore"; id: string; at: BoardPlace; picture: true };
 
 /**
  * What the page can do with its files. Each press answers false when the id is none of them: then it is
@@ -50,8 +45,8 @@ export interface PictureUploads {
   /** The files on the board in the order they came. The same list for as long as nothing changes. */
   list(): readonly PictureUpload[];
   /** Puts a file on the board and sends it when its turn comes. Answers with its id. */
-  add(file: File, at: Place): string;
-  move(id: string, at: Place): boolean;
+  add(file: File, at: BoardPlace): string;
+  move(id: string, at: BoardPlace): boolean;
   /** Off the board, also by undo. A request on its way is not stopped: the server may finish it. */
   takeAway(id: string): boolean;
   /** Back on the board, by undo or redo. */

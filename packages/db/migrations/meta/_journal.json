@@ -211,6 +211,20 @@
       "when": 1798178595774,
       "tag": "0029_board_item",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1798179588139,
+      "tag": "0030_board_picture",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1798179588587,
+      "tag": "0031_board_pictures_bucket",
+      "breakpoints": true
     }
   ]
 }

@@ -3,13 +3,18 @@ import {
   BOARD_CHANGES_MAX,
   BOARD_NODES,
   BOARD_NOTES_MAX,
+  BOARD_PICTURE_MAX_SIDE,
+  BOARD_PICTURES_MAX,
+  BOARD_PICTURES_MAX_BYTES,
   BOARD_PLACE_MAX,
   boardAnswerSchema,
   boardChangeSchema,
   boardItemSchema,
+  boardPlaceSchema,
   boardSaveSchema,
   checkBoardChange,
   isBoardNode,
+  isPictureId,
   NOTE_MAX_CHARS,
   NOTE_MAX_LETTERS,
   noteFits,
@@ -46,6 +51,64 @@ describe("the numbers", () => {
       BOARD_PLACE_MAX: 20_000,
       BOARD_CHANGES_MAX: 40,
     });
+  });
+});
+
+describe("a reference picture (ORV-383)", () => {
+  const picture = {
+    kind: "picture",
+    id: NOTE,
+    at,
+    width: 2_048,
+    height: 1,
+    bytes: 4_194_304,
+    addedAt: "2026-12-25T06:17:08.123Z",
+  };
+  const reads = (more: object) => boardItemSchema.safeParse({ ...picture, ...more }).success;
+
+  it("has the numbers of P5 and of section 2", () => {
+    expect([BOARD_PICTURES_MAX, BOARD_PICTURES_MAX_BYTES, BOARD_PICTURE_MAX_SIDE]).toEqual([
+      20, 40_000_000, 2_048,
+    ]);
+  });
+
+  it("is read back with its size and the time it came", () => {
+    expect(boardItemSchema.parse(picture)).toEqual(picture);
+  });
+
+  it.each([
+    ["a node's id", { id: "audience" }],
+    ["a place outside the range", { at: { x: 0, y: 20_001 } }],
+    ["no width", { width: 0 }],
+    ["a width over the most", { width: 2_049 }],
+    ["half a pixel", { width: 1.5 }],
+    ["no height", { height: 0 }],
+    ["a height over the most", { height: 2_049 }],
+    ["no byte", { bytes: 0 }],
+    ["a byte over the store's cap", { bytes: 4_194_305 }],
+    ["half a byte", { bytes: 1.5 }],
+    ["a time that is none", { addedAt: "yesterday" }],
+    ["a text", { text: "" }],
+    ["its key", { storageKey: "w/k" }],
+  ])("is not read with %s", (_name, more) => {
+    expect(reads(more)).toBe(false);
+  });
+
+  it("is restored with a place and no text, and only as a picture", () => {
+    const restore = { do: "restore", id: NOTE, at, picture: true };
+    expect(boardChangeSchema.parse(restore)).toEqual(restore);
+    for (const more of [{ text: "" }, { picture: false }, { at: undefined }, { id: "audience" }]) {
+      expect(takes({ ...restore, ...more }), JSON.stringify(more)).toBe(false);
+    }
+    expect(takes({ do: "restore", id: NOTE, at })).toBe(false);
+    expect(takes({ do: "add", id: NOTE, at, picture: true })).toBe(false);
+  });
+
+  it("comes in with a place in the board's range and an id of its own form", () => {
+    expect(boardPlaceSchema.safeParse({ x: 20_000, y: -20_000 }).success).toBe(true);
+    expect(boardPlaceSchema.safeParse({ x: 20_001, y: 0 }).success).toBe(false);
+    expect(isPictureId(NOTE)).toBe(true);
+    expect([NOTE.toUpperCase(), "audience", `${NOTE}\n`].some((id) => isPictureId(id))).toBe(false);
   });
 });
 
@@ -288,7 +351,7 @@ describe("boardItemSchema: a row read back", () => {
     ["a note outside the range", { kind: "note", id: NOTE, at: { x: 0, y: -20_001 }, text: "" }],
     ["a note with a node's id", { kind: "note", id: "audience", at, text: "" }],
     ["a note with one key more", { kind: "note", id: NOTE, at, text: "", removedAt: null }],
-    ["another kind", { kind: "picture", id: NOTE, at }],
+    ["another kind", { kind: "link", id: NOTE, at }],
   ])("refuses %s", (_name, item) => {
     expect(reads(item)).toBe(false);
   });

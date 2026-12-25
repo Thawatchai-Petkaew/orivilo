@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { FOUNDATION_NODES } from "./foundation-marks";
+import { IMAGE_MAX_BYTES } from "../openrouter-image";
 import { BUSINESS_NODES } from "./place";
 
 /**
@@ -15,6 +16,11 @@ export const NOTE_MAX_LETTERS = 500;
 export const NOTE_MAX_CHARS = 1_500;
 /** The most notes on the board of one brand. */
 export const BOARD_NOTES_MAX = 50;
+/** The most reference pictures on the board of one brand, and the most bytes they may hold together. */
+export const BOARD_PICTURES_MAX = 20;
+export const BOARD_PICTURES_MAX_BYTES = 40_000_000;
+/** The longest side of a stored picture, in pixels: the server draws a larger one down to it. */
+export const BOARD_PICTURE_MAX_SIDE = 2_048;
 /** A place is a whole number of board pixels, from minus this to this. */
 export const BOARD_PLACE_MAX = 20_000;
 /** The most changes of one save. */
@@ -35,7 +41,7 @@ export const isBoardNode = (id: string): id is BoardNodeId =>
 
 /** The form of a node's id. The database holds the form and not the list, as a save does in step 1. */
 const NODE_ID = /^[a-z][a-z-]{0,39}$/;
-/** The form of a note's id: a UUID v4 that the page makes, in the lower case `randomUUID` gives. */
+/** The form of a note's id and a picture's: a UUID v4 the page makes, in `randomUUID`'s lower case. */
 const NOTE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -44,6 +50,10 @@ const noteId = z.string().regex(NOTE_ID);
 const coordinate = z.number().int().min(-BOARD_PLACE_MAX).max(BOARD_PLACE_MAX);
 const at = z.object({ x: coordinate, y: coordinate }).strict();
 export type BoardPlace = z.infer<typeof at>;
+/** A place by itself, for the door that takes a picture (ORV-383). */
+export const boardPlaceSchema = at;
+/** The form of a picture's id, for the same door. */
+export const isPictureId = (id: string): boolean => NOTE_ID.test(id);
 
 /**
  * The one way a note's text is cleaned, as it enters the field and again on the server: a tab becomes
@@ -93,12 +103,15 @@ export const boardChangeSchema = z.union([
   z.object({ do: z.literal("add"), id: noteId, at, text }).strict(),
   z.object({ do: z.literal("remove"), id: noteId }).strict(),
   z.object({ do: z.literal("restore"), id: noteId, at, text }).strict(),
+  // A picture has the same form of id as a note, so its `restore` says that it is one (ORV-383).
+  z.object({ do: z.literal("restore"), id: noteId, at, picture: z.literal(true) }).strict(),
 ]);
 export type BoardChange = z.infer<typeof boardChangeSchema>;
 
 /**
- * Why a change is refused alone while the rest of its save is stored: the note was removed, the brand
- * has its most notes, this app does not know the node, or the change breaks its own bounds.
+ * Why a change is refused alone while the rest of its save is stored: the note was removed or the
+ * picture is gone for good, the brand has its most notes or pictures, this app does not know the
+ * node, or the change breaks its own bounds.
  */
 export const BOARD_REFUSALS = ["gone", "full", "unknown", "invalid"] as const;
 export type BoardRefusal = (typeof BOARD_REFUSALS)[number];
@@ -113,6 +126,8 @@ export function checkBoardChange(
   return { ok: false, why: unknown ? "unknown" : "invalid" };
 }
 
+const side = z.number().int().min(1).max(BOARD_PICTURE_MAX_SIDE);
+
 /**
  * What stands on the board, as its row is read back and handed to the page. The letters of a stored
  * text are not counted again: a newer Unicode may count more of them, and the note would vanish.
@@ -125,6 +140,18 @@ export const boardItemSchema = z.discriminatedUnion("kind", [
       id: noteId,
       at,
       text: z.string().refine((s) => s.length <= NOTE_MAX_CHARS),
+    })
+    .strict(),
+  // What the server made of the file, and when it came: a picture's name counts them in that order.
+  z
+    .object({
+      kind: z.literal("picture"),
+      id: noteId,
+      at,
+      width: side,
+      height: side,
+      bytes: z.number().int().min(1).max(IMAGE_MAX_BYTES),
+      addedAt: z.iso.datetime(),
     })
     .strict(),
 ]);
