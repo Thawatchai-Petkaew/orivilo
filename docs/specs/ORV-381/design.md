@@ -51,7 +51,7 @@ With no node out of date and the step list closed, the same bar says one thing a
 | A node being drafted (row 6)      | What still works, a thin divider, then "AI กำลังร่างโนดนี้ รอสักครู่" in quiet ink |
 | A node that waits for another one | The same with "รอ จุดยืน ก่อน จึงจะร่างได้"                                        |
 
-It stands 12 px over the node, in the middle of it, and under the node when there is no room above. "ร่างใหม่" in the bar opens the dialog of section 6 and carries no cost: the dialog does.
+It stands 8 px over the node, in the middle of it, and under the node when there is no room above. "ร่างใหม่" in the bar opens the dialog of section 6 and carries no cost: the dialog does.
 
 ## 3. The menu
 

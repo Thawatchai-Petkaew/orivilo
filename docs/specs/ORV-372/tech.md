@@ -1,9 +1,9 @@
 ---
 issue: ORV-372
-spec: docs/specs/ORV-372/spec.md v2.3
+spec: docs/specs/ORV-372/spec.md v2.4
 design: docs/specs/ORV-372/design.md
 adr: docs/adr/0009-ai-through-openrouter.md and docs/adr/0018-image-generation-provider.md, one addition each, proposed in section 7
-version: 2.3
+version: 2.4
 author: architect
 date: 2026-12-25
 ---
@@ -268,11 +268,11 @@ PR 2, the drafts, after ORV-363, ORV-364, ORV-370 and ORV-376.
 
 PR 3, the board and the panel, after ORV-382's board PR.
 
-| Task | Files                                                                                                                                                                               | Test files                                                             | Overlaps         |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------- |
-| L9   | `canvas-board/CanvasBoard.tsx`, `graph.ts`, `canvas-edge/CanvasEdge.tsx`, `catalog/commands/canvas.yaml`, its generated module, both catalog entries, the stories                   | `CanvasBoard.test.ts`, `graph.test.ts`, `tests/check-commands.test.ts` | ORV-382          |
-| L10  | The panel's part, its stories, the messages of both languages                                                                                                                       | Its story tests, the strings test of `arrange`                         | None             |
-| L11  | The board page: the ports and the links in the graph, `canConnect`, `onLink`, the `runStep` that saves links first (`linksSaved`, section 5), one step of the history for one press | `ProjectBoard.test.tsx`: rows 1, 2, 3, 4, 6 and 10                     | ORV-382, ORV-383 |
+| Task | Files                                                                                                                                                                                                                                                                                                            | Test files                                                                                                                                                                         | Overlaps         |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| L9   | `canvas-board/CanvasBoard.tsx`, `graph.ts`, `canvas-edge/CanvasEdge.tsx`, `catalog/commands/canvas.yaml`, its generated module, both catalog entries, the stories                                                                                                                                                | `CanvasBoard.test.ts`, `graph.test.ts`, `tests/check-commands.test.ts`                                                                                                             | ORV-382          |
+| L10  | The panel's part, its stories, the messages of both languages                                                                                                                                                                                                                                                    | Its story tests, the strings test of `arrange`                                                                                                                                     | None             |
+| L11  | `apps/web/client/board-queue.ts` (`linksSaved`), `apps/web/client/board-history.ts` (one step for notes and links together); the board page: the ports and the links in the graph, `canConnect`, `onLink`, the `runStep` that saves links first (`linksSaved`, section 5), one step of the history for one press | `board-queue.test.ts`: the three ways to false, and a waiting note alone. `board-history.test.ts`: the one step there and back. `ProjectBoard.test.tsx`: rows 1, 2, 3, 4, 6 and 10 | ORV-382, ORV-383 |
 
 ## 9. Tests and reviews
 

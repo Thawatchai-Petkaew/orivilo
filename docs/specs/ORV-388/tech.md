@@ -1,7 +1,7 @@
 ---
 issue: ORV-388
 spec: docs/specs/ORV-388/spec.md v1.2
-version: 1.6
+version: 1.7
 author: strategy thread
 date: 2026-12-25
 ---
@@ -15,11 +15,11 @@ Read on `feature/ORV-374-run-on-board` at `cc2dcc7` and `feature/ORV-369-canvas-
 | PR  | Holds                                                                                              | Starts when `develop` has                                                 | Sections         |
 | --- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ---------------- |
 | A   | The engine: the line in the answer, the job, what a change would do, prompt 3, the evaluation sets | ORV-368, 369 slice a and 374. Colour, brand words and pictures join later | 2 to 5, 8, 9, 12 |
-| B   | The server: the door of a proposal, its row, using it, the wish of a picture round                 | PR A, PR S of ORV-381, and the servers of ORV-363, 370 and 376            | 6, 7, 10         |
-| C   | The screen: the proposal card, its place in the chat, the page                                     | PR B and ORV-385                                                          | 11               |
+| B   | The server: the door of a proposal, its row, using it, the wish of a picture round                 | Part 1 of PR A, PR S of ORV-381, and the servers of ORV-363, 370 and 376  | 6, 7, 10         |
+| C   | The screen: the proposal card, its place in the chat, the page                                     | PR B, part 2 of PR A, and ORV-385                                         | 11               |
 
 - **PR A can be built in the cloud,** as section 0 of `docs/specs/ORV-382/tech.md` says: no PR is opened there, every changed file is named, the guards are followed by hand. The recorded runs are made on the Mac.
-- **PR A enters `develop` in two parts.** A1, A3's code and A4 (a5f81ab, 3f333b0, 71a0730, d9c7c84) at any time: nothing a person meets changes. A2 with the cases (35a02b4, 259255a) holds prompt 3, which makes the chat speak of a change, so it goes in right before PR C, after PR B (release rule of 2026-12-25: a server that changes what a person sees enters `develop` right before its screen). Its test sets are recorded from its branch before that. Until then the chat answers with prompt 2. If the prompt has to go first for another reason, PR C is part of the same release.
+- **PR A enters `develop` in two parts.** Part 1 is A1, A3's code and A4 (a5f81ab, 3f333b0, 71a0730, d9c7c84), at any time: nothing a person meets changes. Part 2 is A2 whole, with the cases (35a02b4, 259255a), and task A5 on top of it: the events, the key `changes`, `chat-board-2` and prompt 3 stand and fall together, because prompt 3 explains that board and writes that line. It goes in right before PR C, after PR B. **PR B compiles without it:** its door, its row and its picture rounds use part 1 alone, and the one place where the chat's own route hands over what can be changed is A5, in part 2 (release rule of 2026-12-25: a server that changes what a person sees enters `develop` right before its screen). Its test sets are recorded from its branch before that. Until then the chat answers with prompt 2. If the prompt has to go first for another reason, PR C is part of the same release.
 - PR A brings the two functions ORV-381 needs for its rows 2 and 9 (section 8). Whichever card comes first builds them; there is one of each.
 - **No migration.** The two changes of the database this card needs go with PR S of ORV-381 (its section 5): several rows of one job on the same answers, and one option in a row of `business_draft`.
 
@@ -57,7 +57,7 @@ Why the draft is no part of the chat's answer: a model that writes the new text 
 - `change` or `pictures` goes out right before `end`, wherever the line stood. So the page knows that it is the last thing.
 - The model puts line breaks before the line. The page cuts white space at the end of a finished answer, or empty rows stay between the answer and its card.
 - **Tried on 2026-12-25:** a version of `decided()` and `chatEvents()` with these rules gives the same events for 22 written answers and 4,000 random ones, whether they come whole, letter by letter or in two halves. It lies in `/mnt/project-files/cloud-build/trial/ORV-388/` (`change-line.trial.ts`, with its test) for the builder of A2 to start from.
-- Both are new members of the closed union `chatEventSchema`, and a page that does not know them breaks off the answer. So the page says that it does: `chatInputSchema` gains `changes: z.literal(true).optional()`. Without it the route sends `{ t: "node", id }` in their place: a tab from before the release gets the button that opens the node.
+- Both are new members of the closed union `chatEventSchema`, and a page that does not know them breaks off the answer. So the page says that it does: `chatInputSchema` gains `changes: z.literal(true).optional()`. Without it the route sends `{ t: "node", id }` in their place: a tab from before the release gets the button that opens the node. The route reads the key in task A5, with part 2 of PR A.
 
 ## 3. What can be changed
 
@@ -107,7 +107,7 @@ export function pictureHoldOf(
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Model      | `AI_MODELS["node-change"]`: `anthropic/claude-sonnet-5.5`, the model of the other text jobs. One call, no retry, no second model, 20 seconds                                                                                                                  |
 | Prompt     | `change-prompt-1`: one constant base and one constant paragraph for each node. No value stands in it                                                                                                                                                          |
-| User data  | One JSON object: `board` (`chat-board-2`), `node`, `start` (what is to be changed) and `wish`                                                                                                                                                                 |
+| User data  | One JSON object: `board` (as `chatBoardOf` makes it: `chat-board-2` in the recorded run and wherever a person meets this job, section 0), `node`, `start` (what is to be changed) and `wish`                                                                  |
 | Answer     | Positioning, core idea: `{ statement }`, up to `POSITIONING_STATEMENT_MAX` and `CORE_IDEA_MAX`. Personality: only what changes, see below. Colour: one set in ORV-363's shape. Brand words: only the items that change, in ORV-376's own form                 |
 | Max tokens | 2,000 for a sentence, 2,500 for the others. The model thinks first, and that counts: up to 854 tokens in the recorded answers of the chat (ORV-369 tech notes). A bound costs nothing by itself; what is written is paid. The recorded run shows what is used |
 
@@ -254,7 +254,7 @@ export function previewOf(
 - **`previewOf`** puts the rows in that the press would write (a `StoredChoice`; a `StoredEntry` made by `storedPayloadOf`; the rows of ORV-363 and 376), runs `toBusinessView` on both, and calls `boardDiff`. No second rule about what rests on what: when the board's rules change, this list changes with them.
 - **`again`** takes the step of each marked node (`standing.again`), each step once, and adds `runEstimate` or `estimateRound`. **Then it looks once more:** a step that has to wait for another is held, so its node shows no `again` (`withoutHeld` in `view.ts`) and its cost would be missing. The drafts of the steps found are replaced as for `null` below, and the same marked nodes are read again, until none of them brings another step. Nodes that only this puts out of date do not count: they are the chain. A marked node that no step makes, or whose new draft is there already, adds nothing.
 - An example, right after a run: a new personality on other scales puts the core idea and the logo out of date. The first look finds the text step alone, US$0.015; the second finds the logo's round too, US$0.229 in all.
-- **A `null` value** is for ORV-381. On a node nobody has answered, the stored draft is replaced by one whose text equals no text there is. On an answered node nothing changes, because a new draft does not touch an answer. Its row 9 finds the chain with a loop: put `null` for every node of `again.steps`, and go on until no new node turns up.
+- **A `null` value** is for ORV-381. On a node nobody has answered, the stored draft is replaced by one whose text equals no text there is. On an answered node nothing changes, because a new draft does not touch an answer. Its rows 9 and 14 find the chain on this function with `redrawFrom` and `redrawStale` (section 14 of its tech notes).
 - After the press the page calls `boardDiff` on the view before and the view after, so "2 nodes changed, and 3 are out of date" is counted and not promised.
 
 ## 9. Limits, evaluation sets and money
@@ -332,18 +332,19 @@ export function previewOf(
 
 ## 13. Builder tasks and tests
 
-| Task | PR  | Files                                                                                                                                                                  | Overlaps          |
-| ---- | --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------- |
-| A1   | A   | `business/change.ts`: the nodes, `changeValueOf`, `changeKindOf`, `pictureHoldOf`, the schemas, `pictureWishOf`; exports                                               | None              |
-| A2   | A   | `business/chat.ts` (the line, the events, prompt 3), `business/chat-board.ts` (`chat-board-2`), the chat's evaluation set                                              | ORV-385           |
-| A3   | A   | `business/change-draft.ts`, `openrouter.ts` (`AI_MODELS`), `business/change-eval/`, `scripts/probe/openrouter-change-record.mjs`, the paragraph on the job in ADR 0009 | None              |
-| A4   | A   | `business/board-diff.ts`                                                                                                                                               | ORV-381           |
-| B1   | B   | `packages/auth/src/change.ts`, `positioning.ts`, `foundation.ts`, `rate-limit.ts`, `log.ts`, `index.ts`; `.claude/rules/security.md` rule 6                            | ORV-363, 376, 381 |
-| B2   | B   | `apps/web/app/api/change/route.ts`, `apps/web/server/change.ts`, `ai-draft.ts`; `chat/route.ts` and `server/chat.ts` (the events)                                      | ORV-385           |
-| B3   | B   | `run-actions.ts`, `run-step.ts`, the doors of the logo and the mood board, `logo-image.ts`, `mood-image.ts`; the two ADR additions                                     | ORV-364, 370, 372 |
-| C1   | C   | `proposal-card/`, its tokens, stories and catalog entry                                                                                                                | None              |
-| C2   | C   | `canvas-chat/CanvasChat.tsx`; `canvas-board/context.ts` and `CanvasBoard.tsx` (`with`); their stories and catalog entries                                              | ORV-381, 385, 387 |
-| C3   | C   | `apps/web/client/proposals.ts`, `ask-chat.ts`, `ProjectBoard.tsx`, the messages of both languages                                                                      | ORV-381, 382, 385 |
+| Task | PR        | Files                                                                                                                                                                    | Overlaps          |
+| ---- | --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------- |
+| A1   | A         | `business/change.ts`: the nodes, `changeValueOf`, `changeKindOf`, `pictureHoldOf`, the schemas, `pictureWishOf`; exports                                                 | None              |
+| A2   | A         | `business/chat.ts` (the line, the events, prompt 3), `business/chat-board.ts` (`chat-board-2`), the chat's evaluation set                                                | ORV-385           |
+| A3   | A         | `business/change-draft.ts`, `openrouter.ts` (`AI_MODELS`), `business/change-eval/`, `scripts/probe/openrouter-change-record.mjs`, the paragraph on the job in ADR 0009   | None              |
+| A4   | A         | `business/board-diff.ts`                                                                                                                                                 | ORV-381           |
+| A5   | A, part 2 | `chat/route.ts` and `server/chat.ts`: `chatChangesOf(board)` and the question go to `chatEvents` when `changes` is true; a test of the route with the key and without it | A2, ORV-385       |
+| B1   | B         | `packages/auth/src/change.ts`, `positioning.ts`, `foundation.ts`, `rate-limit.ts`, `log.ts`, `index.ts`; `.claude/rules/security.md` rule 6                              | ORV-363, 376, 381 |
+| B2   | B         | `apps/web/app/api/change/route.ts`, `apps/web/server/change.ts`, `ai-draft.ts`                                                                                           | ORV-385           |
+| B3   | B         | `run-actions.ts`, `run-step.ts`, the doors of the logo and the mood board, `logo-image.ts`, `mood-image.ts`; the two ADR additions                                       | ORV-364, 370, 372 |
+| C1   | C         | `proposal-card/`, its tokens, stories and catalog entry                                                                                                                  | None              |
+| C2   | C         | `canvas-chat/CanvasChat.tsx`; `canvas-board/context.ts` and `CanvasBoard.tsx` (`with`); their stories and catalog entries                                                | ORV-381, 385, 387 |
+| C3   | C         | `apps/web/client/proposals.ts`, `ask-chat.ts`, `ProjectBoard.tsx`, the messages of both languages                                                                        | ORV-381, 382, 385 |
 
 | Row      | Proof                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -411,6 +412,7 @@ Also: `docs/specs/ORV-369/spec.md` and `tech.md` section 12 (slice b lives here 
 
 ## Changelog
 
+- v1.7 (2026-12-25), after the review of the second documents PR (finding F1): part 2 of PR A holds the events, the key, `chat-board-2` and prompt 3 together, and the chat's own route is wired there (task A5), not in B2. So PR B compiles on part 1 (sections 0, 2, 4, 13). ORV-381 finds its chain with `redrawFrom` (section 8).
 - v1.6 (2026-12-25), after the whole of PR A (head 259255a): it enters `develop` in two parts, and prompt 3 only right before its screen (section 0). At most eight spaces on each side of the word `change` in the line (section 2); the other differences of its report stand as built.
 - v1.5 (2026-12-25), after the first part of PR A (head 71a0730): room for thinking in the token bounds, and 300 characters for `person` (section 4); how the wish of a picture has names taken out (section 10).
 - v1.4 (2026-12-25), after the review of the planning documents (ORV-110 comment 11584): the ADR 0009 addition names every pair of jobs, and says that a message counts as the press for a proposal, with its cost told (sections 1, 9, 15; an open default, item 25). "Show on the board" is built here and no longer waits for ORV-381 (sections 0, 11, 13). What a caller hands a picture door (section 10), and how the refusal of ADR 0018 decision 3 reads for the note (section 15).
