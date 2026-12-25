@@ -1,14 +1,14 @@
 ---
 issue: ORV-382
 lane: L
-version: 2
+version: 2.1
 ---
 
 # ORV-382: arrange the board by hand and add notes, with undo and redo
 
 ## Acceptance criteria
 
-The numbers and the words of the rows are the card's. Words in quotes are proposals until the look is checked beside the prototype.
+The numbers and the words of the rows are the card's. The look and every word: `design.md`.
 
 | #   | Given                                                     | When                                                                                      | User sees                                                                                                                                                                                                                                | Data effect                                                                             |
 | --- | --------------------------------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
@@ -17,7 +17,7 @@ The numbers and the words of the rows are the card's. Words in quotes are propos
 | 3   | The person has arranged the board                         | They press "จัดให้เป็นระเบียบ" / "Tidy up"                                                | Every node back in the brand's own layout. One undo brings the person's layout back                                                                                                                                                      | The places are saved                                                                    |
 | 4   | The board is open                                         | They add a note from the tool rail, the right-click menu or the keyboard, and write in it | The note, with their text as text: an address in it is not a link, and nothing is fetched. A counter from the length bound; a text past it stays on the note, marked as not saved. The reason in words when the brand has its most notes | The note is saved: at most 500 letters each and 50 on a brand                           |
 | 5   | They moved, tidied, added, wrote in or removed something  | They undo or redo, by button or by keyboard                                               | The change taken back or made again, and the control's words say which change it is. An AI draft, a pick and an edited text are never touched                                                                                            | The same saves as the change itself. The history is kept in the page only               |
-| 6   | One of the brand's own nodes or links is selected         | They press Delete                                                                         | It stays, and one line says that the brand's own nodes cannot be removed                                                                                                                                                                 | None                                                                                    |
+| 6   | One of the brand's own nodes or links is selected         | They press Delete                                                                         | It stays, and one line says that the brand's own nodes cannot be deleted                                                                                                                                                                 | None                                                                                    |
 | 7   | A keyboard, or a pointer that cannot drag                 | They arrange the board                                                                    | The arrow keys move the selected node, and every action has a button (WCAG 2.2, 2.5.7)                                                                                                                                                   | As rows 1, 3 and 4                                                                      |
 | 8   | The same board is open in two tabs, or for two people     | Both change it                                                                            | The last save of a node's place wins. A removed note does not come back by itself: a tab that still showed it says that it was removed, and offers to put it back when it holds words that were not saved                                | A change that cannot be applied is refused alone, and the rest of the same save is kept |
 | 9   | A project the person cannot open                          | Anything is sent for it                                                                   | The one `not-found` answer                                                                                                                                                                                                               | Nothing is stored                                                                       |
@@ -54,5 +54,6 @@ Reference pictures (ORV-383), a website link as its own node, frames around a gr
 
 ## Changelog
 
+- v2.1 (2026-12-25): the look, `design.md`, measured from the approved prototype and tried with our components. The answer to a press stands at the top centre and not in the status line. In English a saved thing is deleted, not removed.
 - v2 (2026-12-25): after the review of operations against the code of rounds 1, 3 and 4: rows 4 and 8, and the tech notes throughout.
 - v1 (2026-12-25): first version, from the card.

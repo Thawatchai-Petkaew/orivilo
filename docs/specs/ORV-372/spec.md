@@ -1,14 +1,14 @@
 ---
 issue: ORV-372
 lane: L
-version: 2
+version: 2.1
 ---
 
 # ORV-372: a person links nodes by hand, and the node it goes into uses it in its next draft
 
 ## Acceptance criteria
 
-The numbers of the rows are the card's. Words in quotes are proposals until the look is checked beside the prototype.
+The numbers of the rows are the card's. The look and every word: `design.md`.
 
 | #   | Given                                                      | When                                                                                                                                  | User sees                                                                                                                                                                                                              | Data effect                                                                                                   |
 | --- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -60,5 +60,6 @@ A link that takes the place of another one, dropping a link on the empty board t
 
 ## Changelog
 
+- v2.1 (2026-12-25): the look, `design.md`, drawn on the approved prototype with the links this card allows. The words on a link stand where no card covers them; a refusal names only the nodes that take this source.
 - v2 (2026-12-25): after the review of operations: the colour takes no link, a competitor's name is taken out instead of the link being refused, row 7 moves to the second PR, and what the evaluation sets really hold.
 - v1 (2026-12-25): first version, from the card.

@@ -1,14 +1,14 @@
 ---
 issue: ORV-383
 lane: L
-version: 2
+version: 2.1
 ---
 
 # ORV-383: a person adds their own reference pictures to the board
 
 ## Acceptance criteria
 
-The numbers of the rows are the card's. Words in quotes are proposals until the look is checked beside the prototype.
+The numbers of the rows are the card's. The look and every word: `design.md`.
 
 | #   | Given                                                     | When                                                                                                         | User sees                                                                                                                                                                                                                                                                                           | Data effect                                                                                                                                                |
 | --- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -53,5 +53,6 @@ Dropping a file on the board (ORV-256), a picture as an input for a draft, readi
 
 ## Changelog
 
+- v2.1 (2026-12-25): the look, `design.md`, with the dialog composed of our real components, which need no change for it. The dialog closes once every chosen file is taken; the file's own name shows only where a file was refused.
 - v2 (2026-12-25): after the review of operations: row 2, and in the tech notes the look at a file before it is opened, the three states of a stored picture, the second decision record and the closed way to delete a workspace.
 - v1 (2026-12-25): first version, from the card.

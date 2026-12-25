@@ -1,8 +1,9 @@
 ---
 issue: ORV-383
-spec: docs/specs/ORV-383/spec.md v2
+spec: docs/specs/ORV-383/spec.md v2.1
+design: docs/specs/ORV-383/design.md
 adr: docs/adr/0015-standards-and-required-controls.md (decision 11) and docs/adr/0018-image-generation-provider.md, one addition each, proposed in section 8
-version: 2
+version: 2.1
 author: architect
 date: 2026-12-25
 ---
@@ -148,11 +149,12 @@ A picture that is off the board is a 404 from that moment. Undo makes it readabl
 
 ## 7. On the page
 
-- **The dialog** is `FileUpload` with `IMAGE_UPLOAD_LIMITS`, the line with the room that is left, and the two sentences of row 1. `judgeFiles` refuses a file that the browser reports as another kind, which is a courtesy; the server decides, by content. The room is 20 and 40 MB less the pictures the page holds; a second tab can make it wrong, and then the server says so.
-- **`apps/web/client/picture-upload.ts`,** pure states with `fetch` passed in: `waiting`, `sending`, `stored`, `failed` with its reason. One file is sent at a time. A file gets its id and its node at once and shows from the browser's own memory (`blob:`, which the content policy already allows).
+- **The look** of the dialog and of every state of a picture: `design.md`.
+- **The dialog** is `FileUpload` with `IMAGE_UPLOAD_LIMITS` (`maxFiles` is the smaller of 5 and the pictures that still fit), the line with the room that is left, and the two sentences of row 1. It shows no list of files and closes once every chosen one is taken, because each stands on the board at that moment with its own state. A refused file keeps it open. With no room an `Alert` stands in place of the field. `judgeFiles` refuses a file that the browser reports as another kind, which is a courtesy; the server decides, by content. The room is 20 and 40 MB less the pictures the page holds; a second tab can make it wrong, and then the server says so.
+- **`apps/web/client/picture-upload.ts`,** pure states with `fetch` passed in: `waiting`, `sending`, `stored`, `failed` with its reason. Each holds the file's own name, for the page alone. One file is sent at a time. A file gets its id and its node at once and shows from the browser's own memory (`blob:`, which the content policy already allows).
 - A picture that is not stored yet is in no save. Its later place follows as a `set` once it is stored. One that is taken away or undone while it is sent is not aborted, because the server may finish it all the same: the page waits for the answer and then sends `remove`. After a reload an unfinished one is gone.
-- **The node** is `CanvasNode` with `own: true` and `NodeImages` with one picture, 240 wide as in the prototype, the whole picture in view, lazily read. Under it "ไม่ส่งให้ AI และไม่อยู่ใน Brand Book" / "Not sent to AI and not in the Brand Book". Opening it large is what `NodeImages` does for a logo draft.
-- **Its name** counts the pictures of the board by the time they were added. The file's own name is shown in the dialog while it uploads, and is never sent.
+- **The node** is `CanvasNode` with `own: true` and `NodeImages` with one picture, 240 wide as in the prototype, the whole picture in view at its own shape, in a box of 64 to 444 px, lazily read. Under it "ไม่ส่งให้ AI และไม่อยู่ใน Brand Book" / "Not sent to AI and not in the Brand Book". Opening it large is what `NodeImages` does for a logo draft.
+- **Its name** counts the pictures of the board by the time they were added. The file's own name shows in two places only, so that a person knows which of five files is meant: where the dialog refuses one, and on a picture that the server refused by its content. It is never sent.
 - **Undo** gains two rows: adding a picture (`remove`, and `restore` to do it again) and removing one (`restore`).
 
 ## 8. The decision records

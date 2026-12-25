@@ -1,8 +1,9 @@
 ---
 issue: ORV-372
-spec: docs/specs/ORV-372/spec.md v2
+spec: docs/specs/ORV-372/spec.md v2.1
+design: docs/specs/ORV-372/design.md
 adr: docs/adr/0009-ai-through-openrouter.md and docs/adr/0018-image-generation-provider.md, one addition each, proposed in section 7
-version: 2
+version: 2.1
 author: architect
 date: 2026-12-25
 ---
@@ -85,6 +86,7 @@ The last column is the PR that brings the logo mark's cell. The whole column of 
 | `empty`     | The source has no text (section 4)                                                             | "{source} ยังไม่มีข้อมูลให้ใช้" / "{source} has nothing to use yet."                                                                   |
 | `full`      | Three links into the target stand                                                              | "เชื่อมเพิ่มได้ไม่เกินสามโนด เอาเส้นหนึ่งออกก่อน" / "You can link up to three nodes. Remove one first."                                |
 
+- `{targets}` names only the nodes that take a link **from this source**: from the brand words the mood board alone, from Positioning both. When there is none, the sentence ends after its first part: "{target} ยังรับเส้นที่ลากเองไม่ได้" / "{target} takes no links of your own yet."
 - A node's name has a space on both sides, as in the app's other sentences and in the prototype.
 - `linkProblem(links, from, to)` answers all but `empty` and the two cases of `used` that hang on a text, from the nodes and the links alone. **The server asks this one,** under the project lock.
 - The page also asks for the source's text, before it says `full`. When the server drafts, it looks at the text again, so a link stored with an empty source does no harm.
@@ -186,6 +188,8 @@ The last row also covers a text with nothing left after the cleaning: an audienc
 
 ## 6. The board and the panel
 
+The look of everything below, with every measure and what each component gains: `design.md`.
+
 **`CanvasBoard`, variant `arrange`.** `canConnect` and `own` are in ORV-382's notes, section 8. One prop is missing there:
 
 ```ts
@@ -203,12 +207,12 @@ onLink?: (link: { source: string; target: string }) => void;
 | While a link is dragged     | Look and words                                                                                                                                                                                                     |
 | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | A node that can take it     | The ring of the prototype, and "รับเส้นนี้ได้" / "Can take this link" on the card                                                                                                                                  |
-| Every other node            | Steps back, and can still be read                                                                                                                                                                                  |
+| Every other node            | What stands on it steps back and can still be read; its ground stays solid                                                                                                                                         |
 | At the pointer, over a node | One line: the reason, or "ปล่อยเพื่อให้ {target} ใช้ {source} ด้วยในการร่างครั้งถัดไป" / "Drop, and {target} uses {source} too in its next draft." The status region says it once for each node, not for each move |
 | Dropped on the empty board  | Nothing changes, and one line says where a link can go                                                                                                                                                             |
 
-- **The person's own link** has a dash of its own (not the dash of `reference`, which has a meaning), the words "คุณเชื่อมเอง" / "Linked by you" at rest, and one button on it, "เอาเส้นจาก {source} ไป {target} ออก" / "Remove the link from {source} to {target}". Delete on a selected link does the same through `onRemove`.
-- **Keyboard:** `node.connect` (key C) joins `ARRANGE_ALLOWED` when the host passes `canConnect`. The arrow keys go through the nodes that can take the link, nearest first, Enter links, Escape stops. With no such node the status line gives the reason of the nearer of the two targets.
+- **The person's own link** has a dash of its own (not the dash of `reference`, which has a meaning), the words "คุณเชื่อมเอง" / "Linked by you" at rest, at the first place on the line that no card covers (`own-pill-1`, `design.md` section 2), and one button on it, "เอาเส้นจาก {source} ไป {target} ออก" / "Remove the link from {source} to {target}". Delete on a selected link does the same through `onRemove`.
+- **Keyboard:** `node.connect` (key C) joins `ARRANGE_ALLOWED` when the host passes `canConnect`. The arrow keys go through the nodes that can take the link, nearest first, Enter links, Escape stops. With no such node an answer at the top centre (`docs/specs/ORV-382/design.md` section 5) gives the reason of the nearer of the two targets.
 - `edit` and `present` do not change. Stories: a link while dragged, over a node that takes it, over one that refuses, the person's link beside the brand's, a link that is not used now; Thai and English, both modes. The catalog entries of `CanvasBoard` and `CanvasEdge` change in the same PR.
 
 **The panel** of the two nodes gets a part "ใช้ข้อมูลจากโนดอื่นด้วย" / "Also use another node": the person's links, each with its text as section 4 shows it and a remove press, and a menu with only the nodes that would change something. At three the menu gives way to the words of `full`. The line about what is sent stands under it.
