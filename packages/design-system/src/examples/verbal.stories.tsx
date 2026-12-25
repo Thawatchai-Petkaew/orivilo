@@ -19,7 +19,15 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { fill, type Messages } from "../i18n/messages/index";
 import { BusinessBoardScreen } from "./business-board";
 import { DRAFT_MODEL_ID, POSITIONING_STATEMENTS, SAVED_AT } from "./business-fixtures";
-import { en, FixtureNote, inEnglish, ScreenBox, textOf, th } from "./business-story-helpers";
+import {
+  atWindow,
+  en,
+  FixtureNote,
+  inEnglish,
+  ScreenBox,
+  textOf,
+  th,
+} from "./business-story-helpers";
 import { nodeTitle } from "./business-text";
 import { coreIdeaEntry, CORE_IDEA_TEXT, givenEntry } from "./foundation-fixtures";
 
@@ -338,6 +346,7 @@ async function agreePlay(root: HTMLElement, m: Messages) {
   await expect(panel.querySelectorAll("[data-part]")).toHaveLength(4);
   await expect(primaries(panel)).toHaveLength(1);
   const values = part("values");
+  await expect(button(values, "edit")).toHaveAttribute("data-variant", "ghost");
   const use = button(values, "use");
   await expect(use).toHaveAccessibleName(`${m.business.verbal.use} ${m.business.book.page.values}`);
   use.scrollIntoView({ block: "center" });
@@ -358,6 +367,7 @@ async function agreePlay(root: HTMLElement, m: Messages) {
   for (const id of ["vision", "voice", "messages"] as const)
     await expect(button(part(id), "use")).not.toBeNull();
   await expect(textOf(values)).toContain(m.business.next.rail.done);
+  await expect(button(values, "edit")).toHaveAttribute("data-variant", "secondary");
   await expect(textOf(part("vision"))).toContain(m.business.mark.check);
   await expect(textOf(panel)).toContain(fill(m.business.verbal.checked, { n: "1", total: "4" }));
 }
@@ -471,6 +481,11 @@ async function stalePlay(root: HTMLElement, m: Messages) {
   await expect(textOf(part("vision"))).toContain("Our mission");
   await expect(textOf(part("vision"))).toContain(words.vision.mission);
   await expect(textOf(part("values"))).toContain(m.business.mark.check);
+  // Two elements, never two sentences run into one.
+  const bare = (text: string) => text.replaceAll("\u200B", "");
+  await expect(
+    [...part("vision").querySelectorAll("[data-why]")].map((p) => bare(textOf(p))),
+  ).toEqual([bare(m.business.panel.sourceChanged), bare(m.business.panel.keeps)]);
   await userEvent.click(button(part("vision"), "use-draft"));
   await waitFor(() => expect(headName(part("vision"))).toHaveFocus());
   await expect(textOf(part("vision"))).not.toContain("Our mission");
@@ -570,3 +585,68 @@ async function lackingPlay(root: HTMLElement, m: Messages) {
 const LACKING = ["vision", "voice"] as const;
 export const DraftLacksTwoParts: Story = story({ drafted: LACKING }, th, lackingPlay);
 export const DraftLacksTwoPartsEnglish: Story = story({ drafted: LACKING }, en, lackingPlay);
+
+// ----- 8. a space is no new word -----
+
+async function spacePlay(root: HTMLElement, m: Messages) {
+  const { part } = await openWords(root, m);
+  const vision = part("vision");
+  await userEvent.click(button(vision, "edit"));
+  await userEvent.type(fields(vision)[0] as Element, " ");
+  await userEvent.click(button(vision, "save"));
+  await waitFor(() => expect(fields(vision)).toHaveLength(0));
+  await expect(enter).not.toHaveBeenCalled();
+}
+export const SavingASpaceSendsNothing: Story = story(
+  { drafted: ALL, entries: [agreedEntry("th")] },
+  th,
+  spacePlay,
+);
+
+// ----- 9. a port's name stays beside its port after the board has glided (sign-off V3) -----
+
+async function portsPlay(root: HTMLElement) {
+  await atWindow(1280, 800, async () => {
+    await waitFor(() => expect(card(root).style.visibility).not.toBe("hidden"));
+    const pane = () => (root.querySelector(".react-flow") as HTMLElement).getBoundingClientRect();
+    const inside = () => card(root).getBoundingClientRect().right <= pane().right;
+    // The card starts past the window's edge, and the keyboard's focus brings it in.
+    await waitFor(() => expect(inside()).toBe(false));
+    for (let i = 0; i < 200 && document.activeElement !== card(root); i++) await userEvent.tab();
+    await expect(card(root)).toHaveFocus();
+    await waitFor(() => expect(inside()).toBe(true), { timeout: 4_000 });
+    const names = [...card(root).querySelectorAll<HTMLElement>(".ds-port__label")];
+    await expect(names.length).toBeGreaterThan(0);
+    await waitFor(() => {
+      for (const name of names) {
+        const box = name.getBoundingClientRect();
+        // Moved only by what the window would cut, which is nothing here.
+        if (box.width > 0 && box.right < pane().right - 1 && box.left > pane().left + 1)
+          expect(name.style.transform).toBe("");
+      }
+    });
+  });
+}
+export const PortNamesAfterAGlide: Story = story({ drafted: ALL }, en, portsPlay);
+
+// ----- 10. the slot at 360: the button by the pill, the sentence under both (sign-off V5) -----
+
+async function slotPlay(root: HTMLElement, m: Messages) {
+  await atWindow(360, 640, async () => {
+    const { panel } = await openWords(root, m);
+    const slot = panel.querySelector("[data-node-slot]") as HTMLElement;
+    const box = (selector: string) =>
+      (slot.querySelector(selector) as HTMLElement).getBoundingClientRect();
+    const pill = box("[data-node-mark]");
+    const press = box("[data-slot-action]");
+    const lines = box("[data-slot-lines]");
+    await expect(press.top, "one row with the pill").toBeLessThan(pill.bottom);
+    await expect(press.left, "beside the pill").toBeGreaterThanOrEqual(pill.right);
+    await expect(lines.top, "under the button").toBeGreaterThanOrEqual(press.bottom);
+    await expect(Math.round(lines.width), "the whole width").toBe(
+      Math.round(slot.getBoundingClientRect().width),
+    );
+  });
+}
+export const FailedSlotOnAPhone: Story = story({ failed: true }, th, slotPlay);
+export const FailedSlotOnAPhoneEnglish: Story = story({ failed: true }, en, slotPlay);

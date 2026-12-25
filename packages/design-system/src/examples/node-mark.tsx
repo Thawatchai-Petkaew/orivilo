@@ -153,7 +153,13 @@ function reasonLine(
   reason: RunReason,
   retryAt: number | null,
 ): string {
-  return id === "verbal" && (reason === "failed" || reason === "ai-failed")
+  const gaveNothing: readonly RunReason[] = [
+    "failed",
+    "ai-failed",
+    "ai-rate-limited",
+    "ai-spend-cap",
+  ];
+  return id === "verbal" && gaveNothing.includes(reason)
     ? m.business.verbal.failed
     : failureReason(m, locale, reason, retryAt);
 }
@@ -984,6 +990,9 @@ export function NodeSlot({
         ? m.business.mark.before
         : reasonLine(m, locale, id, reason ?? "failed", mark.retryAt),
     });
+    // The words' line says what to do; a limit's own line, with when AI works again, follows it.
+    if (id === "verbal" && reason === "ai-rate-limited" && !mark.held && mark.retryAt !== null)
+      lines.push({ text: failureReason(m, locale, reason, mark.retryAt) });
     const label = retryLabel(m, locale, mark.step);
     if (can && label !== null) action = { step: mark.step, label };
   } else if (mark.kind === "offline") {
@@ -1032,13 +1041,15 @@ export function NodeSlot({
       </Button>
     );
   return (
-    <div className="flex min-w-0 shrink-0 flex-wrap items-start gap-3" data-node-slot="">
-      {/* At 360 px in English the button goes under the pill, and the words stay whole. */}
-      <div role="status" className="flex min-w-min flex-1 flex-col gap-1">
+    <div className="flex min-w-0 shrink-0 flex-wrap items-start gap-x-3 gap-y-1" data-node-slot="">
+      {/* The pill and the button share the first row, and the sentences stand under both over the
+          whole width. The button goes under the pill only where the two do not fit, so the status
+          gives its two halves to this row. */}
+      <div role="status" className="contents">
         {/* The card's own pill, its spinner with it. The line keeps its height in every state, so
             the body under it stands still. */}
         <div
-          className="flex min-h-6 min-w-0 flex-wrap items-center gap-2"
+          className="flex min-h-6 min-w-min flex-1 flex-wrap items-center gap-2"
           data-node-mark={mark.kind}
           data-node-state={nodeState(view, id)}
         >
@@ -1048,28 +1059,32 @@ export function NodeSlot({
             <p className={FIELD_NOTE}>{frame.made.word}</p>
           ) : null}
         </div>
-        {drawing ? (
-          <div className="flex min-w-0 items-start gap-1" data-drawing="">
-            <Spinner decorative />
-            <p className={FIELD_NOTE}>
-              <Phrases text={`${m.business.run.drawing} ${m.business.run.usual.logo}`} />
-            </p>
+        {!drawing && lines.length === 0 && failure === undefined ? null : (
+          <div className="order-1 flex w-full min-w-0 flex-col gap-1" data-slot-lines="">
+            {drawing ? (
+              <div className="flex min-w-0 items-start gap-1" data-drawing="">
+                <Spinner decorative />
+                <p className={FIELD_NOTE}>
+                  <Phrases text={`${m.business.run.drawing} ${m.business.run.usual.logo}`} />
+                </p>
+              </div>
+            ) : null}
+            {lines.map((line) => (
+              <p
+                key={line.text}
+                className={
+                  line.danger ? "text-body-sm text-feedback-danger-fg" : `${FIELD_NOTE} text-pretty`
+                }
+              >
+                <Phrases text={line.text} />
+              </p>
+            ))}
+            {failure === undefined ? null : (
+              <p className="text-body-sm text-feedback-danger-fg" data-step-failure="">
+                {failure}
+              </p>
+            )}
           </div>
-        ) : null}
-        {lines.map((line) => (
-          <p
-            key={line.text}
-            className={
-              line.danger ? "text-body-sm text-feedback-danger-fg" : `${FIELD_NOTE} text-pretty`
-            }
-          >
-            <Phrases text={line.text} />
-          </p>
-        ))}
-        {failure === undefined ? null : (
-          <p className="text-body-sm text-feedback-danger-fg" data-step-failure="">
-            {failure}
-          </p>
         )}
       </div>
       {offline && onLook !== undefined ? (
@@ -1079,7 +1094,7 @@ export function NodeSlot({
       ) : own ? (
         // Beside the lines two buttons would leave the words no room, so they take their own row.
         keep === null && run === null ? null : (
-          <div className="flex w-full flex-wrap gap-2" data-slot-row="">
+          <div className="order-2 mt-2 flex w-full flex-wrap gap-2" data-slot-row="">
             {keep}
             {run}
           </div>

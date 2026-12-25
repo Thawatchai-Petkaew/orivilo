@@ -29,12 +29,12 @@ export type VerbalFields =
   | { part: "voice"; samples: Record<SampleKey, string>; lines: VoiceLine[] }
   | { part: "messages"; rows: MessageRow[] };
 
-/** The typed text of one part. `from` and `sent` tell a save that landed (`editorDone`). */
+/** The typed text of one part. `from` and `sent` tell a save that landed (`verbalHeld`). */
 export type VerbalPartEditor = {
   fields: VerbalFields;
   /** The draft that filled the fields, sent with the save. */
   draft?: string | undefined;
-  from: string;
+  from?: string | undefined;
   sent?: boolean | undefined;
 };
 
@@ -46,7 +46,11 @@ export const wordsOf = (words: ViewWords) => ({
   messages: "messages" in words ? words.messages : [],
 });
 
-/** The saved answer of a part as one string: it changes when a save of the part lands. */
+/** The person's stored words of a part: only a save of the part changes them. */
+export const savedSignature = (part: VerbalPart): string | undefined =>
+  part.by === "person" ? JSON.stringify([part.label?.label, part.words]) : undefined;
+
+/** A part as one string: it changes when anything the screen shows of it does. */
 export const partSignature = (part: VerbalPart): string =>
   JSON.stringify([part.by, part.is, part.label?.label, part.words]);
 
@@ -58,8 +62,10 @@ export type VerbalEditor = {
 };
 
 /**
- * The editor without the parts whose typed text was saved (`editorDone`), and null when none is
- * left. A part whose save was refused keeps its text.
+ * The editor without the parts whose typed text was saved, and null when none is left. A save
+ * landed when the person's stored words changed, or when the part is theirs and holds what was
+ * typed ("still right"). A source or a draft that changes drops nothing: a refused save may stand
+ * behind it (design 3.3).
  */
 export function verbalHeld(
   node: VerbalNode,
@@ -69,7 +75,15 @@ export function verbalHeld(
   const done = node.parts
     .filter((part) => {
       const entry = editor.parts[part.id];
-      return entry !== undefined && editorDone(entry, partSignature(part), refused(part.id));
+      if (entry === undefined) return false;
+      const failed = refused(part.id);
+      if (editorDone(entry, savedSignature(part) ?? null, failed)) return true;
+      return (
+        entry.sent === true &&
+        !failed &&
+        part.is === "person" &&
+        sentWords(entry.fields) === sentWords(fieldsOf(part.id, part.words, []))
+      );
     })
     .map((part) => part.id);
   if (done.length === 0) return editor;
@@ -80,12 +94,16 @@ export function verbalHeld(
   return Object.keys(parts).length === 0 ? null : { node: "verbal", parts, active };
 }
 
-/** The most lines of the voice, and the words they stand for: a saved line's, then the personality's. */
+/**
+ * The most lines of the voice: one for each word of the personality as it stands, with what was
+ * saved under it, then saved lines of other words while there is room.
+ */
 function linesOf(saved: readonly VoiceLine[], words: readonly string[]): VoiceLine[] {
-  const added = words
-    .filter((word) => !saved.some((line) => line.word === word))
-    .map((word) => ({ word, sounds: "", avoid: "" }));
-  return [...saved.map((line) => ({ ...line })), ...added].slice(0, VERBAL_KEPT.lines);
+  const standing = words.map(
+    (word) => saved.find((line) => line.word === word) ?? { word, sounds: "", avoid: "" },
+  );
+  const others = saved.filter((line) => !words.includes(line.word));
+  return [...standing, ...others].slice(0, VERBAL_KEPT.lines).map((line) => ({ ...line }));
 }
 
 /** The fields of a part, filled with what stood there; `voiceWords` are the personality's. */
@@ -151,6 +169,12 @@ export function payloadOf(fields: VerbalFields, draft: string | undefined): Entr
     case "messages":
       return request("verbal-messages", { messages: fields.rows.map(({ text }) => ({ text })) });
   }
+}
+
+/** The words as the server reads them (trimmed), for comparing; null where it would refuse them. */
+export function sentWords(fields: VerbalFields): string | null {
+  const checked = checkEntry({ projectId: NO_PROJECT, ...payloadOf(fields, undefined) });
+  return checked.ok ? JSON.stringify(checked.entry.payload) : null;
 }
 
 /**

@@ -745,4 +745,40 @@ describe("the brand words' node", () => {
       made: { by: "ai", word: m.business.draft.by },
     });
   });
+
+  it.each([
+    ["failed", null],
+    ["ai-failed", null],
+    ["ai-rate-limited", Date.parse("2099-01-01T07:40:00.000Z")],
+    ["ai-rate-limited", null],
+    ["ai-spend-cap", null],
+  ] as const)("says the person can write it after %s (%s)", (reason, retryAt) => {
+    const base = runFixture("en", "done");
+    const run = base.run;
+    if (!run) throw new Error("no run");
+    const view: BusinessView = {
+      ...base,
+      foundation: base.foundation.map((node) =>
+        node.id === "verbal"
+          ? ({
+              ...node,
+              parts: all("none", null),
+              draft: null,
+              state: "empty",
+              standing: { is: "none", by: null, again: null, waitsFor: [] },
+            } as Words)
+          : node,
+      ),
+      run: {
+        ...run,
+        steps: run.steps.map((step) =>
+          step.id === "verbal" ? { ...step, state: "failed", reason, retryAt } : step,
+        ),
+      },
+    };
+    expect(nodeFrameFor(m, "en", view, "verbal")).toMatchObject({
+      state: "failed",
+      reason: m.business.verbal.failed,
+    });
+  });
 });

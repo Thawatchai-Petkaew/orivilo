@@ -648,9 +648,17 @@ export function ColorView({
               // The offered colour the card shows stands here too (ORV-374 D5), as AI's, never as
               // the rules'.
               <>
-                <p className="text-body-md" data-offered>
-                  {familyWord(m, node.carried.family)}
-                </p>
+                <div className="flex min-w-0 flex-wrap items-center gap-2" data-offered>
+                  {node.carried.hex === null ? null : (
+                    <>
+                      <Swatch value={node.carried.hex} size="role" />
+                      <span className="font-mono text-code-md tabular-nums text-text-primary">
+                        {node.carried.hex}
+                      </span>
+                    </>
+                  )}
+                  <p className="text-body-md">{familyWord(m, node.carried.family)}</p>
+                </div>
                 <p className={FIELD_NOTE}>{m.business.draft.by}</p>
               </>
             ) : openLine !== null ? (
@@ -717,7 +725,12 @@ export function ColorView({
         {!byRule ? null : (
           // `business.color.familyOnly` is the guidebook's line; with values on the board it is not shown.
           <div className={`${FIELD_WIDE} flex flex-col gap-1`} data-labels>
-            <ByRuleLabel />
+            {/* An offered colour above is AI's: the line then names what the rules did make. */}
+            {signature === null && node.carried?.from === "draft" ? (
+              <p className={FIELD_NOTE}>{colour.byRuleRest}</p>
+            ) : (
+              <ByRuleLabel />
+            )}
             {hasRoles ? (
               <p className={`${FIELD_NOTE} text-pretty`}>
                 <Phrases text={colour.palette.curated} />

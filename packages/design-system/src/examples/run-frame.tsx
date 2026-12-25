@@ -28,8 +28,7 @@ const FRAMES: Record<RunStepId, { wide: readonly string[]; narrow: string }> = {
     narrow: "positioning",
   },
   brand: { wide: ["identity-frame", "positioning", "core-idea"], narrow: "identity-frame" },
-  // The words have no card yet (`isOnBoard`): the frame is on the two they are drafted from.
-  verbal: { wide: ["core-idea", "identity-frame"], narrow: "core-idea" },
+  verbal: { wide: ["verbal", "core-idea", "identity-frame"], narrow: "verbal" },
   color: { wide: ["color", "identity-frame", "core-idea"], narrow: "color" },
   logo: {
     wide: ["logo-mark", "core-idea", "logo-type", "name", "color", "typography"],

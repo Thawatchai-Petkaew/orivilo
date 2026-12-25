@@ -110,8 +110,7 @@ function colorDraftOf(locale: Locale, on: StoredColorDraft["brand"]["on"]): Stor
   };
 }
 /**
- * The words the run drafts after the brand step, typed by hand. The board has no card for them yet
- * (ORV-376 U1), so only the count of the run and its cost read them.
+ * The words the run drafts after the brand step, typed by hand: one part, the other three lack.
  */
 function verbalDraftOf(locale: Locale, on: StoredVerbalDraft["brand"]["on"]): StoredVerbalDraft {
   return {
@@ -168,6 +167,7 @@ export type RunMoment =
   | "start"
   | "positioning"
   | "brand"
+  | "words"
   | "logo"
   | "done"
   | "stopping"
@@ -288,6 +288,11 @@ const MOMENTS: Record<RunMoment, Spec> = {
   start: { events: [started] },
   positioning: { events: [started, claimed("positioning")] },
   brand: { events: [...afterPositioning, claimed("brand")], positioning: true },
+  words: {
+    events: [...afterPositioning, ...done("brand"), claimed("verbal")],
+    positioning: true,
+    brand: true,
+  },
   logo: { events: [...afterBrand, claimed("logo")], positioning: true, brand: true },
   done: finished,
   stopping: {
@@ -550,7 +555,8 @@ export function runFixture(locale: Locale, moment: RunMoment): BusinessView {
     };
   };
   const colorDraft = hasColor ? colorDraftOf(locale, onColor()) : null;
-  const verbalDraft = spec.events.some((e) => e.kind === "claimed" && e.step === "verbal")
+  // The words stand once their step has ended; before that they are being drafted.
+  const verbalDraft = spec.events.some((e) => e.kind === "ended" && e.claimId === "claim-verbal")
     ? verbalDraftOf(
         locale,
         verbalBasisNow(

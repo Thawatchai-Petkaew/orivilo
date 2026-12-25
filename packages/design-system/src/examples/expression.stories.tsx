@@ -6043,9 +6043,11 @@ async function draftedColorPlay(canvasElement: HTMLElement, m: Messages, locale:
   // The last block of the signature field is the owner's own colour control, as before.
   await expect(linesOf(fieldOf(v, "signature")).slice(0, 3)).toEqual([
     foundationFieldLabel(m, "signature"),
-    familyWord(m, carried.family),
+    // The offered colour is shown: its swatch, its hex as text, then the family (ORV-376 V6).
+    `${carried.hex}${familyWord(m, carried.family)}`,
     m.business.draft.by,
   ]);
+  await expect(fieldOf(v, "signature").querySelector('[data-swatch="role"]')).not.toBeNull();
   await expect(linesOf(fieldOf(v, "neutral"))).toEqual([
     foundationFieldLabel(m, "neutral"),
     neutralWord(m, drafted.neutral.value),
@@ -6056,8 +6058,9 @@ async function draftedColorPlay(canvasElement: HTMLElement, m: Messages, locale:
     foundationFieldLabel(m, "canvas"),
     canvasWord(m, drafted.canvas.value),
   ]);
+  // The offered colour is AI's, so the rules line names what the rules did make (ORV-376 V6).
   await expect(textOf(v.querySelector("[data-labels]") as Element)).toContain(
-    m.business.label.byRule,
+    m.business.color.byRuleRest,
   );
   await expect(giveOf(v)).not.toBeNull();
 }
@@ -6102,9 +6105,11 @@ async function carriedColorPlay(canvasElement: HTMLElement, m: Messages, locale:
   }
   await expect(linesOf(fieldOf(v, "signature")).slice(0, 3)).toEqual([
     foundationFieldLabel(m, "signature"),
-    familyWord(m, node.carried.family),
+    // The offered colour is shown: its swatch, its hex as text, then the family (ORV-376 V6).
+    `${node.carried.hex}${familyWord(m, node.carried.family)}`,
     m.business.draft.by,
   ]);
+  await expect(fieldOf(v, "signature").querySelector('[data-swatch="role"]')).not.toBeNull();
   await expect(giveOf(v)).not.toBeNull();
 }
 

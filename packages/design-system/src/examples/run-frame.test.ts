@@ -76,6 +76,7 @@ describe("the step the board frames", () => {
   it.each<[RunMoment, string]>([
     ["start", "positioning"],
     ["brand", "brand"],
+    ["words", "verbal"],
     ["logo", "logo"],
     ["done", "logo"],
     ["stopped", "brand"],
@@ -86,9 +87,14 @@ describe("the step the board frames", () => {
     expect(runPhaseOf(runFixture("th", moment), FREE)).toBe(phase);
   });
 
+  it("puts the words' card first while they are drafted", () => {
+    expect(runFrameIds("verbal", false)).toEqual(["verbal", "core-idea", "identity-frame"]);
+  });
+
   it.each([
     ["positioning", 5, "positioning"],
     ["brand", 3, "identity-frame"],
+    ["verbal", 3, "verbal"],
     ["logo", 6, "logo-mark"],
   ] as const)("%s frames %d cards wide and %s on a phone", (step, many, one) => {
     expect(runFrameIds(step, false)).toHaveLength(many);

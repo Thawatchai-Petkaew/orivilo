@@ -929,6 +929,8 @@ export const en: Messages = {
       lineupMax: "Twenty brands at most.",
       givenByYou:
         "Colours you gave, typed or measured from an image you chose. ORIVILO did not look them up.",
+      byRuleRest:
+        "Greys and background: worked out by fixed rules from what you gave. Not decided by\u00a0AI.",
       crowdRule:
         "A colour family counts as crowded when two or more of the brands you gave share it.",
       noneCrowded: "None",

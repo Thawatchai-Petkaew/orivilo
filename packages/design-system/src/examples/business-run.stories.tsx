@@ -851,6 +851,32 @@ export const AStepOpenedByMouseLeavesTheView: Story = stepStory("mouse");
 export const AStepOpenedByTouchLeavesTheView: Story = stepStory("touch");
 export const AStepOpenedByKeyLeavesTheView: Story = stepStory("key");
 
+// ----- the words being drafted: their card stands whole (ORV-376 sign-off V1) -----
+
+const wordsAreFramed = (
+  width: number,
+  height: number,
+  ids: readonly string[],
+  english = false,
+): Story => ({
+  args: { moment: "words", narrow: width === 360 },
+  ...(english ? { decorators: [inEnglish] } : {}),
+  play: async ({ canvasElement }) => {
+    await atWindow(width, height, async () => {
+      await ready(canvasElement);
+      await framed(canvasElement);
+      await expect(ringed(canvasElement)).toEqual(["verbal"]);
+      await waitFor(async () => {
+        for (const id of ids) await expect(seen(canvasElement, id), `${id} is whole`).toBe(true);
+      });
+    });
+  },
+});
+
+export const WordsBeingDrafted: Story = wordsAreFramed(1280, 800, ["verbal"]);
+export const WordsBeingDraftedEnglish: Story = wordsAreFramed(1440, 900, ["verbal"], true);
+export const WordsBeingDraftedOnAPhone: Story = wordsAreFramed(360, 640, ["verbal"]);
+
 // ----- a run that ended shows the card the page speaks of (ORV-380 N2) -----
 
 const endsOn = (moment: RunMoment, width: 360 | 1280, ids: readonly string[]): Story => ({
@@ -1400,7 +1426,7 @@ export const TheAnswerButtonsRow: Story = {
           return found;
         });
         const slot = slotOf(panel).getBoundingClientRect();
-        const lines = part(slotOf(panel), '[role="status"]').getBoundingClientRect();
+        const lines = part(slotOf(panel), "[data-slot-lines]").getBoundingClientRect();
         const buttons = [...panel.querySelectorAll("[data-slot-row] button")].map((b) =>
           b.getBoundingClientRect(),
         );

@@ -625,6 +625,9 @@ const STAND_IN_KEYS = ["business.logoType.because.book"];
 /** The Colour card with a draft and both families crowded (ORV-380 R3). */
 const NODE_CARD_KEYS = ["business.color.noSignature"];
 
+/** The rules line under an offered colour of AI (ORV-376 sign-off V6). */
+const OFFERED_COLOUR_KEYS = ["business.color.byRuleRest"];
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
@@ -639,6 +642,7 @@ describe("business catalog", () => {
           ...DRAFT_MARK_KEYS,
           ...STAND_IN_KEYS,
           ...NODE_CARD_KEYS,
+          ...OFFERED_COLOUR_KEYS,
           ...PALETTE_KEYS,
           ...OWN_KEYS,
           ...LINEUP_CHANGE_KEYS,

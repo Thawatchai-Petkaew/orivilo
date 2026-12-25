@@ -1,7 +1,7 @@
 "use client";
 
 import { useStore } from "@xyflow/react";
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FAR_ZOOM } from "../components/canvas-board/CanvasBoard";
 import { useMessages } from "../i18n/LocaleProvider";
@@ -161,14 +161,15 @@ export function StageLayer() {
  */
 export function PortNamesInside() {
   const dom = useStore((s) => s.domNode);
-  useEffect(() => {
-    if (!dom) return;
-    let frame = 0;
-    const keep = (event: Event) => {
-      const card = (event.target as Element).closest(".react-flow__node");
-      if (!card) return;
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
+  const view = useStore((s) => s.transform);
+  // The card whose names were asked for last: its place in the window changes as the board moves.
+  const asked = useRef<Element | null>(null);
+  const frame = useRef(0);
+  const keep = useCallback(
+    (card: Element) => {
+      cancelAnimationFrame(frame.current);
+      frame.current = requestAnimationFrame(() => {
+        if (!dom) return;
         const window = dom.getBoundingClientRect();
         for (const name of card.querySelectorAll<HTMLElement>(".ds-port__label")) {
           name.style.transform = "";
@@ -180,14 +181,28 @@ export function PortNamesInside() {
           if (by !== 0) name.style.transform = `translateX(${by / scale}px)`;
         }
       });
+    },
+    [dom],
+  );
+  useEffect(() => {
+    if (!dom) return;
+    const show = (event: Event) => {
+      const card = (event.target as Element).closest(".react-flow__node");
+      if (!card) return;
+      asked.current = card;
+      keep(card);
     };
-    dom.addEventListener("pointerover", keep);
-    dom.addEventListener("focusin", keep);
+    dom.addEventListener("pointerover", show);
+    dom.addEventListener("focusin", show);
     return () => {
-      cancelAnimationFrame(frame);
-      dom.removeEventListener("pointerover", keep);
-      dom.removeEventListener("focusin", keep);
+      cancelAnimationFrame(frame.current);
+      dom.removeEventListener("pointerover", show);
+      dom.removeEventListener("focusin", show);
     };
-  }, [dom]);
+  }, [dom, keep]);
+  // While a name shows, each change of the view works its place out again, a glide's steps too.
+  useEffect(() => {
+    if (asked.current?.matches(":hover, :focus-within")) keep(asked.current);
+  }, [view, keep]);
   return null;
 }

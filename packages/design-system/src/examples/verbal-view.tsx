@@ -26,6 +26,8 @@ import {
   checkFields,
   fieldsOf,
   partSignature,
+  savedSignature,
+  sentWords,
   payloadOf,
   type VerbalEditor,
   verbalHeld,
@@ -99,7 +101,7 @@ function Words({ id, words }: { id: VerbalPartId; words: NonNullable<VerbalPart[
           ? held.values.map((item) => ({ head: item.title, line: item.line, q: item.quotes }))
           : held.messages.map((item) => ({ head: item.text, line: undefined, q: item.quotes }));
       return (
-        <ul className="flex min-w-0 flex-col gap-4">
+        <ul className="flex min-w-0 flex-col gap-5">
           {items.map((item, at) => (
             <li key={at} className="flex min-w-0 flex-col gap-1">
               <p className={`${WORDS} text-body-lg`} data-item="">
@@ -292,7 +294,7 @@ function Fields({
     set([...rows, values ? { key, title: "", line: "" } : { key, text: "" }] as typeof rows);
   };
   return (
-    <div className="flex min-w-0 flex-col gap-3">
+    <div className="flex min-w-0 flex-col gap-5">
       {rows.map((row, at) => {
         const label = fill(values ? v.valueN : v.messageN, { n: String(at + 1) });
         const write = (key: string, text: string) =>
@@ -475,7 +477,7 @@ export function VerbalView({
     fields: fieldsOf(part.id, part.words, voiceWords),
     // Fields filled from the draft name it, so the server can say the words were edited.
     draft: part.by === "ai" ? node.draft?.id : undefined,
-    from: partSignature(part),
+    from: savedSignature(part),
   });
   const open = (part: VerbalPart) => {
     if (busy) return;
@@ -503,13 +505,13 @@ export function VerbalView({
     }
     // The same words again would be a second row of nothing, unless they are out of date: then
     // saving them says "still right".
-    const stood = payloadOf(fieldsOf(part.id, part.words, voiceWords), entry.draft);
-    if (part.is === "person" && JSON.stringify(stood) === JSON.stringify(checked.request)) {
+    const stood = sentWords(fieldsOf(part.id, part.words, voiceWords));
+    if (part.is === "person" && stood === sentWords(entry.fields)) {
       cancel(part);
       return;
     }
     setShown(null);
-    hold(part.id, { ...entry, from: partSignature(part), sent: true }, part.id);
+    hold(part.id, { ...entry, from: savedSignature(part), sent: true }, part.id);
     send(part, "save", checked.request);
   };
 
@@ -555,12 +557,13 @@ export function VerbalView({
             : part.by === "person"
               ? (draftedLine(m, part.label?.label) ?? m.business.positioning.by.own)
               : null;
+        // One line each, as the slot sets them: in English two sentences would run into one.
         const why =
           !differ || part.is !== "changed"
-            ? null
+            ? []
             : part.by === "person"
-              ? `${m.business.panel.sourceChanged} ${m.business.panel.keeps}`
-              : m.business.panel.draftChanged;
+              ? [m.business.panel.sourceChanged, m.business.panel.keeps]
+              : [m.business.panel.draftChanged];
         /** A button's name says its part to a screen reader. */
         const named = (choice: string, ...also: string[]) => ({
           id: `${headId}-${choice}`,
@@ -670,15 +673,15 @@ export function VerbalView({
               ) : (
                 <>
                   <Words id={id} words={part.words} />
-                  <div className="flex min-w-0 flex-col gap-1">
+                  <div className="mt-2 flex min-w-0 flex-col gap-1">
                     <p className={FIELD_NOTE} data-who="">
                       {who}
                     </p>
-                    {why === null ? null : (
-                      <p className={FIELD_NOTE} data-why="">
-                        <Phrases text={why} />
+                    {why.map((line) => (
+                      <p key={line} className={FIELD_NOTE} data-why="">
+                        <Phrases text={line} />
                       </p>
-                    )}
+                    ))}
                   </div>
                   {buttons ? (
                     <div className="flex flex-wrap items-center gap-2" data-row>
@@ -698,7 +701,12 @@ export function VerbalView({
                           {v.keep}
                         </Button>
                       ) : null}
-                      <Button {...named("edit")} variant="secondary" onClick={() => open(part)}>
+                      <Button
+                        {...named("edit")}
+                        // Beside "Use this part" or "Still right" it is the lesser press.
+                        variant={part.is === "person" ? "secondary" : "ghost"}
+                        onClick={() => open(part)}
+                      >
                         {v.edit}
                       </Button>
                       {part.is === "person" && part.drafted !== null ? (
@@ -719,7 +727,7 @@ export function VerbalView({
                     </div>
                   ) : null}
                   {draftedOpen && part.drafted !== null ? (
-                    <RowList as="ul">
+                    <RowList as="ul" className="mt-2">
                       <Row
                         data-drafted=""
                         title={
