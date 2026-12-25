@@ -34,7 +34,7 @@ import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { isLocale, type Locale, LOCALE_NAMES, LOCALES } from "../i18n/locale";
 import { fill } from "../i18n/messages/index";
 import type { ListStage } from "./board-list";
-import { type Box, type Places, placesOf } from "./board-places";
+import { type Box, mapFits, type Places, placesOf } from "./board-places";
 import { formatSavedAt } from "./business-text";
 
 /**
@@ -311,8 +311,11 @@ export interface BoardFrameProps {
   panel?: ReactNode | undefined;
   /** The person wants the small map. */
   map?: boolean | undefined;
-  /** The zoom bar, where it is not the one of four commands and a fine pointer. */
-  bar?: { w: number; h: number } | undefined;
+  /**
+   * The zoom bar, where it is not the one of four commands and a fine pointer: its size, or how to
+   * tell it from whether the window has room for the map's button.
+   */
+  bar?: { w: number; h: number } | ((mapButton: boolean) => { w: number; h: number }) | undefined;
   /** The chat's place; empty, the board shows through and takes the pointer. */
   chat?: ReactNode | undefined;
   /** The canvas, which fills the frame; `places` says what of it is free. */
@@ -375,7 +378,7 @@ export function BoardFrame({
           panel: Boolean(panel),
           map,
           lines: counted.map((_, i) => high[i] || 44),
-          ...(bar ? { bar } : {}),
+          ...(bar ? { bar: typeof bar === "function" ? bar(mapFits(w, h)) : bar } : {}),
           ...(brandW ? { brand: brandW } : {}),
           // Under 440 px the sums know its width: what is measured there is the icon alone.
           ...(bookW && w >= 440 ? { book: bookW } : {}),

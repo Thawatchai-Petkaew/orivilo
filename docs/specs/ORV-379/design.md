@@ -606,3 +606,16 @@ Four readers looked at T1 and T2 at `90d4f48`. Each point below is decided; the 
 - **Under 640 px the hand-over's quiet words leave too,** not the next step's alone, where two lines stand.
 - **A part's name** is not drawn where it would be cut by the window or lie under a floating part (F7 of ORV-380-signoff-1), and a port's name moves in from the window's edge.
 - **An opened card on its way into the free part counts as in sight,** so closing the panel at once gives its focus back.
+
+**After the second read and the sign-off (2026-12-25).**
+
+- **V4 and V8 move the open card only when room is lost:** at a side (the list opens, the panel gets wider, the window gets narrower) or in the window's height. Room that comes back moves nothing. The person's wheel or press ends a move to a card that it cuts.
+- **Out of sight also means wholly under a floating part:** closing that card's node puts focus on the canvas.
+- **The second line has two places.** A failure stands over the first line, on screen and in the page, also over the next step's and also the offer's own failed press. The offer stands under it, outside the box that interrupts, and keeps its button's focus when it moves.
+- **The live status is always in the page.** With nothing to say its card takes no place.
+- **Under 440 px of frame** a line's card is as wide as the frame and may wrap, rows 4 px apart. The words keep 144 px at least; a button that leaves them less takes its own row at the end.
+- **In the list** the state word is `type.body.xs` and a row's gap is 8 px. A ring that turns is 16 px like every glyph.
+- **A part's name** keeps 12 px from every floating part or is not drawn, and is read again when a part is added or leaves. Its number stands 0.4em before it. The room over a part's cards is 84 board px, and 48 px on the screen at least.
+- **The sums take the finger's zoom bar** (232 or 188 by 46) where the pointer is coarse.
+- **The last press of the theme button wins** over the late answer to an older one. A change from another tab is still taken at the next route once no call is open.
+- **The offer's cost in English:** "About {amount} of this month's AI budget. What you saved stays."

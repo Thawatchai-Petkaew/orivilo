@@ -649,8 +649,8 @@ export function NodeDraft({
   return node?.id === "logo-mark" ? <LogoDraft node={node} sources={sources} /> : null;
 }
 
-// As wide as the other glyphs, so a row's title never moves.
-const MakingGlyph = () => <Spinner decorative size="lg" />;
+// As large as the other glyphs, so a row's title never moves: the ring's own size beats its box's.
+const MakingGlyph = () => <Spinner decorative size="sm" />;
 
 export interface RailMark {
   /** Null keeps the row's own glyph. */

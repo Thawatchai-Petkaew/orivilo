@@ -72,7 +72,11 @@ function ListBody({ notes, groups, openId, onOpen }: BoardListProps) {
     else if (at.bottom > box.bottom) view.scrollTop += at.bottom - box.bottom;
   }, [openId]);
   return (
-    <div ref={body} className="flex flex-col gap-3 pe-3 pb-1 ps-1 wrap-anywhere">
+    // A row's gap is 8 px here and its state word the small size, so no English word is broken.
+    <div
+      ref={body}
+      className="flex flex-col gap-3 pe-3 pb-1 ps-1 wrap-anywhere [--cmp-row-column-gap:var(--ds-space-inline-md)]"
+    >
       {notes.map((note) => (
         <p key={note} className="text-body-xs text-text-secondary" data-list-note="">
           {note}
@@ -119,8 +123,8 @@ function ListBody({ notes, groups, openId, onOpen }: BoardListProps) {
                       next
                         ? "text-label-md"
                         : ink === "primary"
-                          ? "text-body-sm text-text-primary"
-                          : "text-body-sm text-text-secondary"
+                          ? "text-body-xs text-text-primary"
+                          : "text-body-xs text-text-secondary"
                     }
                   >
                     {word}

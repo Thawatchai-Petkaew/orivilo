@@ -113,23 +113,48 @@ export function BoardFollows({
     return () => cancelAnimationFrame(frame);
   }, [aim?.seq, dom, toCard, moving]);
 
-  // V4 and V8: with a node open the free part became narrower or moved along.
-  const was = useRef({ x: free.x, w: free.w, seq: aim?.seq });
+  // A move that the person's own wheel or press cuts never says it has ended.
+  useEffect(() => {
+    if (!dom) return;
+    const cut = () => {
+      moving.current = false;
+    };
+    dom.addEventListener("wheel", cut, true);
+    dom.addEventListener("pointerdown", cut, true);
+    return () => {
+      dom.removeEventListener("wheel", cut, true);
+      dom.removeEventListener("pointerdown", cut, true);
+    };
+  }, [dom, moving]);
+
+  // V4 and V8: with a node open the free part lost room at a side (the list opened, the panel got
+  // wider, the window got narrower), or the window got lower. Room that comes back moves nothing
+  // (V3), and neither does a line (V7). The box compared with is the last one answered, so a handle
+  // dragged out and a little back is still answered.
+  const screenHeight = useStore((s) => s.height);
+  const was = useRef({ x: free.x, w: free.w, height: screenHeight, seq: aim?.seq });
   useEffect(() => {
     const before = was.current;
-    was.current = { x: free.x, w: free.w, seq: aim?.seq };
+    const now = { x: free.x, w: free.w, height: screenHeight, seq: aim?.seq };
     const open = latest.current.aim;
+    const lost =
+      now.x > before.x || now.x + now.w < before.x + before.w || now.height < before.height;
     // The room that changes because a node was opened is the opening's own move to answer.
-    if (!dom || open === null || before.seq !== aim?.seq) return;
-    if (before.x === free.x && before.w === free.w) return;
+    if (!dom || open === null || before.seq !== now.seq || !lost) {
+      was.current = now;
+      return;
+    }
     let timer = setTimeout(function look() {
       // Once the handle is let go and the move to an opened card has ended: not in the middle of it.
       if (moving.current || document.querySelector(".ds-resizable[data-dragging]")) {
         timer = setTimeout(look, SETTLE_MS);
-      } else toCard("room", open.id);
+      } else {
+        was.current = now;
+        toCard("room", open.id);
+      }
     }, SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [free.x, free.w, aim?.seq, dom, toCard, moving]);
+  }, [free.x, free.w, screenHeight, aim?.seq, dom, toCard, moving]);
 
   // V5: a card that takes focus from the keyboard is not left under a part.
   useEffect(() => {

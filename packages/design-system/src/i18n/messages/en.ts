@@ -1219,7 +1219,7 @@ export const en: Messages = {
       retry: "Try again",
       offerTitle: "Let AI draft the empty steps",
       offerPictures: "Four logo pictures included.",
-      offerCost: "It uses about {amount} of this month's AI budget. What you saved stays.",
+      offerCost: "About {amount} of this month's AI budget. What you saved stays.",
       offer: "Let AI draft",
     },
     mark: {

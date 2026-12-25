@@ -25,7 +25,9 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("./canvas-theme-action", () => ({ keepCanvasTheme: state.keep }));
 
-const { ShellTheme, useCanvasTheme } = await import("./ShellTheme");
+/** Each test is its own visit: the last press lives as long as the module. */
+let ShellTheme: typeof import("./ShellTheme").ShellTheme;
+let useCanvasTheme: typeof import("./ShellTheme").useCanvasTheme;
 
 const jar = { cookie: "" };
 /** The `setTheme` the shell last handed down. */
@@ -44,7 +46,12 @@ const mode = (server: "dark" | "light" = "dark") =>
     ),
   )?.[1];
 
-beforeEach(() => {
+/** Past every callback of an answered call. */
+const settled = () => new Promise<void>((done) => setImmediate(done));
+
+beforeEach(async () => {
+  vi.resetModules();
+  ({ ShellTheme, useCanvasTheme } = await import("./ShellTheme"));
   jar.cookie = "";
   state.segment = "business/new";
   state.keep.mockReset().mockResolvedValue(undefined);
@@ -78,11 +85,46 @@ describe("the theme on screen", () => {
 
   it("keeps the look and says nothing when the server call fails", async () => {
     mode();
-    const caught = vi.fn();
-    state.keep.mockReturnValue({ catch: caught } as unknown as Promise<void>);
+    state.keep.mockRejectedValue(new Error("offline"));
     press("light");
-    expect(caught).toHaveBeenCalledOnce();
-    expect(() => caught.mock.calls[0]?.[0](new Error("offline"))).not.toThrow();
+    await settled();
+    expect(mode()).toBe("light");
     expect(jar.cookie).toContain("orv-canvas-theme=light");
+  });
+
+  it("is the last press's, over the late answer to an older one", async () => {
+    mode();
+    const answers: { done: () => void; fail: (error: Error) => void }[] = [];
+    state.keep.mockImplementation(
+      () =>
+        new Promise<void>((done, fail) => {
+          answers.push({ done, fail });
+        }),
+    );
+    press("light");
+    press("dark");
+    // The first call's Set-Cookie lands after the second press has written the cookie.
+    jar.cookie = "orv-canvas-theme=light";
+    expect(mode()).toBe("dark");
+    answers[0]?.done();
+    await settled();
+    expect(mode()).toBe("dark");
+    // The second call fails: the page writes the last press over the older answer.
+    answers[1]?.fail(new Error("offline"));
+    await settled();
+    expect(mode()).toBe("dark");
+    expect(jar.cookie).toContain("orv-canvas-theme=dark");
+    // Another tab's change is still taken at the next route.
+    jar.cookie = "orv-canvas-theme=light";
+    expect(mode()).toBe("light");
+  });
+
+  it("leaves the server's cookie alone where it already says the press", async () => {
+    mode();
+    press("light");
+    jar.cookie = "orv-canvas-theme=light";
+    await settled();
+    // Written over by script, Safari would keep it for seven days only.
+    expect(jar.cookie).toBe("orv-canvas-theme=light");
   });
 });

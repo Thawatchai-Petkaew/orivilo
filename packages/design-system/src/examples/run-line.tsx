@@ -388,8 +388,16 @@ function Glyph({ is }: { is: LineSaid["glyph"] }) {
   );
 }
 
+/*
+ * Under 440 px of frame (416 of line, the frame's edges off) a line's card takes the frame's width
+ * and may wrap: its words keep 144 px, and a button that leaves them less goes to its own row, at
+ * the end.
+ */
+const LINE_CARD =
+  "max-w-full min-w-0 @max-[416px]:w-full @max-[416px]:flex-wrap @max-[416px]:gap-y-1!";
+const LINE_BUTTON = "shrink-0 @max-[416px]:ms-auto";
 /** A line's words: the strong ones, then the quiet ones, which take a second row short of room. */
-const WORDS = "flex min-w-0 flex-wrap items-baseline gap-x-2 px-2";
+const WORDS = "flex min-w-0 flex-wrap items-baseline gap-x-2 px-2 @max-[416px]:flex-[1_1_144px]";
 const QUIET = "min-w-0 font-body text-body-xs text-text-secondary";
 
 export interface BoardLineProps extends BoardLineOfProps {
@@ -402,7 +410,10 @@ export interface BoardLineProps extends BoardLineOfProps {
   brief?: boolean | undefined;
 }
 
-/** The one line that says where the work stands, and the page's one live status. */
+/**
+ * The one line that says where the work stands, and the page's one live status. With nothing to say
+ * its card takes no place and its status stays in the page, empty, so the next words are read out.
+ */
 export function BoardLine(props: BoardLineProps) {
   const { onStop, onGo, onOpen, onFocusLost, brief = false } = props;
   const m = useMessages();
@@ -410,105 +421,112 @@ export function BoardLine(props: BoardLineProps) {
   const said = boardLineOf(m, locale, props);
   const act = said?.button?.act ?? "next";
   const press = useSettledPress(act);
-  if (said === null) return null;
-  const { button } = said;
-  const nextStep = said.kind === "next" || said.kind === "changed" || said.kind === "all";
-  const ofStep = nextStep || said.kind === "version";
+  const button = said?.button ?? null;
+  const kind = said?.kind;
+  const ofStep = kind === "next" || kind === "changed" || kind === "all" || kind === "version";
   return (
-    <KeepsFocus onFocusLost={onFocusLost}>
-      <Card
-        variant="float"
-        shape="bar"
-        live={said.glyph === "working"}
-        className="max-w-full min-w-0"
-        {...(ofStep
+    <Card
+      variant="float"
+      shape="bar"
+      live={said?.glyph === "working"}
+      className={said === null ? "contents!" : LINE_CARD}
+      {...(said === null
+        ? { "data-line-empty": "" }
+        : ofStep
           ? { "data-next-step": "", "data-next-state": props.step.state }
           : { "data-run-region": said.kind, "data-run-float": "" })}
-      >
-        <Glyph is={said.glyph} />
-        <div role="status" className={WORDS}>
-          <p
-            className="min-w-0 text-label-md text-balance"
-            data-line-words=""
-            {...(ofStep ? { "data-next-step-headline": "" } : {})}
-            {...(said.glyph === "warning" ? { "data-line-title": "" } : {})}
-          >
-            <Phrases text={said.strong} />
-          </p>
-          {said.quiet === null ? null : (
+    >
+      {said === null ? null : <Glyph is={said.glyph} />}
+      <div role="status" className={WORDS}>
+        {said === null ? null : (
+          <>
             <p
-              // Short of room, the next step's line, and the hand-over that names it, leave these out.
-              className={
-                brief && ["next", "done", "part"].includes(said.kind)
-                  ? `${QUIET} @max-[616px]:hidden`
-                  : QUIET
-              }
-              {...(ofStep ? { "data-next-step-action": "" } : {})}
+              className="min-w-0 text-label-md text-balance"
+              data-line-words=""
+              {...(ofStep ? { "data-next-step-headline": "" } : {})}
+              {...(said.glyph === "warning" ? { "data-line-title": "" } : {})}
             >
-              <Phrases text={said.quiet} />
+              <Phrases text={said.strong} />
             </p>
-          )}
-          {said.reason === null ? null : (
-            <p className={QUIET} data-next-step-reason="">
-              {said.reason}
-            </p>
-          )}
-        </div>
-        {said.meter === null ? null : (
-          // The words say the count; the bar only draws it.
-          <span aria-hidden="true" className="hidden w-18 shrink-0 @min-[544px]:block">
-            <Progress
-              label={said.strong}
-              labelHidden
+            {said.quiet === null ? null : (
+              <p
+                // Short of room, the next step's line, and the hand-over that names it, leave these out.
+                className={
+                  brief && ["next", "done", "part"].includes(said.kind)
+                    ? `${QUIET} @max-[616px]:hidden`
+                    : QUIET
+                }
+                {...(ofStep ? { "data-next-step-action": "" } : {})}
+              >
+                <Phrases text={said.quiet} />
+              </p>
+            )}
+            {said.reason === null ? null : (
+              <p className={QUIET} data-next-step-reason="">
+                {said.reason}
+              </p>
+            )}
+          </>
+        )}
+      </div>
+      {said === null || said.meter === null ? null : (
+        // The words say the count; the bar only draws it.
+        <span aria-hidden="true" className="hidden w-18 shrink-0 @min-[544px]:block">
+          <Progress
+            label={said.strong}
+            labelHidden
+            size="sm"
+            value={said.meter.filled}
+            max={said.meter.total}
+          />
+        </span>
+      )}
+      {button === null ? null : (
+        <KeepsFocus onFocusLost={onFocusLost}>
+          {button.act === "book" ? (
+            <Button asChild size="sm" variant="secondary" className={LINE_BUTTON}>
+              <a href={button.href} data-next-step-open="">
+                {button.label}
+              </a>
+            </Button>
+          ) : button.act === "next" ? (
+            <Button
+              key="main"
               size="sm"
-              value={said.meter.filled}
-              max={said.meter.total}
-            />
-          </span>
-        )}
-        {button === null ? null : button.act === "book" ? (
-          <Button asChild size="sm" variant="secondary" className="shrink-0">
-            <a href={button.href} data-next-step-open="">
+              variant={button.variant}
+              className={LINE_BUTTON}
+              iconTrailing={<ChevronRightIcon />}
+              data-next-step-open=""
+              onClick={() => onOpen(button.node)}
+            >
               {button.label}
-            </a>
-          </Button>
-        ) : button.act === "next" ? (
-          <Button
-            key="main"
-            size="sm"
-            variant={button.variant}
-            className="shrink-0"
-            iconTrailing={<ChevronRightIcon />}
-            data-next-step-open=""
-            onClick={() => onOpen(button.node)}
-          >
-            {button.label}
-          </Button>
-        ) : (
-          // One button in one place: stop, go and the next step, so focus stays through all three.
-          <Button
-            key="main"
-            size="sm"
-            variant={button.variant}
-            className="shrink-0"
-            loading={button.loading}
-            iconLeading={button.act === "stop" ? <StopIcon /> : undefined}
-            iconTrailing={button.act === "open" ? <ChevronRightIcon /> : undefined}
-            data-run-action={button.act}
-            onClick={() =>
-              press(() => {
-                if (button.act === "open") {
-                  if (button.node !== undefined) onOpen(button.node);
-                } else if (button.act === "stop") onStop();
-                else onGo();
-              })
-            }
-          >
-            {button.label}
-          </Button>
-        )}
-      </Card>
-    </KeepsFocus>
+            </Button>
+          ) : (
+            // One button in one place: stop, go and the next step, so focus stays through all three.
+            <Button
+              key="main"
+              size="sm"
+              variant={button.variant}
+              className={LINE_BUTTON}
+              loading={button.loading}
+              iconLeading={button.act === "stop" ? <StopIcon /> : undefined}
+              iconTrailing={button.act === "open" ? <ChevronRightIcon /> : undefined}
+              data-run-action={button.act}
+              onClick={() =>
+                press(() => {
+                  if (button.act === "open") {
+                    if (button.node !== undefined) onOpen(button.node);
+                  } else if (button.act === "stop") onStop();
+                  else onGo();
+                })
+              }
+            >
+              {button.label}
+            </Button>
+          )}
+        </KeepsFocus>
+      )}
+    </Card>
   );
 }
 
@@ -601,63 +619,84 @@ export function useSecondLine({
   };
 }
 
-/** The box stays on the page when it is empty, so what arrives in it is spoken. */
-export function SecondLine({
+/** A card of the second line: a failure's or the offer's. */
+function SecondCard({
   said,
   onFocusLost,
 }: {
-  said: SecondSaid | null;
-  onFocusLost?: (() => void) | undefined;
+  said: SecondSaid;
+  onFocusLost: (() => void) | undefined;
 }) {
   return (
-    <div role="alert" className="contents">
-      {said === null ? null : (
-        <KeepsFocus onFocusLost={onFocusLost}>
-          <Card
-            variant="float"
-            shape="bar"
-            className="max-w-full min-w-0"
-            {...(said.button?.offer ? { "data-run-offer": "" } : { "data-run-second": "" })}
+    <KeepsFocus onFocusLost={onFocusLost}>
+      <Card
+        variant="float"
+        shape="bar"
+        className={LINE_CARD}
+        {...(said.button?.offer ? { "data-run-offer": "" } : { "data-run-second": "" })}
+      >
+        {said.tone === "offer" ? null : (
+          <span
+            className={
+              said.tone === "danger"
+                ? "ms-2 flex shrink-0 text-feedback-danger-fg"
+                : "ms-2 flex shrink-0 text-feedback-warning-fg"
+            }
+            data-run-failed={said.tone}
           >
-            {said.tone === "offer" ? null : (
-              <span
-                className={
-                  said.tone === "danger"
-                    ? "ms-2 flex shrink-0 text-feedback-danger-fg"
-                    : "ms-2 flex shrink-0 text-feedback-warning-fg"
-                }
-                data-run-failed={said.tone}
-              >
-                <WarningIcon className="size-4" />
-              </span>
-            )}
-            <div className={WORDS}>
-              <p
-                className="min-w-0 text-label-md text-balance"
-                {...(said.tone === "offer" ? {} : { "data-line-title": "" })}
-              >
-                <Phrases text={said.strong} />
-              </p>
-              {said.quiet === null ? null : (
-                <p className={QUIET}>
-                  <Phrases text={said.quiet} />
-                </p>
-              )}
-            </div>
-            {said.button === null ? null : (
-              <Button
-                size="sm"
-                variant="secondary"
-                className="shrink-0"
-                loading={said.button.loading}
-                onClick={said.button.onPress}
-              >
-                {said.button.label}
-              </Button>
-            )}
-          </Card>
-        </KeepsFocus>
+            <WarningIcon className="size-4" />
+          </span>
+        )}
+        <div className={WORDS}>
+          <p
+            className="min-w-0 text-label-md text-balance"
+            data-line-words=""
+            {...(said.tone === "offer" ? {} : { "data-line-title": "" })}
+          >
+            <Phrases text={said.strong} />
+          </p>
+          {said.quiet === null ? null : (
+            <p className={QUIET}>
+              <Phrases text={said.quiet} />
+            </p>
+          )}
+        </div>
+        {said.button === null ? null : (
+          <Button
+            size="sm"
+            variant="secondary"
+            className={LINE_BUTTON}
+            loading={said.button.loading}
+            onClick={said.button.onPress}
+          >
+            {said.button.label}
+          </Button>
+        )}
+      </Card>
+    </KeepsFocus>
+  );
+}
+
+interface SecondPlaceProps {
+  said: SecondSaid | null;
+  onFocusLost?: (() => void) | undefined;
+}
+
+/**
+ * The place of a failure, over the first line. Its box stays on the page when it is empty, so what
+ * arrives in it is spoken. An offer is not a failure and is not drawn here.
+ */
+export function SecondLine({ said, onFocusLost }: SecondPlaceProps) {
+  return (
+    <div role="alert" className="contents">
+      {said === null || said.tone === "offer" ? null : (
+        <SecondCard said={said} onFocusLost={onFocusLost} />
       )}
     </div>
   );
+}
+
+/** The place of the offer, under the first line: plain content, so its cost interrupts nobody. */
+export function OfferLine({ said, onFocusLost }: SecondPlaceProps) {
+  return said?.tone !== "offer" ? null : <SecondCard said={said} onFocusLost={onFocusLost} />;
 }
