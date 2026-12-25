@@ -68,10 +68,13 @@ describe("the closed lists", () => {
       "business/enterFoundation",
       "business/drawLogoDrafts",
       "business/pickLogoDraft",
+      "business/drawMoodPictures",
+      "business/putBackMoodPicture",
       "business/runStep",
       "business/setRun",
       "business/readRun",
       "api/logo-drafts",
+      "api/mood-pictures",
       "account/signInWithGoogle",
       "account/signOut",
       "i18n/setLocale",
@@ -166,6 +169,18 @@ describe("the closed lists", () => {
       // ORV-339 T19: the nine things that can happen to a round of logo drafts, and the three that
       // can happen to one object in the private bucket, in the tech notes' order (section 6.6).
       "logo-round": [
+        "drawn",
+        "partial",
+        "failed",
+        "not-configured",
+        "no-price",
+        "limited",
+        "spend-cap",
+        "unavailable",
+        "save-failed",
+      ],
+      // ORV-370: a press of mood pictures, in the words of a logo round.
+      "mood-round": [
         "drawn",
         "partial",
         "failed",

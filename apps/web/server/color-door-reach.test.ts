@@ -3,20 +3,23 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-// ORV-368 SEC-5 for the colour door (ORV-363) and the door of the brand words (ORV-376): each pays
+// ORV-368 SEC-5 for the colour door (ORV-363), the door of the brand words (ORV-376) and the door of
+// the mood board (ORV-370): each pays
 // for a model call without the claim that stops paying twice, so no client may reach it. A
 // 'use server' file publishes what it exports, so it may not name a door's module at all. A client
 // import of the module itself fails the build, through `server-only`. When ORV-374's
-// `run-doors.test.ts` meets this branch, its list takes `color-door` and `verbal-door` and this file
-// goes.
+// `run-doors.test.ts` meets this branch, its list takes `color-door`, `verbal-door` and `mood-round`
+// and this file goes.
 //
-// Blocked in a 'use server' file, a specifier that ends in `color-door` or `verbal-door`: (a) a
+// Blocked in a 'use server' file, a specifier that ends in `color-door`, `verbal-door` or
+// `mood-round`: (a) a
 // single-line import, (b) a multi-line import, (c) a side-effect import, (d) a dynamic `import()`,
 // (e) an `export ... from`, the star form too. Nothing outside this list is claimed.
 
 const DOORS = [
   ["color-door", "draftColors"],
   ["verbal-door", "draftVerbal"],
+  ["mood-round", "drawMoodPictures"],
 ] as const;
 
 const specifierOf = (door: string) =>

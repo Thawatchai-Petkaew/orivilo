@@ -32,10 +32,13 @@ export const ROUTES = [
   "business/enterFoundation",
   "business/drawLogoDrafts",
   "business/pickLogoDraft",
+  "business/drawMoodPictures",
+  "business/putBackMoodPicture",
   "business/runStep",
   "business/setRun",
   "business/readRun",
   "api/logo-drafts",
+  "api/mood-pictures",
   "account/signInWithGoogle",
   "account/signOut",
   "i18n/setLocale",
@@ -135,6 +138,18 @@ export const STEP_OUTCOMES = {
   ],
   // ORV-339: what happened to a round of logo drafts, after the frame was read.
   "logo-round": [
+    "drawn",
+    "partial",
+    "failed",
+    "not-configured",
+    "no-price",
+    "limited",
+    "spend-cap",
+    "unavailable",
+    "save-failed",
+  ],
+  // ORV-370: what happened to a press of mood pictures, in the words of a logo round.
+  "mood-round": [
     "drawn",
     "partial",
     "failed",

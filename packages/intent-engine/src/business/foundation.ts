@@ -4,6 +4,13 @@ import { PERSONALITY_AXES } from "../knowledge";
 import type { StoredBrandDraft } from "./brand-draft";
 import type { StoredColorDraft } from "./color-draft";
 import { ANSWER_MAX_CHARS, RAW_MAX_CHARS } from "./intake";
+import {
+  LOOK_OWN_MAX,
+  LOOK_WORD_IDS,
+  LOOK_WORDS,
+  LOOK_WORDS_MAX,
+  type LookWordId,
+} from "./look-table";
 import { POSITIONING_STATEMENT_MAX } from "./positioning";
 import { BUSINESS_ANSWER_KEYS, type BusinessAnswers } from "./reading";
 import type { StoredVerbalDraft } from "./verbal-draft";
@@ -303,6 +310,67 @@ const verbalEntries = [
   given("verbal-messages", z.object({ ...sent.messages, ...draftKey }).strict()),
 ] as const;
 
+/** A look word as an entry holds it: an id of the table, or the person's own text. */
+export type LookEntryWord = { id: LookWordId } | { text: string };
+
+const ONE_LINE = /^[^\n\r\u2028\u2029]*$/;
+const lookKeyOf = (text: string) => text.replace(/\s+/g, " ").toLowerCase();
+/** The table's word for a typed one, in either language, case and runs of spaces aside. */
+const LOOK_ID_OF = new Map(
+  LOOK_WORDS.flatMap((w) => [
+    [lookKeyOf(w.th), w.id],
+    [lookKeyOf(w.en), w.id],
+  ]),
+);
+
+/**
+ * The words as stored (ORV-370 tech notes section 2): a typed word of the table becomes its id, a
+ * word said twice is dropped, and the table's words come first, in its order.
+ */
+function lookListOf(
+  words: ReadonlyArray<{ id?: LookWordId | undefined; text?: string | undefined }>,
+): LookEntryWord[] {
+  const ids = new Set<LookWordId>();
+  const own = new Map<string, string>();
+  for (const { id, text = "" } of words) {
+    const key = lookKeyOf(text);
+    const known = id ?? LOOK_ID_OF.get(key);
+    if (known !== undefined) ids.add(known);
+    else if (!own.has(key)) own.set(key, text);
+  }
+  return [
+    ...LOOK_WORD_IDS.filter((id) => ids.has(id)).map((id) => ({ id })),
+    ...[...own.values()].map((text) => ({ text })),
+  ];
+}
+
+// ORV-370: the person's look words, `{ id }` or `{ text }` each. One object with both keys optional,
+// so a problem of a text is named at its own path.
+const lookEntry = z
+  .object({
+    projectId,
+    node: z.literal("look-feel"),
+    kind: z.literal("given"),
+    payload: z
+      .object({
+        words: z
+          .array(
+            z
+              .object({
+                id: z.enum(LOOK_WORD_IDS).optional(),
+                text: required(LOOK_OWN_MAX).pipe(z.string().regex(ONE_LINE)).optional(),
+              })
+              .strict()
+              .refine((w) => (w.id === undefined) !== (w.text === undefined)),
+          )
+          .min(1)
+          .max(LOOK_WORDS_MAX)
+          .transform(lookListOf),
+      })
+      .strict(),
+  })
+  .strict();
+
 const entryInputSchema = z.discriminatedUnion("node", [
   identityEntry,
   architectureEntry,
@@ -312,6 +380,7 @@ const entryInputSchema = z.discriminatedUnion("node", [
   typographyEntry,
   logoTypeEntry,
   ownEntry,
+  lookEntry,
   ...verbalEntries,
 ]);
 
@@ -320,10 +389,11 @@ export type EntryInput = z.infer<typeof entryInputSchema>;
 
 /**
  * An entry as a screen sends it: `EntryInput` without the project, which the caller knows. The brand
- * words are left out until a screen sends them (ORV-376 task U1); the door takes them already.
+ * words and the look words are left out until a screen sends them (ORV-376 and ORV-370, tasks U1);
+ * the door takes them already.
  */
 export type EntryRequest = EntryInput extends infer E
-  ? E extends { node: VerbalNodeId }
+  ? E extends { node: VerbalNodeId | "look-feel" }
     ? never
     : E extends unknown
       ? Omit<E, "projectId">
@@ -343,7 +413,7 @@ export type EntryCheck = { ok: true; entry: EntryInput } | { ok: false; problems
  * (`too_small`) gives `required`.
  */
 const VERBAL_TEXT_PATH =
-  /^payload\.(vision|mission|samples\.\w+|values\.\d+\.(title|line)|lines\.\d+\.(word|sounds|avoid)|messages\.\d+\.text)$/;
+  /^payload\.(vision|mission|samples\.\w+|values\.\d+\.(title|line)|lines\.\d+\.(word|sounds|avoid)|messages\.\d+\.text|words\.\d+\.text)$/;
 
 const TEXT_PATHS: readonly string[] = [
   "payload.person",
@@ -604,6 +674,26 @@ export const storedEntrySchema = z.discriminatedUnion("node", [
       payload: storedColour,
     })
     .strict(),
+  z
+    .object({
+      ...base,
+      node: z.literal("look-feel"),
+      kind: z.literal("given"),
+      payload: z
+        .object({
+          words: z
+            .array(
+              z.union([
+                z.object({ id: z.enum(LOOK_WORD_IDS) }).strict(),
+                z.object({ text: z.string().min(1).pipe(within(LOOK_OWN_MAX)) }).strict(),
+              ]),
+            )
+            .min(1)
+            .max(LOOK_WORDS_MAX),
+        })
+        .strict(),
+    })
+    .strict(),
   ...storedVerbalEntries,
 ]);
 
@@ -629,6 +719,7 @@ export function newestByNode(entries: readonly StoredEntry[]): NewestByNode {
     "verbal-values": null,
     "verbal-voice": null,
     "verbal-messages": null,
+    "look-feel": null,
   };
   for (const entry of entries) {
     const at = newest[entry.node];

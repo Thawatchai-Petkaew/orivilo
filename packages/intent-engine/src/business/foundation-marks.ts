@@ -365,6 +365,9 @@ export function entryAllowed(
     case "verbal-voice":
     case "verbal-messages":
       return true;
+    // ORV-370 tech notes section 2: the look words are saved at any time, as a name is.
+    case "look-feel":
+      return true;
     // The scripts are a fact about the brand, given once while the node waits (typography-node-1).
     case "typography":
       return state.newest.typography === null;

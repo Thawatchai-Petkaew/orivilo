@@ -54,6 +54,14 @@ export const LIMITS = {
       { seconds: 600, max: 120 },
     ],
   },
+  // ORV-370: one unit is one press of one to three mood pictures, 10 a Bangkok day, 4 an hour.
+  "mood-image": {
+    name: "mood-image",
+    windows: [
+      { seconds: 86_400, max: 10, offsetSeconds: BANGKOK_OFFSET_SECONDS },
+      { seconds: 3_600, max: 4 },
+    ],
+  },
   write: { name: "write", windows: [{ seconds: 600, max: 60 }] },
   import: { name: "import", windows: [{ seconds: 3_600, max: 10 }] },
   "signed-out": { name: "signed-out", windows: [{ seconds: 600, max: 30 }] },

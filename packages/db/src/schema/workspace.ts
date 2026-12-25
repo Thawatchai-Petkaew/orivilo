@@ -41,4 +41,6 @@ export const TENANT_TABLES = [
   "logo_round",
   "logo_draft",
   "logo_pick",
+  "mood_picture",
+  "mood_pick",
 ] as const;

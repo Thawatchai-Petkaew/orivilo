@@ -99,6 +99,7 @@ const newestOf = (some: Partial<NewestByNode> = {}): NewestByNode => ({
   "verbal-values": null,
   "verbal-voice": null,
   "verbal-messages": null,
+  "look-feel": null,
   ...some,
 });
 /** Every node's own status, open unless named. */
@@ -1945,4 +1946,16 @@ describe("allowed brand words", () => {
       ).toBe(true);
     },
   );
+});
+
+// ORV-370 tech notes section 2: the look words are the person's to save at any time.
+describe("allowed look words", () => {
+  it("takes them on a project with nothing answered", () => {
+    expect(
+      entryAllowed(
+        { node: "look-feel", kind: "given" },
+        foundationState({ state: "open", skipped: false }, []),
+      ),
+    ).toBe(true);
+  });
 });

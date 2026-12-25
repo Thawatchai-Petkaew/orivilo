@@ -7,12 +7,16 @@ import {
   okReply,
   PNG_BYTES,
 } from "../openrouter-image.fixtures";
+import type { StoredBrandDraft } from "./brand-draft";
+import { newestByNode, storedEntrySchema, type StoredEntry } from "./foundation";
+import type { StoredIntake } from "./intake";
 import { estimateRound } from "./logo-image";
 import {
   MOOD_IMAGE_ADAPTER,
   MOOD_RATIO,
   MOOD_ROUND_ABORT_MS,
   MOOD_SHOTS,
+  moodFactsOf,
   moodFrameOf,
   moodFrameSchema,
   moodOutOfDate,
@@ -411,5 +415,69 @@ describe("what stands for each shot, mood-carry-1", () => {
   it("takes the newest when none is from what holds now", () => {
     expect(place([first, again], [], OTHER)).toBe("again");
     expect(place([first, again], [], { status: "waiting", waitingFor: [] } as never)).toBe("again");
+  });
+});
+
+// ORV-370 tech notes section 6: the values are worked out once from the stored rows.
+describe("the facts from the stored rows, moodFactsOf", () => {
+  const INTAKE = { version: 1, idea: "ชาอู่หลง" } as unknown as StoredIntake;
+  let n = 0;
+  const entry = (node: string, kind: string, payload: unknown): StoredEntry =>
+    storedEntrySchema.parse({
+      id: `e${++n}`,
+      node,
+      kind,
+      payload,
+      createdAt: "2026-12-25T00:00:00.000Z",
+    });
+  const DRAFT = {
+    brand: { personality: { axes: AXES, words: ["a", "b", "c"], never: "d" } },
+    options: [{ statement: "idea one" }, { statement: "two" }, { statement: "three" }],
+  } as unknown as StoredBrandDraft;
+  const factsOf = (entries: StoredEntry[], draft: StoredBrandDraft | null = null) =>
+    moodFactsOf(INTAKE, newestByNode(entries), draft);
+
+  it("takes what they sell, and knows nothing with no entry and no draft", () => {
+    expect(factsOf([])).toEqual({
+      offer: "ชาอู่หลง",
+      competitors: [],
+      personality: null,
+      coreIdea: null,
+      look: null,
+    });
+  });
+
+  it("takes the drafted personality and idea 1 while the person answered neither", () => {
+    expect(factsOf([], DRAFT)).toMatchObject({
+      personality: { state: "drafted", axes: AXES },
+      coreIdea: { state: "drafted", statement: "idea one" },
+    });
+  });
+
+  it("takes the person's answers and skips before the draft", () => {
+    const given = factsOf(
+      [
+        entry("identity-frame", "given", { axes: AXES }),
+        entry("core-idea", "written", { statement: "mine" }),
+      ],
+      DRAFT,
+    );
+    expect(given.personality).toEqual({ state: "given", axes: AXES });
+    expect(given.coreIdea).toEqual({ state: "written", statement: "mine" });
+    const skips = factsOf(
+      [entry("identity-frame", "skipped", {}), entry("core-idea", "skipped", {})],
+      DRAFT,
+    );
+    expect(skips.personality).toEqual({ state: "skipped" });
+    expect(skips.coreIdea).toEqual({ state: "skipped" });
+  });
+
+  it("takes the names of the lineup and the saved look words", () => {
+    const facts = factsOf([
+      entry("competitive-frame", "lineup", { lineup: [{ name: "Kafe", hex: "#000000" }] }),
+      entry("look-feel", "given", { words: [{ id: "still" }, { text: "ของเรา" }] }),
+    ]);
+    expect(facts.competitors).toEqual(["Kafe"]);
+    expect(facts.look).toEqual([{ id: "still" }, { text: "ของเรา" }]);
   });
 });

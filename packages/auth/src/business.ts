@@ -6,6 +6,9 @@ import {
   businessReadingSchema,
   checkIntake,
   INTAKE_VERSION,
+  moodFactsOf,
+  moodFrameOf,
+  newestByNode,
   type RunEvent,
   type StoredBrandDraft,
   type StoredChoice,
@@ -22,6 +25,7 @@ import { colorBasisOf, readColorDraft, readPickedColorDraft } from "./color-draf
 import { readFoundation } from "./foundation.ts";
 import { logStep } from "./log.ts";
 import { readLogo, type StoredLogo } from "./logo.ts";
+import { readMood, type StoredMood } from "./mood.ts";
 import { readPositioning } from "./positioning.ts";
 import { insertStarted, readRun } from "./run.ts";
 import { readVerbalDraft, verbalBasisOf } from "./verbal-draft.ts";
@@ -139,6 +143,11 @@ export interface OpenedProject {
    * null for each when there is none. It holds no storage key and no URL.
    */
   logo: StoredLogo;
+  /**
+   * The project's mood pictures that can stand or be put back, and the pictures put back (ORV-370),
+   * each frame parsed again. It holds no storage key and no URL. No screen shows it yet.
+   */
+  mood: StoredMood;
   /**
    * The events that decide the run after the form of the newest intake (ORV-368), oldest first, how
    * many it has in all, and the database's time when they were read: the `run` input of the engine's
@@ -343,6 +352,12 @@ export function businessService(deps: AccessDeps) {
           verbalBasisOf(newestIntake, found.name, positioning, foundation, read),
         );
         const logo = await readLogo(tx, workspaceId, found.id);
+        const mood = await readMood(
+          tx,
+          workspaceId,
+          found.id,
+          moodFrameOf(moodFactsOf(intake, newestByNode(foundation), read)),
+        );
         return {
           project: found,
           intakeId: row.id,
@@ -366,6 +381,7 @@ export function businessService(deps: AccessDeps) {
           draftModels: await readDraftModels(tx, workspaceId, foundation),
           foundation,
           logo,
+          mood,
           run,
         };
       });

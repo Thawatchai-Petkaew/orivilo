@@ -12,6 +12,8 @@ import {
   logoDraft,
   logoPick,
   logoRound,
+  moodPick,
+  moodPicture,
   organization,
   project,
   rateLimitCounter,
@@ -2939,6 +2941,210 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
   });
 });
 
+// ORV-370 tech notes section 5: the pictures and picks of the mood board are workspace data, insert
+// only, and the person's look words are one more foundation entry. Each constraint is refused on its
+// own by the owner role, which skips row security, so only the constraint can refuse.
+describe.runIf(HAS_TEST_DATABASE)("mood_picture, mood_pick and the look entry", () => {
+  let t: TestDatabase;
+  const FRAME = { status: "ready", offer: "tea", coreIdea: null, words: [], own: [] };
+  const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+  let n = 0;
+  const picture = (id: string, workspaceId = "ws-a", projectId = "p-a") => ({
+    id,
+    workspaceId,
+    projectId,
+    createdBy: "u-1",
+    shot: "place",
+    alone: false,
+    frame: FRAME as unknown,
+    job: "mood-image",
+    modelId: "google/gemini-nano-banana-2.1",
+    adapterId: "openrouter-image",
+    adapterVersion: "1",
+    promptVersion: "mood-image-1",
+    method: "ai-draft",
+    modelSource: "pinned-by-request",
+    labelKey: "business.mood.pictureLabel",
+    storageKey: `${workspaceId}/${uuid(++n)}`,
+    mediaType: "image/png",
+    byteCount: 1000,
+    sha256: "a".repeat(64),
+    estimateMicroUsd: 52_320,
+    costMicroUsd: 46_734 as number | null,
+  });
+  const pick = (id: string, pictureId: string, projectId = "p-a", workspaceId = "ws-a") => ({
+    id,
+    workspaceId,
+    projectId,
+    pictureId,
+    createdBy: "u-1",
+  });
+  const look = (id: string, payload: unknown) => ({
+    id,
+    workspaceId: "ws-a",
+    projectId: "p-a",
+    node: "look-feel",
+    kind: "given",
+    payload,
+    createdBy: "u-1",
+  });
+  const failsWithCode = async (run: Promise<unknown>, code: string) => {
+    const error = await run.then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect((error as { cause?: { code?: string } } | null)?.cause?.code).toBe(code);
+  };
+
+  beforeAll(async () => {
+    t = await createTestDatabase();
+    const now = new Date();
+    await t.admin.insert(organization).values([
+      { id: "ws-a", name: "A", slug: "a", createdAt: now },
+      { id: "ws-b", name: "B", slug: "b", createdAt: now },
+    ]);
+    await t.admin.insert(project).values([
+      { id: "p-a", workspaceId: "ws-a", name: "A project" },
+      { id: "p-a2", workspaceId: "ws-a", name: "A second project" },
+      { id: "p-b", workspaceId: "ws-b", name: "B project" },
+    ]);
+    await t.admin.insert(moodPicture).values([picture("mp-a"), picture("mp-b", "ws-b", "p-b")]);
+  }, 60_000);
+
+  afterAll(async () => {
+    await t?.drop();
+  });
+
+  it("are tenant tables", () => {
+    expect(TENANT_TABLES).toContain("mood_picture");
+    expect(TENANT_TABLES).toContain("mood_pick");
+  });
+
+  it.each([
+    ["an unknown shot", { shot: "portrait" }],
+    ["a frame that is a list", { frame: [] }],
+    ["a frame that waits", { frame: { ...FRAME, status: "waiting" } }],
+    ["a frame with no status", { frame: { offer: "tea" } }],
+    ["a frame past 8,000 characters", { frame: { ...FRAME, offer: "a".repeat(8000) } }],
+    ["another job", { job: "logo-image" }],
+    ["an empty model id", { modelId: "" }],
+    ["a model id past 200 characters", { modelId: "m".repeat(201) }],
+    ["an empty adapter id", { adapterId: "" }],
+    ["an adapter id past 40 characters", { adapterId: "a".repeat(41) }],
+    ["an empty adapter version", { adapterVersion: "" }],
+    ["an adapter version past 40 characters", { adapterVersion: "v".repeat(41) }],
+    ["an empty prompt version", { promptVersion: "" }],
+    ["a prompt version past 40 characters", { promptVersion: "p".repeat(41) }],
+    ["another method", { method: "person" }],
+    ["another model source", { modelSource: "read-from-answer" }],
+    ["a foreign label", { labelKey: "business.logoMark.draftLabel" }],
+    ["another workspace's key prefix", { storageKey: `ws-b/${uuid(900)}` }],
+    ["a file name for a key", { storageKey: "ws-a/place.png" }],
+    ["another media type", { mediaType: "image/svg+xml" }],
+    ["no bytes", { byteCount: 0 }],
+    ["more than 4 MiB", { byteCount: 4_194_305 }],
+    ["a hash of another form", { sha256: "g".repeat(64) }],
+    ["a negative estimate", { estimateMicroUsd: -1 }],
+    ["a negative cost", { costMicroUsd: -1 }],
+    ["another currency", { currency: "THB" }],
+  ])("mood_picture refuses %s", async (_, change) => {
+    await failsWithCode(
+      t.admin.insert(moodPicture).values({ ...picture("mp-bad"), ...change }),
+      "23514",
+    );
+  });
+
+  it("mood_picture keeps the bounds: three shots, 1 byte, 4 MiB, no cost", async () => {
+    await t.admin.insert(moodPicture).values([
+      { ...picture("mp-k1"), shot: "making", byteCount: 1, costMicroUsd: null },
+      { ...picture("mp-k2"), shot: "light", byteCount: 4_194_304, alone: true },
+    ]);
+  });
+
+  it("mood_picture refuses a key used twice and a project of another workspace", async () => {
+    const used = picture("mp-first");
+    await t.admin.insert(moodPicture).values(used);
+    await failsWithCode(
+      t.admin.insert(moodPicture).values({ ...picture("mp-twice"), storageKey: used.storageKey }),
+      "23505",
+    );
+    await failsWithCode(
+      t.admin.insert(moodPicture).values(picture("mp-x", "ws-a", "p-b")),
+      "23503",
+    );
+  });
+
+  it("mood_pick names a picture of its own project and workspace, and nothing else", async () => {
+    await t.admin.insert(moodPick).values(pick("pk-ok", "mp-a"));
+    await failsWithCode(t.admin.insert(moodPick).values(pick("pk-p", "mp-a", "p-a2")), "23503");
+    await failsWithCode(t.admin.insert(moodPick).values(pick("pk-w", "mp-b")), "23503");
+    await failsWithCode(t.admin.insert(moodPick).values(pick("pk-u", "no-such")), "23503");
+  });
+
+  it("another workspace's rows are not read or written, and none is changed or deleted", async () => {
+    const ids = async (ws: string) =>
+      (await inWorkspace(t.app, ws, (tx) => tx.select().from(moodPicture))).map((r) => r.id);
+    expect(await ids("ws-b")).toEqual(["mp-b"]);
+    expect(await ids("ws-a")).not.toContain("mp-b");
+    expect(await t.app.select().from(moodPicture)).toEqual([]);
+    expect(await inWorkspace(t.app, "ws-b", (tx) => tx.select().from(moodPick))).toEqual([]);
+    await inWorkspace(t.app, "ws-a", (tx) => tx.insert(moodPicture).values(picture("mp-app")));
+    await inWorkspace(t.app, "ws-a", (tx) => tx.insert(moodPick).values(pick("pk-app", "mp-app")));
+    await failsWithCode(
+      inWorkspace(t.app, "ws-a", (tx) =>
+        tx.insert(moodPicture).values(picture("mp-x2", "ws-b", "p-b")),
+      ),
+      "42501",
+    );
+    await failsWithCode(
+      inWorkspace(t.app, "ws-a", (tx) =>
+        tx.insert(moodPick).values(pick("pk-x2", "mp-b", "p-b", "ws-b")),
+      ),
+      "42501",
+    );
+    for (const run of [
+      () => inWorkspace(t.app, "ws-a", (tx) => tx.update(moodPicture).set({ alone: true })),
+      () => inWorkspace(t.app, "ws-a", (tx) => tx.update(moodPick).set({ createdBy: "x" })),
+      () => inWorkspace(t.app, "ws-a", (tx) => tx.delete(moodPicture)),
+      () => inWorkspace(t.app, "ws-a", (tx) => tx.delete(moodPick)),
+    ]) {
+      await failsWithCode(run(), "42501");
+    }
+  });
+
+  it("takes a look entry of one to five words, saved again", async () => {
+    await inWorkspace(t.app, "ws-a", (tx) =>
+      tx.insert(businessFoundationEntry).values(look("lk-1", { words: [{ id: "still" }] })),
+    );
+    await inWorkspace(t.app, "ws-a", (tx) =>
+      tx
+        .insert(businessFoundationEntry)
+        .values(look("lk-5", { words: [1, 2, 3, 4, 5].map((w) => ({ text: `w${w}` })) })),
+    );
+  });
+
+  it.each([
+    ["no word", { words: [] }],
+    ["a sixth word", { words: [1, 2, 3, 4, 5, 6].map((w) => ({ text: `w${w}` })) }],
+    ["words that are no list", { words: "still" }],
+    ["no words key", { other: [{ id: "still" }] }],
+    ["a second key", { words: [{ id: "still" }], note: "x" }],
+    ["a row past 2,000 characters", { words: [{ text: "a".repeat(2000) }] }],
+  ])("refuses a look entry with %s", async (_, payload) => {
+    await failsWithCode(
+      t.admin.insert(businessFoundationEntry).values(look("lk-bad", payload)),
+      "23514",
+    );
+  });
+
+  it("refuses a look entry of another kind", async () => {
+    await failsWithCode(
+      t.admin.insert(businessFoundationEntry).values({ ...look("lk-skip", {}), kind: "skipped" }),
+      "23514",
+    );
+  });
+});
+
 // ORV-283: a host may grant new tables to PUBLIC and to its own roles by default privileges (Supabase
 // does, to `anon`, `authenticated` and `service_role`). The access migrations of the business tables
 // revoke all of it, so the only grantees of a business table are the owner and the app role.
@@ -2978,6 +3184,8 @@ describe.runIf(HAS_TEST_DATABASE)("business tables under the host's default priv
     "logo_round",
     "logo_draft",
     "logo_pick",
+    "mood_picture",
+    "mood_pick",
   ])("leaves %s to the owner and the app role only", async (table) => {
     const grants = await t.admin.execute<{ grantee: string }>(
       sql`select grantee from information_schema.role_table_grants

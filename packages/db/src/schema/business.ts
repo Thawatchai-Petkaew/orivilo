@@ -338,6 +338,8 @@ export const businessPositioningChoice = pgTable(
  * ORV-376 adds the four parts of the brand words (`verbal-vision`, `verbal-values`, `verbal-voice`,
  * `verbal-messages`, kind `given`, so each can be saved again): the pair check holds them and each
  * row's size is bounded; the shape stays with the app schema.
+ * ORV-370 adds the person's look words (`look-feel`, kind `given`): the pair check holds it, and its
+ * own check holds one list of one to five and the size of the row.
  */
 export const businessFoundationEntry = pgTable(
   "business_foundation_entry",
@@ -374,7 +376,7 @@ export const businessFoundationEntry = pgTable(
       .where(sql`${t.kind} not in ('lineup', 'given', 'written', 'own')`),
     check(
       "business_foundation_entry_pair",
-      sql`(${t.node}, ${t.kind}) in (('identity-frame', 'given'), ('identity-frame', 'skipped'), ('architecture', 'answered'), ('name', 'given'), ('core-idea', 'written'), ('core-idea', 'skipped'), ('competitive-frame', 'lineup'), ('typography', 'answered'), ('logo-type', 'answered'), ('color', 'own'), ('verbal-vision', 'given'), ('verbal-values', 'given'), ('verbal-voice', 'given'), ('verbal-messages', 'given'))`,
+      sql`(${t.node}, ${t.kind}) in (('identity-frame', 'given'), ('identity-frame', 'skipped'), ('architecture', 'answered'), ('name', 'given'), ('core-idea', 'written'), ('core-idea', 'skipped'), ('competitive-frame', 'lineup'), ('typography', 'answered'), ('logo-type', 'answered'), ('color', 'own'), ('verbal-vision', 'given'), ('verbal-values', 'given'), ('verbal-voice', 'given'), ('verbal-messages', 'given'), ('look-feel', 'given'))`,
     ),
     check(
       "business_foundation_entry_payload_shape",
@@ -384,6 +386,12 @@ export const businessFoundationEntry = pgTable(
     check(
       "business_foundation_entry_verbal",
       sql`${t.node} not in ('verbal-vision', 'verbal-values', 'verbal-voice', 'verbal-messages') or char_length(${t.payload}::text) <= 16000`,
+    ),
+    // The person's look words (ORV-370): `words`, a list of one to five, and no other key. The
+    // `case` keeps a value that is no list from raising; `is true` refuses a missing key.
+    check(
+      "business_foundation_entry_look",
+      sql`${t.node} <> 'look-feel' or ((case when jsonb_typeof(${t.payload}->'words') = 'array' then jsonb_array_length(${t.payload}->'words') between 1 and 5 else false end) and (${t.payload} - 'words') = '{}'::jsonb and char_length(${t.payload}::text) <= 2000) is true`,
     ),
     // Each text key, where present, is a JSON string within its bound in code points.
     check(

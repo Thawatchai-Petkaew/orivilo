@@ -197,7 +197,7 @@ type MoodFrame =
 | The frame is ready, a `shot` is named by a person                       | One request for that shot, stored with `alone`                          |
 | The frame waits                                                         | `invalid-input`, no unit counted. In a run the step then reads `failed` |
 
-- The requests start together and none is retried. The deadline is the logo's, 67,466 ms, until section 11 has measured its own: the longest case then takes 87.5 s of the page's 90.
+- The requests start together and none is retried. The deadline is `MOOD_ROUND_ABORT_MS`, 76,200 ms, twice the slowest picture of the first run (section 11). The longest press, one or three pictures alike, then takes 96.2 s at the door (the limiter, the cap, the project read, the save and the usage rows at 2 s each, the writes at 10 s) and 104.2 s when the run starts it (four more steps of 2 s), of the 110 s the board page has since ORV-364: 5.8 s are left. `time-budget.test.ts` holds the sum.
 - `runStep` gains `shot`, a closed word that is refused with another step and with `by: "run"`. A press claims it only when the view offers `redraw` and that shot has a picture.
 - `putBackMoodPicture({ projectId, pictureId })` in the new `apps/web/app/business/mood-actions.ts` follows `pickLogoDraft`: a `write` unit, one row, no model. A picture of another project or workspace and an unknown id are one `not-found`.
 
@@ -363,7 +363,7 @@ The rerun is the set once more: 15 pictures, about US$0.78 at 52,320 each, after
 1. **3:2.** Yes, near it: all 15 came back 1264 x 848 (1.491 against 1.5). The cut to 16:10 leaves 1264 x 790 and takes 29 rows at the top and at the bottom, 6.8% of the height, not the 6.25% of section 4.
 2. **Pixels.** 1.07 million. It fills a page of 1280 by 800 at one device pixel with an enlargement of 1.3%, and not a screen of two (2560 wide).
 3. **Weight.** PNG, 1.28 to 1.92 MB, the heaviest 46% of the 4 MiB cap. The three of one brand weigh 3.9 to 5.5 MB, so a smaller copy for the board is worth its own card.
-4. **Cost and time.** 701,007 millionths, 46,734 a picture at the mean, 40,246 to 52,293. Three in parallel took 25.1 to 38.1 s; one picture 17.2 to 38.1 s. The price entry is now 1,744 tokens, `measured` (52,320 a picture, 156,960 for three), and the deadline 76,200 ms. The line at the form in section 7 becomes 431,640, about US$0.44 (451,640 with ORV-376's step). **76,200 does not fit the page:** `maxDuration` 90 less 20 is 70 s, and the longest case of section 7 becomes about 96 s. Task S2 or U1 settles that before anything calls the door.
+4. **Cost and time.** 701,007 millionths, 46,734 a picture at the mean, 40,246 to 52,293. Three in parallel took 25.1 to 38.1 s; one picture 17.2 to 38.1 s. The price entry is now 1,744 tokens, `measured` (52,320 a picture, 156,960 for three), and the deadline 76,200 ms. The line at the form in section 7 becomes 431,640, about US$0.44 (451,640 with ORV-376's step). 76,200 fits the page: `maxDuration` is 110 s since ORV-364, and section 7 holds the sum.
 5. **Refusals.** None in 15, the orders of M3 and M5 included.
 
 ## 12. Security notes

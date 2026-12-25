@@ -24,6 +24,8 @@ export type {
   StoredLogoPick,
   StoredLogoRound,
 } from "./logo.ts";
+export { moodService } from "./mood.ts";
+export type { MoodService, NewMoodPictures, StoredMood, StoredMoodPicture } from "./mood.ts";
 export { runService } from "./run.ts";
 export type { RunClaim, RunService } from "./run.ts";
 export { positioningService } from "./positioning.ts";

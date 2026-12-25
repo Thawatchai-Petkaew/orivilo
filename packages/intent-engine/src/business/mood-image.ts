@@ -8,10 +8,19 @@
 import { z } from "zod";
 import { AI_IMAGE_PROVIDERS, AI_MODELS, type FetchLike } from "../openrouter";
 import { requestImages, type ImageClause, type ImageMediaType } from "../openrouter-image";
-import { CORE_IDEA_MAX } from "./foundation";
+import type { StoredBrandDraft } from "./brand-draft";
+import { CORE_IDEA_MAX, type LookEntryWord, type NewestByNode } from "./foundation";
+import type { StoredIntake } from "./intake";
 import { linkedTextsSchema, type LinkedText } from "./linked-texts";
 import { cutAt } from "./logo-image";
-import { LOOK_WORD_IDS, lookWordsOf, type LookAxes, type LookWordId } from "./look-words";
+import {
+  LOOK_OWN_MAX,
+  LOOK_WORD_IDS,
+  LOOK_WORDS_MAX,
+  lookWordsOf,
+  type LookAxes,
+  type LookWordId,
+} from "./look-words";
 import { moodPromptTextOf } from "./mood-prompt";
 import { withoutNames } from "./without-names";
 
@@ -32,8 +41,6 @@ export const MOOD_ROUND_ABORT_MS = 76_200;
 
 /** The bounds, in UTF-16 units. */
 const OFFER_MAX = 300;
-export const LOOK_OWN_MAX = 40;
-export const LOOK_WORDS_MAX = 5;
 const TEXTS_MAX = 3;
 
 export type MoodDraft = "identity-frame" | "core-idea";
@@ -87,10 +94,46 @@ export type MoodFacts = {
   personality: { state: "given" | "drafted"; axes: LookAxes } | { state: "skipped" } | null;
   coreIdea: { state: "written" | "drafted"; statement: string } | { state: "skipped" } | null;
   /** The words the person saved, in place of the words of the rules; null while they saved none. */
-  look: ReadonlyArray<{ id: LookWordId } | { text: string }> | null;
+  look: ReadonlyArray<LookEntryWord> | null;
   /** Texts from other nodes, linked by hand (ORV-372). */
   texts?: readonly LinkedText[];
 };
+
+/**
+ * The values of a frame from the stored rows (tech notes section 6), once for the door, the read and
+ * the view: the person's answer or skip first, else the brand draft's, else not known. A skip stays
+ * a skip over a draft.
+ */
+export function moodFactsOf(
+  intake: StoredIntake,
+  newest: NewestByNode,
+  brandDraft: StoredBrandDraft | null,
+): MoodFacts {
+  const personality = newest["identity-frame"];
+  const coreIdea = newest["core-idea"];
+  const drafted = brandDraft?.options[0]?.statement;
+  return {
+    offer: intake.idea,
+    competitors: newest["competitive-frame"]?.payload.lineup.map((row) => row.name) ?? [],
+    personality:
+      personality === null
+        ? brandDraft === null
+          ? null
+          : { state: "drafted", axes: brandDraft.brand.personality.axes }
+        : personality.kind === "skipped"
+          ? { state: "skipped" }
+          : { state: "given", axes: personality.payload.axes },
+    coreIdea:
+      coreIdea === null
+        ? drafted === undefined
+          ? null
+          : { state: "drafted", statement: drafted }
+        : coreIdea.kind === "skipped"
+          ? { state: "skipped" }
+          : { state: "written", statement: coreIdea.payload.statement },
+    look: newest["look-feel"]?.payload.words ?? null,
+  };
+}
 
 /** Names out, control characters and runs of spaces to one space, cut at a whole character. */
 function cleaned(text: string, names: readonly string[], max: number): string {

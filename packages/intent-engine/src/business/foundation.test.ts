@@ -917,6 +917,7 @@ describe("newest by node", () => {
       "verbal-values": null,
       "verbal-voice": null,
       "verbal-messages": null,
+      "look-feel": null,
     });
   });
 
@@ -953,6 +954,7 @@ describe("newest by node", () => {
         "verbal-values": null,
         "verbal-voice": null,
         "verbal-messages": null,
+        "look-feel": null,
       });
     }
   });
@@ -2511,5 +2513,99 @@ describe("the brand words entries", () => {
     ]);
     expect(newest["verbal-vision"]?.payload.vision).toBe("Later");
     expect(newest["verbal-values"]).toBeNull();
+  });
+});
+
+// ORV-370 tech notes section 2: the person's own look words, one entry that can be saved again.
+describe("look-feel entry", () => {
+  const look = (words: unknown, extra: Record<string, unknown> = {}) => ({
+    projectId: PID,
+    node: "look-feel",
+    kind: "given",
+    payload: { words },
+    ...extra,
+  });
+  const wordsOf = (words: unknown) => {
+    const entry = entryOf(look(words));
+    if (entry.node !== "look-feel") throw new Error("another node");
+    return entry.payload.words;
+  };
+
+  it("takes one to five words, an id of the table or a text of 1 to 40 characters", () => {
+    expect(wordsOf([{ id: "still" }])).toEqual([{ id: "still" }]);
+    expect(wordsOf([{ text: "  a  " }])).toEqual([{ text: "a" }]);
+    expect(wordsOf([{ text: "ก".repeat(40) }])).toEqual([{ text: "ก".repeat(40) }]);
+    expect(wordsOf([1, 2, 3, 4, 5].map((n) => ({ text: `w${n}` })))).toHaveLength(5);
+  });
+
+  it("refuses none, six, 41 characters, a second line, an unknown id and a foreign key", () => {
+    expect(problemsOf(look([]))).toEqual([{ path: "payload.words", kind: "invalid" }]);
+    expect(problemsOf(look([1, 2, 3, 4, 5, 6].map((n) => ({ text: `w${n}` }))))).toEqual([
+      { path: "payload.words", kind: "invalid" },
+    ]);
+    expect(problemsOf(look([{ text: "a".repeat(41) }]))).toEqual([
+      { path: "payload.words.0.text", kind: "too-long" },
+    ]);
+    expect(problemsOf(look([{ text: " " }]))).toEqual([
+      { path: "payload.words.0.text", kind: "required" },
+    ]);
+    for (const text of ["a\nb", "a\rb", "a\u2028b", "a\u2029b"]) {
+      expect(problemsOf(look([{ text }]))).toEqual([
+        { path: "payload.words.0.text", kind: "invalid" },
+      ]);
+    }
+    expect(checkEntry(look([{ id: "gold" }])).ok).toBe(false);
+    expect(checkEntry(look([{ id: "still", text: "a" }])).ok).toBe(false);
+    expect(checkEntry(look([{ id: "still", as: "picked" }])).ok).toBe(false);
+    expect(checkEntry({ ...look([{ id: "still" }]), payload: { words: [], on: {} } }).ok).toBe(
+      false,
+    );
+    expect(checkEntry(look([{ id: "still" }], { kind: "skipped" })).ok).toBe(false);
+  });
+
+  it("stores a typed word of the table, in either language, as its id", () => {
+    expect(wordsOf([{ text: "แสงอุ่น" }])).toEqual([{ id: "warm-light" }]);
+    expect(wordsOf([{ text: "Warm   Light" }])).toEqual([{ id: "warm-light" }]);
+  });
+
+  it("drops a word said twice and puts the table's words first, in its order", () => {
+    expect(
+      wordsOf([{ text: "ของเรา" }, { id: "still" }, { text: "daylight" }, { text: "ของเรา" }]),
+    ).toEqual([{ id: "daylight" }, { id: "still" }, { text: "ของเรา" }]);
+    expect(wordsOf([{ id: "still" }, { text: "นิ่งสงบ" }])).toEqual([{ id: "still" }]);
+  });
+
+  it("reads back a stored row, and refuses one past the bounds", () => {
+    const row = (words: unknown) => ({
+      id: "l1",
+      node: "look-feel",
+      kind: "given",
+      payload: { words },
+      createdAt: "2026-12-25T00:00:00.000Z",
+    });
+    expect(storedEntrySchema.safeParse(row([{ id: "still" }, { text: "a" }])).success).toBe(true);
+    for (const words of [
+      [],
+      [1, 2, 3, 4, 5, 6].map((n) => ({ text: `w${n}` })),
+      [{ text: "" }],
+      [{ text: "a".repeat(41) }],
+      [{ id: "gold" }],
+    ]) {
+      expect(storedEntrySchema.safeParse(row(words)).success).toBe(false);
+    }
+    const entry = storedEntrySchema.parse(row([{ id: "still" }]));
+    expect(newestByNode([entry])["look-feel"]).toEqual(entry);
+  });
+
+  it("is stored as sent", () => {
+    const entry = entryOf(look([{ id: "still" }]));
+    expect(
+      storedPayloadOf(entry, {
+        draft: null,
+        positioning: null,
+        personality: null,
+        newest: newestByNode([]),
+      }),
+    ).toEqual({ words: [{ id: "still" }] });
   });
 });

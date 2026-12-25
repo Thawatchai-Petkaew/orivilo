@@ -35,7 +35,7 @@ import { readNamedVerbalDraft, readVerbalDraft, verbalBasisOf } from "./verbal-d
 
 /**
  * The most rows `readFoundation` returns. It reads one row per pair (`node`, `kind`) and the table
- * holds fourteen pairs, so a project yields at most fourteen rows whatever number of rows it holds
+ * holds fifteen pairs, so a project yields at most fifteen rows whatever number of rows it holds
  * (ADR 0023, ADR 0029): this is a guard against a table changed outside the app, not a page size.
  */
 const READ_LIMIT = 24;

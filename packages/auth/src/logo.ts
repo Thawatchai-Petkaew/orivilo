@@ -19,12 +19,12 @@ import { BusinessError } from "./business.ts";
  */
 
 export type LogoMediaType = "image/png" | "image/jpeg" | "image/webp";
-const MEDIA_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
+export const MEDIA_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 /** The key form of `logo_draft.storage_key`: `<workspaceId>/<lower-case UUID v4>`. */
-const KEY_FORM =
+export const KEY_FORM =
   /^[A-Za-z0-9_-]{1,64}\/[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 /** The decoded image cap of `logo-answer-1`. */
-const IMAGE_MAX_BYTES = 4_194_304;
+export const IMAGE_MAX_BYTES = 4_194_304;
 const cost = z.number().int().nonnegative();
 
 /**
@@ -108,7 +108,7 @@ const variationOf = (n: number): 0 | 1 | 2 | 3 => {
   if (n === 0 || n === 1 || n === 2 || n === 3) return n;
   throw new BusinessError("invalid-stored");
 };
-const mediaTypeOf = (value: string): LogoMediaType => {
+export const mediaTypeOf = (value: string): LogoMediaType => {
   const found = MEDIA_TYPES.find((type) => type === value);
   if (!found) throw new BusinessError("invalid-stored");
   return found;
@@ -184,18 +184,18 @@ export async function readLogo(
   return { newest, picked };
 }
 
-export function logoService(deps: AccessDeps) {
-  /** The project row, locked, in the workspace; else `not-found`, one answer with an unknown id. */
-  const lockProject = async (tx: Tx, workspaceId: string, projectId: string) => {
-    const [found] = await tx
-      .select({ id: project.id })
-      .from(project)
-      .where(and(eq(project.id, projectId), eq(project.workspaceId, workspaceId)))
-      .for("update");
-    if (!found) throw new BusinessError("not-found");
-    return found.id;
-  };
+/** The project row, locked, in the workspace; else `not-found`, one answer with an unknown id. */
+export async function lockProject(tx: Tx, workspaceId: string, projectId: string): Promise<string> {
+  const [found] = await tx
+    .select({ id: project.id })
+    .from(project)
+    .where(and(eq(project.id, projectId), eq(project.workspaceId, workspaceId)))
+    .for("update");
+  if (!found) throw new BusinessError("not-found");
+  return found.id;
+}
 
+export function logoService(deps: AccessDeps) {
   return {
     /**
      * Saves one round and its drafts for a project of the workspace, in one transaction that locks the

@@ -3,7 +3,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { STORE_TIMEOUT_MS } from "@orivilo/auth";
-import { LOGO_ROUND_ABORT_MS, RUN_CLAIM_LIVE_MS } from "@orivilo/intent-engine";
+import {
+  LOGO_ROUND_ABORT_MS,
+  MOOD_ROUND_ABORT_MS,
+  RUN_CLAIM_LIVE_MS,
+} from "@orivilo/intent-engine";
 import { STORAGE_TIMEOUT_MS } from "../../server/logo-storage";
 
 vi.mock("server-only", () => ({}));
@@ -36,5 +40,21 @@ describe("the time a round of logo pictures has", () => {
 
   it("ends before a claim of the run is taken as dead", () => {
     expect(maxDurationMs).toBeLessThan(RUN_CLAIM_LIVE_MS);
+  });
+});
+
+// ORV-370 tech notes section 7: a press of mood pictures takes the same steps, with its own
+// deadline, measured by `mood-eval-1`. The requests run at once, so one or three take as long.
+const moodDoor =
+  3 * STORE_TIMEOUT_MS + MOOD_ROUND_ABORT_MS + STORAGE_TIMEOUT_MS + 2 * STORE_TIMEOUT_MS;
+const moodRunStep = 4 * STORE_TIMEOUT_MS + moodDoor;
+
+describe("the time a press of mood pictures has", () => {
+  it("works out to 96.2 s at the door and 104.2 s when the run starts it", () => {
+    expect([MOOD_ROUND_ABORT_MS, moodDoor, moodRunStep]).toEqual([76_200, 96_200, 104_200]);
+  });
+
+  it("fits the board page's maxDuration", () => {
+    expect(moodRunStep).toBeLessThanOrEqual(maxDurationMs);
   });
 });
