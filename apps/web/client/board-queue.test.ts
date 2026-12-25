@@ -137,6 +137,7 @@ const lostAnswer: Meets = (save) => {
   save();
   return Promise.reject(new TypeError("Failed to fetch"));
 };
+const noAnswer: Meets = () => new Promise(() => {});
 const status =
   (code: number, headers: Record<string, string> = {}): Meets =>
   () =>
@@ -681,6 +682,28 @@ describe("when a save fails", () => {
     expect(tab.server.shown()).toMatchObject({ [X]: { at: at(1) } });
   });
 
+  it("stops a list that has no answer in 20 seconds, its repeats included", async () => {
+    const clock = handClock();
+    const late: Meets = async () => {
+      await clock.sleep(12_000);
+      return new Response(null, { status: 503 });
+    };
+    const tab = openTab({ board: [note(X, "a")], clock, meets: [late, noAnswer] });
+    tab.queue.apply([{ do: "set", id: X, at: at(1) }]);
+    await clock.pass(19_999);
+    expect(tab.sent.map((call) => call.at)).toEqual([0, 12_500]);
+    expect(tab.status()).toBe("saving");
+    await clock.pass(1);
+    expect(tab.status()).toBe("failed");
+    await clock.pass(60_000);
+    expect(tab.sent).toHaveLength(2);
+
+    tab.queue.apply([{ do: "set", id: X, text: "b" }]);
+    await clock.pass(0);
+    expect(tab.changes()[2]).toEqual([{ do: "set", id: X, at: at(1), text: "b" }]);
+    expect(tab.status()).toBe("saved");
+  });
+
   it("lays what changed during the failed try over it", async () => {
     const slow = onHold();
     const tab = openTab({ board: [note(X, "a"), note(Y, "a")], meets: [slow.meets] });
@@ -1181,6 +1204,7 @@ describe("whatever the network does", () => {
     const faults = [
       lostRequest,
       lostAnswer,
+      noAnswer,
       slow,
       status(500),
       status(503),

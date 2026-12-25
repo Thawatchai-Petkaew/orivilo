@@ -22,6 +22,8 @@ import { fetchWithRetry, type RetryDeps } from "./retry";
 const WRITE_PAUSE_MS = 1_000;
 /** Between the starts of two lists: 300 in 10 minutes, which is the `board-save` limit (B7). */
 const LIST_GAP_MS = 2_000;
+/** A list with no answer by then, its repeats included, has failed. The route may take 15 seconds. */
+const LIST_TIME_MS = 20_000;
 /** The most bytes of a list: a browser holds 64 KiB of `keepalive` bodies at a time. */
 export const LIST_MAX_BYTES = 48 * 1024;
 
@@ -317,6 +319,7 @@ export function createBoardQueue(
     dueAt = Infinity;
     changed();
 
+    after(LIST_TIME_MS, () => stop.abort()); // does nothing once the list has its answer
     const response = await fetchWithRetry(
       "/api/board",
       {
