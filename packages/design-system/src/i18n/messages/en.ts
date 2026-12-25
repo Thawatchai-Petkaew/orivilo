@@ -792,6 +792,7 @@ export const en: Messages = {
       drafting: "Drafting",
       by: "Drafted by AI",
       chosen: "Drafted by AI, chosen by you",
+      edited: "Drafted by AI, edited by you",
     },
     identity: {
       axisLegend: "From {low} to {high}",
@@ -1036,6 +1037,7 @@ export const en: Messages = {
         oneColour: "One colour, black on white, because the brand colour is not decided yet.",
         colourAfter:
           "Colour is decided now. Draw four more drafts to see them in the brand colour.",
+        nextColour: "The next drafts are drawn in {family}, a colour that is still a draft.",
       },
       estimate: "Estimated cost: {amount} for {count} images.",
       estimateNote: "This figure was measured on one test run. The real charge can differ.",
@@ -1080,7 +1082,7 @@ export const en: Messages = {
       lede: "Built from what you told us. Each step builds on the ones before it.",
       savedAt: "Saved {date}",
       label: "Business board",
-      aiRead: "AI has read your answers. Open a card to see what it read.",
+      aiRead: "AI read your answers. Open a card to see what it read.",
       openGuidebook: "Open the brand guidebook",
       stage: {
         told: "What you told us",
@@ -1192,6 +1194,7 @@ export const en: Messages = {
       assumed: "Set for now. Answer the question to settle it.",
       assumedColor:
         "Set for now. Check the personality and give competitors' colours to settle it.",
+      assumedColorOwn: "Set for now. Give competitors' colours to settle it.",
     },
     guidebook: {
       title: "Brand guidebook, draft",

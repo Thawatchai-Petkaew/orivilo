@@ -37,6 +37,14 @@ import {
   uncheckedLine,
   axisWords,
 } from "./business-text";
+import { BRAND_DRAFTS, foundationProject } from "./business-fixtures";
+import {
+  answeredEntry,
+  coreIdeaEntry,
+  givenEntry,
+  nameEntry,
+  PERSONALITY_ANSWERS,
+} from "./foundation-fixtures";
 import { GuidebookScreen } from "./guidebook";
 import {
   awaitingChoice,
@@ -1777,5 +1785,40 @@ export const DraftedAnswersEnglish: Story = {
   ),
   play: async ({ canvasElement }) => {
     await draftedPlay(canvasElement, en);
+  },
+};
+
+// ----- ORV-373 first review R4: a draft the person changed says so -----
+
+/** A personality and a core idea, both from a draft and both changed by the person. */
+function editedDrafts(locale: Locale): Guidebook {
+  const draft = { id: BRAND_DRAFTS[locale].id, as: "edited" } as const;
+  const personality = givenEntry(PERSONALITY_ANSWERS[locale]);
+  const idea = coreIdeaEntry("Coffee, roasted where you can see it.");
+  return guidebookOf(
+    foundationProject(
+      locale,
+      "agreed",
+      [
+        { ...personality, payload: { ...personality.payload, draft } } as typeof personality,
+        answeredEntry(false),
+        nameEntry("Kaew"),
+        { ...idea, payload: { ...idea.payload, draft: { ...draft, option: 1 } } } as typeof idea,
+      ],
+      undefined,
+      BRAND_DRAFTS[locale],
+    ),
+  );
+}
+
+export const GuidebookEditedDrafts: Story = {
+  args: { guidebook: editedDrafts("th") },
+  play: async ({ canvasElement }) => {
+    const root = rootOf(canvasElement);
+    for (const id of ["identity-frame", "core-idea"]) {
+      const item = textOf(itemEl(root, id));
+      await expect(item, id).toContain(th.business.draft.edited);
+      await expect(item, id).not.toContain(th.business.draft.chosen);
+    }
   },
 };

@@ -18,9 +18,10 @@ import {
   canvasWord,
   colorReason,
   decisionRule,
-  FIELD_NOTE,
-  familyWord,
+  draftedLine,
   faceBecause,
+  familyWord,
+  FIELD_NOTE,
   formatSavedAt,
   foundationFieldLabel,
   licenceLine,
@@ -326,11 +327,7 @@ function Value({ item, logo }: { item: Done; logo: GuidebookScreenProps["logo"] 
             statement={value.statement}
             gatePassed={m.business.coreIdea.gatePassed}
             marked={false}
-            label={
-              value.statement.label === "business.positioning.by.own"
-                ? m.business.positioning.by.own
-                : m.business.draft.chosen
-            }
+            label={draftedLine(m, value.statement.label) ?? m.business.positioning.by.own}
           />
           <dl className="flex min-w-0 flex-col gap-4">
             <Answer field="remember" answer={value.remember} />
@@ -453,8 +450,7 @@ function IdentityValue({
   hypothesis: string | null;
 }) {
   const m = useMessages();
-  const chosen =
-    value.by.label === "business.positioning.by.own" ? undefined : m.business.draft.chosen;
+  const chosen = draftedLine(m, value.by.label);
   return (
     <dl className="flex min-w-0 flex-col gap-4" data-value>
       <Answer field="person" answer={value.person} by={chosen} />

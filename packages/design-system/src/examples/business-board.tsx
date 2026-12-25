@@ -72,6 +72,7 @@ import {
   STAGE_PAD,
   WHOLE_NARROW_BELOW,
 } from "./next-step";
+import { useOnePress } from "./one-press";
 import {
   draftReplacesValue,
   nextTileReplacesDraft,
@@ -88,6 +89,7 @@ import { RunFrame, runPhaseOf } from "./run-frame";
 import { RunFailures, RunLine, runLineOf, RunOffer, RunRegion } from "./run-line";
 import {
   revealFailure,
+  standsInView,
   revealSubject,
   SIDE_FROM,
   StepBody,
@@ -213,6 +215,21 @@ function savedOffScreen(
 const without = (editors: FoundationEditors, ids: readonly FoundationId[]): FoundationEditors =>
   Object.fromEntries(Object.entries(editors).filter(([id]) => !ids.includes(id as FoundationId)));
 
+/**
+ * A graph built again, with each card's measured size carried over: a card with no size is hidden
+ * until the board measures it, and a hidden card drops the focus it holds (ORV-373).
+ */
+function withSizesOf(was: Graph, next: Graph): Graph {
+  const sizes = new Map(was.nodes.map((n) => [n.id, n.measured]));
+  return {
+    ...next,
+    nodes: next.nodes.map((n) => {
+      const measured = sizes.get(n.id);
+      return measured === undefined ? n : { ...n, measured };
+    }),
+  };
+}
+
 /** The line under a step's title where there is a gate on it. */
 function gateLineOf(
   m: ReturnType<typeof useMessages>,
@@ -290,7 +307,10 @@ function ReadyBoard({
     source: built,
     graph: built,
   });
-  const graph = held.source === built ? held.graph : built;
+  const graph = useMemo(
+    () => (held.source === built ? held.graph : withSizesOf(held.graph, built)),
+    [held, built],
+  );
   // The step on screen: which node, and whether it was opened from its card or from the list.
   const [open, setOpen] = useState<StepAim | null>(null);
   const openId = open?.id;
@@ -328,6 +348,7 @@ function ReadyBoard({
     return () => observer.disconnect();
   }, []);
   const side = contentWidth >= SIDE_FROM;
+  const onePress = useOnePress();
 
   const [editor, setEditor] = useState<PositioningEditor>(null);
   const [chosen, setChosen] = useState<PositioningControls["chosen"]>(null);
@@ -393,7 +414,8 @@ function ReadyBoard({
   };
   // Opened from a card, arrow keys read the step, so focus goes to its scroll region; from the list
   // or the next step it goes to the step's action, with what that acts on in view. A line of failure
-  // left in the step is read first, and one inside a drafted option takes the focus to its button.
+  // left in the step is read first, one inside a drafted option takes the focus to its button, and
+  // the focus is then never left on a control out of view, where Enter or Space would press it.
   const focusStep = () => {
     if (open === null) return;
     const region = shell.current?.querySelector<HTMLElement>('[role="region"]');
@@ -410,6 +432,7 @@ function ReadyBoard({
     if (!region) return;
     if (failed) revealFailure(region, failed);
     else if (subject) revealSubject(region, subject);
+    if (failed && action && !standsInView(region, action)) region.focus({ preventScroll: true });
   };
   useEffect(() => {
     if (open === null) {
@@ -483,6 +506,7 @@ function ReadyBoard({
           pending: making.has("positioning")
             ? "drafting"
             : (positioning.pending ?? (saving === null ? null : "saving")),
+          elsewhere: !making.has("positioning") && positioning.pending == null && saving !== null,
           editor,
           onEditor: setEditor,
           chosen,
@@ -586,7 +610,10 @@ function ReadyBoard({
     );
 
   return (
-    <div className="@container mx-auto flex w-full min-w-0 flex-col gap-6 p-6 wrap-anywhere">
+    <div
+      className="@container mx-auto flex w-full min-w-0 flex-col gap-6 p-6 wrap-anywhere"
+      {...onePress}
+    >
       <PageHeader
         title={<bdi>{view.projectName}</bdi>}
         description={<Phrases text={m.business.board.lede} />}
@@ -1113,15 +1140,19 @@ function FacePair({
 function FoundationValue({
   node,
   sources,
+  unsaved,
 }: {
   node: Foundation;
   sources: LogoMarkControls["sources"] | undefined;
+  /** The card also says "text not saved": the longest answers give it that line. */
+  unsaved: boolean;
 }) {
   const m = useMessages();
+  const long = unsaved ? "line-clamp-2" : "line-clamp-3";
   switch (node.id) {
     case "identity-frame":
       return node.state === "given" && node.person !== null ? (
-        <Own text={node.person} className="text-body-md line-clamp-3" />
+        <Own text={node.person} className={`text-body-md ${long}`} />
       ) : null;
     case "architecture":
       return node.state === "derived" && node.value !== null ? (
@@ -1133,7 +1164,7 @@ function FoundationValue({
       ) : null;
     case "core-idea":
       return (node.state === "agreed" || node.state === "given") && node.statement !== null ? (
-        <Own text={node.statement.text} className="text-body-lg line-clamp-3" />
+        <Own text={node.statement.text} className={`text-body-lg ${long}`} />
       ) : null;
     case "logo-type":
       return node.state === "derived" && node.decision !== null ? (
@@ -1263,7 +1294,7 @@ function CardRest({
       {tiled ? null : drafted ? (
         <NodeDraft view={view} id={id} mark={mark} sources={sources} />
       ) : found !== undefined ? (
-        <FoundationValue node={found} sources={sources} />
+        <FoundationValue node={found} sources={sources} unsaved={unsaved} />
       ) : (node?.gatePassed || mark.kind === "changed") && statement !== null ? (
         <Own text={statement.text} className="text-body-md line-clamp-4" />
       ) : null}

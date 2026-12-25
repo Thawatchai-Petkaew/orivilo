@@ -493,8 +493,10 @@ export function ColorView({
   const firstDrafted = (["signature", "neutral", "canvas"] as const).find(
     (f) => drafted[f] !== null,
   );
+  // Points are quoted from a given personality only: then the line does not ask to check it.
+  const colourNote = node.points === null ? ("colour" as const) : ("colourOwn" as const);
   const noteOf = (field: keyof typeof drafted) =>
-    answered ? undefined : field === firstDrafted ? ("colour" as const) : ("none" as const);
+    answered ? undefined : field === firstDrafted ? colourNote : ("none" as const);
   const byRule = [signature, neutral, canvas, ...Object.values(drafted)].some((v) => v !== null);
   const openLine = signatureOpenLine(m, node.signatureOpen);
   // The roles that follow the signature colour stay open until the lineup is given.

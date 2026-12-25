@@ -68,15 +68,24 @@ export function DecisionLine({
  * question answered the value still waits for an earlier step. `ofColour` is the Colour view's line,
  * which has no question of its own to answer.
  */
-export function AssumedNote({ answered, ofColour }: { answered: boolean; ofColour?: boolean }) {
+export function AssumedNote({
+  answered,
+  ofColour,
+}: {
+  answered: boolean;
+  /** The Colour view's line; `own` where the personality is the person's own already. */
+  ofColour?: "drafted" | "own" | undefined;
+}) {
   const m = useMessages();
   return (
     <p className={`${FIELD_NOTE} text-pretty`} data-assumed>
       {answered
         ? m.business.mark.before
-        : ofColour
-          ? m.business.mark.assumedColor
-          : m.business.mark.assumed}
+        : ofColour === "own"
+          ? m.business.mark.assumedColorOwn
+          : ofColour === "drafted"
+            ? m.business.mark.assumedColor
+            : m.business.mark.assumed}
     </p>
   );
 }
@@ -97,7 +106,7 @@ export function DraftedLine({
   field: FoundationFieldKey;
   value: string;
   answered: boolean;
-  note?: "colour" | "none" | undefined;
+  note?: "colour" | "colourOwn" | "none" | undefined;
   /** Further lines of the field, after the note. */
   children?: ReactNode;
   /** Layout only, as `DecisionLine`'s. */
@@ -108,7 +117,12 @@ export function DraftedLine({
     <Panel className={className} data-field={field} data-drafted="">
       <h3 className={FIELD_NOTE}>{foundationFieldLabel(m, field)}</h3>
       <p data-value>{value}</p>
-      {note === "none" ? null : <AssumedNote answered={answered} ofColour={note === "colour"} />}
+      {note === "none" ? null : (
+        <AssumedNote
+          answered={answered}
+          ofColour={note === "colour" ? "drafted" : note === "colourOwn" ? "own" : undefined}
+        />
+      )}
       {children}
     </Panel>
   );

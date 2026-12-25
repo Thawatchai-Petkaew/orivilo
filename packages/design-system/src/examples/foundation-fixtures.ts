@@ -221,14 +221,14 @@ export function entryOf(request: EntryRequest): StoredEntry {
   // The server stores the hex in upper case (`own-colour-1`); the stub does the same.
   if (request.node === "color") return ownColorEntry(request.payload.hex);
   if (request.kind === "skipped") return skippedEntry;
-  // The server alone writes `as`, from the stored draft. The stub holds no draft, so it says edited.
+  // The server alone writes `as`, from the stored draft. The stub holds no draft, so it says picked.
   const { draft, ...payload } = request.payload;
   return {
     id: "entry-given",
     createdAt: SAVED_AT,
     node: "identity-frame",
     kind: "given",
-    payload: draft ? { ...payload, draft: { ...draft, as: "edited" } } : payload,
+    payload: draft ? { ...payload, draft: { ...draft, as: "picked" } } : payload,
   };
 }
 

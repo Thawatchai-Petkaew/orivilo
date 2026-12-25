@@ -11,7 +11,13 @@ import { describe, expect, it } from "vitest";
 import { LOCALES } from "../i18n/locale";
 import { messagesFor } from "../i18n/messages/index";
 import { LocaleProvider } from "../i18n/LocaleProvider";
-import { pickedAfterColourView, readyFrameOf, roundOf, sourcesOf } from "./logo-mark-fixtures";
+import {
+  blackRoundOf,
+  pickedAfterColourView,
+  readyFrameOf,
+  roundOf,
+  sourcesOf,
+} from "./logo-mark-fixtures";
 import {
   type LogoDrawOutcome,
   logoDraftAlt,
@@ -20,9 +26,12 @@ import {
   logoFrameRows,
   logoPickAnswerOf,
   logoStopLines,
+  nextColourLine,
 } from "./logo-mark-text";
 import { LogoMarkView } from "./logo-mark-view";
 import { nextStepView } from "./next-step-fixtures";
+import { runFixture } from "./run-fixtures";
+import { familyWord } from "./business-text";
 
 /**
  * The words of the logo mark node (ORV-339 rows 20, 22 and 24, worked example W1): the estimate is the
@@ -262,3 +271,58 @@ describe.each(LOCALES)("a drafted value of the frame in %s", (locale) => {
     expect(m.business.logoMark.frame.draft).toBe(locale === "th" ? "ร่าง" : "draft");
   });
 });
+
+// ORV-374 D16 (ORV-368 review S14): the next round's colour is named before the paid press.
+describe.each(LOCALES)(
+  "a stored round in black on white, the next in a drafted colour: %s",
+  (locale) => {
+    const m = messagesFor(locale);
+    const logoOf = (view: ReturnType<typeof runFixture>) => {
+      const node = view.foundation.find((n) => n.id === "logo-mark");
+      if (node?.id !== "logo-mark" || node.frame.status !== "ready")
+        throw new Error("no ready frame");
+      return { node, frame: node.frame };
+    };
+    const markup = (view: ReturnType<typeof runFixture>) =>
+      renderToStaticMarkup(
+        createElement(LocaleProvider, {
+          locale,
+          children: createElement(LogoMarkView, {
+            node: logoOf(view).node,
+            logo: {
+              sources: sourcesOf(view),
+              onDraw: async () => ({ kind: "drawn" as const }),
+              onPick: async () => ({ kind: "picked" as const }),
+            },
+            top: null,
+          }),
+        }),
+      );
+
+    it("names the colour beside the draw button", () => {
+      const view = blackRoundOf(runFixture(locale, "done"));
+      const { node, frame } = logoOf(view);
+      expect(frame.drafts).toContain("color");
+      if (frame.signature === null) throw new Error("fixture: no drafted colour");
+      const line = m.business.logoMark.frame.nextColour.replace(
+        "{family}",
+        familyWord(m, frame.signature),
+      );
+      expect(nextColourLine(m, node)).toBe(line);
+      expect(markup(view)).toContain("data-next-colour");
+    });
+
+    it("says nothing for a round already in colour", () => {
+      const view = runFixture(locale, "done");
+      expect(nextColourLine(m, logoOf(view).node)).toBeUndefined();
+      expect(markup(view)).not.toContain("data-next-colour");
+    });
+
+    it("says nothing where the colour of the next round is decided", () => {
+      const { node, frame } = logoOf(blackRoundOf(runFixture(locale, "done")));
+      const { drafts, ...decided } = frame;
+      expect(drafts).toContain("color");
+      expect(nextColourLine(m, { ...node, frame: decided })).toBeUndefined();
+    });
+  },
+);

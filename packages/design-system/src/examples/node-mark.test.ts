@@ -12,6 +12,7 @@ import {
   railMarkOf,
   type RunHeld,
 } from "./node-mark";
+import { blackRoundOf } from "./logo-mark-fixtures";
 import { runFixture, type RunMoment } from "./run-fixtures";
 
 /** ORV-374 rows 2, 3, 7, 8, 10, 11 as pieces (ORV-368 design sections 6 and 7). Sample data. */
@@ -128,6 +129,8 @@ describe("firstLineOf: the card's first line (rows 3, 7, 8, 10)", () => {
     // D2: no retry is offered in the panel, so the card does not send the person to try again.
     ["notSetUp", "core-idea", th.business.mark.look],
     ["notSetUp", "identity-frame", "เปิดเพื่อตรวจ"],
+    // The same with the month's budget used up: no retry is offered.
+    ["budget", "core-idea", th.business.mark.look],
   ] as const)("%s, %s", (moment, id, line) => {
     expect(lineOf(moment, id)).toBe(line);
   });
@@ -199,6 +202,16 @@ describe("NodeSlot: the panel's state line (rows 7, 10)", () => {
     expect(out).toContain('data-node-state="awaitingChoice"');
     expect(out).toContain("รอให้คุณเลือก");
     expect(out).not.toContain("<button");
+  });
+  // D16: where the draw button is the slot's, the line about the next colour stands beside it.
+  it("names a drafted colour before the paid draw over a black on white round", () => {
+    const view = blackRoundOf(runFixture("th", "logoChanged"));
+    const out = html(
+      createElement(NodeSlot, { view, id: "logo-mark", held: free, onRun: () => {} }),
+    );
+    expect(out).toContain("<button");
+    expect(out).toContain("ร่างชุดถัดไปจะวาดด้วยสี");
+    expect(slotHtml("logoChanged", "logo-mark")).not.toContain("ร่างชุดถัดไปจะวาดด้วยสี");
   });
   it("offers to draw again with the price on the button", () => {
     const out = slotHtml("logoChanged", "logo-mark");

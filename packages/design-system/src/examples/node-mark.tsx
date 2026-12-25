@@ -20,6 +20,7 @@ import type { Locale } from "../i18n/locale";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
 import {
+  draftedLine,
   familyWord,
   FIELD_NOTE,
   foundationFieldLabel,
@@ -30,6 +31,7 @@ import {
   nodeStateLine,
 } from "./business-text";
 import { Strip } from "./color-view";
+import { nextColourLine } from "./logo-mark-text";
 import { DraftImage } from "./logo-mark-view";
 
 /**
@@ -81,18 +83,19 @@ const nodeState = (view: BusinessView, id: string): string =>
 /** States that keep today's line with no glyph, whoever stands on the node. */
 const PLAIN_STATES = ["skipped", "waiting", "empty", "notInVersion", "needsAnswer"];
 
-/** Whether the person's answer on the node is a draft they picked or edited. */
-function chosenDraft(view: BusinessView, id: string): boolean {
-  const own = "business.positioning.by.own";
-  if (id === "positioning") {
-    const label = view.positioning.statement?.label;
-    return label === "business.positioning.by.picked" || label === "business.positioning.by.edited";
-  }
+/** Who the person's answer on the node is by: their own words, or a draft picked or edited. */
+function answerLabel(view: BusinessView, id: string): string | undefined {
+  if (id === "positioning") return view.positioning.statement?.label;
   const node = foundationOf(view, id);
-  if (node?.id === "identity-frame") return node.by !== null && node.by.label !== own;
-  if (node?.id === "core-idea") return node.statement !== null && node.statement.label !== own;
-  return false;
+  if (node?.id === "identity-frame") return node.by?.label;
+  return node?.id === "core-idea" ? node.statement?.label : undefined;
 }
+
+/** Whether the person's answer on the node is a draft they picked or edited. */
+const chosenDraft = (view: BusinessView, id: string): boolean =>
+  ["business.positioning.by.picked", "business.positioning.by.edited"].includes(
+    answerLabel(view, id) ?? "",
+  );
 
 /** First match: made, skipped, failed, out of date, a draft, settled, else today's card. */
 export function nodeMarkOf(view: BusinessView, id: string, held: RunHeld): NodeMark {
@@ -187,13 +190,13 @@ export function firstLineOf(
       if (id === "logo-mark") return words.drawAgain;
       return mark.again === null ? words.look : words.draftAgain;
     case "failed":
-      // The panel offers no retry where AI is not set up.
-      if (mark.reason === "ai-not-configured") return words.look;
+      // The panel offers no retry where AI is not set up or the month's budget is used up.
+      if (mark.reason === "ai-not-configured" || mark.reason === "ai-spend-cap") return words.look;
       return mark.retryAt === null
         ? words.tryAgain
         : fill(words.tryAfter, { time: clock(mark.retryAt, locale) });
     case "settled":
-      return mark.chosen ? m.business.draft.chosen : todayLine(m, locale, view, id);
+      return draftedLine(m, answerLabel(view, id)) ?? todayLine(m, locale, view, id);
     case "plain":
       return todayLine(m, locale, view, id);
   }
@@ -578,6 +581,11 @@ export function NodeSlot({
         mark.again === "logo" ? m.business.panel.drawAgain : m.business.panel.draftAgain;
       if (amount !== null) action = { step: mark.again, label: fill(words, { amount }) };
     }
+    // The press is paid: where it changes the logo's colour, the slot says so first (D16).
+    const logo = foundationOf(view, "logo-mark");
+    const colour =
+      action?.step === "logo" && logo?.id === "logo-mark" ? nextColourLine(m, logo) : undefined;
+    if (colour !== undefined) lines.push(colour);
   } else if (mark.kind === "failed") {
     lines.push(failureReason(m, locale, mark.reason, mark.retryAt));
     if (mayRetry(mark.reason, mark.retryAt))

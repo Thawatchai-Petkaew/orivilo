@@ -527,7 +527,7 @@ async function partlyPlay(canvasElement: HTMLElement, m: Messages) {
   await expect(linesOf(fieldOf(v, "signature"))).toEqual([
     m.business.field.signature,
     familyWord(m, node.carried?.family ?? "lime"),
-    m.business.mark.assumedColor,
+    m.business.mark.assumedColorOwn,
     m.business.mark.notCompared,
     fill(m.business.color.palette.signatureRolesOpen, { count: "15" }),
     m.business.color.own.give,
@@ -1925,7 +1925,7 @@ async function paletteWaitsPlay(canvasElement: HTMLElement, m: Messages) {
   await expect(linesOf(sig)).toEqual([
     m.business.field.signature,
     familyWord(m, node.carried?.family ?? "lime"),
-    m.business.mark.assumedColor,
+    m.business.mark.assumedColorOwn,
     m.business.mark.notCompared,
     fill(c.palette.signatureRolesOpen, { count: "15" }),
     c.own.give,
@@ -6126,7 +6126,7 @@ async function carriedColorPlay(canvasElement: HTMLElement, m: Messages, locale:
   await expect(linesOf(fieldOf(v, "signature")).slice(0, 4)).toEqual([
     foundationFieldLabel(m, "signature"),
     familyWord(m, node.carried.family),
-    m.business.mark.assumedColor,
+    m.business.mark.assumedColorOwn,
     m.business.mark.notCompared,
   ]);
   await expect(giveOf(v)).not.toBeNull();

@@ -10,8 +10,8 @@ import {
   PERSONALITY_AXES,
 } from "@orivilo/intent-engine";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { useEffect, useState } from "react";
+import { expect, fireEvent, fn, userEvent, waitFor, within } from "storybook/test";
 import { Under } from "../components/matrix";
 import {
   expectFocusBorderForm,
@@ -2704,7 +2704,9 @@ async function expectAgreedFromDraft(
   await waitFor(() => expect(statementOf(section)?.textContent).toBe(statement), WAIT);
   const line = (statementOf(section) as HTMLElement).nextElementSibling as HTMLElement;
   await expect(textOf(line)).toBe(fill(m.business.positioning.by[by], { model: DRAFT_MODEL_ID }));
-  await expect(textOf(stateLineOf(dialog))).toBe(m.business.draft.chosen);
+  await expect(textOf(stateLineOf(dialog))).toBe(
+    m.business.draft[by === "edited" ? "edited" : "chosen"],
+  );
   await expect(dialog).toHaveAccessibleDescription(m.business.positioning.gatePassed);
   await expect(wellOf(section)).toBeNull();
   await expect(optionItems(section)).toHaveLength(0);
@@ -5465,6 +5467,99 @@ export const PositioningFailureInView: Story = {
   },
 };
 
+/**
+ * R5 (design 7): back in a step where a failed save still stands, the focus is never on a control out
+ * of view, so no Enter agrees to an option the person cannot see. Here the line is at the foot and the
+ * step's action is the first option's button at the top: the body takes the focus.
+ */
+async function positioningReopened(root: HTMLElement, m: Messages, lang: Lang) {
+  stubSaves();
+  forgetWidth();
+  await boardReady(root);
+  const failed = { ok: false, failure: RATE_LIMITED[lang] } as const;
+  let finish: () => void = () => {};
+  const expectKept = async (dialog: HTMLElement, what: string) => {
+    await waitFor(() => saidAlert(dialog)());
+    await expectInBody(dialog, saidAlert(dialog), `${what}: failure`);
+    await waitFor(() => expect(document.activeElement, what).toBe(regionIn(dialog)));
+    const sent = choose.mock.calls.length;
+    await userEvent.keyboard("{Enter}");
+    await expect(choose.mock.calls.length, `${what}: Enter sends nothing`).toBe(sent);
+  };
+  const press = async (dialog: HTMLElement, kind: "own" | "skip") => {
+    if (kind === "skip") return userEvent.click(choiceButton(dialog, "skip"));
+    if (dialog.querySelector('[data-choice="save"]') === null) {
+      await userEvent.click(choiceButton(dialog, "writeOwn"));
+      await userEvent.paste(TYPED);
+    }
+    await userEvent.click(choiceButton(dialog, "save"));
+  };
+  const leave = async (dialog: HTMLElement, kind: "own" | "skip") => {
+    if (kind === "own") await userEvent.click(choiceButton(dialog, "cancel"));
+    await closeStep();
+  };
+  for (const [width, height, cases] of [
+    [
+      1280,
+      800,
+      [
+        ["own", "next"],
+        ["skip", "next"],
+        ["own", "list"],
+      ],
+    ],
+    // The dialog, with the list beside the board and without it.
+    [960, 768, [["own", "list"]]],
+    [360, 640, [["own", "next"]]],
+  ] as const) {
+    await atWindow(width, height, async () => {
+      for (const [kind, from] of cases) {
+        // The save fails while the step is closed.
+        choose.mockImplementationOnce(
+          () => new Promise<StubResult>((done) => (finish = () => done(failed))),
+        );
+        await userEvent.click(controlOf(root));
+        await press(await openDialog(m, "positioning"), kind);
+        await closeStep();
+        finish();
+        await userEvent.click(
+          from === "next"
+            ? controlOf(root)
+            : (root.querySelector('[data-path-node="positioning"]') as HTMLElement),
+        );
+        const again = await openDialog(m, "positioning");
+        await expectKept(again, `${kind} by ${from} ${width}`);
+        await leave(again, kind);
+      }
+    });
+  }
+  // The panel: the failure is in view, another node is looked at, and "next step" leads back.
+  await atWindow(1280, 800, async () => {
+    choose.mockImplementationOnce(async () => failed);
+    await userEvent.click(controlOf(root));
+    const dialog = await openDialog(m, "positioning");
+    await press(dialog, "own");
+    await waitFor(() => saidAlert(dialog)());
+    await userEvent.click(nodeEl(root, "situation"));
+    const other = await openDialog(m, "situation");
+    await userEvent.click(other.querySelector("[data-next-pointer-open]") as HTMLElement);
+    const again = await openDialog(m, "positioning");
+    await expectKept(again, "own by another node");
+    await leave(again, "own");
+  });
+}
+export const PositioningFailureReopened: Story = {
+  parameters: { fixtureDrafts: true },
+  render: hosted("th", POSITIONING_VIEWS.th.drafted),
+  play: ({ canvasElement }) => positioningReopened(canvasElement, th, "th"),
+};
+export const PositioningFailureReopenedEnglish: Story = {
+  parameters: { fixtureDrafts: true },
+  decorators: [inEnglish],
+  render: hosted("en", POSITIONING_VIEWS.en.drafted),
+  play: ({ canvasElement }) => positioningReopened(canvasElement, en, "en"),
+};
+
 /** F2: a foundation step's failure, when it arrives and when its step is opened again. */
 export const FoundationFailureInView: Story = {
   render: () => <FailingHost />,
@@ -5800,10 +5895,14 @@ const DRAFTED_LONG = {
   th: "ร้านกาแฟที่ให้คุณได้นั่งพักจริง ๆ ริมคลองทุกเช้า พร้อมกาแฟที่คั่วสดให้เห็นกับตาและคนชงที่จำคุณได้",
   en: "The morning pause by the canal where the coffee is roasted in front of you and the person pouring it remembers you.",
 };
-function draftedCards(locale: Lang): BusinessView {
-  const draft = { id: BRAND_DRAFTS[locale].id, as: "picked" } as const;
+function draftedCards(
+  locale: Lang,
+  as: "picked" | "edited" = "picked",
+  words: { person?: string; never?: string } = PERSONALITY_ANSWERS[locale],
+): BusinessView {
+  const draft = { id: BRAND_DRAFTS[locale].id, as };
   const idea = coreIdeaEntry(DRAFTED_LONG[locale]);
-  const personality = givenEntry(PERSONALITY_ANSWERS[locale]);
+  const personality = givenEntry(words);
   return foundationProject(
     locale,
     "agreed",
@@ -5903,6 +6002,64 @@ export const LogoFailureInView: Story = nextStory("N10", "th", async (root, m) =
     });
   }
 });
+
+/**
+ * R5: a stopped draw waits under the drafts, and the step's action is the first draft's button at the
+ * top. Back in the step the body takes the focus, so no Enter picks a mark that is out of view.
+ */
+async function logoReopened(root: HTMLElement, m: Messages) {
+  forgetWidth();
+  resetNextSpies();
+  await boardReady(root);
+  let finish: () => void = () => {};
+  const expectKept = async (dialog: HTMLElement, what: string) => {
+    await waitFor(() => saidAlert(dialog)());
+    await expectInBody(dialog, saidAlert(dialog), `${what}: failure`);
+    await waitFor(() => expect(document.activeElement, what).toBe(regionIn(dialog)));
+    await userEvent.keyboard("{Enter}");
+    await expect(nextSpies.onPick, `${what}: Enter picks nothing`).toHaveBeenCalledTimes(0);
+  };
+  for (const [width, height, routes] of [
+    [1280, 800, ["next", "list"]],
+    [960, 768, ["list"]],
+    [360, 640, ["next"]],
+  ] as const) {
+    await atWindow(width, height, async () => {
+      for (const from of routes) {
+        // The round fails while the step is closed.
+        nextSpies.onDraw.mockImplementationOnce(
+          () =>
+            new Promise<LogoDrawAnswer>((done) => (finish = () => done({ kind: "unavailable" }))),
+        );
+        await userEvent.click(controlOf(root));
+        await userEvent.click(choiceButton(await openDialog(m, "logo-mark"), "draw"));
+        await closeStep();
+        finish();
+        await userEvent.click(
+          from === "next"
+            ? controlOf(root)
+            : (root.querySelector('[data-path-node="logo-mark"]') as HTMLElement),
+        );
+        await expectKept(await openDialog(m, "logo-mark"), `by ${from} ${width}`);
+        await closeStep();
+      }
+    });
+  }
+  // The panel: the line is in view, another node is looked at, and "next step" leads back.
+  await atWindow(1280, 800, async () => {
+    await userEvent.click(controlOf(root));
+    const dialog = await openDialog(m, "logo-mark");
+    await userEvent.click(choiceButton(dialog, "draw"));
+    await waitFor(() => saidAlert(dialog)());
+    await userEvent.click(nodeEl(root, "situation"));
+    const other = await openDialog(m, "situation");
+    await userEvent.click(other.querySelector("[data-next-pointer-open]") as HTMLElement);
+    await expectKept(await openDialog(m, "logo-mark"), "by another node");
+    await closeStep();
+  });
+}
+export const LogoFailureReopened: Story = nextStory("N10", "th", logoReopened);
+export const LogoFailureReopenedEnglish: Story = nextStory("N10", "en", logoReopened);
 
 /** F3: a finished logo mark opened from the list reads the picked one first. */
 export const PickedLogoOpensAtTop: Story = nextStory("D1", "th", (root, m) =>
@@ -6039,3 +6196,460 @@ export const PickedLogoEmptyRoundOpensAtTop: Story = {
       await closeStep();
     }),
 };
+
+// ----- ORV-373 first review: what a landing draft, a held key and a changed draft may not do -----
+
+/** The held host's trigger: the draft lands. */
+const arrival = { draft: () => {} };
+const draftAsked = fn();
+
+/** The board with no draft stored; the story says when one lands. */
+function ArrivingHost({ given }: { given: boolean }) {
+  const [drafted, setDrafted] = useState(false);
+  const view = foundationProject(
+    "th",
+    "agreed",
+    given ? [givenEntry(PERSONALITY_ANSWERS.th), answeredEntry(false), nameEntry("Kaew")] : [],
+    undefined,
+    drafted ? BRAND_DRAFTS.th : undefined,
+  );
+  useEffect(() => {
+    arrival.draft = () => setDrafted(true);
+  });
+  return (
+    <BusinessBoardScreen
+      access="ready"
+      signInHref="/account"
+      listHref="/business"
+      view={view}
+      foundation={{ pending: null, onDraft: draftAsked, onEnter: entered }}
+    />
+  );
+}
+const twoFrames = () =>
+  new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+
+/** R1: a draft that lands while the person types their own answer changes neither text nor caret. */
+export const DraftLandsBesideOwnWords: Story = {
+  render: () => <ArrivingHost given={false} />,
+  play: async ({ canvasElement }) => {
+    forgetWidth();
+    await boardReady(canvasElement);
+    await atWindow(1280, 800, async () => {
+      await userEvent.click(controlOf(canvasElement));
+      const dialog = await openDialog(th, "identity-frame");
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: th.business.identity.describe }),
+      );
+      const [person, never] = [...dialog.querySelectorAll("textarea")] as [
+        HTMLTextAreaElement,
+        HTMLTextAreaElement,
+      ];
+      await focusedIs(person);
+      await userEvent.paste("Calm");
+      await userEvent.click(never);
+      await userEvent.paste("Never loud");
+      arrival.draft();
+      await twoFrames();
+      await expect(document.activeElement).toBe(never);
+      await expect([person.value, never.value]).toEqual(["Calm", "Never loud"]);
+      await userEvent.click(choiceButton(dialog, "cancel"));
+      await waitFor(() => expect(choiceButton(dialog, "editDraft")).not.toBeNull());
+      await expect(textOf(choiceButton(dialog, "editDraft"))).toBe(th.business.draft.see);
+      await closeStep();
+    });
+  },
+};
+
+/** R1: with an editor of one's own open, a landing draft moves nothing, caret in it or not. */
+export const DraftLandsBesideAnEditorLeft: Story = {
+  render: () => <ArrivingHost given={false} />,
+  play: async ({ canvasElement }) => {
+    forgetWidth();
+    await boardReady(canvasElement);
+    await atWindow(1280, 800, async () => {
+      await userEvent.click(controlOf(canvasElement));
+      const dialog = await openDialog(th, "identity-frame");
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: th.business.identity.describe }),
+      );
+      await focusedIs(dialog.querySelector("textarea") as Element);
+      const region = regionIn(dialog);
+      region.focus();
+      arrival.draft();
+      await twoFrames();
+      await expect(document.activeElement).toBe(region);
+      await closeStep();
+    });
+  },
+};
+
+/** R1: focus on a card stays there when a draft lands; on the pressed button it goes to the draft. */
+const landsOn = (id: "identity-frame" | "core-idea"): Story => ({
+  render: () => <ArrivingHost given={id === "core-idea"} />,
+  play: async ({ canvasElement }) => {
+    forgetWidth();
+    await boardReady(canvasElement);
+    await atWindow(1280, 800, async () => {
+      await userEvent.click(controlOf(canvasElement));
+      const dialog = await openDialog(th, id);
+      await focusedIs(choiceButton(dialog, "draft"));
+      const card = nodeEl(canvasElement, "audience");
+      card.focus();
+      // A card that is hidden while the board measures it again drops the focus (the browser's own
+      // timing), so it is never hidden at all.
+      const hidden: string[] = [];
+      const seen = new MutationObserver(() => {
+        if (card.style.visibility === "hidden") hidden.push(card.style.visibility);
+      });
+      seen.observe(card, { attributes: true, attributeFilter: ["style"] });
+      arrival.draft();
+      await waitFor(() => expect(dialog.querySelector('[data-choice="draft"]')).toBeNull());
+      await twoFrames();
+      await expect(document.activeElement).toBe(card);
+      seen.disconnect();
+      await expect(hidden).toEqual([]);
+      await closeStep();
+    });
+  },
+});
+export const DraftLandsOffTheCard: Story = landsOn("identity-frame");
+export const CoreIdeaDraftLandsOffTheCard: Story = landsOn("core-idea");
+
+export const DraftLandsOnTheButton: Story = {
+  render: () => <ArrivingHost given={false} />,
+  play: async ({ canvasElement }) => {
+    forgetWidth();
+    await boardReady(canvasElement);
+    await atWindow(360, 640, async () => {
+      await userEvent.click(controlOf(canvasElement));
+      const dialog = await openDialog(th, "identity-frame");
+      await userEvent.click(choiceButton(dialog, "draft"));
+      arrival.draft();
+      await waitFor(() =>
+        expect(document.activeElement).toBe(dialog.querySelector("[data-editor] textarea")),
+      );
+      // R9: the filled fields are grouped under the line that says who wrote them.
+      const group = within(dialog).getByRole("group", { name: th.business.draft.by });
+      await expect(group.contains(document.activeElement)).toBe(true);
+      await closeStep();
+    });
+  },
+};
+
+/**
+ * The browser's own keyboard, whose held key repeats and clicks as a person's does: `storybook/test`
+ * never marks a key as repeated. Outside Vitest there is no such keyboard and nothing is pressed.
+ */
+async function holdKey(keys: string) {
+  if (!inVitest) return;
+  const { userEvent: real } = await import("vitest/browser");
+  await real.keyboard(keys);
+  await twoFrames();
+}
+/** R2: one Enter held on `control` presses nothing in the step it opened. */
+async function holdEnter(control: HTMLElement) {
+  control.focus();
+  await holdKey("{Enter>4/}");
+}
+const heldPlay = async (root: HTMLElement, m: Messages, id: FoundationNodeId | "positioning") => {
+  forgetWidth();
+  resetNextSpies();
+  await boardReady(root);
+  for (const [width, height] of [
+    [1280, 800],
+    [360, 640],
+  ] as const) {
+    await atWindow(width, height, async () => {
+      await holdEnter(controlOf(root));
+      await openDialog(m, id);
+      await expectNoCalls();
+      await closeStep();
+    });
+  }
+};
+/** Positioning's draft, its "Use this one", the name's save, the core idea and the logo's paid draw. */
+export const HeldEnterDraftsNothing: Story = nextStory("N1", "th", (root, m) =>
+  heldPlay(root, m, "positioning"),
+);
+export const HeldEnterPicksNoPositioning: Story = nextStory("N3", "th", (root, m) =>
+  heldPlay(root, m, "positioning"),
+);
+export const HeldEnterSavesNoName: Story = nextStory("N6", "th", (root, m) =>
+  heldPlay(root, m, "name"),
+);
+export const HeldEnterDrawsNothing: Story = nextStory("N9", "th", (root, m) =>
+  heldPlay(root, m, "logo-mark"),
+);
+
+/** R2: the core idea by the next step and by the foot, the three ideas still on screen. */
+export const HeldEnterKeepsTheIdeas: Story = {
+  render: () => <FailingSteps given drafted />,
+  play: async ({ canvasElement }) => {
+    forgetWidth();
+    entered.mockClear();
+    await boardReady(canvasElement);
+    for (const [width, height] of [
+      [1280, 800],
+      [360, 640],
+    ] as const) {
+      await atWindow(width, height, async () => {
+        for (const from of ["next", "foot"] as const) {
+          let control = controlOf(canvasElement);
+          if (from === "foot") {
+            await userEvent.click(nodeEl(canvasElement, "name"));
+            const before = await openDialog(th, "name");
+            control = before.querySelector("[data-next-pointer-open]") as HTMLElement;
+          }
+          await holdEnter(control);
+          const dialog = await openDialog(th, "core-idea");
+          await expect(entered, `${from} ${width}`).toHaveBeenCalledTimes(0);
+          await expect(dialog.querySelectorAll("[data-option-statement]")).toHaveLength(3);
+          await closeStep();
+        }
+      });
+    }
+    // In a text box a held Enter still writes its lines.
+    await atWindow(1280, 800, async () => {
+      await userEvent.click(controlOf(canvasElement));
+      const dialog = await openDialog(th, "core-idea");
+      await userEvent.click(choiceButton(dialog, "writeOwn"));
+      const box = dialog.querySelector("textarea") as HTMLTextAreaElement;
+      await focusedIs(box);
+      await holdKey("{Enter>3/}");
+      if (inVitest) await expect(box.value).toBe("\n\n\n");
+      await userEvent.click(choiceButton(dialog, "cancel"));
+      await closeStep();
+    });
+  },
+};
+
+/** The second click of a double click lands on what the first one opened: it presses nothing. */
+export const DoubleClickPressesOnce: Story = {
+  render: () => <FailingSteps given drafted />,
+  play: async ({ canvasElement }) => {
+    forgetWidth();
+    entered.mockClear();
+    await boardReady(canvasElement);
+    await atWindow(1280, 800, async () => {
+      await fireEvent.click(controlOf(canvasElement), { detail: 1 });
+      const dialog = await openDialog(th, "core-idea");
+      await fireEvent.click(choiceButton(dialog, "pick", 1), { detail: 2 });
+      await expect(entered).toHaveBeenCalledTimes(0);
+      await fireEvent.click(choiceButton(dialog, "pick", 1), { detail: 1 });
+      await expect(entered).toHaveBeenCalledTimes(1);
+      await closeStep();
+    });
+  },
+};
+
+/** R4 and R10: a changed draft says so on its card and in its step, with or without the words. */
+const editedPlay = async (root: HTMLElement, m: Messages) => {
+  forgetWidth();
+  await boardReady(root);
+  await atWindow(1280, 800, async () => {
+    for (const id of ["identity-frame", "core-idea"] as const) {
+      const line = nodeEl(root, id).querySelector("[data-node-state]") as HTMLElement;
+      await expect(textOf(line), `${id}: card`).toBe(m.business.draft.edited);
+      await userEvent.click(nodeEl(root, id));
+      const dialog = await openDialog(m, id);
+      await expect(textOf(dialog), `${id}: step`).toContain(m.business.draft.edited);
+      await expect(textOf(dialog)).not.toContain(m.business.draft.chosen);
+      if (id === "core-idea") {
+        await userEvent.click(choiceButton(dialog, "change"));
+        await expect(textOf(dialog.querySelector("[data-drafted-by]") as Element)).toBe(
+          m.business.draft.edited,
+        );
+        await userEvent.click(choiceButton(dialog, "cancel"));
+      }
+      await closeStep();
+    }
+  });
+};
+const editedStory = (locale: Lang, words?: { person?: string }): Story => ({
+  decorators: locale === "en" ? [inEnglish] : [],
+  render: () => (
+    <BusinessBoardScreen
+      access="ready"
+      signInHref="/account"
+      listHref="/business"
+      view={draftedCards(locale, "edited", words)}
+      foundation={{ pending: null, onEnter: entered }}
+    />
+  ),
+  play: ({ canvasElement }) => editedPlay(canvasElement, locale === "th" ? th : en),
+});
+export const EditedDraftsSaySo: Story = editedStory("th");
+export const EditedDraftsSaySoEnglish: Story = editedStory("en");
+export const EditedScalesSaySoWithNoWords: Story = editedStory("th", {});
+
+/** R6: a saved idea of three lines with an unsaved edit keeps its card clear of the next. */
+export const UnsavedDraftedCardsApart: Story = {
+  render: () => (
+    <BusinessBoardScreen
+      access="ready"
+      signInHref="/account"
+      listHref="/business"
+      view={draftedCards("th")}
+      foundation={{ pending: null, onEnter: entered }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    forgetWidth();
+    await boardReady(canvasElement);
+    for (const [width, height] of [
+      [1280, 800],
+      [1440, 900],
+    ] as const) {
+      await atWindow(width, height, async () => {
+        for (const id of ["identity-frame", "core-idea"] as const) {
+          await userEvent.click(nodeEl(canvasElement, id));
+          const dialog = await openDialog(th, id);
+          await userEvent.click(choiceButton(dialog, "change"));
+          await userEvent.click(dialog.querySelector("textarea") as Element);
+          await userEvent.paste(" more");
+          await closeStep();
+          await settled(canvasElement);
+          const card = nodeEl(canvasElement, id);
+          await expect(card.querySelector("[data-unsaved]")).not.toBeNull();
+          await expect(card.offsetHeight, `${id}: card height`).toBeLessThanOrEqual(169);
+          await expectCardsApart(canvasElement);
+          await userEvent.click(card);
+          await userEvent.click(choiceButton(await openDialog(th, id), "cancel"));
+          await closeStep();
+        }
+      });
+    }
+  },
+};
+
+/** A save that failed, then a draft that runs: what each button says is what it does. */
+function SkipThenDraftHost() {
+  const [pending, setPending] = useState<"drafting" | null>(null);
+  const [outcomes, setOutcomes] = useState<BoardFoundationControls["outcomes"]>({});
+  const [view] = useState(() => foundationProject("th", "agreed"));
+  return (
+    <BusinessBoardScreen
+      access="ready"
+      signInHref="/account"
+      listHref="/business"
+      view={view}
+      foundation={{
+        pending,
+        outcomes,
+        onDraft: () => setPending("drafting"),
+        onEnter: (_entry, from) => setOutcomes({ [from]: { failure: RATE_LIMITED.th } }),
+      }}
+    />
+  );
+}
+export const SkipDoesNotSpinForADraft: Story = {
+  render: () => <SkipThenDraftHost />,
+  play: async ({ canvasElement }) => {
+    forgetWidth();
+    await boardReady(canvasElement);
+    await atWindow(1280, 800, async () => {
+      await userEvent.click(nodeEl(canvasElement, "identity-frame"));
+      const dialog = await openDialog(th, "identity-frame");
+      await userEvent.click(choiceButton(dialog, "skip"));
+      await userEvent.click(choiceButton(dialog, "draft"));
+      await expect(choiceButton(dialog, "draft")).toHaveAttribute("aria-busy", "true");
+      await expect(choiceButton(dialog, "skip")).not.toHaveAttribute("aria-busy", "true");
+      await closeStep();
+    });
+  },
+};
+
+/** R8: a failed pick is not repeated under the editor for one's own words. */
+export const FailedPickStaysWithItsIdea: Story = {
+  render: () => <FailingSteps given drafted />,
+  play: async ({ canvasElement }) => {
+    forgetWidth();
+    await boardReady(canvasElement);
+    await atWindow(1280, 800, async () => {
+      await userEvent.click(nodeEl(canvasElement, "core-idea"));
+      const dialog = await openDialog(th, "core-idea");
+      await userEvent.click(choiceButton(dialog, "pick", 2));
+      await waitFor(() => saidAlert(dialog)());
+      await userEvent.click(choiceButton(dialog, "writeOwn"));
+      await expect(dialog.querySelectorAll("[data-step-failure]")).toHaveLength(0);
+      await userEvent.click(choiceButton(dialog, "cancel"));
+      await closeStep();
+    });
+  },
+};
+
+/** R5: the longer English line takes no height in a 1024 px window either. */
+export const AiReadTakesNoHeightEnglish: Story = {
+  decorators: [inEnglish],
+  render: () => (
+    <BusinessBoardScreen
+      access="ready"
+      signInHref="/account"
+      listHref="/business"
+      guidebookHref={GUIDEBOOK_HREF}
+      view={{ ...nextStepView("N8", "en"), reading: THAI_READ_VIEW.reading }}
+    />
+  ),
+  play: async ({ canvasElement }) => {
+    forgetWidth();
+    await boardReady(canvasElement);
+    await atWindow(1024, 768, async () => {
+      const note = canvasElement.querySelector("[data-ai-read]") as HTMLElement;
+      const header = canvasElement.querySelector(".ds-page-header") as HTMLElement;
+      await twoFrames();
+      // Not inside `waitFor`: hiding the note is a mutation, which would call it again for ever.
+      const tall = header.getBoundingClientRect().height;
+      note.style.display = "none";
+      const without = header.getBoundingClientRect().height;
+      note.style.display = "";
+      await expect(tall).toBeCloseTo(without, 0);
+    });
+  },
+};
+
+/** R1 for the other drafts, the positioning's options and the logo's round: a card keeps the focus. */
+function RoundLandsHost({ from, to }: { from: NextFixtureId; to: NextFixtureId }) {
+  const [view, setView] = useState(() => nextStepView(from, "th"));
+  useEffect(() => {
+    arrival.draft = () => setView(nextStepView(to, "th"));
+  });
+  return (
+    <BusinessBoardScreen
+      access="ready"
+      signInHref="/account"
+      listHref="/business"
+      view={view}
+      positioning={{ pending: null, onDraft: draftAsked, onChoose: nextSpies.onChoose }}
+      foundation={{ pending: null, onEnter: entered }}
+      logo={{ sources: sourcesOf(view), onDraw: nextSpies.onDraw, onPick: nextSpies.onPick }}
+    />
+  );
+}
+const roundLandsOn = (
+  from: NextFixtureId,
+  to: NextFixtureId,
+  id: "positioning" | "logo-mark",
+): Story => ({
+  render: () => <RoundLandsHost from={from} to={to} />,
+  play: async ({ canvasElement }) => {
+    forgetWidth();
+    await boardReady(canvasElement);
+    await atWindow(1280, 800, async () => {
+      await userEvent.click(controlOf(canvasElement));
+      const dialog = await openDialog(th, id);
+      await waitFor(() => expect(document.activeElement).not.toBe(document.body));
+      await twoFrames();
+      const card = nodeEl(canvasElement, "audience");
+      card.focus();
+      const before = dialog.textContent;
+      arrival.draft();
+      await waitFor(() => expect(dialog.textContent).not.toBe(before));
+      await twoFrames();
+      await expect(document.activeElement).toBe(card);
+      await closeStep();
+    });
+  },
+});
+export const PositioningOptionsLandOffTheCard: Story = roundLandsOn("N1", "N3", "positioning");
+export const LogoRoundLandsOffTheCard: Story = roundLandsOn("N9", "N10", "logo-mark");

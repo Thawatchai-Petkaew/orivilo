@@ -513,6 +513,74 @@ export const ThePersonsView: Story = {
   },
 };
 
+// ----- a draft the run lands takes nothing from a person who types (ORV-373 R1) -----
+
+/**
+ * The person opens their own editor on a node while the run is stopped before its step, the run goes
+ * on, and they are still typing when the run's draft lands, with no press of theirs: text, caret and focus stay where they are.
+ */
+async function typingPlay(
+  root: HTMLElement,
+  m: Messages,
+  id: "identity-frame" | "core-idea",
+  opener: string,
+) {
+  await ready(root);
+  await userEvent.click(row(root, id));
+  const panel = await waitFor(() => {
+    const found = document.querySelector<HTMLElement>('[data-step-panel], [role="dialog"]');
+    expect(found).not.toBeNull();
+    return found as HTMLElement;
+  });
+  await userEvent.click(within(panel).getByRole("button", { name: opener }));
+  const box = [...panel.querySelectorAll("textarea")].at(-1) as HTMLTextAreaElement;
+  await userEvent.click(box);
+  await userEvent.paste("Never loud");
+  box.setSelectionRange(5, 5);
+  // The run claims the step, then its draft lands.
+  // Pressed by script: the run moves on its own, so nothing may take the focus from the box.
+  const next = root.querySelector<HTMLElement>("[data-advance]") as HTMLElement;
+  next.click();
+  await waitFor(() => expect(textOf(markOf(root, id))).toContain(m.business.mark.making));
+  await expect(document.activeElement).toBe(box);
+  next.click();
+  await waitFor(() =>
+    expect(textOf(markOf(root, "architecture"))).toContain(m.business.mark.rules),
+  );
+  await waitFor(() => expect(textOf(markOf(root, id))).toContain(m.business.draft.by));
+  await settle();
+  await expect(box.isConnected).toBe(true);
+  await expect(document.activeElement).toBe(box);
+  await expect([box.value, box.selectionStart]).toEqual(["Never loud", 5]);
+  await userEvent.keyboard("ly");
+  await expect(box.value).toBe("Neverly loud");
+}
+export const TypingWhileThePersonalityLands: Story = {
+  args: { moment: "stopped", then: ["brand", "logo"] },
+  play: async ({ canvasElement }) => {
+    await atWindow(1440, 900, () =>
+      typingPlay(canvasElement, th, "identity-frame", th.business.identity.describe),
+    );
+  },
+};
+export const TypingWhileTheCoreIdeaLands: Story = {
+  // The core idea can be written before its draft only once the personality is given.
+  args: { moment: "stoppedAnswered", then: ["brandAnswered", "logoAnswered"] },
+  play: async ({ canvasElement }) => {
+    await atWindow(1440, 900, () =>
+      typingPlay(canvasElement, th, "core-idea", th.business.positioning.writeOwn),
+    );
+  },
+};
+export const TypingInTheDialogWhileTheDraftLands: Story = {
+  args: { moment: "stopped", then: ["brand", "logo"] },
+  play: async ({ canvasElement }) => {
+    await atWindow(360, 640, () =>
+      typingPlay(canvasElement, th, "identity-frame", th.business.identity.describe),
+    );
+  },
+};
+
 // ----- the last frame stays (design 4) -----
 
 /** Long enough for a jump of the view to show: it came within 124 ms of the pictures. */

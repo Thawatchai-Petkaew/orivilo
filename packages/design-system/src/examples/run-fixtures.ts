@@ -108,6 +108,8 @@ export type RunMoment =
   | "nameSaved"
   | "logoChanged"
   | "brandAnswered"
+  | "stoppedAnswered"
+  | "logoAnswered"
   | "stoppedNoValue"
   | "subBrands"
   | "nameLeft"
@@ -127,6 +129,8 @@ type Spec = {
   brand?: boolean;
   logo?: boolean;
   noValue?: boolean;
+  /** The brand step was drafted on the personality the person had given, not on its own. */
+  onGiven?: boolean;
   choice?: "own" | "another";
   entries?: (locale: Locale) => StoredEntry[];
   /** The person picked a logo: from the run's own round, or from one drawn on what is agreed now. */
@@ -219,6 +223,19 @@ const MOMENTS: Record<RunMoment, Spec> = {
     positioning: true,
     entries: (locale) => [givenEntry(PERSONALITY_ANSWERS[locale])],
   },
+  // The same person before and after that step: stopped ahead of it, and once its draft has landed.
+  stoppedAnswered: {
+    events: [...afterPositioning, stopped],
+    positioning: true,
+    entries: (locale) => [givenEntry(PERSONALITY_ANSWERS[locale])],
+  },
+  logoAnswered: {
+    events: [...afterBrand, claimed("logo")],
+    positioning: true,
+    brand: true,
+    onGiven: true,
+    entries: (locale) => [givenEntry(PERSONALITY_ANSWERS[locale])],
+  },
   // Positioning picked and the personality given: the name from the form waits for a yes.
   nameLeft: { ...finished, choice: "own", entries: (locale) => upToName(locale) },
   // The name confirmed as well: the three drafted core ideas wait for a pick.
@@ -274,12 +291,15 @@ export function runFixture(locale: Locale, moment: RunMoment): BusinessView {
   const positioningDraft = spec.positioning ? POSITIONING_DRAFTS[locale] : null;
   const brand = BRAND_DRAFTS[locale];
   // The draft rests on the positioning that goes on, as the brand job records it.
+  const given = spec.onGiven ? givenEntry(PERSONALITY_ANSWERS[locale]) : null;
+  const personality =
+    given?.node === "identity-frame" && given.kind === "given" ? given.payload : null;
   const brandDraft = spec.brand
     ? {
         ...brand,
         brand: {
           ...brand.brand,
-          on: { positioning: positioningDraft?.options[0]?.statement ?? null, personality: null },
+          on: { positioning: positioningDraft?.options[0]?.statement ?? null, personality },
         },
       }
     : null;

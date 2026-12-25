@@ -25,6 +25,7 @@ import {
   SkeletonGroup,
 } from "../components/index";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
+import { focusArrived } from "./foundation-parts";
 import { fill } from "../i18n/messages/index";
 import { FIELD_NOTE, phraseParts } from "./business-text";
 import { PhraseSpans, Phrases } from "./color-view";
@@ -35,6 +36,7 @@ import {
   logoEstimateLines,
   logoFrameRows,
   logoStopLines,
+  nextColourLine,
 } from "./logo-mark-text";
 
 /**
@@ -553,7 +555,7 @@ export function LogoMarkView({
   useEffect(() => {
     if (focusRegion === 0) return;
     const region = root.current?.closest<HTMLElement>('[role="region"]');
-    region?.focus();
+    focusArrived(region);
     if (region) region.scrollTop = 0;
   }, [focusRegion]);
 
@@ -602,6 +604,7 @@ export function LogoMarkView({
   const scrollToStop = picked === null || (answer !== null && answer.kind !== "drawn");
   const stopMark = scrollToStop ? "" : undefined;
   const estimate = mayDraw ? logoEstimateLines(m, locale) : null;
+  const nextColour = nextColourLine(m, node);
   const grid = round === null ? [] : round.drafts.filter((d) => d.id !== picked?.draftId);
 
   return (
@@ -685,6 +688,11 @@ export function LogoMarkView({
                   <Phrases text={estimate.note} />
                 </p>
               </div>
+              {nextColour === undefined ? null : (
+                <p className="text-body-sm" data-next-colour>
+                  <Phrases text={nextColour} />
+                </p>
+              )}
               <div className="flex flex-wrap items-center gap-2" data-row>
                 <Button
                   variant="intent"

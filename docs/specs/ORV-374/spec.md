@@ -1,7 +1,7 @@
 ---
 issue: ORV-374
 lane: M
-version: 4
+version: 5
 ---
 
 # ORV-374: the run on the board, with stop, progress and cost
@@ -40,7 +40,7 @@ The owner's direction of 2026-12-24: every result after the form comes out as a 
 ## Decisions taken while building
 
 - **D1. A call the server refuses** (signed out, not allowed, too many saves), the hook's `halted: "refused"`. The run line and the floating line show it in the place of "no answer from the server", as an `Alert` of tone `danger` with the go on button. Title `business.run.refused`: "ไปต่อไม่ได้ในตอนนี้" / "Could not go on". Line `business.run.refusedLine`: "ที่ร่างไว้ยังอยู่ครบ โหลดหน้านี้ใหม่แล้วลองอีกครั้ง" / "What is drafted stays. Load this page again, then go on." The offer card shows the same when its press is refused.
-- **D2. AI not set up.** On the card the words after the pill are `business.mark.look`, "เปิดเพื่อตรวจ" / "Open to check", because the panel offers no retry then.
+- **D2. AI not set up.** On the card the words after the pill are `business.mark.look`, "เปิดเพื่อตรวจ" / "Open to check", because the panel offers no retry then. The same with the month's budget used up.
 - **D3. A picked AI logo** keeps today's line "Direction picked" with a check.
 - **D4. An answered step that still waits** says `business.mark.before`, "รอขั้นก่อนหน้า" / "Waits for an earlier step".
 - **D5. The colour that goes on** shows in the panel wherever it shows on the card, also when the personality is the person's own and no competitors' colours are given, with "ยังไม่ได้เทียบกับสีคู่แข่ง" / "Not compared with competitors yet".
@@ -56,6 +56,9 @@ The owner's direction of 2026-12-24: every result after the form comes out as a 
 - **D13. After the sign-off** (`ORV-374-signoff-1`, F1 to F5 and S1 to S8): the design's sections 4 to 9 hold the changes, section 13 lists them. "Try again" comes at a limit once the time has passed, and not when the month's budget is used up (row 7).
 - **D14. The board page may run 110 seconds**, as in ORV-364: the logo step's own bounds add up to 95.5 seconds.
 - **D15. A press the server refuses before a step is claimed** never says that the round counts toward the limit.
+- **D16. A stored logo round in black on white, the next one in a drafted colour** (ORV-368 review S14). One line beside the draw button names the colour before the paid press: `business.logoMark.frame.nextColour`, "ร่างชุดถัดไปจะวาดด้วยสี{family} ซึ่งยังเป็นสีร่างอยู่" / "The next drafts are drawn in {family}, a colour that is still a draft."
+- **D17. The Colour line with the person's own personality** does not ask to check it: `business.mark.assumedColorOwn`, "ตั้งต้นไว้ให้ก่อน ระบุสีของคู่แข่งเพื่อยืนยัน" / "Set for now. Give competitors' colours to settle it."
+- **D18. A brand draft that stops** (ORV-373 rule for a kept stop) is the run's: its reason stands in the step's slot, above the person's own editor too, until it is tried again, so the line `business.draft.failed` is gone. A press the server does not take is kept by its step until the step closes, also when the answer comes while it is closed.
 
 ## Rows per PR
 
@@ -71,6 +74,7 @@ Any rule, table, action or prompt; the three colours, the logo in the brand's co
 
 ## Changelog
 
+- v5 (2026-12-25): D16 to D18, and D2 also covers the used-up budget. Merged with the last round of ORV-373. No row changed.
 - v4 (2026-12-25): what the visual sign-off changed, D13 to D15. Row 7 says when the offer to try again comes.
 - v3 (2026-12-24): D9 to D12, taken while building the board. No row changed.
 - v2 (2026-12-24): the decisions taken while building. No row changed.

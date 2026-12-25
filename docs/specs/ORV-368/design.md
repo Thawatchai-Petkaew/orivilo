@@ -126,7 +126,7 @@ Between the title block and the body, in the side panel and in the dialog.
 - **Out of date and drafted by AI:** the second line says who wrote it, `draftChanged`, in place of "ขั้นก่อนหน้าเปลี่ยนไป".
 - **The drafts come first.** While drafts wait, Positioning and core idea open on them: no box for a statement until there is one, and "สิ่งเดียวที่อยากให้คนจำ" only when it has an answer.
 - **The logo being drawn:** the body holds the card's four grey tiles, and the slot says `drawing` with `usual.logo`.
-- **Colour has no question.** Its set-for-now line is `assumedColor`, once, under the first box.
+- **Colour has no question.** Its set-for-now line is `assumedColor`, once, under the first box; where the personality is the person's own already it is `assumedColorOwn` (ORV-374 D17).
 
 ## 8. The form and an old board
 
@@ -177,29 +177,30 @@ Between the title block and the body, in the side panel and in the dialog.
 
 `business.mark.*`. The pill "AI ร่าง" and "AI ร่าง คุณเป็นคนเลือก" are `business.draft.by` and `chosen` of ORV-373, "รอคำตอบของคุณ" is `business.state.needsAnswer`.
 
-| Key            | Thai                                                       | English                                                                        |
-| -------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `making`       | กำลังร่างจากคำตอบของคุณ                                    | Drafting from your answers                                                     |
-| `rules`        | ร่างด้วยกฎ                                                 | Drafted by rules                                                               |
-| `form`         | จากแบบฟอร์ม                                                | From your form                                                                 |
-| `changed`      | ต้องดูใหม่                                                 | Out of date                                                                    |
-| `notDrafted`   | ร่างไม่สำเร็จ                                              | Not drafted                                                                    |
-| `notDrawn`     | วาดไม่สำเร็จ                                               | Not drawn                                                                      |
-| `waits`        | รอคุณเห็นชอบ{gates}                                        | Waits for {gates}                                                              |
-| `waitsFull`    | รอคุณเห็นชอบ{gates}                                        | Waits for you to agree to {gates}                                              |
-| `choose`       | รอให้คุณเลือก                                              | Waits for your pick                                                            |
-| `check`        | รอให้คุณตรวจ                                               | Waits for your check                                                           |
-| `confirm`      | รอให้คุณยืนยัน                                             | Waits for your yes                                                             |
-| `before`       | รอขั้นก่อนหน้า                                             | Waits for an earlier step                                                      |
-| `draftAgain`   | เปิดเพื่อร่างใหม่                                          | Open to draft again                                                            |
-| `drawAgain`    | เปิดเพื่อวาดใหม่                                           | Open to draw again                                                             |
-| `look`         | เปิดเพื่อตรวจ                                              | Open to check                                                                  |
-| `tryAgain`     | เปิดเพื่อลองอีกครั้ง                                       | Open to try again                                                              |
-| `tryAfter`     | ลองได้หลังเวลา {time} น.                                   | Try again after {time}                                                         |
-| `notCompared`  | ยังไม่ได้เทียบกับสีคู่แข่ง                                 | Not compared with competitors yet                                              |
-| `carried`      | ใช้ไปก่อน                                                  | Used for now                                                                   |
-| `assumed`      | ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน                      | Set for now. Answer the question to settle it.                                 |
-| `assumedColor` | ตั้งต้นไว้ให้ก่อน ตรวจบุคลิกและระบุสีของคู่แข่งเพื่อยืนยัน | Set for now. Check the personality and give competitors' colours to settle it. |
+| Key               | Thai                                                       | English                                                                        |
+| ----------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `making`          | กำลังร่างจากคำตอบของคุณ                                    | Drafting from your answers                                                     |
+| `rules`           | ร่างด้วยกฎ                                                 | Drafted by rules                                                               |
+| `form`            | จากแบบฟอร์ม                                                | From your form                                                                 |
+| `changed`         | ต้องดูใหม่                                                 | Out of date                                                                    |
+| `notDrafted`      | ร่างไม่สำเร็จ                                              | Not drafted                                                                    |
+| `notDrawn`        | วาดไม่สำเร็จ                                               | Not drawn                                                                      |
+| `waits`           | รอคุณเห็นชอบ{gates}                                        | Waits for {gates}                                                              |
+| `waitsFull`       | รอคุณเห็นชอบ{gates}                                        | Waits for you to agree to {gates}                                              |
+| `choose`          | รอให้คุณเลือก                                              | Waits for your pick                                                            |
+| `check`           | รอให้คุณตรวจ                                               | Waits for your check                                                           |
+| `confirm`         | รอให้คุณยืนยัน                                             | Waits for your yes                                                             |
+| `before`          | รอขั้นก่อนหน้า                                             | Waits for an earlier step                                                      |
+| `draftAgain`      | เปิดเพื่อร่างใหม่                                          | Open to draft again                                                            |
+| `drawAgain`       | เปิดเพื่อวาดใหม่                                           | Open to draw again                                                             |
+| `look`            | เปิดเพื่อตรวจ                                              | Open to check                                                                  |
+| `tryAgain`        | เปิดเพื่อลองอีกครั้ง                                       | Open to try again                                                              |
+| `tryAfter`        | ลองได้หลังเวลา {time} น.                                   | Try again after {time}                                                         |
+| `notCompared`     | ยังไม่ได้เทียบกับสีคู่แข่ง                                 | Not compared with competitors yet                                              |
+| `carried`         | ใช้ไปก่อน                                                  | Used for now                                                                   |
+| `assumed`         | ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน                      | Set for now. Answer the question to settle it.                                 |
+| `assumedColor`    | ตั้งต้นไว้ให้ก่อน ตรวจบุคลิกและระบุสีของคู่แข่งเพื่อยืนยัน | Set for now. Check the personality and give competitors' colours to settle it. |
+| `assumedColorOwn` | ตั้งต้นไว้ให้ก่อน ระบุสีของคู่แข่งเพื่อยืนยัน              | Set for now. Give competitors' colours to settle it.                           |
 
 The logo card being made says `business.run.drawing`. `look` is for a node out of date that has nothing to draft again.
 
