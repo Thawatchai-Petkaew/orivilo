@@ -103,7 +103,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 // value: notice, reply { from: "doubt" | "hello" | "positioning" | "idea", text }, picture | null
 ```
 
-`notice` is the first key message, else the core idea. `reply` is what the brand says to a customer who hesitates (`doubt` of the four voice samples of ORV-376), else its first words to a customer (`hello`), else the positioning, else the core idea. It is never the sample `offer`. The customer's line before it is ours and fits what follows: section 4.
+`notice` is the first key message, else the core idea. `reply` is what the brand says to a customer who hesitates (`doubt` of the four voice samples of ORV-376), else its first words to a customer (`hello`), else the positioning, else the core idea. It is never the sample `offer`. **The positioning speaks here only whole:** when it does not fit at the smallest step (from about 165 letters), the core idea takes its place, so no message to a customer ends in "…". The customer's line before it is ours and fits what follows: section 4.
 
 | Tile         | Box                         | What is in it                                                                                                                                                                                                                                                                                                                                                                                                      |
 | ------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -125,7 +125,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 // value: line, text | null, picture | null
 ```
 
-`text` is the first key message that is not the line, else the positioning. With neither, the line and the button stand alone.
+`text` is the first key message that is not the line, else the positioning. The positioning again only whole. With neither, the line and the button stand alone.
 
 | Part      | Box                                                              | Type                                                                                                                                                  |
 | --------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
