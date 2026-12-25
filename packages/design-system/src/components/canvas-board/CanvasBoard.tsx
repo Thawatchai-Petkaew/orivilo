@@ -97,6 +97,7 @@ import {
   edgeLabel,
   type Graph,
   neighbours,
+  nodeFrameOf,
   nodeLabel,
   nodeOpenLabel,
   nudgeSelected,
@@ -180,6 +181,10 @@ const CONNECTION_RADIUS = 40;
 const MAX_ZOOM = 2;
 /** The least a board zooms out, for the `minZoom` of the flow and for the jump's free band. */
 const MIN_ZOOM = 0.25;
+/** Under this zoom a framed node is seen from far (ORV-380): 14 px of its name is under 9.1. */
+const FAR_ZOOM = 0.65;
+/** The screen px the far name takes over its card: the 20 px mark and the 4 px under it. */
+const FAR_NAME_REACH = 24;
 
 /**
  * The bottom padding of a jump to one node, in screen pixels. `bottom` is the padding that keeps the
@@ -421,6 +426,7 @@ function Board({
   const flow = useReactFlow<BoardNode, BoardEdge>();
   const wrapper = useRef<HTMLElement>(null);
   const store = useStoreApi();
+  const framed = graph.nodes.some((n) => nodeFrameOf(n.data) !== undefined);
   // `--_zi` (1 / zoom) lives on the root, so an edge keeps its width and dash length on screen at
   // every zoom (ORV-274). It is written from the store, not from render: the board does not render
   // again on a zoom.
@@ -433,10 +439,12 @@ function Board({
       if (zoom === written) return;
       written = zoom;
       root.style.setProperty("--_zi", String(1 / zoom));
+      // Under this zoom a framed node's name is not read in its header, so it stands over the card.
+      root.toggleAttribute("data-far", framed && zoom < FAR_ZOOM);
     };
     write();
     return store.subscribe(write);
-  }, [store]);
+  }, [store, framed]);
   // A present board draws a pill only where it is whole and clear of every card, dot and kept pill
   // (ORV-280 rows 20 and 21).
   usePillLayout(wrapper, readOnly);
@@ -745,10 +753,11 @@ function Board({
     maxZoom: number,
   ) => {
     const label = readOnly ? wrapper.current?.querySelector<HTMLElement>(".ds-node__label") : null;
-    if (!label) return 0;
-    const style = getComputedStyle(label);
-    const reach =
-      parseFloat(style.blockSize) + 1 + parseFloat(style.getPropertyValue("--_label-gap"));
+    if (!label && !framed) return 0;
+    const style = label ? getComputedStyle(label) : undefined;
+    const reach = style
+      ? parseFloat(style.blockSize) + 1 + parseFloat(style.getPropertyValue("--_label-gap"))
+      : FAR_NAME_REACH;
     const shown = nodes ?? flow.getNodes().filter((n) => !n.hidden);
     const box = flow.getNodesBounds(shown.map((n) => n.id));
     const zoom = Math.min(
@@ -756,6 +765,7 @@ function Board({
       (rect.height - y - bottom - reach) / box.height,
       maxZoom,
     );
+    if (!label) return zoom < FAR_ZOOM ? FAR_NAME_REACH : 0;
     return Math.ceil(reach * Math.max(1, zoom));
   };
 
@@ -1195,6 +1205,9 @@ function Board({
   runRef.current = runCommand;
   const enabledRef = useRef(enabled);
   enabledRef.current = enabled;
+  const openRef = useRef(onNodeOpen);
+  openRef.current = onNodeOpen;
+  const open = useCallback((id: string) => openRef.current?.(id), []);
   const jumpRef = useRef(jumpToNode);
   jumpRef.current = jumpToNode;
   const run = useCallback((id: CommandId, ctx?: CommandContext) => {
@@ -1224,6 +1237,7 @@ function Board({
       run,
       enabled: can,
       jumpToNode: jump,
+      openNode: open,
       tool,
       snap,
       minimapShown,
@@ -1241,6 +1255,7 @@ function Board({
       run,
       can,
       jump,
+      open,
       tool,
       snap,
       minimapShown,
@@ -1254,7 +1269,8 @@ function Board({
 
   const onKeyDownCapture = (event: ReactKeyboardEvent<HTMLElement>) => {
     const target = event.target as HTMLElement;
-    if (isTextInput(target)) return;
+    // A framed node's menu is portalled: its keys are the menu's own, never a board command.
+    if (isTextInput(target) || target.closest("[data-node-menu]")) return;
     const nodeId = target.closest<HTMLElement>(".react-flow__node")?.dataset["id"];
     const edgeId = target.closest<HTMLElement>(".react-flow__edge")?.dataset["id"];
 
@@ -1422,6 +1438,7 @@ function Board({
       className={cx("ds-board", className)}
       data-variant={variant}
       data-ground={bare ? "none" : undefined}
+      data-framed={framed ? "" : undefined}
       data-has-selection={selectedNodeIds.length > 0 ? "" : undefined}
       data-loading={loading ? "" : undefined}
       data-empty={empty ? "" : undefined}

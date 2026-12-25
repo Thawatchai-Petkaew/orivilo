@@ -1986,6 +1986,91 @@
       "$type": "color",
       "$value": "{surface.sunken}",
       "$description": "The strip's ground under reduced transparency and where the browser cannot blur or clip to the border area"
+    },
+    "framed-padding": {
+      "$type": "dimension",
+      "$value": "{space.inset.sm}",
+      "$description": "A framed node (ORV-380): inside the card"
+    },
+    "framed-shadow": {
+      "$type": "shadow",
+      "$value": "{elevation.float}"
+    },
+    "tile-bg": {
+      "$type": "color",
+      "$value": "{surface.sunken}",
+      "$description": "The tile of the kind in the header"
+    },
+    "tile-fg": {
+      "$type": "color",
+      "$value": "{text.secondary}"
+    },
+    "tile-radius": {
+      "$type": "dimension",
+      "$value": "{shape.tile.radius}"
+    },
+    "tray-bg": {
+      "$type": "color",
+      "$value": "{surface.canvas}",
+      "$description": "The tray that holds the thing itself"
+    },
+    "tray-radius": {
+      "$type": "dimension",
+      "$value": "{shape.media.radius}"
+    },
+    "tray-padding": {
+      "$type": "dimension",
+      "$value": "{space.inset.md}"
+    },
+    "turn-bg": {
+      "$type": "color",
+      "$value": "{action.primary}",
+      "$description": "The far mark of the one node whose turn it is"
+    },
+    "turn-fg": {
+      "$type": "color",
+      "$value": "{text.on-action}"
+    }
+  },
+  "node-quotes": {
+    "$description": "A node body of quoted answers (ORV-380)",
+    "bar": {
+      "$type": "color",
+      "$value": "{border.control-hover}"
+    },
+    "label": {
+      "$type": "color",
+      "$value": "{text.secondary}"
+    }
+  },
+  "node-statement": {
+    "$description": "A node body of one large sentence (ORV-380)",
+    "underline": {
+      "$type": "color",
+      "$value": "{text.secondary}"
+    },
+    "label": {
+      "$type": "color",
+      "$value": "{text.secondary}"
+    }
+  },
+  "node-scales": {
+    "$description": "A node body of traits and scales (ORV-380)",
+    "tag-bg": {
+      "$type": "color",
+      "$value": "{surface.hover}"
+    },
+    "track": {
+      "$type": "color",
+      "$value": "{border.control-hover}"
+    },
+    "stop": {
+      "$type": "color",
+      "$value": "{text.disabled}"
+    },
+    "point": {
+      "$type": "color",
+      "$value": "{text.primary}"
     }
   },
   "port": {

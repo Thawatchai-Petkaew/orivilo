@@ -3497,6 +3497,600 @@
   display: none;
 }
 
+/* Framed node (ORV-380): a header, a tray that holds the thing itself and a footer, for a node that
+ * carries `NodeContent.frame`. The look follows the frame, not the board's variant, so every
+ * selector starts at `.ds-board` and names `[data-frame]`; nodes without it are not reached. The
+ * card keeps `.ds-node`'s width, radius, rim and type. ------------------------------------------ */
+.ds-board {
+  /* What is drawn at one size on screen grows by 1 / zoom, up to 3 (zoom 0.333). */
+  --_shown: min(3, max(1, var(--_zi, 1)));
+}
+/* The board's own ground under framed nodes: on the page's ground the tray would read as a hole. */
+.ds-board[data-variant="present"][data-framed]:not([data-ground="none"]) {
+  background: var(--cmp-board-bg);
+  --_ground: var(--cmp-board-bg);
+  --xy-background-color: var(--cmp-board-bg);
+  --xy-background-pattern-color: var(--cmp-board-grid);
+  --xy-attribution-background-color: var(--cmp-board-bg);
+}
+.ds-board .ds-node[data-frame] {
+  gap: var(--cmp-node-gap);
+  padding: var(--cmp-node-framed-padding);
+  border: 1px solid var(--cmp-node-border);
+  box-shadow: var(--cmp-node-framed-shadow);
+  /* Two radii and the pitch of the longer side's dots, so every dot sits on the straight part. */
+  min-block-size: calc(
+    2 * var(--cmp-node-radius) + (var(--_ports, 1) - 1) * var(--ds-space-grid-gap) +
+      var(--ds-size-port)
+  );
+}
+.ds-board
+  .react-flow__node:hover
+  .ds-node[data-frame]:not([data-status="running"], [data-selected]) {
+  border-color: var(--cmp-node-border-hover);
+}
+.ds-board .ds-node[data-frame][data-state="changed"] {
+  border-color: var(--cmp-node-fg-stale);
+}
+.ds-board .ds-node[data-frame][data-state="failed"] {
+  border-color: var(--cmp-node-border-error);
+}
+.ds-board .ds-node[data-frame][data-status="running"] {
+  border-color: transparent;
+}
+.ds-board .ds-node[data-frame][data-selected],
+.ds-board .ds-node[data-frame][data-connect-candidate] {
+  border-color: var(--cmp-node-border-selected);
+}
+.ds-board .ds-node[data-frame][data-dragging] {
+  box-shadow: var(--ds-elevation-overlay);
+}
+/* The node under the pointer or reached by key stands in front, so no card lies on a port's name.
+   React Flow writes the z-index inline, and its selected nodes take 1000. */
+.ds-board .react-flow__node:is(:hover, :focus-visible):has(> [data-frame]) {
+  z-index: 1001 !important;
+}
+
+/* Header: the kind as a picture, the name, the state and the menu. The state stands on the name's
+   line when both fit whole, else under it. */
+.ds-node__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-inline-md);
+  min-block-size: var(--ds-size-control-sm);
+}
+.ds-node__tile {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--ds-size-control-sm);
+  block-size: var(--ds-size-control-sm);
+  border-radius: var(--cmp-node-tile-radius);
+  background: var(--cmp-node-tile-bg);
+  color: var(--cmp-node-tile-fg);
+}
+.ds-node__tile > svg {
+  inline-size: var(--ds-size-icon-sm);
+  block-size: var(--ds-size-icon-sm);
+}
+.ds-node__who {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--ds-space-inline-md);
+}
+.ds-node__name {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* Room for a Thai mark over and under the line, taken back so the line keeps its place. */
+  padding-block: var(--ds-space-inline-sm);
+  margin-block: calc(-1 * var(--ds-space-inline-sm));
+  font-family: var(--ds-font-chrome);
+  font-size: var(--cmp-node-header-type-font-size);
+  line-height: var(--cmp-node-header-type-line-height);
+  font-weight: var(--cmp-node-header-type-font-weight);
+}
+/* A small card: the state has a line of its own, from the name's edge to the card's end. */
+.ds-node[data-frame][data-size="sm"] .ds-node__bar {
+  display: grid;
+  grid-template-columns: var(--ds-size-control-sm) minmax(0, 1fr) auto;
+  column-gap: var(--ds-space-inline-md);
+  row-gap: 0;
+}
+.ds-node[data-frame][data-size="sm"] .ds-node__who {
+  display: contents;
+}
+.ds-node[data-frame][data-size="sm"] .ds-node__bar .ds-node__state {
+  grid-column: 2 / 4;
+  grid-row: 2;
+  justify-self: start;
+}
+.ds-badge.ds-node__state {
+  font-family: var(--ds-font-chrome);
+}
+.ds-badge.ds-node__state[data-state="waiting"] {
+  color: var(--cmp-node-fg);
+}
+/* An empty node has its mark and word with no pill. */
+.ds-badge.ds-node__state[data-state="empty"] {
+  background: transparent;
+  padding-inline: 0;
+}
+.ds-badge.ds-node__state[data-state="drafting"] svg {
+  stroke: url(#ds-ai-gradient);
+}
+.ds-node__more {
+  display: flex;
+}
+.ds-button.ds-node__menu {
+  margin-inline: calc(-1 * var(--ds-space-inline-sm));
+  color: var(--cmp-node-kind-fg);
+}
+
+/* Why it needs another look: a strip over the tray. */
+.ds-node__why,
+.ds-node__lost {
+  margin: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-space-inline-md);
+  color: var(--cmp-node-fg);
+}
+.ds-node__why {
+  padding: calc(var(--ds-space-inline-sm) * 1.5) var(--ds-space-inline-lg);
+  border-radius: var(--cmp-node-tile-radius);
+  background: var(--ds-feedback-warning-surface);
+  font-size: var(--ds-type-label-sm-font-size);
+  line-height: var(--ds-type-label-sm-line-height);
+}
+.ds-node__why > svg,
+.ds-node__lost > svg {
+  flex: none;
+  inline-size: var(--ds-size-icon-sm);
+  block-size: var(--ds-size-icon-sm);
+  margin-block-start: calc((1lh - var(--ds-size-icon-sm)) / 2);
+}
+.ds-node__why > svg {
+  color: var(--ds-feedback-warning-fg);
+}
+.ds-node__lost > svg {
+  color: var(--ds-feedback-danger-fg);
+}
+
+/* Tray: the thing itself. */
+.ds-node__tray {
+  min-inline-size: 0;
+  padding: var(--cmp-node-tray-padding);
+  border: 1px solid transparent;
+  border-radius: var(--cmp-node-tray-radius);
+  background: var(--cmp-node-tray-bg);
+}
+.ds-node[data-frame][data-pad="media"] .ds-node__tray {
+  padding: var(--cmp-node-padding-media);
+}
+.ds-node[data-frame][data-state="empty"] .ds-node__tray {
+  border: 1px dashed var(--cmp-node-border-empty);
+  background: transparent;
+  color: var(--cmp-node-kind-fg);
+}
+.ds-node[data-frame][data-state="failed"] .ds-node__tray {
+  background: var(--ds-feedback-danger-surface);
+}
+.ds-node__lines-to-come {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-inline-lg);
+}
+/* A body that arrives after a draft fades in from the start of the line (ORV-368). */
+.ds-node__tray[data-arrived] > * {
+  animation: ds-node-arrive var(--ds-motion-overlay-duration) var(--ds-motion-easing) both;
+}
+@keyframes ds-node-arrive {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(calc(-1 * var(--ds-space-inline-sm)));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ds-node__tray[data-arrived] > * {
+    animation: none;
+  }
+}
+
+/* Footer: who made it, what it waits for under it, and the one main action. A node being drafted
+   keeps the room and shows nothing. */
+.ds-node__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--ds-space-inline-sm) var(--ds-space-inline-md);
+  min-block-size: var(--ds-size-control-sm);
+}
+.ds-node__made {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--ds-space-inline-sm);
+  padding-inline-start: var(--ds-space-inline-md);
+  color: var(--cmp-node-kind-fg);
+  font-family: var(--ds-font-chrome);
+  font-size: var(--ds-type-label-sm-font-size);
+  line-height: var(--ds-type-label-sm-line-height);
+  font-weight: var(--ds-type-label-sm-font-weight);
+}
+.ds-node__made > svg {
+  flex: none;
+  inline-size: var(--ds-size-icon-xs);
+  block-size: var(--ds-size-icon-xs);
+  margin-block-start: calc((1lh - var(--ds-size-icon-xs)) / 2);
+}
+.ds-node__made[data-by="ai"] > svg {
+  stroke: url(#ds-ai-gradient);
+}
+.ds-node__by {
+  min-inline-size: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ds-node__note {
+  font-weight: var(--ds-type-body-sm-font-weight);
+}
+.ds-node__note[data-strong] {
+  color: var(--cmp-node-fg);
+}
+.ds-button.ds-node__act {
+  margin-inline-start: auto;
+  font-family: var(--ds-font-chrome);
+}
+
+/* Ports: a dot with the shape and colour of what flows, on the header, on the straight part of the
+   side: the first centre 32 px under the card's top, then every space.grid-gap. */
+.ds-node__dots {
+  position: absolute;
+  top: calc(var(--cmp-node-radius) - 1px);
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--ds-space-grid-gap) - var(--ds-size-port));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ds-node__dots[data-direction="input"] {
+  inset-inline-start: calc(var(--ds-size-port) / -2 - 1px);
+}
+.ds-node__dots[data-direction="output"] {
+  inset-inline-end: calc(var(--ds-size-port) / -2 - 1px);
+}
+.ds-board .ds-node__dots .ds-port {
+  inline-size: var(--cmp-port-size);
+  block-size: var(--cmp-port-size);
+}
+.ds-board .ds-node[data-frame] .ds-node__dots .ds-port .ds-port__handle {
+  inset: 0;
+  transform: none;
+  opacity: 1;
+}
+.ds-board .ds-node__dots .ds-port__glyph {
+  overflow: visible;
+  stroke: var(--cmp-board-bg);
+  stroke-width: calc(2 * var(--cmp-port-ring-width));
+  paint-order: stroke;
+}
+/* The name, outside the card. No block padding, so two at a pitch of 24 do not touch. It shows for
+   the one dot under the pointer, and for every dot of a node reached by key. */
+.ds-board .react-flow__node .ds-node[data-frame] .ds-port__label {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  padding: 0 var(--ds-space-inline-md);
+  border: 0;
+  border-radius: var(--ds-shape-round-radius);
+  background: var(--ds-surface-card);
+  box-shadow: var(--ds-elevation-overlay);
+  color: var(--ds-text-secondary);
+  font-family: var(--ds-type-body-xs-font-family);
+  font-size: var(--ds-type-body-xs-font-size);
+  line-height: var(--ds-type-body-xs-line-height);
+  font-weight: var(--ds-type-body-xs-font-weight);
+  white-space: nowrap;
+  visibility: hidden;
+  z-index: 1;
+}
+.ds-board .ds-node[data-frame] .ds-port[data-direction="input"] .ds-port__label {
+  inset-inline-end: calc(100% + var(--ds-space-inline-sm));
+}
+.ds-board .ds-node[data-frame] .ds-port[data-direction="output"] .ds-port__label {
+  inset-inline-start: calc(100% + var(--ds-space-inline-sm));
+}
+.ds-board .react-flow__node .ds-node[data-frame] .ds-node__dots .ds-port:hover .ds-port__label,
+.ds-board .react-flow__node:focus-visible .ds-node[data-frame] .ds-node__dots .ds-port__label {
+  visibility: visible;
+}
+
+/* From far (under zoom 0.65, `data-far`): the name and the state's mark stand over the card at one
+   size on screen, the kind takes the room the header's words leave, and the card is one target. */
+.ds-node__far {
+  display: none;
+}
+.ds-board[data-far] .ds-node__far {
+  position: absolute;
+  inset-inline-start: 0;
+  bottom: calc(100% + var(--ds-space-inline-sm) * var(--_shown));
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-inline-md);
+  padding-inline-end: var(--ds-space-inline-sm);
+  border-radius: var(--ds-shape-round-radius);
+  background: var(--cmp-board-bg);
+  /* The card and the lane beside it, 8 px short of the next column. */
+  inline-size: max-content;
+  max-inline-size: calc(
+    (
+        max(100%, var(--cmp-node-width-md)) + 4 * var(--ds-space-grid-gap) -
+          var(--ds-space-inline-md)
+      ) /
+      var(--_shown)
+  );
+  scale: var(--_shown);
+  transform-origin: 0 100%;
+  white-space: nowrap;
+  color: var(--cmp-node-fg);
+  font-family: var(--ds-font-chrome);
+  font-size: var(--ds-type-label-sm-font-size);
+  line-height: var(--ds-type-label-sm-line-height);
+  font-weight: var(--ds-type-label-sm-font-weight);
+}
+.ds-node__far-name {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding-block: var(--ds-space-inline-sm);
+  margin-block: calc(-1 * var(--ds-space-inline-sm));
+}
+.ds-node__far .ds-badge.ds-node__state {
+  flex: none;
+  justify-content: center;
+  inline-size: var(--cmp-badge-height-sm);
+  padding-inline: 0;
+  border-radius: var(--ds-shape-round-radius);
+}
+.ds-node__far .ds-badge.ds-node__state[data-state="empty"] {
+  background: var(--cmp-badge-neutral-bg);
+}
+.ds-node__far .ds-badge.ds-node__state[data-turn] {
+  background: var(--cmp-node-turn-bg);
+  color: var(--cmp-node-turn-fg);
+}
+.ds-board[data-far] .ds-node__bar .ds-node__who,
+.ds-board[data-far] .ds-node__bar .ds-node__state,
+.ds-board[data-far] .ds-node__menu {
+  visibility: hidden;
+}
+.ds-board[data-far] .ds-node__tile {
+  background: transparent;
+}
+.ds-board[data-far] .ds-node__tile > svg {
+  inline-size: var(--ds-size-icon-lg);
+  block-size: var(--ds-size-icon-lg);
+}
+/* The ring and the open edge keep their width on screen. */
+.ds-board[data-far] .ds-node[data-frame][data-status="running"]::before {
+  padding: calc(var(--cmp-node-ring-width) * var(--_shown));
+  inset: calc(-1px * var(--_shown));
+}
+.ds-board[data-far] .ds-node[data-frame][data-selected] {
+  outline-width: calc(1px * var(--_shown));
+}
+
+/* The three node bodies (ORV-380): none is a control. A cut text ends 2 px above its box, so no top
+ * mark of the next Thai line shows under the last one. */
+.ds-node-quotes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-inline-lg);
+  margin: 0;
+}
+.ds-node-quotes dt {
+  color: var(--cmp-node-quotes-label);
+  font-family: var(--ds-font-chrome);
+  font-size: var(--ds-type-label-sm-font-size);
+  line-height: var(--ds-type-label-sm-line-height);
+  font-weight: var(--ds-type-label-sm-font-weight);
+}
+.ds-node-quotes dd {
+  margin: 0;
+  margin-block-start: var(--ds-space-inline-sm);
+  padding-inline-start: var(--ds-space-inline-lg);
+  border-inline-start: 2px solid var(--cmp-node-quotes-bar);
+}
+.ds-node-quotes__text,
+.ds-node-scales__said,
+.ds-node-scales__feel,
+.ds-node-statement__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  clip-path: inset(calc(-1 * var(--ds-space-inline-sm)) 0 2px);
+}
+.ds-node-quotes__text {
+  -webkit-line-clamp: 3;
+}
+.ds-node-quotes__field[data-missing] dd {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-inline-md);
+  border-inline-start-style: dashed;
+  color: var(--cmp-node-quotes-label);
+}
+.ds-node-quotes__field[data-missing] svg {
+  flex: none;
+  inline-size: var(--ds-size-icon-xs);
+  block-size: var(--ds-size-icon-xs);
+}
+
+.ds-node-statement {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-inline-md);
+}
+.ds-node-statement__text {
+  margin: 0;
+}
+.ds-node-statement[data-fit="short"] .ds-node-statement__text {
+  font-family: var(--ds-type-heading-md-font-family);
+  font-size: var(--ds-type-heading-md-font-size);
+  line-height: var(--ds-type-heading-sm-line-height);
+  font-weight: var(--ds-type-heading-md-font-weight);
+  -webkit-line-clamp: 2;
+}
+.ds-node-statement[data-fit="mid"] .ds-node-statement__text {
+  font-family: var(--ds-type-heading-sm-font-family);
+  font-size: var(--ds-type-heading-sm-font-size);
+  line-height: var(--ds-type-heading-sm-line-height);
+  font-weight: var(--ds-type-label-md-font-weight);
+  -webkit-line-clamp: 4;
+}
+.ds-node-statement[data-fit="long"] .ds-node-statement__text {
+  font-family: var(--ds-type-body-md-font-family);
+  font-size: var(--ds-type-body-md-font-size);
+  line-height: var(--ds-type-body-md-line-height);
+  font-weight: var(--ds-type-label-md-font-weight);
+  -webkit-line-clamp: 7;
+}
+.ds-node-statement[data-fit="long"][data-lines="5"] .ds-node-statement__text {
+  -webkit-line-clamp: 5;
+}
+.ds-node-statement mark {
+  background: transparent;
+  color: currentColor;
+  text-decoration-line: underline;
+  text-decoration-style: dotted;
+  text-decoration-color: var(--cmp-node-statement-underline);
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 0.36em;
+  text-decoration-skip-ink: none;
+}
+.ds-node-statement mark[data-whole] {
+  white-space: nowrap;
+}
+.ds-node-statement__legend {
+  margin: 0;
+  color: var(--cmp-node-statement-label);
+  font-size: var(--ds-type-label-sm-font-size);
+  line-height: var(--ds-type-label-sm-line-height);
+}
+
+.ds-node-scales {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-inline-lg);
+}
+.ds-node-scales__traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ds-space-inline-md);
+}
+.ds-node-scales__traits .ds-tag {
+  background: var(--cmp-node-scales-tag-bg);
+  font-weight: var(--ds-type-label-md-font-weight);
+}
+.ds-node-scales__avoid {
+  margin: 0;
+}
+.ds-node-scales__avoid-label {
+  display: block;
+  color: var(--cmp-node-kind-fg);
+  font-size: var(--ds-type-label-sm-font-size);
+  line-height: var(--ds-type-label-sm-line-height);
+  font-weight: var(--ds-type-label-sm-font-weight);
+}
+.ds-node-scales__said {
+  margin: 0;
+  padding-inline-start: var(--ds-space-inline-lg);
+  border-inline-start: 2px solid var(--cmp-node-quotes-bar);
+  font-size: var(--ds-type-body-md-font-size);
+  line-height: var(--ds-type-body-md-line-height);
+  font-weight: var(--ds-type-label-md-font-weight);
+  -webkit-line-clamp: 3;
+}
+.ds-node-scales__feel {
+  -webkit-line-clamp: 2;
+}
+.ds-node-scales__rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-inline-sm);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* A row: the low end, the track (88 px), the high end. */
+.ds-node-scales__rows li {
+  display: grid;
+  grid-template-columns:
+    1fr calc(4 * var(--ds-space-grid-gap) - var(--ds-space-inline-md))
+    1fr;
+  align-items: center;
+  gap: var(--ds-space-inline-md);
+  color: var(--cmp-node-kind-fg);
+  font-family: var(--ds-font-chrome);
+  font-size: var(--ds-type-label-sm-font-size);
+  line-height: var(--ds-type-label-sm-line-height);
+}
+.ds-node-scales__rows li > :first-child {
+  text-align: end;
+}
+.ds-node-scales__rows [data-on] {
+  color: var(--cmp-node-fg);
+  font-weight: var(--ds-type-label-sm-font-weight);
+}
+.ds-node-scales__rows i {
+  position: relative;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  block-size: var(--ds-space-inline-lg);
+}
+.ds-node-scales__rows i::before {
+  content: "";
+  position: absolute;
+  inset-inline: calc(var(--ds-space-inline-lg) / 2);
+  block-size: 2px;
+  background: var(--cmp-node-scales-track);
+}
+.ds-node-scales__rows b {
+  position: relative;
+  display: grid;
+  place-items: center;
+  inline-size: var(--ds-space-inline-lg);
+  block-size: var(--ds-space-inline-lg);
+}
+.ds-node-scales__rows b::after {
+  content: "";
+  inline-size: var(--ds-space-inline-sm);
+  block-size: var(--ds-space-inline-sm);
+  border-radius: var(--ds-shape-round-radius);
+  background: var(--cmp-node-scales-stop);
+}
+.ds-node-scales__rows b[data-on]::after {
+  inline-size: var(--ds-space-inline-lg);
+  block-size: var(--ds-space-inline-lg);
+  background: var(--cmp-node-scales-point);
+}
+
 /* Edge: meaning by dash and label word, state by stroke colour (catalog CanvasEdge). -------- */
 
 /* Every board draws an edge at a fixed width and dash length on screen: the board writes `--_zi`

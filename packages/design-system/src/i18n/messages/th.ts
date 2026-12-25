@@ -281,6 +281,12 @@ export const th = {
       summarized: "สรุปแล้ว",
       unlinked: "ยังไม่เชื่อม",
     },
+    menu: {
+      label: "เมนูของ {title}",
+      open: "เปิดขั้นนี้",
+      from: "มาจาก",
+      to: "ส่งต่อไปที่",
+    },
   },
   block: {
     line: "{label}: {value}",
@@ -447,6 +453,8 @@ export const th = {
     handleName: "{direction}{kind}",
     connected: "{port}, เชื่อมอยู่",
     disabled: "{port}, แก้ไขไม่ได้",
+    from: "จาก {title}: {kind}",
+    passesOn: "ส่งต่อ: {kind}",
   },
   group: {
     summary: "{children} node, {edges} สายเข้าออก",
@@ -466,6 +474,7 @@ export const th = {
     direction: "สายเริ่มจากพอร์ตส่งและจบที่พอร์ตรับ",
     kindMismatch: "พอร์ต{want}รับได้เฉพาะ{want} แต่สายนี้ส่ง{got}",
     exists: "มีสายนี้อยู่แล้ว",
+    nodeFrameLabel: "{title}, {kind}, {state}",
   },
   board: {
     empty: "กระดานยังว่าง",

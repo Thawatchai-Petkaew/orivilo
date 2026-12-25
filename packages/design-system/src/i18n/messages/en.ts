@@ -273,6 +273,12 @@ export const en: Messages = {
     elapsed: "{time} elapsed",
     byRules: "By rules",
     moreLines: "{count} more lines",
+    menu: {
+      label: "Menu of {title}",
+      open: "Open this step",
+      from: "Comes from",
+      to: "Goes on to",
+    },
     pages: "{count} pages",
     pagesOne: "1 page",
     fill: {
@@ -449,6 +455,8 @@ export const en: Messages = {
     handleName: "{kind} {direction}",
     connected: "{port}, connected",
     disabled: "{port}, read only",
+    from: "From {title}: {kind}",
+    passesOn: "Passes on: {kind}",
   },
   group: {
     summary: "{children} nodes, {edges} edges in and out",
@@ -458,6 +466,7 @@ export const en: Messages = {
   },
   graph: {
     nodeLabel: "{title}, {kind}",
+    nodeFrameLabel: "{title}, {kind}, {state}",
     nodeOpenLabel: "{title}, {count} pages",
     nodeOpenLabelOne: "{title}, 1 page",
     edgeLabel: "{meaning} from {source} to {target}",

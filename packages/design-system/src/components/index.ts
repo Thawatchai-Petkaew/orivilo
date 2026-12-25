@@ -226,6 +226,9 @@ export {
   feedsRunning,
   type Graph,
   type NodeContent,
+  type NodeFrame,
+  type NodeFrameState,
+  type NodeGlyph,
   type NodeSize,
   type NodeStep,
   nodeLabel,
@@ -236,6 +239,7 @@ export {
 } from "./canvas-board/graph";
 export { CanvasEdge, type CanvasEdgeProps } from "./canvas-edge/CanvasEdge";
 export { CanvasNode, type CanvasNodeProps } from "./canvas-node/CanvasNode";
+export { NodeStateMark, type NodeStateMarkProps } from "./canvas-node/NodeStateMark";
 export { NodePort, type NodePortProps, type PortState } from "./node-port/NodePort";
 export { Kbd, type KbdProps, keyWord, shortcutWords } from "./kbd/Kbd";
 export {

@@ -50,6 +50,8 @@ export interface BoardContextValue {
    * With `{ select: true }` it selects the node alone first. Duration is 0 under reduced motion.
    */
   jumpToNode: (id: string, options?: JumpOptions) => void;
+  /** Opens a node the way a press on it does: `CanvasBoard.onNodeOpen` (ORV-380). */
+  openNode: (id: string) => void;
   tool: BoardTool;
   snap: boolean;
   minimapShown: boolean;
@@ -71,6 +73,7 @@ export const BoardContext = createContext<BoardContextValue>({
   run: () => undefined,
   enabled: () => false,
   jumpToNode: () => undefined,
+  openNode: () => undefined,
   tool: "select",
   snap: true,
   minimapShown: false,

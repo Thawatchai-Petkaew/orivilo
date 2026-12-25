@@ -879,10 +879,10 @@ describe("recipe contrast pairs", () => {
     }
   }
 
-  it("counts 391 floored pairs: 261 at the text floor and 130 at 3 (tech notes 55.2, and ORV-347 3.6 adds three)", () => {
-    expect(RECIPE_PAIRS).toHaveLength(391);
-    expect(RECIPE_PAIRS.filter((p) => p.floor === 4.5)).toHaveLength(261);
-    expect(RECIPE_PAIRS.filter((p) => p.floor === 3)).toHaveLength(130);
+  it("counts 407 floored pairs: 269 at the text floor and 138 at 3 (tech notes 55.2, ORV-347 3.6 adds three, ORV-380 sixteen)", () => {
+    expect(RECIPE_PAIRS).toHaveLength(407);
+    expect(RECIPE_PAIRS.filter((p) => p.floor === 4.5)).toHaveLength(269);
+    expect(RECIPE_PAIRS.filter((p) => p.floor === 3)).toHaveLength(138);
   });
 
   /**
@@ -1321,6 +1321,9 @@ interface EdgeException {
 }
 
 /**
+ * ORV-380 (design sections 2, 4 and 6) adds five: the framed node's edge, its hover and its empty
+ * line under exceptions 7, 9 and 11, and the quote bar of the node bodies as exception 20.
+ *
  * 34 entries after round 3: exceptions 8 and 19 ended in round 2; 13, 17 and 18 (six entries) end here,
  * and three hover hairlines join exception 9 (the row tile, the Table's selectable row and the shelf's
  * absent tile).
@@ -1428,6 +1431,20 @@ const EDGE_EXCEPTIONS: readonly EdgeException[] = [
     name: "--ds-border-control-hover",
   },
   { exception: 15, selector: '.ds-board[data-variant="present"]', name: "--ds-surface-sunken" },
+  { exception: 7, selector: ".ds-board .ds-node[data-frame]", name: "node.border" },
+  {
+    exception: 9,
+    selector:
+      '.ds-board .react-flow__node:hover .ds-node[data-frame]:not([data-status="running"], [data-selected])',
+    name: "node.border-hover",
+  },
+  {
+    exception: 11,
+    selector: '.ds-node[data-frame][data-state="empty"] .ds-node__tray',
+    name: "node.border-empty",
+  },
+  { exception: 20, selector: ".ds-node-quotes dd", name: "node-quotes.bar" },
+  { exception: 20, selector: ".ds-node-scales__said", name: "node-quotes.bar" },
   { exception: 16, selector: ".ds-direction__preview", name: "direction.preview-border" },
   { exception: "none", selector: ".ds-node__source", name: "--ds-border-subtle" },
   {
@@ -1513,8 +1530,8 @@ function edgeFindings(
 }
 
 describe("the edge test (ORV-322 round 2, spec row 15, uil-edge-1)", () => {
-  it("holds: every neutral line is none in every Studio set or is one of the 34 listed exceptions", () => {
-    expect(EDGE_EXCEPTIONS).toHaveLength(34);
+  it("holds: every neutral line is none in every Studio set or is one of the 39 listed exceptions", () => {
+    expect(EDGE_EXCEPTIONS).toHaveLength(39);
     expect(edgeFindings(css, CONTRAST_SETS)).toEqual([]);
   });
 
