@@ -23,13 +23,14 @@ ADR 0029 already lets the name, the personality and the core idea be saved again
 3. A text draft can be made again on unchanged answers, but only by a person's press. Each is a new row, and the newest one on the present basis is the one the board shows. The unique index becomes a plain one.
 4. The run after the form never pays twice for the same basis: its step answers the draft that is stored. Whether a call is a person's press is read from the stored claim of the step, never from the caller.
 5. What a person picked stays until they pick again. What rested on a changed pick is marked out of date, and nothing is drafted again by itself (ADR 0029, decision 4).
+6. An answer that is out of date can stay as it is, at no cost: the same answer saved again is stored with what it rests on now. For that a positioning made on older answers may go on naming the draft it came from, and a logo pick stores the frame it was made against. (Added the same day, before this record was merged.)
 
 Decisions 3 and 4 hold for every text job that stores its drafts in `business_draft`, also one that comes later. On 2026-12-25 those are the positioning, the personality with the core idea, the colours (ORV-363) and the brand words (ORV-376). The last two answer the stored draft on unchanged inputs until the PR that brings this decision.
 
 ## Consequences
 
 - The guard against paying twice moves from the database to the claim: one live claim per step under the project's lock, the number of events the page had seen, the `ai-read` limit (10 an hour and 50 a Bangkok day for each person) and the workspace's spend cap. The cost stands on the button before the press.
-- One migration. It only widens what is allowed, so every stored row passes. It also lets a row of `business_draft` hold a single option, which a change from the chat is (ORV-388). Going back to one row needs a data step first.
+- One migration. It only widens what is allowed, so every stored row passes. The key from a choice to its draft proves the workspace and no longer the answers; the service proves the project. It also lets a row of `business_draft` hold a single option, which a change from the chat is (ORV-388). Going back to one row needs a data step first.
 - The number of draft rows on one set of answers is held by the `ai-read` limit and no longer by the database, so the read takes the 20 newest at most.
 - An older set of drafts stays in the database and is not shown. Comparing sets comes after the MVP.
 
