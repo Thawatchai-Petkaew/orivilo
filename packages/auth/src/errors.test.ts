@@ -18,6 +18,7 @@ const TABLE = [
   ["INTERNAL_ERROR", 500, false, "Something went wrong on our side."],
   ["UPSTREAM_FAILED", 502, true, "A service we depend on failed. Try again later."],
   ["SERVICE_UNAVAILABLE", 503, true, "Service unavailable. Try again later."],
+  ["AI_NOT_SET_UP", 503, false, "AI is not set up here."],
   [
     "UPSTREAM_TIMEOUT",
     504,
@@ -33,13 +34,15 @@ describe("the error code list", () => {
       expect(ERROR_CODES[code]).toStrictEqual({ status, retryable, message });
     }
     const statuses = Object.values(ERROR_CODES).map((entry) => entry.status);
-    expect(TABLE).toHaveLength(14);
+    expect(TABLE).toHaveLength(15);
     expect(new Set(statuses).size).toBe(13);
     expect(statuses).toStrictEqual(TABLE.map(([, status]) => status));
 
-    // AI_SPEND_CAP shares 429 with RATE_LIMITED, which is listed first and is the status's code.
+    // AI_SPEND_CAP shares 429 and AI_NOT_SET_UP 503 with a code listed first, which is the status's.
     for (const [code, status] of TABLE) {
-      if (code !== "AI_SPEND_CAP") expect(codeOfStatus(status)).toBe(code);
+      if (code !== "AI_SPEND_CAP" && code !== "AI_NOT_SET_UP") {
+        expect(codeOfStatus(status)).toBe(code);
+      }
     }
     expect(codeOfStatus(401)).toBe("UNAUTHENTICATED");
     expect(codeOfStatus(418)).toBe("BAD_REQUEST");
@@ -49,6 +52,18 @@ describe("the error code list", () => {
     // The class fallback has two edges: below 500 is BAD_REQUEST, 500 and above INTERNAL_ERROR.
     expect(codeOfStatus(499)).toBe("BAD_REQUEST");
     expect(codeOfStatus(599)).toBe("INTERNAL_ERROR");
+  });
+
+  it("AI_NOT_SET_UP shares 503, is not retryable and is never the code of a status", () => {
+    expect(codeOfStatus(503)).toBe("SERVICE_UNAVAILABLE");
+    for (let status = 400; status <= 599; status += 1) {
+      expect(codeOfStatus(status)).not.toBe("AI_NOT_SET_UP");
+    }
+    expect(failureFields("AI_NOT_SET_UP", ID)).toStrictEqual({
+      code: "AI_NOT_SET_UP",
+      requestId: ID,
+      retryable: false,
+    });
   });
 
   it("AI_SPEND_CAP shares 429 and is never the code of a status", () => {

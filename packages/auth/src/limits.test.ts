@@ -34,6 +34,15 @@ describe("LIMITS", () => {
     ]);
     expect(() => assertNested(LIMITS["logo-draft-read"])).not.toThrow();
   });
+  // ORV-369 tech notes section 7: 10 questions in 10 minutes, 30 an hour and 100 a Bangkok day.
+  it("chat is 100 per Bangkok day, 30 per hour and 10 per 10 minutes", () => {
+    expect(LIMITS.chat.windows).toEqual([
+      { seconds: 86_400, max: 100, offsetSeconds: 25_200 },
+      { seconds: 3_600, max: 30 },
+      { seconds: 600, max: 10 },
+    ]);
+    expect(() => assertNested(LIMITS.chat)).not.toThrow();
+  });
   it("write is 60 per 10 minutes", () => {
     expect(LIMITS.write.windows).toEqual([{ seconds: 600, max: 60 }]);
   });
