@@ -49,6 +49,8 @@ Slice F of ORV-360 (`docs/specs/ORV-360/spec.md`), which closes W15, W16 (board 
 | The next step the app proposes            | "เลือกขั้นนี้ด้วยกฎ ไม่ได้ใช้ AI" / "This step was picked by rules, not by AI"                                                                                      |
 | Their own answer; their own value or text | "คำของคุณ" / "Your words"; "คุณกำหนดเอง" / "Given by you", "คุณเขียนเอง" / "Written by you"                                                                         |
 
+The rule stands in `docs/specs/ORV-360/spec.md` and says there that the whole text on trademark and ownership shows once above the logo drafts. This card adds one dated line to it: for logo drafts, row 10 here and decision 5 of ADR 0018 hold.
+
 ## What moves, and what stays
 
 Moved, never deleted (ADR 0009 point 6: a picture made by AI is labelled so, with its model id). Keys are under `business.`; where a round 3 or 4 card has rewritten a view, its text goes by the same rule.
@@ -134,8 +136,8 @@ One test beside `node-views.test.ts`, which renders every view in every state in
 
 Two PRs. The builder writes each PR's number here before the qa walk.
 
-- PR A, the form and "คำของคุณ": rows 1-4, 14
-- PR B, everything else: rows 5-14
+1. PR A, the form and "คำของคุณ": rows 1-4, 14
+2. PR B, everything else: rows 5-14
 
 **PR A can be built as soon as ORV-374 is in `develop`,** also in the cloud: strings, `business-intake.tsx`, `business-text.ts` and their tests, with no engine, server or database change. It makes the form right for the first person who tries round 1 on staging. **PR B is the last PR of the MVP,** because it edits the views that ORV-361, 363, 364, 370, 371, 372, 376, 380, 381 and 383 change.
 
@@ -143,7 +145,7 @@ Files of PR B, all in `packages/design-system/src/examples/` unless named: a new
 
 ## Rows that render nothing
 
-Row 13.
+- Rows: 13
 
 ## Bounds
 

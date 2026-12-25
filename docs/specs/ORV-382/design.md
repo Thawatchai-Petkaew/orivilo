@@ -14,7 +14,7 @@ The owner approved the clickable prototype on 2026-12-25 (ORV-110 comment 11540)
 - `mock/moving-dark.webp`, `mock/moving-light.webp`: one card while it is dragged, and several picked with a box
 - `mock/toast.webp`: our `Toast` as it is, and with the change of section 5
 
-**How to read it.** The names of the prototype's colours and radii are mapped to tokens in `docs/context/canvas-prototype-build-map.md` section 8.1. Two of its rows hold here too: no text under 12 px and controls of 32 px (8.2, row 4), and reading text on a line height of 1.7 (row 6). The pictures were drawn before the designs of ORV-379 and ORV-380 were pushed. **Check:** where those two define a bar, a header, a tray or a picked card, theirs holds and only the differences below are this card's.
+**How to read it.** The names of the prototype's colours and radii are mapped to tokens in `docs/context/canvas-prototype-build-map.md` (on branch `claude/project-thread-ihr4pl`, not in `develop` yet) section 8.1. Two of its rows hold here too: no text under 12 px and controls of 32 px (8.2, row 4), and reading text on a line height of 1.7 (row 6). The pictures were drawn before the designs of ORV-379 and ORV-380 were pushed. **Check:** where those two define a bar, a header, a tray or a picked card, theirs holds and only the differences below are this card's.
 
 ## 1. The note
 

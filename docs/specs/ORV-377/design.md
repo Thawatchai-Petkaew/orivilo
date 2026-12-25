@@ -6,7 +6,7 @@ version: 1.3
 
 # ORV-377 design: seven pages of the Brand Book, ready to build
 
-The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 ("ใช้ตามภาพเลย"): `/mnt/project-files/brand-book-51/9-pages-changed.jpg`. This record puts those pages on the frame of ORV-361, gives every measure, and decides what stands when something is missing. Section 5 lists what differs from the pictures.
+The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 ("ใช้ตามภาพเลย"): `/mnt/project-files/brand-book-51/9-pages-changed.jpg`, a file in the planning thread's shared folder. The same pages are in git as `docs/specs/ORV-361/mock/target-pages-changed.jpg`, on ORV-361's branch. This record puts those pages on the frame of ORV-361, gives every measure, and decides what stands when something is missing. Section 5 lists what differs from the pictures.
 
 - `mock/seven-pages.webp`: the seven pages of the made-up brand หมอกเช้า, and two of an English brand
 - `mock/other-brands.webp`: no mood board, no brand words, a logo that is the name alone, the longest texts
@@ -16,7 +16,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 
 ## 1. What the seven share
 
-**The frame** is ORV-361's and nothing here changes it: 1280 x 800 units, one sheet on paper, a column under 720 px, the four corners, the type steps, the typefaces, the words of the foot. All seven pages have `section: "use"`. On ORV-371's branch the record's type has neither that section nor every ground named below: if they are still missing when this card starts, this card adds them. A box below is `[x y w h]` in units.
+**The frame** is ORV-361's and nothing here changes it: 1280 x 800 units, one sheet on paper, a column under 720 px, the four corners, the type steps, the typefaces, the words of the foot. All seven pages have `section: "inUse"`, chapter 04, and take their ground by the names the record's type has already (ORV-361, ORV-371): `photo` is a picture over the page, `paper` the brand's background, `ink` its dark ground, `violet` its main colour, and `panels` a page of several fields. Nothing is added to those two lists. The one new key of the record is `photos` (below). A box below is `[x y w h]` in units.
 
 **Rounded things, square fields.** The book's own fields stay square and touch. What has a corner radius is a thing on the page: a photograph, a phone card, a browser window, a post, a tile, a swatch. The owner's pictures have them so. The radius is 22 for a photograph, a post and a tile, 20 for the window, 16 for a swatch or a typeface card. Only the window has a shadow.
 
@@ -45,7 +45,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 
 **The logo** comes in the pieces of ORV-375: whole, symbol, name. On `canvas` it takes the signature where the signature has 3:1 there, else the ink. **Where it is small** (`logo-room-1`): the whole logo stands only where its name can be read, which is at least 9 units of width for each letter of the name, counted as in `book-line-1`. Else the symbol stands there alone. It decides on pages 37 and 42. Should ORV-375 give the logo a smallest width of its own, that one decides instead. Its label at the foot is ORV-361's (`art`). With no logo picked, the name stands in its place in the heading typeface, tiles with a symbol are left out, and so is the label.
 
-**A photograph from AI says so on the page** (`photos: true` in the records of 37, 38, 39, 40 and 42). These pictures look like photographs of a real place, product or person, and the book goes to people who never saw the board. So the label `photos` of section 4 stands at the foot, in the row of the logo's label and before it, 28 apart, in the same size and paint. On page 38 it stands there alone. It is there whenever one of the pictures is, on the screen, on paper and in a column, where the two labels stand under each other. A page in its form without a mood board has no picture and no such label. If ORV-370 or ORV-371 has a label for the same thing by then, its words and its place hold, and there is one label.
+**A photograph from AI says so on the page** (`photos: true` in the records of 37, 38, 39, 40 and 42). These pictures look like photographs of a real place, product or person, and the book goes to people who never saw the board. So the label `photos` of section 4 stands at the foot, in the row of the logo's label and before it, 28 apart, in the same size and paint. On page 38 it stands there alone. It is there whenever one of the pictures is, on the screen, on paper and in a column, where the two labels stand under each other. A page in its form without a mood board has no picture and no such label. Its words are those of the mood board, `business.mood.pictureLabel` (ORV-370, ADR 0018), so there is one label for the same thing and not two.
 
 **A sample is not a control.** The menu, the button, the tab and the bubbles are plain text, outside the tab order, and nothing in them can be pressed. A screen reader meets the label that says "sample" before it meets the sample. A photograph carries the text alternative of the mood board.
 
@@ -56,7 +56,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 ### 37, the brand's main picture
 
 ```ts
-{ id: "main-picture", proto: 37, section: "use", ground: "picture",
+{ id: "main-picture", proto: 37, section: "inUse", ground: "photo",
   nodes: ["look-feel", "verbal", "core-idea", "logo-mark", "color"], asks: "core-idea", art: "logo",
   photos: true }
 // value: line, picture | null. Null when there is neither a key message nor a core idea.
@@ -75,7 +75,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 ### 38, the picture style
 
 ```ts
-{ id: "picture-style", proto: 38, section: "use", ground: "canvas",
+{ id: "picture-style", proto: 38, section: "inUse", ground: "paper",
   nodes: ["look-feel", "color"], asks: "look-feel", photos: true }
 // value: pictures (1 to 3), look (3 to 5 words). Null without a mood board.
 ```
@@ -93,7 +93,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 ### 39, messages to customers
 
 ```ts
-{ id: "customer-messages", proto: 39, section: "use", ground: "dark",
+{ id: "customer-messages", proto: 39, section: "inUse", ground: "ink",
   nodes: ["verbal", "core-idea", "positioning", "name", "look-feel", "logo-mark", "color"],
   asks: "core-idea", art: "piece", photos: true }
 // value: notice, reply { from: "doubt" | "hello" | "positioning" | "idea", text }, picture | null
@@ -115,7 +115,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 ### 40, a sample website
 
 ```ts
-{ id: "sample-site", proto: 40, section: "use", ground: "signature",
+{ id: "sample-site", proto: 40, section: "inUse", ground: "violet",
   nodes: ["verbal", "core-idea", "positioning", "look-feel", "logo-mark", "color"],
   asks: "core-idea", art: "piece", photos: true }
 // value: line, text | null, picture | null
@@ -137,7 +137,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 ### 42, social posts
 
 ```ts
-{ id: "social-posts", proto: 42, section: "use", ground: "canvas",
+{ id: "social-posts", proto: 42, section: "inUse", ground: "paper",
   nodes: ["verbal", "core-idea", "identity-frame", "look-feel", "logo-mark", "color"],
   asks: "core-idea", art: "logo", photos: true }
 // value: line, second, third | null, picture | null
@@ -159,7 +159,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 ### 49, icons in the brand's colour
 
 ```ts
-{ id: "icons", proto: 49, section: "use", ground: "dark", nodes: ["color"], asks: "color" }
+{ id: "icons", proto: 49, section: "inUse", ground: "ink", nodes: ["color"], asks: "color" }
 // value: nothing of its own. The colours come with the page, and the foot says "ได้จากกฎ".
 ```
 
@@ -175,7 +175,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 ### 50, the brand on one page
 
 ```ts
-{ id: "one-page", proto: 50, section: "use", ground: ["signature", "canvas"],
+{ id: "one-page", proto: 50, section: "inUse", ground: "panels",
   nodes: ["logo-mark", "color", "typography", "verbal", "core-idea", "identity-frame"],
   asks: "core-idea", art: "logo" }
 // value: colours (4, with their values), faces (heading, body), key { kind: "line" | "idea", text }, personality
@@ -210,31 +210,31 @@ Page 39 needs no such rule, because its words stand on their own card. On page 4
 
 From the string files, Thai and English together. The words of the four corners are ORV-361's.
 
-| Key        | Thai                                                           | English                                                                       |
-| ---------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| photos     | ภาพจาก AI ไม่ใช่ภาพถ่ายสถานที่หรือคนจริง                       | AI pictures, not photos of a real place or person                             |
-| lookTitle  | แนวภาพ                                                         | Picture style                                                                 |
-| lookLead   | ภาพทุกภาพของแบรนด์อยู่ในชุดเดียวกัน                            | Every picture of the brand belongs to one set                                 |
-| sampleSite | ตัวอย่าง ยังไม่มีเว็บไซต์นี้จริง                               | Sample, this website does not exist yet                                       |
-| sampleTalk | ตัวอย่างข้อความ ไม่ใช่บทสนทนาจริง                              | Sample messages, not a real conversation                                      |
-| asksDoubt  | ยังลังเลอยู่เลย                                                | I am not sure yet                                                             |
-| asksHello  | สวัสดี ขอสอบถามหน่อย                                           | Hi, I have a question                                                         |
-| asksElse   | สนใจ ขอรายละเอียดหน่อย                                         | Hi, can you tell me more?                                                     |
-| menu       | หน้าแรก, เกี่ยวกับเรา, ติดต่อ                                  | Home, About us, Contact                                                       |
-| more       | ดูเพิ่มเติม                                                    | See more                                                                      |
-| postsTitle | โพสต์โซเชียล                                                   | Social posts                                                                  |
-| postsLead  | ตัวอย่าง ยังไม่ได้โพสต์จริง                                    | Samples, not posted anywhere                                                  |
-| iconsTitle | ไอคอนในสีของแบรนด์                                             | Icons in the brand's colour                                                   |
-| iconsLead  | ชุดเดียว เส้นหนาเท่ากันทุกตัว ใช้กับเมนู ป้าย และเว็บไซต์      | One set, one line weight, for menus, signs and the website                    |
-| iconsNote  | ไอคอนฟรีชุด Lucide ชุดเดียวกันทุกแบรนด์                        | The free Lucide set, the same for every brand                                 |
-| oneTitle   | แบรนด์ในหน้าเดียว                                              | The brand on one page                                                         |
-| oneLead    | สรุปทั้งแบรนด์ ไว้คุยกับร้านป้ายและโรงพิมพ์                    | The whole brand in short, to talk with a sign maker or a printer              |
-| oneNote    | เป็นค่าสีของหน้าจอ สีบนงานพิมพ์จะต่างไป ให้ดูตัวอย่างพิมพ์ก่อน | These are screen values. Print will differ, so look at a printed proof first. |
-| colours    | สีหลัก, ตัวอักษร, บนพื้นเข้ม, พื้นหลัง                         | Main colour, Text, On dark, Background                                        |
-| faces      | หัวข้อ, เนื้อความ                                              | Headings, Body text                                                           |
-| keyLine    | ประโยคหลัก                                                     | Key line                                                                      |
-| keyIdea    | ไอเดียหลัก                                                     | Core idea                                                                     |
-| character  | บุคลิก                                                         | Personality                                                                   |
+| Key        | Thai                                                                           | English                                                                       |
+| ---------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| photos     | `business.mood.pictureLabel`: ภาพจาก AI ไม่ใช่ภาพถ่ายสถานที่ สินค้า หรือคนจริง | Made by AI. Not a photo of a real place, product or person.                   |
+| lookTitle  | แนวภาพ                                                                         | Picture style                                                                 |
+| lookLead   | ภาพทุกภาพของแบรนด์อยู่ในชุดเดียวกัน                                            | Every picture of the brand belongs to one set                                 |
+| sampleSite | ตัวอย่าง ยังไม่มีเว็บไซต์นี้จริง                                               | Sample, this website does not exist yet                                       |
+| sampleTalk | ตัวอย่างข้อความ ไม่ใช่บทสนทนาจริง                                              | Sample messages, not a real conversation                                      |
+| asksDoubt  | ยังลังเลอยู่เลย                                                                | I am not sure yet                                                             |
+| asksHello  | สวัสดี ขอสอบถามหน่อย                                                           | Hi, I have a question                                                         |
+| asksElse   | สนใจ ขอรายละเอียดหน่อย                                                         | Hi, can you tell me more?                                                     |
+| menu       | หน้าแรก, เกี่ยวกับเรา, ติดต่อ                                                  | Home, About us, Contact                                                       |
+| more       | ดูเพิ่มเติม                                                                    | See more                                                                      |
+| postsTitle | โพสต์โซเชียล                                                                   | Social posts                                                                  |
+| postsLead  | ตัวอย่าง ยังไม่ได้โพสต์จริง                                                    | Samples, not posted anywhere                                                  |
+| iconsTitle | ไอคอนในสีของแบรนด์                                                             | Icons in the brand's colour                                                   |
+| iconsLead  | ชุดเดียว เส้นหนาเท่ากันทุกตัว ใช้กับเมนู ป้าย และเว็บไซต์                      | One set, one line weight, for menus, signs and the website                    |
+| iconsNote  | ไอคอนฟรีชุด Lucide ชุดเดียวกันทุกแบรนด์                                        | The free Lucide set, the same for every brand                                 |
+| oneTitle   | แบรนด์ในหน้าเดียว                                                              | The brand on one page                                                         |
+| oneLead    | สรุปทั้งแบรนด์ ไว้คุยกับร้านป้ายและโรงพิมพ์                                    | The whole brand in short, to talk with a sign maker or a printer              |
+| oneNote    | เป็นค่าสีของหน้าจอ สีบนงานพิมพ์จะต่างไป ให้ดูตัวอย่างพิมพ์ก่อน                 | These are screen values. Print will differ, so look at a printed proof first. |
+| colours    | สีหลัก, ตัวอักษร, บนพื้นเข้ม, พื้นหลัง                                         | Main colour, Text, On dark, Background                                        |
+| faces      | หัวข้อ, เนื้อความ                                                              | Headings, Body text                                                           |
+| keyLine    | ประโยคหลัก                                                                     | Key line                                                                      |
+| keyIdea    | ไอเดียหลัก                                                                     | Core idea                                                                     |
+| character  | บุคลิก                                                                         | Personality                                                                   |
 
 ## 5. What differs from the pictures the owner chose
 
