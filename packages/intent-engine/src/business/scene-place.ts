@@ -91,6 +91,61 @@ export function placeOnQuad(quad: Quad, face: Size, tile: Size, image: Size): st
   return `matrix3d(${[a, dd, 0, g, b, e, 0, h, 0, 0, 1, 0, cc, f, 0, 1].join(", ")})`;
 }
 
+/**
+ * The numbers of a slanted face (ORV-371 design section 2): one CSS transform that holds at any
+ * width, `translate(c, f) perspective(1000) matrix3d(...)`, where `c`, `f` and the perspective are
+ * lengths in units of the canvas and the matrix holds no length. `quad` is percent of the canvas.
+ */
+export function slantOf(
+  face: Size,
+  quad: Quad,
+  canvas: Size,
+): { c: number; f: number; matrix: number[] } {
+  const corner = ([x, y]: Pt): Pt => [(x / 100) * canvas.w, (y / 100) * canvas.h];
+  const to: Quad = [
+    corner(at(quad, 0)),
+    corner(at(quad, 1)),
+    corner(at(quad, 2)),
+    corner(at(quad, 3)),
+  ];
+  const [a, b, c, d, e, f, g, h] = homography(face, to) as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
+  const p = SLANT_PERSPECTIVE;
+  return {
+    c,
+    f,
+    matrix: [
+      a - c * g,
+      d - f * g,
+      -p * g,
+      0,
+      b - c * h,
+      e - f * h,
+      -p * h,
+      0,
+      0,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+    ],
+  };
+}
+
+/** The `perspective()` of that transform, in units of the canvas. */
+export const SLANT_PERSPECTIVE = 1000;
+
 // ---- the phone picture (design rows 4.1 and 4.2)
 
 /** How the phone picture sits in a tile: the whole picture covering it, or the upper part of the phone. */

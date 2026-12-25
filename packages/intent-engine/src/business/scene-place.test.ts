@@ -5,9 +5,12 @@ import {
   phoneView,
   placeOnQuad,
   quadInTile,
+  SLANT_PERSPECTIVE,
+  slantOf,
   type Pt,
   type Quad,
 } from "./scene-place";
+import { SCENE_BY_ID } from "./scenes";
 
 const apply = (h: readonly number[], [x, y]: Pt): Pt => {
   const [a = 0, b = 0, c = 0, d = 0, e = 0, f = 0, g = 0, k = 0, one = 0] = h;
@@ -79,5 +82,59 @@ describe("scene placement", () => {
     const centred = phoneView({ w: 100, h: 90 }, { w: 100, h: 200 }, device, { centre: 1 });
     expect(centred.s).toBe(0.5);
     expect(centred.picture).toEqual({ x: 25, y: -5, w: 50, h: 100 });
+  });
+});
+
+// ORV-371 design section 2: the two slanted faces, test 2 of section 14.
+describe("a slanted face", () => {
+  const CANVAS = { w: 800, h: 800 };
+  const FACES = [
+    { face: { w: 413, h: 236 }, scene: SCENE_BY_ID["scene-card"] },
+    { face: { w: 540, h: 300 }, scene: SCENE_BY_ID["scene-sign"] },
+  ];
+
+  /** What a browser does with the CSS at `width` px for the window of 640 units of the canvas. */
+  const drawn = ({ c, f, matrix }: ReturnType<typeof slantOf>, [x, y]: Pt, u: number): Pt => {
+    const m = matrix as number[];
+    // Column major: the lengths are x and y in px, the matrix holds no length.
+    const [px, py] = [x * u, y * u];
+    const X = (m[0] as number) * px + (m[4] as number) * py;
+    const Y = (m[1] as number) * px + (m[5] as number) * py;
+    const Z = (m[2] as number) * px + (m[6] as number) * py;
+    const w = 1 - Z / (SLANT_PERSPECTIVE * u);
+    return [c * u + X / w, f * u + Y / w];
+  };
+
+  it.each([1280, 640, 320])("lands on the four measured corners at %i px", (width) => {
+    const u = width / 640;
+    for (const { face, scene } of FACES) {
+      const slant = slantOf(face, scene.quad, CANVAS);
+      const corners: Pt[] = [
+        [0, 0],
+        [face.w, 0],
+        [face.w, face.h],
+        [0, face.h],
+      ];
+      corners.forEach((corner, i) => {
+        const [x, y] = drawn(slant, corner, u);
+        const [qx, qy] = scene.quad[i] as Pt;
+        // Within one unit of the page.
+        expect(Math.abs(x - (qx / 100) * CANVAS.w * u)).toBeLessThanOrEqual(u);
+        expect(Math.abs(y - (qy / 100) * CANVAS.h * u)).toBeLessThanOrEqual(u);
+      });
+    }
+  });
+
+  it("gives the numbers of the mock", () => {
+    const [card, sign] = FACES.map(({ face, scene }) => slantOf(face, scene.quad, CANVAS));
+    expect(
+      [card?.c, card?.f, sign?.c, sign?.f].map((n) => Math.round((n as number) * 10) / 10),
+    ).toEqual([173.6, 317.6, 133.6, 258.4]);
+    expect(card?.matrix.map((n) => Math.round(n * 1e5) / 1e5)).toEqual([
+      0.94773, -0.14681, 0.09843, 0, 0.19301, 0.96505, 0.00463, 0, 0, 0, 1, 0, 0, 0, 0, 1,
+    ]);
+    expect(sign?.matrix.map((n) => Math.round(n * 1e5) / 1e5 + 0)).toEqual([
+      0.67571, -0.08382, 0.57403, 0, 0, 0.86667, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1,
+    ]);
   });
 });

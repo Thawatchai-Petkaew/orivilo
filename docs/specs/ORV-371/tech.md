@@ -58,3 +58,23 @@ The image files stay in `packages/design-system/.storybook/static/orv-274/`; how
 ## Impact
 
 `@orivilo/intent-engine` gains the exports above. `@orivilo/design-system`: `orivilo-canvas.data.ts` changes where its numbers and placement code come from, not what it draws. No schema, token or component API changes.
+
+# Task B1: the record and the ink of the nine pages
+
+Pure TypeScript in `packages/intent-engine/src/business/`, exported from the package.
+
+| File              | Contract                                                                                                                                                                                                                                                                                                             |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scene-ink.ts`    | `sceneColoursOf(theme, whole?)`, `sceneLinesOf`, `sceneQuietOf`, `sceneShadeOverOf`; `sceneShadeOf(ink, over, pixels)` is `scene-ink-1` in hundredths: the least share that reads 4.5 to 1, plus 2 for the JPEG, else 0; `scenePlacesOf(theme)` the nine places; `sceneExtremesOf` reads an area of a painted scene. |
+| `scene-place.ts`  | `slantOf(face, quad, canvas)`: `c`, `f` and the matrix of the CSS of design section 2; `SLANT_PERSPECTIVE`.                                                                                                                                                                                                          |
+| `website-line.ts` | `websiteLineOf(website)`: `website-line-1`, or null. A path counts with its first slash, as in the mock.                                                                                                                                                                                                             |
+| `book-fit.ts`     | `BOOK_THING_BOXES`, `BOOK_THING_NAME`, `BOOK_THING_MIN`; `bookWholeOf(text, box, name?)`: a `BookText`, or null where it does not fit whole.                                                                                                                                                                         |
+| `book-pages.ts`   | Chapter `inUse`, nine records before `notTested` (34 pages); `BOOK_PICTURES`, `BOOK_TILES`, `bookPictureLineOf(messages, idea)` (`book-line-1`; the record passes no message until ORV-376). The contents has four columns, the last ending with page 51.                                                            |
+
+For B2:
+
+- Each page's `value` holds `colours` and `whole` (the colours for a logo that could not be cut), `lines`, `pictures` with their windows, and in `set` the brand's words, null where they are left out. `Alone` is the form with no symbol; the screen takes it when the cut finds none, too.
+- Shades are worked out after painting: `faceShades` for a face, `sceneExtremesOf` for an area, then `sceneShadeOf`.
+- Page 47 rests on the name only for a name over 24 letters, since the record cannot tell how small the cut's letters stand. The screen may still set the name in type from `set.name`.
+
+Impact: `BookSection` gains `inUse`, `BookSheetId` nine ids, `BookGround` `photo` and `table`, `BookSheetValue` nine arms, `BookColumn` no longer has a column with a null section. `@orivilo/design-system` does not typecheck until B2 gives the new section and pages their words and screens. No schema, database, route or token changes.

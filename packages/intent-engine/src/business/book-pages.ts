@@ -1,5 +1,6 @@
 /**
- * The record of the 51 page Brand Book (ORV-361 spec v2, `book-look-2`): one list of records,
+ * The record of the 51 page Brand Book (ORV-361 spec v2, `book-look-2`; the nine pages of the brand
+ * in use are ORV-371's): one list of records,
  * `BOOK_PAGES`, read against the one `BusinessView` the board is drawn from. It holds the pages of
  * this card; a later page is one more record, and nothing counts on the number of them. A page's
  * number is its place in the list. Pure: no model, no clock, no random source, and keys and values
@@ -14,14 +15,20 @@ import type { BrandPalette } from "./brand-color";
 import {
   BOOK_PAGE_BOXES,
   BOOK_SPECIMENS,
+  BOOK_THING_BOXES,
+  BOOK_THING_MIN,
+  BOOK_THING_NAME,
   bookLeadOf,
   bookNote,
   bookRunsOf,
   bookSetIn,
+  bookWholeOf,
   bookWidthOf,
   bookWordRow,
   type BookRun,
   type BookText,
+  type BookThingBox,
+  BOOK_NAME_KEEP_MAX,
 } from "./book-fit";
 import {
   BOOK_BLACK,
@@ -52,8 +59,18 @@ import { LOGO_PROMPT_VERSION } from "./logo-image";
 import { type LogoIdea, logoIdeasOf, logoLetterOf } from "./logo-prompt";
 import type { BusinessFieldId, BusinessNodeId } from "./place";
 import type { RunGate } from "./run";
+import {
+  SCENE_CARD_WINDOW,
+  sceneColoursOf,
+  sceneLinesOf,
+  type SceneColours,
+  type SceneFill,
+  type SceneLine,
+} from "./scene-ink";
+import type { BlankSceneId } from "./scenes";
 import type { Standing } from "./standing";
 import type { BusinessView, FoundationNode, LogoMarkPick } from "./view";
+import { websiteLineOf } from "./website-line";
 
 /** A node of the board a page rests on, or a button opens. */
 export type BookNode = BusinessNodeId | FoundationNode["id"];
@@ -327,13 +344,23 @@ export function bookMakersOf(
   });
 }
 
-export type BookSection = "brand" | "logo" | "colourType";
-/** The chapters that hold a page, in the order of the book. In use joins with its first page. */
-export const BOOK_SECTIONS: readonly BookSection[] = ["brand", "logo", "colourType"];
+export type BookSection = "brand" | "logo" | "colourType" | "inUse";
+/** The chapters that hold a page, in the order of the book. */
+export const BOOK_SECTIONS: readonly BookSection[] = ["brand", "logo", "colourType", "inUse"];
 
 /** The name of a page's ground in the prototype (ORV-323 design section 2.4). */
 export type BookGround =
-  "cover" | "panels" | "open" | "open-1" | "open-2" | "ink" | "paper" | "violet" | "board";
+  | "cover"
+  | "panels"
+  | "open"
+  | "open-1"
+  | "open-2"
+  | "ink"
+  | "paper"
+  | "violet"
+  | "board"
+  | "photo"
+  | "table";
 
 export type BookSheetId =
   | "cover"
@@ -360,6 +387,15 @@ export type BookSheetId =
   | "typefaces"
   | "typeSizes"
   | "thaiLatin"
+  | "inUseOpener"
+  | "glance"
+  | "phones"
+  | "poster"
+  | "panel"
+  | "picture"
+  | "cardSign"
+  | "papers"
+  | "badge"
   | "notTested";
 
 /** A logo picture, read through the draft route by its id. */
@@ -448,6 +484,170 @@ export type BookTypeSize = {
   leading: number;
   runs: BookRun[][];
 };
+
+/** A window on a canvas, `[x, y, width, height]` in its units. */
+export type BookWindow = readonly [x: number, y: number, w: number, h: number];
+export type BookPictureId = "phones" | "poster" | "panel" | "card" | "sign" | "badge" | "papers";
+
+/** A picture of a page: its scene, the window of the sheet and the windows of the phone form. */
+export type BookPicture = {
+  id: BookPictureId;
+  /** Null for the papers, which are drawn. */
+  scene: BlankSceneId | null;
+  window: BookWindow;
+  phone: BookWindow[];
+};
+
+/** The pictures of the pages (design section 2). A wide canvas is 1280 by 853.33, a square 800. */
+const SHEET: BookWindow = [0, 26.67, 1280, 800];
+export const BOOK_PICTURES: Record<BookPictureId, BookPicture> = {
+  phones: {
+    id: "phones",
+    scene: "scene-two-phones",
+    window: SHEET,
+    phone: [
+      [240, 106, 374, 634],
+      [667, 106, 374, 634],
+    ],
+  },
+  poster: { id: "poster", scene: "scene-poster", window: SHEET, phone: [[424, 60, 432, 690]] },
+  panel: { id: "panel", scene: "scene-panel", window: SHEET, phone: [[214, 226, 852, 390]] },
+  card: {
+    id: "card",
+    scene: "scene-card",
+    window: SCENE_CARD_WINDOW.light,
+    phone: [[96, 214, 600, 380]],
+  },
+  sign: {
+    id: "sign",
+    scene: "scene-sign",
+    window: [80, 0, 640, 800],
+    phone: [[96, 150, 600, 460]],
+  },
+  badge: { id: "badge", scene: "scene-badge", window: SHEET, phone: [[424, 60, 432, 730]] },
+  papers: {
+    id: "papers",
+    scene: null,
+    window: [0, 0, 1280, 800],
+    phone: [
+      [70, 110, 641, 540],
+      [748, 122, 424, 540],
+    ],
+  },
+};
+
+/** The width of a page in the phone form, in pixels: what the sizes there are told from. */
+const PHONE_PAGE = 320;
+
+/** A tile of page 36: its place on the page, the window it shows and how small that makes it. */
+export type BookTile = {
+  id: BookPictureId | "symbol";
+  /** `[x, y, width, height]` in units of the page. */
+  box: BookWindow;
+  /** Null for the field of the symbol. */
+  window: BookWindow | null;
+  phoneWindow: BookWindow | null;
+  /** Units of the page for one unit of the canvas. */
+  k: number;
+  /** Pixels for one unit of the canvas in the phone form. */
+  phoneK: number;
+};
+
+/** `[picture, box, window x y w, phone window x y w, the tile's width in the phone form]` */
+const TILES = [
+  ["panel", [51, 102, 481, 262], [115, 118, 1050], [240, 202, 800], 288],
+  ["poster", [548, 102, 283, 540], [422, 14, 436], [422, 14, 436], 170],
+  ["symbol", [847, 102, 382, 262], null, null, 110],
+  ["phones", [51, 380, 183, 262], [208, 121, 438], [208, 121, 438], 110],
+  ["card", [250, 380, 282, 262], [108, 98, 594], [108, 98, 594], 110],
+  ["badge", [847, 380, 183, 262], [393, 78, 494], [393, 78, 494], 110],
+  ["sign", [1046, 380, 183, 262], [152, 62, 468], [152, 62, 468], 110],
+] as const;
+
+export const BOOK_TILES: readonly BookTile[] = TILES.map(([id, box, window, near, wide]) => {
+  const [, , w, h] = box;
+  // A window takes the shape of its tile.
+  const shaped = (held: readonly [number, number, number]): BookWindow => [
+    held[0],
+    held[1],
+    held[2],
+    Math.round(((held[2] * h) / w) * 10) / 10,
+  ];
+  return {
+    id,
+    box,
+    window: window === null ? null : shaped(window),
+    phoneWindow: near === null ? null : shaped(near),
+    k: window === null ? 1 : w / window[2],
+    phoneK: near === null ? 1 : wide / near[2],
+  };
+});
+
+export type BookPaperId = "envelope" | "letter" | "front" | "bill" | "back";
+export type BookPaper = SceneFill & {
+  id: BookPaperId;
+  box: BookWindow;
+  /** A line of the middle grey: it is alike the ground or a paper it lies on. */
+  line: boolean;
+};
+
+/** The papers of page 47 (design section 6), later ones on top. */
+const PAPERS: ReadonlyArray<readonly [BookPaperId, BookWindow, "desk" | "dark" | "card"]> = [
+  ["envelope", [90, 129, 461, 230], "desk"],
+  ["letter", [384, 206, 307, 422], "card"],
+  ["front", [768, 142, 243, 146], "dark"],
+  ["bill", [768, 346, 218, 294], "card"],
+  ["back", [909, 244, 243, 146], "card"],
+];
+
+const overlaps = ([ax, ay, aw, ah]: BookWindow, [bx, by, bw, bh]: BookWindow): boolean =>
+  ax < bx + bw && bx < ax + aw && ay < by + bh && by < ay + ah;
+
+function papersOf(theme: BookTheme, colours: SceneColours, whole: boolean): BookPaper[] {
+  const fills = {
+    desk: whole ? colours.card : colours.desk,
+    dark: whole ? colours.card : { hex: theme.signatureDark, ink: theme.onSignatureDark },
+    card: colours.card,
+  };
+  return PAPERS.map(([id, box, fill], i) => {
+    const { hex, ink } = fills[fill];
+    const under = PAPERS.slice(0, i).filter(([, other]) => overlaps(box, other));
+    const line = [theme.deep, ...under.map(([, , other]) => fills[other].hex)].some((ground) =>
+      bookNeedsEdge(hex, ground),
+    );
+    return { id, box, hex, ink, line };
+  });
+}
+
+/** A line of the brand's words on a thing; `onPhone` false where it would stand under 13 px. */
+export type BookThingLine = { set: BookText; onPhone: boolean };
+
+/** What every page of the brand in use holds. */
+export type BookInUse = {
+  logo: BookLogo;
+  /** The kind of logo is the name alone; the cut may still find no symbol (ORV-375). */
+  nameAlone: boolean;
+  pictures: BookPicture[];
+  colours: SceneColours;
+  /** The colours for a logo that could not be cut: white things. */
+  whole: SceneColours;
+  lines: { thing: SceneLine; card: SceneLine };
+};
+
+const MESSAGE_MAX = 30;
+
+/**
+ * `book-line-1`, the line on a picture: the first key message of at most 30 characters, else the
+ * shortest message, else the core idea. The board holds no key message yet (ORV-376).
+ */
+export function bookPictureLineOf(messages: readonly string[], idea: string | null): string | null {
+  const length = (text: string) => [...text].length;
+  return (
+    messages.find((text) => length(text) <= MESSAGE_MAX) ??
+    [...messages].sort((a, b) => length(a) - length(b))[0] ??
+    idea
+  );
+}
 
 /**
  * One arm for each page. Every string is a value of the board or a key, never a sentence of ours.
@@ -696,6 +896,52 @@ export type BookSheetValue =
       /** The keys of the short rules. */
       rules: string[];
     }
+  | ({ page: "inUseOpener" } & BookSymbol)
+  | (BookInUse & {
+      page: "glance";
+      tiles: readonly BookTile[];
+      /** A line parts the field of the symbol from the page. */
+      fieldLine: boolean;
+      /** The idea on the tiles, null where it is not whole or would stand under 14 units. */
+      set: {
+        poster: BookThingLine | null;
+        panel: BookThingLine | null;
+        panelAlone: BookThingLine | null;
+      };
+    })
+  | (BookInUse & {
+      page: "phones";
+      /** `idea` over the icon, `ideaAlone` on a screen with no icon. */
+      set: { idea: BookThingLine | null; ideaAlone: BookThingLine | null; name: BookText };
+    })
+  | (BookInUse & { page: "poster"; set: { idea: BookThingLine | null } })
+  | (BookInUse & {
+      page: "panel";
+      set: { idea: BookThingLine | null; ideaAlone: BookThingLine | null };
+    })
+  | (BookInUse & {
+      page: "picture";
+      /** `website-line-1`. With none there is no share card, and the picture takes the width. */
+      site: string | null;
+      /** What the share card says: the line, or the name where none stands whole. */
+      says: "line" | "name" | null;
+      frameLine: boolean;
+      set: { title: BookText | null };
+    })
+  | (BookInUse & {
+      page: "cardSign";
+      /** A line at the seam, where the desk is as dark as the wall. */
+      seam: boolean;
+    })
+  | (BookInUse & {
+      page: "papers";
+      site: string | null;
+      papers: BookPaper[];
+      wholePapers: BookPaper[];
+      /** The name in type, for the foot of a paper where the logo is too small to be read. */
+      set: { name: BookText };
+    })
+  | (BookInUse & { page: "badge" })
   | {
       page: "notTested";
       hasLogo: boolean;
@@ -740,6 +986,8 @@ export type BookPageRecord = {
   asks: BookNode | null;
   /** The page an empty one waits for. */
   after?: BookSheetId;
+  /** A page of the brand in use: what it waits for and asks depends on what is missing. */
+  inUse?: true;
   /** The main value is the person's answers in the form. */
   own?: true;
   /** What of the logo stands on the page: the logo itself, or a piece of it. */
@@ -773,7 +1021,7 @@ const nameAloneOf = (context: Context): boolean =>
 
 /** An opener is dressed in the symbol and rests on nothing: the logo's own pages carry the mark. */
 const symbolOf =
-  (page: "brandOpener" | "logoOpener" | "colourOpener") =>
+  (page: "brandOpener" | "logoOpener" | "colourOpener" | "inUseOpener") =>
   (context: Context): Read => {
     const nameAlone = nameAloneOf(context);
     const symbol = nameAlone ? null : (logoOf(context)?.art ?? null);
@@ -951,6 +1199,200 @@ function typeSizesOf(script: BookScript, name: string, idea: string | null, offe
     };
   });
 }
+
+/** A thing's line, left out where it is not whole or would stand under 14 units. */
+function thingLineOf(
+  text: string | null,
+  box: BookThingBox,
+  name: string,
+  k = 1,
+  phoneK = 1,
+): BookThingLine | null {
+  const set = text === null ? null : bookWholeOf(text, box, name);
+  if (set === null || set.size * k < BOOK_THING_MIN.sheet) return null;
+  return { set, onPhone: set.size * phoneK >= BOOK_THING_MIN.phone };
+}
+
+/** The phone form's pixels for one unit of a picture's first phone window. */
+const phoneKOf = (id: BookPictureId): number =>
+  PHONE_PAGE / (BOOK_PICTURES[id].phone[0] as BookWindow)[2];
+
+/**
+ * A page of the brand in use: empty with no logo or no colour. It shows the logo and the colour,
+ * and the core idea and the name only where `make` says their words stand on it.
+ */
+const inUsePage =
+  (
+    pictures: readonly BookPictureId[],
+    make: (
+      held: BookInUse,
+      context: Context,
+    ) => { value: BookSheetValue; idea?: boolean; name?: boolean },
+  ) =>
+  (context: Context): Read | null => {
+    const logo = logoOf(context);
+    const { values, theme } = context;
+    if (logo === null || values.color === null) return null;
+    const colours = sceneColoursOf(theme);
+    const dark = colours.desk.ink !== BOOK_WHITE;
+    const { value, idea, name } = make(
+      {
+        logo: logo.art,
+        nameAlone: logo.art.logoType === "wordmark",
+        pictures: pictures.map((id) =>
+          id === "card" && dark
+            ? { ...BOOK_PICTURES.card, window: SCENE_CARD_WINDOW.dark }
+            : BOOK_PICTURES[id],
+        ),
+        colours,
+        whole: sceneColoursOf(theme, true),
+        lines: sceneLinesOf(theme, colours),
+      },
+      context,
+    );
+    return {
+      value,
+      shows: [
+        "logo-mark",
+        "color",
+        ...(idea ? (["core-idea"] as const) : []),
+        ...(name && values.name !== null ? (["name"] as const) : []),
+      ],
+    };
+  };
+
+const readGlance = inUsePage(
+  ["panel", "poster", "phones", "card", "badge", "sign"],
+  (held, { values, theme, name }) => {
+    const idea = values["core-idea"];
+    const onTile = (id: "poster" | "panel", box: BookThingBox) => {
+      const { k, phoneK } = BOOK_TILES.find((tile) => tile.id === id) as BookTile;
+      const text = bookPictureLineOf([], idea);
+      return thingLineOf(text, box, name, k, phoneK);
+    };
+    const set = {
+      poster: onTile("poster", BOOK_THING_BOXES.posterIdea),
+      panel: onTile("panel", BOOK_THING_BOXES.panelIdea),
+      panelAlone: onTile("panel", BOOK_THING_BOXES.panelIdeaAlone),
+    };
+    return {
+      value: {
+        page: "glance",
+        ...held,
+        tiles: BOOK_TILES,
+        fieldLine: bookNeedsEdge(theme.signature, theme.canvas),
+        set,
+      },
+      idea: set.poster !== null || (held.nameAlone ? set.panelAlone : set.panel) !== null,
+    };
+  },
+);
+
+const readPhones = inUsePage(["phones"], (held, { values, name }) => {
+  const line = (box: BookThingBox) =>
+    thingLineOf(values["core-idea"], box, name, 1, phoneKOf("phones"));
+  const set = {
+    idea: line(BOOK_THING_BOXES.phonesIdea),
+    ideaAlone: line(BOOK_THING_BOXES.phonesIdeaAlone),
+    name: bookSetIn(name, BOOK_THING_NAME, name),
+  };
+  return {
+    value: { page: "phones", ...held, set },
+    idea: (held.nameAlone ? set.ideaAlone : set.idea) !== null,
+    // The name stands in type under the icon, and a logo that is the name alone has no icon.
+    name: !held.nameAlone,
+  };
+});
+
+const readPoster = inUsePage(["poster"], (held, { values, name }) => {
+  const idea = thingLineOf(
+    bookPictureLineOf([], values["core-idea"]),
+    BOOK_THING_BOXES.posterIdea,
+    name,
+    1,
+    phoneKOf("poster"),
+  );
+  return { value: { page: "poster", ...held, set: { idea } }, idea: idea !== null };
+});
+
+const readPanel = inUsePage(["panel"], (held, { values, name }) => {
+  const line = (box: BookThingBox) =>
+    thingLineOf(bookPictureLineOf([], values["core-idea"]), box, name, 1, phoneKOf("panel"));
+  const set = {
+    idea: line(BOOK_THING_BOXES.panelIdea),
+    ideaAlone: line(BOOK_THING_BOXES.panelIdeaAlone),
+  };
+  return {
+    value: { page: "panel", ...held, set },
+    idea: (held.nameAlone ? set.ideaAlone : set.idea) !== null,
+  };
+});
+
+const readPicture = inUsePage([], (held, { view, values, theme, name }) => {
+  const site = websiteLineOf(bookAnswerOf(view, "website"));
+  const line = bookPictureLineOf([], values["core-idea"]);
+  const whole = line === null ? null : bookWholeOf(line, BOOK_THING_BOXES.shareTitle, name);
+  const says = site === null ? null : whole === null ? "name" : "line";
+  const room = {
+    ...BOOK_THING_BOXES.shareTitle,
+    // The name is never cut, so it may take the last size of the card.
+    steps: [...BOOK_THING_BOXES.shareTitle.steps, 18],
+    phoneHeight: BOOK_THING_BOXES.shareTitle.height,
+  };
+  return {
+    value: {
+      page: "picture",
+      ...held,
+      site,
+      says,
+      frameLine: bookNeedsEdge(theme.signature, theme.canvas),
+      set: {
+        title: says === null ? null : (whole ?? bookSetIn(name, room, name)),
+      },
+    },
+    idea: says === "line",
+    name: says === "name",
+  };
+});
+
+const readCardSign = inUsePage(["card", "sign"], (held, { theme }) => ({
+  value: { page: "cardSign", ...held, seam: bookNeedsEdge(theme.signature, BOOK_NEAR_BLACK) },
+}));
+
+const readPapers = inUsePage(["papers"], (held, { view, theme, name }) => ({
+  value: {
+    page: "papers",
+    ...held,
+    site: websiteLineOf(bookAnswerOf(view, "website")),
+    papers: papersOf(theme, held.colours, false),
+    wholePapers: papersOf(theme, held.whole, true),
+    set: { name: bookSetIn(name, BOOK_THING_NAME, name) },
+  },
+  // Where the logo's letters are too small is what the cut finds, so the record takes the case
+  // the design names: a long name, which the small papers cannot hold in the logo.
+  name: !held.nameAlone && [...name].length > BOOK_NAME_KEEP_MAX,
+}));
+
+const readBadge = inUsePage(["badge"], (held) => ({ value: { page: "badge", ...held } }));
+
+/** A record of the brand in use: the logo holds its main value, and each asks what is missing. */
+const inUseRecord = (
+  id: BookSheetId,
+  proto: number,
+  ground: BookGround,
+  read: BookPageRecord["read"],
+): BookPageRecord => ({
+  id,
+  proto,
+  section: "inUse",
+  ground,
+  nodes: ["logo-mark", "color", "core-idea", "name"],
+  asks: "logo-mark",
+  after: "primary",
+  inUse: true,
+  art: "logo",
+  read,
+});
 
 /** The pages of this card, in the order of the book. */
 export const BOOK_PAGES: readonly BookPageRecord[] = [
@@ -1792,6 +2234,25 @@ export const BOOK_PAGES: readonly BookPageRecord[] = [
     }),
   },
   {
+    id: "inUseOpener",
+    proto: 35,
+    section: "inUse",
+    opener: true,
+    ground: "open",
+    nodes: [],
+    asks: null,
+    art: "piece",
+    read: symbolOf("inUseOpener"),
+  },
+  inUseRecord("glance", 36, "paper", readGlance),
+  inUseRecord("phones", 41, "violet", readPhones),
+  inUseRecord("poster", 43, "photo", readPoster),
+  inUseRecord("panel", 44, "photo", readPanel),
+  inUseRecord("picture", 45, "paper", readPicture),
+  inUseRecord("cardSign", 46, "violet", readCardSign),
+  inUseRecord("papers", 47, "table", readPapers),
+  inUseRecord("badge", 48, "photo", readBadge),
+  {
     id: "notTested",
     proto: 51,
     section: null,
@@ -1837,6 +2298,7 @@ export const BOOK_PAGE_SHAPES: Partial<
   positioning: { symbol: [700, -96, 800], name: [51, 536, 500] },
   logoOpener: { symbol: [560, -190, 1240], name: [462, 230, 767] },
   colourOpener: { symbol: [548, 322, 900], name: [462, 420, 767] },
+  inUseOpener: { symbol: [748, -150, 1010], name: [462, 300, 767] },
 };
 
 /** How wide the two ends of the foot may be where they must stay in a field, in units. */
@@ -1850,6 +2312,7 @@ export const BOOK_PAGE_FOOT: Partial<Record<BookSheetId, { room: number; last: n
   reads: { room: 356, last: 560 },
   colourRules: { room: 650, last: 560 },
   typefaces: { room: 436, last: 560 },
+  cardSign: { room: 500, last: 500 },
 };
 
 /**
@@ -1887,11 +2350,10 @@ export type BookSheet = Pick<BookPageRecord, "id" | "proto" | "section" | "groun
 };
 
 export type BookColumn = {
-  /** Null for the column of the pages after the chapters. */
   section: BookSection | null;
   /** The number at the head of the column. */
   from: number;
-  /** The chapter's numeral; null for the last column. */
+  /** The chapter's numeral. */
   numeral: string | null;
   /** True when every page of the chapter asks. */
   bare: boolean;
@@ -1908,7 +2370,7 @@ export type BookPages = {
   /** What the cut is told of each picture a page draws, by the draft's id (ORV-375 `about`). */
   cuts: Record<string, BookCut>;
   pages: BookSheet[];
-  /** The columns of the contents page: the chapters, then the pages after them. */
+  /** The columns of the contents page, one for each chapter. */
   contents: BookColumn[];
   /** The pages with a mark, which the contents says on screen only. */
   waiting: number;
@@ -1952,7 +2414,16 @@ function cornersOf(value: BookSheetValue | null): BookSheet["corners"] {
     case "colourOpener":
     case "idea":
     case "why":
+    case "inUseOpener":
+    case "poster":
+    case "panel":
+    case "badge":
+    case "papers":
       return four("deep");
+    case "phones":
+      return four("signature");
+    case "cardSign":
+      return ["signature", "deep", "signature", "deep"];
     case "contents":
     case "name":
     case "typefaces":
@@ -1983,6 +2454,8 @@ function cornersOf(value: BookSheetValue | null): BookSheet["corners"] {
     case "primary":
     case "colours":
     case "typeSizes":
+    case "glance":
+    case "picture":
     case "notTested":
       return four("canvas");
   }
@@ -2025,7 +2498,11 @@ function rowOf(
 /** The state of a page: an empty one asks its step, else the rules of `bookStateOf`. */
 function sheetOf(context: Context, record: BookPageRecord, n: number): BookSheet {
   const { view, values } = context;
-  const { id, proto, section, ground, nodes, asks } = record;
+  const { id, proto, section, ground, nodes } = record;
+  // With no colour the logo cannot be drawn in it: the page of the colours comes first.
+  const colourless = record.inUse === true && values.color === null;
+  const asks = colourless ? "color" : record.asks;
+  const after = colourless ? "colours" : record.after;
   const head = { id, n, proto, section, ground };
   const read = record.read(context);
   const art = logoOf(context)?.art;
@@ -2038,7 +2515,7 @@ function sheetOf(context: Context, record: BookPageRecord, n: number): BookSheet
       by: null,
       waitsFor: [],
       opens: asks,
-      after: record.after ?? null,
+      after: after ?? null,
     };
   } else {
     const shows = read.shows ?? nodes.filter((node) => values[node] !== null);
@@ -2072,20 +2549,18 @@ function contentsOf(pages: readonly BookSheet[]): BookColumn[] {
   const after = pages.filter((p) => p.section === null && p.id !== "cover" && p.id !== "contents");
   const rowsOf = (list: readonly BookSheet[]) =>
     list.map(({ id, n, value }) => ({ id, n, asks: value === null }));
-  return [
-    ...BOOK_SECTIONS.map((section, i) => {
-      const all = pages.filter((p) => p.section === section);
-      const listed = rowsOf(all.filter((p) => !openers.has(p.id)));
-      return {
-        section,
-        from: all[0]?.n ?? 0,
-        numeral: `0${i + 1}`,
-        bare: listed.every((p) => p.asks),
-        pages: listed,
-      };
-    }),
-    { section: null, from: after[0]?.n ?? 0, numeral: null, bare: false, pages: rowsOf(after) },
-  ];
+  return BOOK_SECTIONS.map((section, i) => {
+    const all = pages.filter((p) => p.section === section);
+    const listed = rowsOf(all.filter((p) => !openers.has(p.id)));
+    return {
+      section,
+      from: all[0]?.n ?? 0,
+      numeral: `0${i + 1}`,
+      bare: listed.every((p) => p.asks),
+      // The last chapter's column ends with the pages after the chapters.
+      pages: i === BOOK_SECTIONS.length - 1 ? [...listed, ...rowsOf(after)] : listed,
+    };
+  });
 }
 
 const cutOf = ({ logoType, name }: LogoMarkPick["frame"]): BookCut => ({
