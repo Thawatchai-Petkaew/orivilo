@@ -112,6 +112,9 @@ describe("the Brand Book in the exports", () => {
     "bookWordRow",
     "BOOK_PAGE_SHAPES",
     "BOOK_PAGE_FOOT",
+    "bookMainPictureOf",
+    "bookLineOf",
+    "BOOK_USE_BOXES",
   ])("exports %s", (name) => {
     expect(Object.keys(engine)).toContain(name);
   });
