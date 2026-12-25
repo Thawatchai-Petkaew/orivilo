@@ -301,9 +301,14 @@ export function ProjectBoard({
         return;
       }
       // The step stays "drafting" until the view with the draft has arrived: one update with it.
+      // The steps share the stored draft, so it ends the stop of every one of them.
       asTransition(() => {
         router.refresh();
-        setEntered((all) => withoutStep(all, from));
+        setEntered((all) =>
+          Object.fromEntries(
+            Object.entries(withoutStep(all, from)).filter(([, last]) => last.kind !== "stopped"),
+          ),
+        );
       });
     });
   };

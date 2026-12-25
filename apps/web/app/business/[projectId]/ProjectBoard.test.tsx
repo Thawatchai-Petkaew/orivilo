@@ -1275,6 +1275,22 @@ describe("a brand draft", () => {
     expect(boardOf().outcomes["core-idea"]).toBeUndefined();
   });
 
+  // R14: the two steps share one stored draft, so a success from one ends the stop of both.
+  it.each([
+    ["identity-frame", "core-idea"],
+    ["core-idea", "identity-frame"],
+  ] as const)("a stored draft ends a stop on %s when %s asked", async (stoppedOn, askedFrom) => {
+    draftBrand.mockResolvedValueOnce(failed({ error: "ai-failed", code: "UPSTREAM_FAILED" }));
+    boardOf().onDraft(stoppedOn);
+    await seed.enteringRun;
+    expect(boardOf().outcomes[stoppedOn]?.stopped).toBe(true);
+    draftBrand.mockResolvedValueOnce({ ok: true, value: { draftId: "d" } });
+    boardOf().onDraft(askedFrom);
+    await seed.enteringRun;
+    expect(boardOf().outcomes[stoppedOn]?.stopped).toBeUndefined();
+    expect(boardOf().outcomes[askedFrom]?.stopped).toBeUndefined();
+  });
+
   // R11: the step is drafting until the page has the view with the draft.
   it("is still drafting at the moment the page is asked for the new view", async () => {
     draftBrand.mockResolvedValue({ ok: true, value: { draftId: "d" } });

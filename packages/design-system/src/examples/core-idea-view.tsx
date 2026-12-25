@@ -158,9 +158,16 @@ export function CoreIdeaView({
     controls?.onEditor(next);
     setFocus({ target: "first" });
   };
-  const openEditor = () => open({ node: "core-idea", remember: "", statement: "" });
+  // The person's own form opens at its first question, with what was said before over. A drafted
+  // idea's own field does not: a failed pick stays with its idea.
+  const openForm = (next: Editor) => {
+    if (busy) return;
+    controls?.onDismiss?.();
+    open(next);
+  };
+  const openEditor = () => openForm({ node: "core-idea", remember: "", statement: "" });
   const openSaved = () =>
-    open({
+    openForm({
       node: "core-idea",
       remember: node.remember ?? "",
       statement: node.statement?.text ?? "",

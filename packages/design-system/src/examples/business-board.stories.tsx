@@ -37,6 +37,7 @@ import {
   nameEntry,
   answeredEntry,
   coreIdeaEntry,
+  entryOf,
   PERSONALITY_ANSWERS,
 } from "./foundation-fixtures";
 import { sourcesOf } from "./logo-mark-fixtures";
@@ -5674,25 +5675,29 @@ function FailingSteps({
   given,
   drafted,
   read = false,
+  locale = "th",
 }: {
   given: boolean;
   drafted: boolean;
   /** AI read the form: the board says so in its header. */
   read?: boolean;
+  locale?: Locale;
 }) {
   const [view] = useState(() => {
     const built = foundationProject(
-      "th",
+      locale,
       "agreed",
       // With the three steps before it answered, the core idea is the next step.
-      given ? [givenEntry(PERSONALITY_ANSWERS.th), answeredEntry(false), nameEntry("Kaew")] : [],
+      given
+        ? [givenEntry(PERSONALITY_ANSWERS[locale]), answeredEntry(false), nameEntry("Kaew")]
+        : [],
       undefined,
-      drafted ? BRAND_DRAFTS.th : undefined,
+      drafted ? BRAND_DRAFTS[locale] : undefined,
     );
     return read ? { ...built, reading: THAI_READ_VIEW.reading } : built;
   });
   const [outcomes, setOutcomes] = useState<BoardFoundationControls["outcomes"]>({});
-  return (
+  const screen = (
     <BusinessBoardScreen
       access="ready"
       signInHref="/account"
@@ -5704,12 +5709,13 @@ function FailingSteps({
         onDraft: (from) => setOutcomes({ [from]: { stopped: true } }),
         onEnter: (entry, from) => {
           entered(entry);
-          setOutcomes({ [from]: { failure: RATE_LIMITED.th } });
+          setOutcomes({ [from]: { failure: RATE_LIMITED[locale] } });
         },
         onDismiss: () => setOutcomes({}),
       }}
     />
   );
+  return locale === "th" ? screen : <LocaleProvider locale="en">{screen}</LocaleProvider>;
 }
 const SIZES = [
   [1280, 800],
@@ -5754,6 +5760,112 @@ export const CoreIdeaDraftStoppedInView: Story = {
   render: () => <FailingSteps given drafted={false} />,
   play: stoppedStepPlay("core-idea"),
 };
+
+/**
+ * ORV-373 R13: after a stopped draft the person's own form opens at its first question, with the
+ * focused field in view and the old line gone, by mouse and by key.
+ */
+const ownAfterStop = (id: "identity-frame" | "core-idea", locale: Locale): Story => {
+  const m = locale === "th" ? th : en;
+  return {
+    render: () => <FailingSteps given={id === "core-idea"} drafted={false} locale={locale} />,
+    play: async ({ canvasElement }) => {
+      forgetWidth();
+      await boardReady(canvasElement);
+      for (const [width, height] of SIZES) {
+        await atWindow(width, height, async () => {
+          for (const by of ["mouse", "key"] as const) {
+            const what = `${id} ${by} ${width}`;
+            await userEvent.click(nodeEl(canvasElement, id));
+            const dialog = await openDialog(m, id);
+            await userEvent.click(choiceButton(dialog, "draft"));
+            await waitFor(() => saidLine(dialog)());
+            const opener = choiceButton(dialog, id === "core-idea" ? "writeOwn" : "describe");
+            if (by === "mouse") await userEvent.click(opener);
+            else {
+              opener.focus();
+              await userEvent.keyboard("{Enter}");
+            }
+            const first = () =>
+              dialog.querySelector("[data-editor] textarea") as HTMLTextAreaElement;
+            await waitFor(() => expect(document.activeElement, what).toBe(first()));
+            await expectInBody(dialog, first, `field ${what}`);
+            await expectInBody(dialog, () => first().labels[0] as Element, `question ${what}`);
+            await expect(dialog.querySelectorAll("[data-step-failure]"), what).toHaveLength(0);
+            await userEvent.click(choiceButton(dialog, "cancel"));
+            await closeStep();
+          }
+        });
+      }
+    },
+  };
+};
+export const OwnPersonalityAfterStop: Story = ownAfterStop("identity-frame", "th");
+export const OwnPersonalityAfterStopEnglish: Story = ownAfterStop("identity-frame", "en");
+export const OwnCoreIdeaAfterStop: Story = ownAfterStop("core-idea", "th");
+export const OwnCoreIdeaAfterStopEnglish: Story = ownAfterStop("core-idea", "en");
+
+/** A project whose core idea is drafted; a pick is stored, as the page would build it again. */
+function PickingHost({ locale }: { locale: Locale }) {
+  const [saved, setSaved] = useState<ReturnType<typeof entryOf>[]>([]);
+  const view = foundationProject(
+    locale,
+    "agreed",
+    [givenEntry(PERSONALITY_ANSWERS[locale]), answeredEntry(false), nameEntry("Kaew"), ...saved],
+    undefined,
+    BRAND_DRAFTS[locale],
+  );
+  const screen = (
+    <BusinessBoardScreen
+      access="ready"
+      signInHref="/account"
+      listHref="/business"
+      view={view}
+      foundation={{
+        pending: null,
+        onEnter: (entry) => setSaved([entryOf(entry)]),
+        onDismiss: () => {},
+      }}
+    />
+  );
+  return locale === "th" ? screen : <LocaleProvider locale="en">{screen}</LocaleProvider>;
+}
+
+/**
+ * ORV-373 F11: while an editor is open in a step there is no "Next step" under it, so Save is the
+ * button in view and nothing leaves without saving. Cancel brings the foot back.
+ */
+const editingHasNoFoot = (locale: Locale): Story => {
+  const m = locale === "th" ? th : en;
+  return {
+    render: () => <PickingHost locale={locale} />,
+    play: async ({ canvasElement }) => {
+      forgetWidth();
+      await boardReady(canvasElement);
+      await atWindow(1280, 800, async () => {
+        for (const id of ["core-idea", "identity-frame"] as const) {
+          await userEvent.click(nodeEl(canvasElement, id));
+          const dialog = await openDialog(m, id);
+          const foot = () => dialog.querySelector("[data-next-pointer-open]");
+          if (id === "core-idea") await userEvent.click(choiceButton(dialog, "pick", 1));
+          await waitFor(() => expect(choiceButton(dialog, "change"), id).not.toBeNull());
+          await expect(foot(), `${id}: saved`).not.toBeNull();
+          await userEvent.click(choiceButton(dialog, "change"));
+          await waitFor(() => expect(choiceButton(dialog, "save"), id).not.toBeNull());
+          await expect(foot(), `${id}: editing`).toBeNull();
+          if (id === "core-idea")
+            await expectInBody(dialog, () => choiceButton(dialog, "save"), `${id}: save`);
+          await userEvent.click(choiceButton(dialog, "cancel"));
+          await waitFor(() => expect(foot(), `${id}: cancelled`).not.toBeNull());
+          await expect(foot()).toHaveAttribute("data-variant", "primary");
+          await closeStep();
+        }
+      });
+    },
+  };
+};
+export const EditingHasNoNextStep: Story = editingHasNoFoot("th");
+export const EditingHasNoNextStepEnglish: Story = editingHasNoFoot("en");
 
 export const DraftedStepsFailureInView: Story = {
   render: () => <FailingSteps given drafted />,

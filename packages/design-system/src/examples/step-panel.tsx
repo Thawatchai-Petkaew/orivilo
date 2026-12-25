@@ -144,6 +144,7 @@ export function StepFoot({
   const m = useMessages();
   if (step.kind === "next" && step.node === shown) return null;
   if (step.kind !== "next" && guidebookHref === undefined) return null;
+  if (editing) return null;
   const done =
     (PATH_NODES as readonly string[]).includes(shown) &&
     pathStateOf(view, step, shown as PathNodeId) === "done";

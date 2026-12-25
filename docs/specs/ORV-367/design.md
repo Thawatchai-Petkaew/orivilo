@@ -69,6 +69,7 @@ The lines in the drawing are not drawn on screen. Space separates the parts.
 | The shown step is the next step                        | none: the action is in the body                             |
 | The shown step is done and no editor is open in it     | `primary`                                                   |
 | Any other node shown (skipped, waiting, business node) | `secondary`, so the body's own action stays the one primary |
+| An editor is open in the step                          | none, so the editor's Save is not passed by (ORV-373)       |
 | Every step done, or this version cannot go on          | the guidebook link, same shape, same rule for its variant   |
 
 It replaces `ViewerPointer`. The line that said the next action in words is dropped from the foot, because the node's tile on the board now stands beside it and says the same.
@@ -182,7 +183,7 @@ Two drafts a row was tried in the panel and dropped: the picture grew to 180 px,
 ### 9.1 Change a saved answer (row 11, not in the mock)
 
 - Name, personality and core idea with a saved answer show one `secondary` button "แก้ไข" / "Edit" under their fields, in the row where "write my own" stands today. It is never on the violet core idea card, which holds text only. The foot's "next step" stays the one primary.
-- It opens today's editor, filled with the saved answer and, for personality, with the five saved points chosen. Focus goes to the first field. While it is open, its save button is the primary and the foot turns `secondary`.
+- It opens today's editor, filled with the saved answer and, for personality, with the five saved points chosen. Focus goes to the first field. While it is open, its save button is the primary and there is no foot (ORV-373 second sign-off, F11).
 - Cancel keeps the saved answer and returns focus to "Edit". A failed save keeps the typed text. An unchanged answer saved again makes no call and closes the editor.
 - After a save the node shows the new answer and the view reads as saved.
 - The three views clear their editor whenever the node has a saved answer (`name-view.tsx:71` to `76` and its two siblings). That must go, or the editor closes as it opens.
