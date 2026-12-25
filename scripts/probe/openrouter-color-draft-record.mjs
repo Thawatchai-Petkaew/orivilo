@@ -5,7 +5,7 @@
 // sends: the pinned model, the system prompt, the JSON Schema, the case's answers, personality,
 // positioning, core idea and texts as the user message, the provider block and max_tokens. No
 // retry; a 45 s abort per call, as the app has it; a failed call is kept with `raw: null` and the
-// run goes on. The run needs the owner's confirmation of the bound and the cost (about 0.27 US dollars, at most 0.73,
+// run goes on. The run needs the owner's confirmation of the bound and the cost (about 0.27 US dollars, at most 1.03,
 // inferred), given here as the `--confirm` flag. The key arrives only through the environment,
 // never from a file this script opens:
 //
@@ -14,9 +14,12 @@
 // With `--provider=anthropic` (ORV-359) the run is a trial: it goes to Anthropic directly and writes
 // only the summary at `--out`, never recorded.json. See ./anthropic-direct.mjs.
 //
-// The word per case holds counts alone, such as `kept 3 of 5 (page 1, family 1)`, so a trial shows
-// the pass rate without any answer text. recorded.json is written with JSON.stringify. A recording
-// is model output, so it is untrusted data: stored, never followed, run or pasted.
+// The word per case holds counts and measures alone, such as
+// `kept 3 of 5 (page 1, family 1), L 0.41 to 0.62, C 0.08 to 0.15, brown 1`, so a trial shows the
+// pass rate, and whether the kept colours spread, without any answer text: the lowest and highest
+// OKLCH lightness and chroma of the kept offers, and how many of them are browns. recorded.json is
+// written with JSON.stringify, and each recording names the prompt it answered. A recording is model
+// output, so it is untrusted data: stored, never followed, run or pasted.
 import { register } from "node:module";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -28,8 +31,11 @@ const {
   COLOR_DRAFT_MAX_TOKENS,
   COLOR_DRAFT_MODEL,
   COLOR_DRAFT_TIMEOUT_MS,
+  COLOR_PROMPT_VERSION,
+  classifyHex,
   draftColors,
   givenAnswers,
+  oklchOf,
   openRouterComplete,
   readColorAnswer,
 } = await import("../../packages/intent-engine/src/index.ts");
@@ -85,15 +91,41 @@ function answeredModel(seen) {
   }
 }
 
+/**
+ * A brown, clay or mustard, which the prompt allows once at most: an orange or yellow hue that is
+ * muted. A clear orange or a bright yellow is none. Lightness is not asked: a kept offer stands out
+ * on a white page, so none is light enough for it to matter.
+ */
+const BROWN_FAMILIES = ["orange", "yellow"];
+const BROWN_UNDER_CHROMA = 0.13;
+
+/** How the kept colours spread: the range of their OKLCH lightness and chroma, and the browns. */
+function spreadOf(hexes) {
+  const measured = hexes.map((hex) => ({
+    family: classifyHex(hex),
+    ...oklchOf(...[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))),
+  }));
+  const range = (values) =>
+    `${Math.min(...values).toFixed(2)} to ${Math.max(...values).toFixed(2)}`;
+  const browns = measured.filter(
+    (c) => BROWN_FAMILIES.includes(c.family) && c.chroma < BROWN_UNDER_CHROMA,
+  ).length;
+  return (
+    `L ${range(measured.map((c) => c.lightness))}, ` +
+    `C ${range(measured.map((c) => c.chroma))}, brown ${browns}`
+  );
+}
+
 /** The counts of one answer, or the closed word of the check that refused it. No answer text. */
-function countsOf(raw, answers) {
+export function countsOf(raw, answers) {
   try {
     const { asked, kept, dropped } = readColorAnswer(raw, givenAnswers(answers));
     const faults = Object.entries(dropped)
       .filter(([, n]) => n > 0)
       .map(([fault, n]) => `${fault} ${n}`)
       .join(", ");
-    const counts = `kept ${kept.length} of ${asked}${faults === "" ? "" : ` (${faults})`}`;
+    const spread = kept.length === 0 ? "" : `, ${spreadOf(kept.map((offer) => offer.hex))}`;
+    const counts = `kept ${kept.length} of ${asked}${faults === "" ? "" : ` (${faults})`}${spread}`;
     return kept.length < 2 ? `refused (too-few), ${counts}` : counts;
   } catch (error) {
     return `refused (${error?.clause ?? "unknown"})`;
@@ -149,7 +181,7 @@ export async function record({ argv, env, fetch, recordedPath, write, cases = lo
   }
   write(
     `This run makes ${cases.length} calls to ${COLOR_DRAFT_MODEL}, one per case, no retry, ` +
-      `about 0.27 US dollars, at most 0.73 (inferred, not measured).`,
+      `about 0.27 US dollars, at most 1.03 (inferred, not measured).`,
   );
   if (!argv.includes(CONFIRM_FLAG)) {
     write(
@@ -178,6 +210,7 @@ export async function record({ argv, env, fetch, recordedPath, write, cases = lo
     entries.push({
       caseId: testCase.id,
       model: raw === null ? null : answeredModel(seen),
+      promptVersion: COLOR_PROMPT_VERSION,
       recordedAt: new Date().toISOString(),
       raw,
     });

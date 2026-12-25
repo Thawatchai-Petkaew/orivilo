@@ -30,6 +30,8 @@ ALTER TABLE "business_run_event" ADD CONSTRAINT "business_run_event_workspace_id
 ALTER TABLE "business_run_event" ADD CONSTRAINT "business_run_event_intake_fk" FOREIGN KEY ("intake_id","workspace_id") REFERENCES "public"."business_intake"("id","workspace_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "business_run_event_workspaceId_idx" ON "business_run_event" USING btree ("workspace_id");--> statement-breakpoint
 CREATE INDEX "business_run_event_intake_created_idx" ON "business_run_event" USING btree ("intake_id","created_at");--> statement-breakpoint
+CREATE INDEX "business_run_event_switch_idx" ON "business_run_event" USING btree ("intake_id","created_at","id") WHERE "business_run_event"."kind" in ('started', 'stopped');--> statement-breakpoint
+CREATE INDEX "business_run_event_claim_idx" ON "business_run_event" USING btree ("intake_id","step","created_at","id") WHERE "business_run_event"."kind" = 'claimed';--> statement-breakpoint
 CREATE UNIQUE INDEX "business_run_event_one_run_claim" ON "business_run_event" USING btree ("intake_id","step") WHERE "business_run_event"."kind" = 'claimed' and "business_run_event"."by" = 'run';--> statement-breakpoint
 CREATE UNIQUE INDEX "business_run_event_one_end" ON "business_run_event" USING btree ("claim_id") WHERE "business_run_event"."kind" = 'ended';--> statement-breakpoint
 CREATE UNIQUE INDEX "business_draft_one_per_basis" ON "business_draft" USING btree ("intake_id","job",md5(coalesce(("brand" -> 'on')::text, '')));

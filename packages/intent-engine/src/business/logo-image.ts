@@ -32,10 +32,11 @@ export const LOGO_IMAGE_ADAPTER = { id: "openrouter-image", version: "1" } as co
 export const LOGO_ROUND_REQUESTS = 4;
 /**
  * The abort of a round's four requests: twice the slowest request measured with four in parallel,
- * 2 x 32,660 ms (`logo-round-1` step 9; ADR 0018 addition of 2026-12-07 (ORV-342), decision 2,
- * section 4). Measured once, from a developer machine.
+ * 2 x 33,733 ms (`logo-round-1` step 9; the rule of ADR 0018 addition of 2026-12-07 (ORV-342),
+ * decision 2, section 4, on the run of `logo-eval-2`, `logo-eval/results.json`). Measured once,
+ * from a developer machine.
  */
-export const LOGO_ROUND_ABORT_MS = 65_320;
+export const LOGO_ROUND_ABORT_MS = 67_466;
 
 type Variation = 0 | 1 | 2 | 3;
 

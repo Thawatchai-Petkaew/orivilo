@@ -24,7 +24,7 @@ const door = (name: string) => async (input: unknown) => {
 };
 vi.mock("../app/business/positioning-actions", () => ({ draftPositioning: door("positioning") }));
 vi.mock("../app/business/brand-draft-actions", () => ({ draftBrand: door("brand") }));
-vi.mock("../app/business/color-draft-actions", () => ({ draftColors: door("color") }));
+vi.mock("./color-door", () => ({ draftColors: door("color") }));
 vi.mock("../app/business/logo-actions", () => ({ drawLogoDrafts: door("logo") }));
 vi.mock("@orivilo/auth", async (importOriginal) => {
   const real = await importOriginal<typeof import("@orivilo/auth")>();

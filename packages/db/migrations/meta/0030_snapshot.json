@@ -1,6 +1,6 @@
 {
-  "id": "41f7aeab-4799-4b0f-a734-784b8eace082",
-  "prevId": "3f027bfc-6ba5-4ab1-80bf-ac0ce1d53b98",
+  "id": "66903ee9-6eae-4443-8fa2-11a68109c411",
+  "prevId": "54ce2177-a9b3-4ae0-becb-1f8d53ba8cf6",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2097,6 +2097,68 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "business_run_event_switch_idx": {
+          "name": "business_run_event_switch_idx",
+          "columns": [
+            {
+              "expression": "intake_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"business_run_event\".\"kind\" in ('started', 'stopped')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "business_run_event_claim_idx": {
+          "name": "business_run_event_claim_idx",
+          "columns": [
+            {
+              "expression": "intake_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "step",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"business_run_event\".\"kind\" = 'claimed'",
           "concurrently": false,
           "method": "btree",
           "with": {}

@@ -230,6 +230,47 @@ describe("greys alone are no colour (colour-carry-2)", () => {
     expect(color([fx.PERSONALITY(), fx.LINEUP()])).toMatchObject({ is: "person", by: "rules" });
     expect(color([fx.PERSONALITY(), OWN])).toMatchObject({ is: "person", by: "person" });
   });
+
+  // ORV-364 draws in the brand's colour and names it while it is a draft. An own colour is the
+  // person's and no draft, whatever the rules have decided (ORV-363 tech notes sections 5 and 8).
+  const framed = (entries: StoredEntry[]) =>
+    readyFrame({ choice: agreedOn("A"), entries: [...fx.FOUNDATION_A, ...entries] });
+
+  it("draws in the own colour, no draft, though the rules decide no signature", () => {
+    const frame = framed([OWN]);
+    expect(frame).toMatchObject({ colour: "#7A22C7", signature: null });
+    expect(frame.drafts ?? []).not.toContain("color");
+  });
+
+  it("guesses no colour from the personality alone", () => {
+    const frame = framed([]);
+    expect(frame.signature).toBeNull();
+    expect(frame.colour).toBeUndefined();
+    expect(frame.madeWithout).toContain("color");
+    expect(frame.drafts ?? []).not.toContain("color");
+  });
+
+  it.each([
+    ["competitors' colours", [fx.LINEUP()]],
+    ["competitors' colours and an own colour", [fx.LINEUP(), OWN]],
+  ])("names no color in the drafts once the rules decide it, with %s", (_name, entries) => {
+    const frame = framed(entries);
+    expect(frame.colour).toMatch(/^#[0-9A-F]{6}$/);
+    expect(frame.drafts ?? []).not.toContain("color");
+  });
+
+  it("names no color in the drafts of a frame drawn black on white, which holds no family", () => {
+    const entries = [
+      fx.PERSONALITY_SKIPPED(),
+      fx.ARCHITECTURE(false),
+      fx.NAME(),
+      fx.IDEA("written"),
+    ];
+    const frame = readyFrame({ choice: agreedOn("A"), entries });
+    expect(frame.signature).toBeNull();
+    expect(frame.madeWithout).toContain("color");
+    expect(frame.drafts ?? []).not.toContain("color");
+  });
 });
 
 describe("a stand-in never replaces an answer or a skip", () => {
@@ -302,11 +343,11 @@ describe("the logo type's stand-in (R6, changed on 2026-12-24)", () => {
     expect(readyFrame(DRAFTED).drafts).toContain("logo-type");
   });
 
-  it("keeps a long name's own reason beside it", () => {
-    expect(logoType({ ...DRAFTED, name: "n".repeat(13) }).drafted?.reasons).toEqual([
-      "longName",
-      "book",
-    ]);
+  // Review S10: the answer no gives a long name a symbol too, so `book` says nothing there.
+  it("gives a long name its own reason alone", () => {
+    const node = logoType({ ...DRAFTED, name: "n".repeat(13) });
+    expect(node.drafted).toMatchObject({ type: "symbol-plus-name", reasons: ["longName"] });
+    expect(node.controls).toContain("answer");
   });
 
   it("leaves a long name the person gave as the rules decide it, with no book", () => {
@@ -575,8 +616,8 @@ describe("a project saved before this card (row 12)", () => {
     expect(run).toMatchObject({ state: "none", next: null });
     expect(run?.offer).toEqual({
       steps: ["positioning", "brand", "color", "logo"],
-      microUsd: 253_600,
-      cents: 26,
+      microUsd: 263_680,
+      cents: 27,
     });
   });
 });

@@ -207,28 +207,33 @@ export async function runStep(input: unknown): Promise<Stepped> {
   });
 }
 
-type Switched = Outcome<{ to: "on" | "stopped" }>;
+type Switched = Outcome<{ to: "on" | "stopped" } | { status: "not-now" }>;
 
 /**
  * "Stop" and "go on", and the offer of an older project: at most one event on the newest answers.
- * The offer's steps count only while the view still offers the same ones.
+ * The offer's press is taken only while the view still offers the same steps and no event has landed
+ * since; else it writes nothing and answers `not-now`, so it never lifts a stop (review SEC-3).
  */
 export async function setRun(input: unknown): Promise<Switched> {
   return door<Switched>("business/setRun", "write", async ({ h, workspaceId }, refused) => {
     const request = setInput.safeParse(input);
     if (!request.success) return refused("invalid-input");
     const { projectId, to, offered } = request.data;
-    let add: RunStepId[] | undefined;
+    const notNow: Ended<Switched> = {
+      value: { ok: true, value: { status: "not-now" } },
+      ending: OK,
+    };
+    let offer: { add: RunStepId[]; seen: number } | undefined;
     if (offered !== undefined) {
       const opened = await businessService(accessDeps()).open(h, workspaceId, projectId);
-      if (sameOffer(viewOfOpened(opened), offered)) add = offered;
+      const view = viewOfOpened(opened);
+      if (!sameOffer(view, offered) || view.run === undefined) return notNow;
+      // Compared again under the project's lock, so no stop lands between this view and the write.
+      offer = { add: offered, seen: view.run.events };
     }
-    await runService(accessDeps()).set(h, workspaceId, {
-      projectId,
-      to,
-      ...(add === undefined ? {} : { add }),
-    });
-    return { value: { ok: true, value: { to: request.data.to } }, ending: OK };
+    const done = await runService(accessDeps()).set(h, workspaceId, { projectId, to, ...offer });
+    if (done.status !== "set") return notNow;
+    return { value: { ok: true, value: { to } }, ending: OK };
   });
 }
 

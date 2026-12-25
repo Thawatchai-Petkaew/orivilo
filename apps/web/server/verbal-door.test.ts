@@ -34,7 +34,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("../../server/auth", () => ({
+vi.mock("./auth", () => ({
   accessDeps: () => ({}),
   auth: () => ({
     api: {
@@ -46,8 +46,8 @@ vi.mock("../../server/auth", () => ({
   }),
 }));
 // The real check, wrapped so a test sees when it runs.
-vi.mock("../../server/read-access", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../../server/read-access")>();
+vi.mock("./read-access", async (importOriginal) => {
+  const real = await importOriginal<typeof import("./read-access")>();
   return {
     mayRead: (email: string | null | undefined) => {
       state.order.push("allow-list");
@@ -55,7 +55,7 @@ vi.mock("../../server/read-access", async (importOriginal) => {
     },
   };
 });
-vi.mock("../../server/rate-limit", () => ({
+vi.mock("./rate-limit", () => ({
   subjectFromHeaders: () => "ip-1",
   limiter: () => ({
     async consume(limit: Limit, subject: Subject) {
@@ -77,7 +77,7 @@ vi.mock("../../server/rate-limit", () => ({
     },
   }),
 }));
-vi.mock("../../server/spend-cap", () => ({
+vi.mock("./spend-cap", () => ({
   spendCap: () => ({
     async check() {
       state.order.push("spend-check");
@@ -119,7 +119,7 @@ const fetchSpy =
   vi.fn<(url: string, init: { body: string; signal?: AbortSignal }) => Promise<Response>>();
 vi.stubGlobal("fetch", fetchSpy);
 
-const { draftVerbal } = await import("./verbal-draft-actions");
+const { draftVerbal } = await import("./verbal-door");
 const { BusinessError, Denied } = await import("@orivilo/auth");
 const { MissingEnvError } = await import("@orivilo/db");
 
@@ -470,8 +470,8 @@ describe("what stops before the limit and the call", () => {
 // Tech notes section 12: in PR 1 nothing calls the door, so a screen or a run of today sees no change.
 // The guard reads for the module's name as a text, so it blocks every form an import takes.
 describe("nothing calls the door yet", () => {
-  const root = join(import.meta.dirname, "../..");
-  const DOOR = /verbal-draft-actions|server\/verbal-draft|\.\/verbal-draft["']/;
+  const root = join(import.meta.dirname, "..");
+  const DOOR = /verbal-door|server\/verbal-draft|\.\/verbal-draft["']/;
   // Walked by hand: a recursive read would go through `node_modules` and the build first.
   const sources = (dir = ""): string[] =>
     readdirSync(join(root, dir), { withFileTypes: true }).flatMap((found) => {
@@ -483,14 +483,11 @@ describe("nothing calls the door yet", () => {
     });
 
   it.each([
-    ["a single-line import", 'import { draftVerbal } from "./verbal-draft-actions";'],
-    [
-      "a multi-line import",
-      'import {\n  draftVerbal,\n} from "../app/business/verbal-draft-actions";',
-    ],
+    ["a single-line import", 'import { draftVerbal } from "./verbal-door";'],
+    ["a multi-line import", 'import {\n  draftVerbal,\n} from "../../server/verbal-door";'],
     ["a side-effect import", 'import "../../server/verbal-draft";'],
-    ["a dynamic import()", 'await import("./verbal-draft-actions");'],
-    ["an export ... from", 'export { draftVerbal } from "./verbal-draft-actions";'],
+    ["a dynamic import()", 'await import("./verbal-door");'],
+    ["an export ... from", 'export { draftVerbal } from "./verbal-door";'],
   ])("the guard sees %s", (_form, sample) => {
     expect(sample).toMatch(DOOR);
   });
@@ -499,7 +496,7 @@ describe("nothing calls the door yet", () => {
     const files = sources();
     expect(files.length).toBeGreaterThan(20);
     const named = files.filter((file) => DOOR.test(readFileSync(join(root, file), "utf8")));
-    expect(named).toEqual(["app/business/verbal-draft-actions.ts"]);
+    expect(named).toEqual(["server/verbal-door.ts"]);
   });
 });
 

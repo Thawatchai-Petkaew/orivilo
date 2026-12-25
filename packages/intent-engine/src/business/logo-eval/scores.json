@@ -1,1 +1,186 @@
-{ "images": [], "rounds": [] }
+{
+  "images": [
+    {
+      "case": "F1",
+      "variation": 0,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": false,
+      "onlyName": true,
+      "design": 1,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F1",
+      "variation": 1,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": false,
+      "onlyName": true,
+      "design": 2,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F1",
+      "variation": 2,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": false,
+      "onlyName": true,
+      "design": 2,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F1",
+      "variation": 3,
+      "nameLegible": false,
+      "typeKept": true,
+      "coloursKept": false,
+      "onlyName": true,
+      "design": 3,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F2",
+      "variation": 0,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "onlyName": true,
+      "design": 1,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F2",
+      "variation": 1,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "onlyName": true,
+      "design": 2,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F2",
+      "variation": 2,
+      "nameLegible": false,
+      "typeKept": true,
+      "coloursKept": true,
+      "onlyName": true,
+      "design": 2,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F2",
+      "variation": 3,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "onlyName": true,
+      "design": 3,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F3",
+      "variation": 0,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "onlyName": true,
+      "design": 1,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F3",
+      "variation": 1,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "onlyName": true,
+      "design": 2,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F3",
+      "variation": 2,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "onlyName": true,
+      "design": 3,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F3",
+      "variation": 3,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "onlyName": true,
+      "design": 1,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F4",
+      "variation": 0,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "onlyName": true,
+      "design": 1,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F4",
+      "variation": 1,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "onlyName": true,
+      "design": 1,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F4",
+      "variation": 2,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "onlyName": true,
+      "design": 2,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F4",
+      "variation": 3,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "onlyName": true,
+      "design": 1,
+      "scoredBy": "ai-agent"
+    }
+  ],
+  "rounds": [
+    {
+      "case": "F1",
+      "distinct": 3,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F2",
+      "distinct": 3,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F3",
+      "distinct": 3,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F4",
+      "distinct": 2,
+      "scoredBy": "ai-agent"
+    }
+  ]
+}

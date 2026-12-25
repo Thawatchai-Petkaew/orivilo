@@ -1,5 +1,4 @@
-"use server";
-
+import "server-only";
 import {
   atBoundary,
   BusinessError,
@@ -26,12 +25,12 @@ import {
 } from "@orivilo/intent-engine";
 import { headers } from "next/headers";
 import { z } from "zod";
-import { accessDeps, auth } from "../../server/auth";
-import { draftSourcesOf } from "../../server/draft-sources";
-import { limiter, subjectFromHeaders } from "../../server/rate-limit";
-import { mayRead } from "../../server/read-access";
-import { draftVerbalFromAnswers } from "../../server/verbal-draft";
-import type { Failed, Outcome } from "../directions/actions";
+import { accessDeps, auth } from "./auth";
+import { draftSourcesOf } from "./draft-sources";
+import { limiter, subjectFromHeaders } from "./rate-limit";
+import { mayRead } from "./read-access";
+import { draftVerbalFromAnswers } from "./verbal-draft";
+import type { Failed, Outcome } from "../app/directions/actions";
 
 /**
  * `draftVerbal`, the door of the verbal draft (ORV-376 tech notes section 8): it drafts the words of
@@ -41,6 +40,9 @@ import type { Failed, Outcome } from "../directions/actions";
  * and the save. What is sent is read from the database and never taken from the caller. Nothing is
  * stored when the call is stopped. No answer, name, statement, id or key reaches a log line or a
  * refusal. No screen and no run step calls it yet.
+ *
+ * No server action (ORV-368 SEC-5): it pays for a model call without the claim that stops paying
+ * twice, so no client may reach it (`color-door-reach.test.ts`).
  */
 
 /** The `satisfies` makes a new reason without a code fail `pnpm typecheck`. */
