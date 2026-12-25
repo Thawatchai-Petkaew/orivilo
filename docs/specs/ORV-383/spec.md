@@ -1,7 +1,7 @@
 ---
 issue: ORV-383
 lane: L
-version: 2.2
+version: 2.3
 ---
 
 # ORV-383: a person adds their own reference pictures to the board
@@ -53,6 +53,7 @@ Dropping a file on the board (ORV-256), a picture as an input for a draft, readi
 
 ## Changelog
 
+- v2.3 (2026-12-25): after the report of U1, U3 and U6. Tech notes: the measured worst case (511 MB, 3.7 seconds), one more refusal in a JPEG, what counts as already removed, and a bucket that keeps no old versions. The trial of the parts step is marked as behind the code. Design: "Try again" also goes away for a file that is too large. No row changed.
 - v2.2 (2026-12-25): tech notes, section 2: three more kinds of file that hold the reader up, found while U1 was built (a WebP with many frames, a slow colour profile, scans behind a mark with no length), and the colours of a picture of 16 bits. No row changed.
 - v2.1 (2026-12-25): the look, `design.md`, with the dialog composed of our real components, which need no change for it. The dialog closes once every chosen file is taken; the file's own name shows only where a file was refused.
 - v2 (2026-12-25): after the review of operations: row 2, and in the tech notes the look at a file before it is opened, the three states of a stored picture, the second decision record and the closed way to delete a workspace.

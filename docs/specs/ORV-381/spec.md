@@ -1,7 +1,7 @@
 ---
 issue: ORV-381
 lane: L
-version: 1
+version: 1.1
 ---
 
 # ORV-381: act on the node itself: pick a draft, change one's mind, ask for a new set, and find anything

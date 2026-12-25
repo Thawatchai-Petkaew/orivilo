@@ -1,6 +1,6 @@
 ---
 issue: ORV-381
-spec: docs/specs/ORV-381/spec.md v1
+spec: docs/specs/ORV-381/spec.md v1.1
 adr: docs/adr/0031-positioning-picked-again-text-drafts-again.md
 version: 1.1
 author: strategy thread

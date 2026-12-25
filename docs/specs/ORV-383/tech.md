@@ -1,9 +1,9 @@
 ---
 issue: ORV-383
-spec: docs/specs/ORV-383/spec.md v2.2
+spec: docs/specs/ORV-383/spec.md v2.3
 design: docs/specs/ORV-383/design.md
 adr: docs/adr/0015-standards-and-required-controls.md (decision 11) and docs/adr/0018-image-generation-provider.md, one addition each, proposed in section 8
-version: 2.2
+version: 2.3
 author: architect
 date: 2026-12-25
 ---
@@ -31,9 +31,9 @@ Read on `feature/ORV-374-run-on-board` at `cc2dcc7`. **Section 0 of `docs/specs/
 `apps/web/server/picture.ts`, the only file that imports `sharp` (a test holds that, as for the S3 client):
 
 1. **By content first.** `mediaTypeOf` of the engine: PNG, JPEG or WebP by the first bytes, else refused. The name and the browser's type are never read for this.
-2. **What the file is made of,** in `apps/web/server/picture-parts.ts`, pure code that opens no picture. The tried version is `docs/specs/ORV-383/trial/picture-parts.mjs`; the code of U1 found three more ways to hold the reader up, and they are here too.
+2. **What the file is made of,** in `apps/web/server/picture-parts.ts`, pure code that opens no picture. **Build and read from this file only:** the first trial, `docs/specs/ORV-383/trial/picture-parts.mjs`, is behind it. The code of U1 found four more ways to hold the reader up or to lead it another way, and they are here too.
    - A PNG keeps only the chunks it is drawn from, each once but for the picture data. Text chunks go: they can be packed, and the reader unpacks each to 50 MB before any limit of ours.
-   - A JPEG is cut at its first end mark, and one with more than 100 scans is refused; an ordinary photo has one, a progressive one about ten. Every scan makes the reader walk the whole picture again, and the timer of step 4 cannot stop it there. A mark between its parts that has no length, a second frame, and a frame of another kind than the three ordinary ones are refused too: the reader takes them in another way than this walk, so scans could hide behind them.
+   - A JPEG is cut at its first end mark, and one with more than 100 scans is refused; an ordinary photo has one, a progressive one about ten. Every scan makes the reader walk the whole picture again, and the timer of step 4 cannot stop it there. A mark between its parts that has no length, a second frame, and a frame of another kind than the three ordinary ones are refused too, and so is a scan whose head is not as long as its own count of colours says: the reader takes them in another way than this walk, so scans could hide behind them (400 scans in 163 KB held it for 3.9 seconds).
    - A WebP keeps the chunks it is drawn from, each once, so a moving one is its first frame, and inside that frame only its picture stays. The reader counts the frames of a file before it draws one, in a time that grows with their square: 80,000 frames in 4 MB took 39 seconds.
    - A colour profile that lists steps to work through for each colour (the tags D2B0 to D2B3) is not used, and its picture is read as sRGB. A profile with 30,000 steps in a PNG of 1 KB took 45 seconds.
    - A list of parts that does not add up is refused.
@@ -46,19 +46,19 @@ Read on `feature/ORV-374-run-on-board` at `cc2dcc7`. **Section 0 of `docs/specs/
 
 **Measured here on 2026-12-25** with sharp 0.35.5 and libvips 8.18.7, on made-up files:
 
-| Tried                                                                                                              | Result                                                                                                         |
-| ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| A JPEG with a camera name, a GPS place, XMP and text after its end                                                 | None of the four is in the result; no Exif, XMP or colour profile                                              |
-| A photo that is stored lying on its side                                                                           | Comes out upright, 800 x 1,200                                                                                 |
-| A Display P3 photo                                                                                                 | The same colour in sRGB, so taking the profile out does not change how it looks                                |
-| GIF, TIFF, AVIF, SVG with the three readers only; HTML; a JPEG cut in half; an HTML file with a JPEG's first bytes | All refused. Without step 3 the GIF and the SVG are read, so step 3 is needed as well as step 1                |
-| A PNG of 169 KB that opens to 54 million pixels                                                                    | Refused before it is opened                                                                                    |
-| 12 million pixels, 2.2 MB                                                                                          | 0.63 MB in 0.8 seconds                                                                                         |
-| 49 million pixels: an interlaced PNG; a progressive JPEG with 100 scans                                            | 1.8 seconds and about 240 MB of memory; 2.7 seconds and about 320 MB, the worst that still gets in             |
-| **A PNG of 204 KB with four packed texts**                                                                         | About 850 MB of memory without step 2, nothing to measure with it. Ten such texts would end a function of 2 GB |
-| **A JPEG of 4.0 MB with 1,200 scans, no rule of the format broken**                                                | 20 seconds without step 2, and the 10 second timer did not stop it. Refused in 3 milliseconds with it          |
-| Photo-like noise at 2,048 x 2,048                                                                                  | 3.1 MB                                                                                                         |
-| 128 random see-through colours at 2,048 x 2,048, the worst for size                                                | 3.7 MB in, 6.5 MB made: refused as `too-large`                                                                 |
+| Tried                                                                                                               | Result                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| A JPEG with a camera name, a GPS place, XMP and text after its end                                                  | None of the four is in the result; no Exif, XMP or colour profile                                               |
+| A photo that is stored lying on its side                                                                            | Comes out upright, 800 x 1,200                                                                                  |
+| A Display P3 photo                                                                                                  | The same colour in sRGB, so taking the profile out does not change how it looks                                 |
+| GIF, TIFF, AVIF, SVG with the three readers only; HTML; a JPEG cut in half; an HTML file with a JPEG's first bytes  | All refused. Without step 3 the GIF and the SVG are read, so step 3 is needed as well as step 1                 |
+| A PNG of 169 KB that opens to 54 million pixels                                                                     | Refused before it is opened                                                                                     |
+| 12 million pixels, 2.2 MB                                                                                           | 0.63 MB in 0.8 seconds                                                                                          |
+| 49 million pixels: a progressive JPEG with 100 scans; an interlaced PNG of 16 bits, see-through, stored on its side | 2.7 seconds and about 320 MB; 3.7 seconds and 511 MB, the worst that still gets in (measured on the code of U1) |
+| **A PNG of 204 KB with four packed texts**                                                                          | About 850 MB of memory without step 2, nothing to measure with it. Ten such texts would end a function of 2 GB  |
+| **A JPEG of 4.0 MB with 1,200 scans, no rule of the format broken**                                                 | 20 seconds without step 2, and the 10 second timer did not stop it. Refused in 3 milliseconds with it           |
+| Photo-like noise at 2,048 x 2,048                                                                                   | 3.1 MB                                                                                                          |
+| 128 random see-through colours at 2,048 x 2,048, the worst for size                                                 | 3.7 MB in, 6.5 MB made: refused as `too-large`                                                                  |
 
 `node docs/specs/ORV-383/trial/hostile.mjs` makes the two hostile files again and measures them.
 
@@ -83,8 +83,8 @@ Read on `feature/ORV-374-run-on-board` at `cc2dcc7`. **Section 0 of `docs/specs/
 - `board_item` gains the kind `picture` (its checks change): a place and `removed_at`, no text.
 - **What opening a project gives** for each picture, as an item of `board`: its id and place, width, height, bytes and the time it was added. The place of the node, its name and the room that is left all come from these.
 - Grants SELECT, INSERT, UPDATE, DELETE, row security and revokes as `board_item`. `TENANT_TABLES` and `classification.ts` gain the table.
-- **Bucket** `board-pictures`, private, 4,194,304 bytes, `image/webp` only, in the form of `0026_logo_drafts_bucket.sql`.
-- **The storage module** `apps/web/server/logo-storage.ts` stays the one file that names the S3 keys. It gains a second store with its own bucket constant: `put`, `get` and `remove` (`DeleteObject`, 10 seconds, a missing object counts as removed). The logo store gains no `remove`. ORV-370 reuses the module as it is, so nothing of it is in the way.
+- **Bucket** `board-pictures`, private, 4,194,304 bytes, `image/webp` only, in the form of `0026_logo_drafts_bucket.sql`. **It keeps no old versions of an object** (that is off by default at Supabase, and the migration leaves it off): with it on, a picture that was removed would still be there.
+- **The storage module** `apps/web/server/logo-storage.ts` stays the one file that names the S3 keys. It gains a second store with its own bucket constant: `put`, `get` and `remove` (`DeleteObject`, 10 seconds, a missing object counts as removed, and only the storage's own code for it, `NoSuchKey`, says so: any other 404, for a wrong bucket name for example, is a failure and the sweep tries again). The logo store gains no `remove`. ORV-370 reuses the module as it is, so nothing of it is in the way.
 
 ## 4. Sending a picture
 
@@ -213,7 +213,7 @@ The three server PRs land one after another, ORV-382, ORV-383, ORV-372: all thre
 8. That no log line holds an id, a key, a name or a byte.
 9. That nothing of a picture reaches a prompt, the chat's board or the Brand Book.
 
-**On staging, by hand once:** a real phone photo with its place in it, from an iPhone, from an Android phone (a Samsung if there is one) and from a computer: each is taken in; read it back and look for the place; its public address; `DeleteObject` on Supabase. An iPhone is reported to turn its own HEIC into JPEG when the field asks for JPEG (WebKit bug reports, not a promise), so try that too.
+**On staging, by hand once:** a real phone photo with its place in it, from an iPhone, from an Android phone (a Samsung if there is one) and from a computer: each is taken in; read it back and look for the place; its public address; `DeleteObject` on Supabase, and that no old version of the object is left there. An iPhone is reported to turn its own HEIC into JPEG when the field asks for JPEG (WebKit bug reports, not a promise), so try that too.
 
 ## 11. Known limits
 

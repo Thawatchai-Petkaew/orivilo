@@ -1,3 +1,5 @@
+// BEHIND THE CODE, kept as the first trial only: a JPEG can still hide scans from it. Read and build from
+// apps/web/server/picture-parts.ts, which U1 of ORV-383 brings.
 // Trial code of ORV-383 tech notes, section 2 step 2: what a file is made of, looked at before any reader opens it.
 // Pure, no dependency. Each function gives the bytes to hand to the reader, or null when the file is refused.
 

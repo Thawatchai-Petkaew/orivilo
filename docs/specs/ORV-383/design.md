@@ -1,7 +1,7 @@
 ---
 issue: ORV-383 (https://tpetkaew.atlassian.net/browse/ORV-383)
 spec: docs/specs/ORV-383/spec.md
-version: 1
+version: 1.1
 date: 2026-12-25
 ---
 
@@ -34,6 +34,7 @@ A double click on the card and Enter do the same as the button. A drag that star
 | Refused by content | A dashed box, 92 px high, with the picture icon and the file's own name                                                                                        | The same callout with the reason, "อ่านไฟล์นี้เป็นภาพ PNG, JPEG หรือ WebP ไม่ได้" / "This file cannot be read as a PNG, JPEG or WebP picture.", and only "เอาออก" / "Remove" |
 | Cannot be opened   | A dashed box, 148 px high: "เปิดภาพนี้ไม่ได้ในตอนนี้" / "This picture cannot be opened right now"                                                              | The foot. The card can still be moved and deleted                                                                                                                            |
 
+- **"Try again" stands only where another try can end differently.** For two reasons it cannot, `unreadable` and `too-large`, because they are about the file itself: there only "เอาออก" / "Remove" stands. A file that is too large keeps its picture under the veil, as in "Not sent", because the browser can show it. After "This board already holds 20 pictures" the button stays: a person can remove one first.
 - **Why the file's name stands there and nowhere else.** Somebody who chose five files has to know which one was refused. It comes from the browser's own memory, goes with the card, and is never sent (tech notes, section 7).
 - The strip has its own solid ground, so its words never stand on the picture.
 - The card takes the shape of the picture before it is read: the page knows its width and height from the browser when it is new, and from the row when it is stored. So nothing on the board jumps.
