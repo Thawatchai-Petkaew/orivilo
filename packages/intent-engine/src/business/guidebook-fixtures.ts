@@ -119,8 +119,8 @@ export const FOUNDATION_A = [PERSONALITY(), ARCHITECTURE(false), NAME(), IDEA("w
 export const VISUAL = [LINEUP(), TYPOGRAPHY(), LOGO_TYPE(false)];
 
 /**
- * A project whose logo has no colour: with the personality skipped and no lineup there is no family,
- * a candidate included (`colour-carry-1`).
+ * A project whose logo has no colour: no colour of the person, no draft, and with no lineup no
+ * signature from the rules (`colour-carry-2`). The personality is skipped too.
  */
 export const NO_COLOUR = project("agreed", [
   PERSONALITY_SKIPPED(),

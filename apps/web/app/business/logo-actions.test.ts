@@ -281,8 +281,8 @@ const ENV = {
 } as const;
 
 const entry = (e: Record<string, unknown>) => engine.storedEntrySchema.parse(e);
-// With no lineup a given personality still carries a candidate colour (`colour-carry-1` line 3), so
-// the project that draws in one colour skips the personality.
+// The project that draws in one colour has no lineup, so the rules decide no signature and nothing
+// is carried (`colour-carry-2`). It skips the personality too.
 const ENTRIES = (lineup: boolean) => [
   entry({
     id: "p",

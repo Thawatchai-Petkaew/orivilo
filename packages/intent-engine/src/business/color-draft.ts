@@ -117,13 +117,16 @@ export class ColorDraftRefused extends Error {
 
 /** Length in UTF-16 units, as a saved entry counts it; zod's own `max` counts code points. */
 const within = (max: number) => z.string().refine((s) => s.length <= max);
-/** A text of the model: trimmed, never empty, and U+0000 (which jsonb cannot hold) refused. */
+/**
+ * A text of the model: trimmed and never empty. U+0000 and half of a surrogate pair are refused,
+ * since jsonb holds neither and the save would fail after the paid call.
+ */
 const modelText = (max: number) =>
   z
     .string()
     .trim()
     .min(1)
-    .refine((s) => s.length <= max && !s.includes("\u0000"));
+    .refine((s) => s.length <= max && !s.includes("\u0000") && !/\p{Cs}/u.test(s));
 
 /** The form of one offer. A hex is stored in upper case. */
 const offerForm = z.object({
