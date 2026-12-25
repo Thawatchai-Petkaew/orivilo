@@ -165,10 +165,10 @@ export const businessReading = pgTable(
  * `brand-draft` (ORV-362 tech notes section 4.1) gives three core ideas in the same form and the
  * personality in `brand`. `color-draft` (ORV-363 tech notes section 6) gives two or three colours and
  * what they rested on in `brand`. `verbal-draft` (ORV-376 tech notes section 5) gives the words of
- * the brand in one to four parts and what they rested on in `brand`. One row per intake, job and
- * basis (ORV-368), so a second request for the same answers and the same basis is a replay once a
- * row is stored. A stopped request stores nothing. A draft is never a value: only what a person
- * chose or saved counts. Written and read only through `positioningService`, `brandDraftService`,
+ * the brand in one to four parts and what they rested on in `brand`. One row per paid call
+ * (ADR 0031): a person may ask for a new set of the same answers, the newest one is the one shown,
+ * and the doors in apps/web hold back every other second call. A stopped request stores nothing. A
+ * draft is never a value: only what a person chose or saved counts. Written and read only through `positioningService`, `brandDraftService`,
  * `colorDraftService` and `verbalDraftService` in @orivilo/auth, inside `withWorkspace`; the job's
  * engine schema parses the record before every insert and after every read. A row is never changed:
  * the app role may insert and select, never update or delete (migration 0021).
@@ -191,8 +191,9 @@ export const businessDraft = pgTable(
     adapterVersion: text("adapter_version").notNull(),
     promptVersion: text("prompt_version").notNull(),
     /**
-     * Two or three, in the model's order: statements with their quotes, or colour offers. A verbal
-     * draft holds its parts, one to four, in page order (ORV-376).
+     * One to three, in the model's order: statements with their quotes, or colour offers. The schema
+     * of each job says how many it takes. A verbal draft holds its parts, one to four, in page order
+     * (ORV-376).
      */
     options: jsonb("options").notNull(),
     /**
@@ -213,16 +214,10 @@ export const businessDraft = pgTable(
       name: "business_draft_intake_fk",
     }).onDelete("cascade"),
     index("business_draft_workspaceId_idx").on(t.workspaceId),
-    // One positioning draft per intake, and one brand draft per basis it rested on (`brand.on`,
-    // ORV-368 tech notes section 4). A positioning draft has no basis: `coalesce` keeps its key from
-    // holding a null, which would let a second one in.
-    uniqueIndex("business_draft_one_per_basis").on(
-      t.intakeId,
-      t.job,
-      sql`md5(coalesce((${t.brand} -> 'on')::text, ''))`,
-    ),
-    // Lets a choice's foreign key prove its draft is of the same intake and workspace.
-    unique("business_draft_id_intake_workspace_unique").on(t.id, t.intakeId, t.workspaceId),
+    // The read of an intake's newest drafts of a job.
+    index("business_draft_intake_job_created_idx").on(t.intakeId, t.job, t.createdAt),
+    // Lets a choice's foreign key prove its draft is of the same workspace.
+    unique("business_draft_id_workspace_unique").on(t.id, t.workspaceId),
     check("business_draft_job_check", sql`char_length(${t.job}) between 1 and 40`),
     check("business_draft_model_id_check", sql`char_length(${t.modelId}) between 1 and 200`),
     check("business_draft_adapter_id_check", sql`char_length(${t.adapterId}) between 1 and 40`),
@@ -236,7 +231,7 @@ export const businessDraft = pgTable(
     ),
     check(
       "business_draft_options_check",
-      sql`jsonb_typeof(${t.options}) = 'array' and jsonb_array_length(${t.options}) between (case when ${t.job} = 'verbal-draft' then 1 else 2 end) and (case when ${t.job} = 'verbal-draft' then 4 else 3 end)`,
+      sql`jsonb_typeof(${t.options}) = 'array' and jsonb_array_length(${t.options}) between 1 and (case when ${t.job} = 'verbal-draft' then 4 else 3 end)`,
     ),
     // A brand draft, a colour draft and a verbal draft hold `brand` and no other job does: an object
     // of at most 12,000 characters.
@@ -250,9 +245,10 @@ export const businessDraft = pgTable(
 /**
  * What a person chose for the positioning statement of an intake (ORV-285, tech notes section 4.1):
  * one row per choice, insert only, keyed to the intake it was made on. The project is the intake's,
- * so there is no project column. The newest row of a project is its current choice. At most one row
- * of kind `picked`, `edited` or `written` exists per intake, whatever the action did, so an agreed
- * positioning stays agreed; `skipped` rows may repeat. Written and read only through
+ * so there is no project column. The newest row of a project is its current choice, and a choice may
+ * be made again on the same answers (ADR 0031). A pick may name a draft of older answers, which is
+ * how a person keeps one (`keep-1`); that the draft is of the same project is held by the service,
+ * not by a key. Written and read only through
  * `positioningService` in @orivilo/auth, inside `withWorkspace`; the app role may insert and select,
  * never update or delete (migration 0013).
  */
@@ -267,7 +263,7 @@ export const businessPositioningChoice = pgTable(
     kind: text("kind").notNull(),
     /** The statement the person agreed; null for a skip. */
     statement: text("statement"),
-    /** The draft a `picked` or `edited` choice was made from; the three-column key proves it is of this intake. */
+    /** The draft a `picked` or `edited` choice was made from; the key proves it is of this workspace. */
     draftId: text("draft_id"),
     option: smallint("option"),
     // A plain id, not a foreign key: a record keeps who wrote it after they leave (as business_intake).
@@ -282,18 +278,14 @@ export const businessPositioningChoice = pgTable(
       name: "business_positioning_choice_intake_fk",
     }).onDelete("cascade"),
     // With a null draft id (MATCH SIMPLE) nothing is checked, so a written or skipped row passes; a
-    // picked or edited row can only name a draft of the intake it was made on.
+    // picked or edited row can only name a draft of its own workspace, of these answers or older ones.
     foreignKey({
-      columns: [t.draftId, t.intakeId, t.workspaceId],
-      foreignColumns: [businessDraft.id, businessDraft.intakeId, businessDraft.workspaceId],
+      columns: [t.draftId, t.workspaceId],
+      foreignColumns: [businessDraft.id, businessDraft.workspaceId],
       name: "business_positioning_choice_draft_fk",
     }).onDelete("cascade"),
     index("business_positioning_choice_workspaceId_idx").on(t.workspaceId),
     index("business_positioning_choice_intake_created_idx").on(t.intakeId, t.createdAt),
-    // A second agreement on one intake fails in the database; skips may repeat.
-    uniqueIndex("business_positioning_choice_one_agreed")
-      .on(t.intakeId)
-      .where(sql`${t.kind} <> 'skipped'`),
     check(
       "business_positioning_choice_kind_check",
       sql`${t.kind} in ('picked', 'edited', 'written', 'skipped')`,

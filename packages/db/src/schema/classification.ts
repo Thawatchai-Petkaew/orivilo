@@ -250,6 +250,7 @@ export const CLASSIFICATION = {
     workspaceId: "internal", // workspace-key
     projectId: "internal", // row-key
     draftId: "internal", // row-key
+    frame: "personal", // free-text
     createdBy: "personal", // user-ref
     createdAt: "internal", // record
   },

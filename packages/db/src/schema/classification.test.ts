@@ -144,6 +144,7 @@ describe("the field classification map (ORV-158, orv158-walk)", () => {
         "invitation.email",
         "invitation.inviterId",
         "logoPick.createdBy",
+        "logoPick.frame",
         "logoRound.createdBy",
         "logoRound.frame",
         "member.userId",

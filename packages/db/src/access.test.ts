@@ -677,7 +677,7 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
       await t.admin
         .insert(businessPositioningChoice)
         .values([written("pc-a", "ws-a", "pc-i-a"), written("pc-b", "ws-b", "pc-i-b")]);
-      // A picked or edited row names a draft of its own intake (ORV-292, the three-column key).
+      // A picked or edited row names a draft of its own workspace (ORV-292, ORV-381).
       await t.admin.insert(businessDraft).values({
         id: "d-1",
         workspaceId: "ws-a",
@@ -729,24 +729,20 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
       );
     });
 
-    it("keeps one agreed choice per intake: a second written fails, skips repeat (T6)", async () => {
-      await failsWithCode(
-        t.admin.insert(businessPositioningChoice).values(written("pc-twice", "ws-a", "pc-i-a")),
-        "23505",
-      );
-      // A skipped row on an agreed intake is still not a second agreement: only the kind counts.
+    it("takes a second agreement on the same answers, as skips repeat (T6, ORV-381)", async () => {
       await t.admin
         .insert(businessPositioningChoice)
         .values([
           skipped("pc-s1", "ws-a", "pc-i-a3"),
           skipped("pc-s2", "ws-a", "pc-i-a3"),
           written("pc-after-skips", "ws-a", "pc-i-a3"),
+          written("pc-again", "ws-a", "pc-i-a3"),
         ]);
       const rows = await t.admin
         .select()
         .from(businessPositioningChoice)
         .where(eq(businessPositioningChoice.intakeId, "pc-i-a3"));
-      expect(rows.map((r) => r.kind).sort()).toEqual(["skipped", "skipped", "written"]);
+      expect(rows.map((r) => r.kind).sort()).toEqual(["skipped", "skipped", "written", "written"]);
     });
 
     it.each([
@@ -1864,12 +1860,8 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
       );
     });
 
-    it("keeps one draft per intake and job (T31)", async () => {
-      await failsWithCode(
-        t.admin.insert(businessDraft).values(draft("bd-twice", "ws-a", "bd-i-a")),
-        "23505",
-      );
-      // Another job on the same intake is not the same draft.
+    it("keeps a second draft of the same answers and job, and one of another job (T31, ORV-381)", async () => {
+      await t.admin.insert(businessDraft).values(draft("bd-twice", "ws-a", "bd-i-a"));
       await t.admin
         .insert(businessDraft)
         .values({ ...draft("bd-other-job", "ws-a", "bd-i-a"), job: "other-draft" });
@@ -1938,7 +1930,6 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
 
     it.each([
       ["no options", { options: [] }],
-      ["one option", { options: [{ statement: "one", quotes: [] }] }],
       ["four options", { options: [{}, {}, {}, {}] }],
       ["an object in place of the list", { options: { statement: "one" } }],
       ["a string in place of the list", { options: "two options" }],
@@ -1988,19 +1979,18 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
     });
 
     it.each(["positioning-draft", "brand-draft", "color-draft"])(
-      "keeps %s at two or three options (ORV-376)",
+      "keeps %s at one to three options (ORV-376, ORV-381)",
       async (job) => {
         const brand = job === "positioning-draft" ? null : { on: { a: job } };
-        for (const n of [1, 4]) {
-          await failsWithCode(
-            t.admin.insert(businessDraft).values({
-              ...draft("bd-n-bad", "ws-a", "bd-i-br"),
-              job,
-              brand,
-              options: Array(n).fill({}),
-            }),
-            "23514",
-          );
+        const row = (n: number) => ({
+          ...draft(`bd-n-${job}-${n}`, "ws-a", "bd-i-br"),
+          job,
+          brand,
+          options: Array(n).fill({}),
+        });
+        await t.admin.insert(businessDraft).values([row(1), row(3)]);
+        for (const n of [0, 4]) {
+          await failsWithCode(t.admin.insert(businessDraft).values(row(n)), "23514");
         }
       },
     );
@@ -2021,13 +2011,13 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
       expect([row?.modelId.length, (row?.options as unknown[]).length]).toEqual([200, 3]);
     });
 
-    it("lets a choice name a draft of its own intake, and refuses one of another intake or workspace (T31)", async () => {
+    it("lets a choice name a draft of its workspace, of its own answers or older ones, and refuses one of another workspace (T31, ORV-381)", async () => {
       await t.admin.insert(businessPositioningChoice).values(picked("bd-c-ok", "bd-i-a", "bd-a"));
-      // bd-a2 is a draft of bd-i-a2, not of bd-i-a3: only the three-column key can refuse this.
-      await failsWithCode(
-        t.admin.insert(businessPositioningChoice).values(picked("bd-c-intake", "bd-i-a3", "bd-a2")),
-        "23503",
+      // bd-a2 is a draft of bd-i-a2, not of bd-i-a3: a kept choice names one like it (`keep-1`).
+      await inWorkspace(t.app, "ws-a", (tx) =>
+        tx.insert(businessPositioningChoice).values(picked("bd-c-intake", "bd-i-a3", "bd-a2")),
       );
+      // The owner role skips row security, so only the key can refuse another workspace's draft.
       await failsWithCode(
         t.admin.insert(businessPositioningChoice).values(picked("bd-c-ws", "bd-i-a3", "bd-b")),
         "23503",
@@ -2096,7 +2086,10 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
         sql`select indexname from pg_indexes
             where tablename = 'business_draft' and indexname like '%idx'`,
       );
-      expect([...found].map((r) => r.indexname)).toEqual(["business_draft_workspaceId_idx"]);
+      expect([...found].map((r) => r.indexname).sort()).toEqual([
+        "business_draft_intake_job_created_idx",
+        "business_draft_workspaceId_idx",
+      ]);
     });
 
     it("goes away with its intake, by the cascade, and takes the choice that names it (T31)", async () => {
@@ -2414,6 +2407,37 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
       await failsWithCode(t.admin.insert(logoPick).values(pick("lp-u", "no-such-draft")), "23503");
       // A project can be picked again: two rows, the newest is the pick.
       await t.admin.insert(logoPick).values(pick("lp-again", "ld-a"));
+    });
+
+    // ORV-381 `keep-1`: the frame a pick is held against, with the terms of the round's own.
+    it("logo_pick holds a ready frame or none, read by its own workspace alone", async () => {
+      await inWorkspace(t.app, "ws-a", (tx) =>
+        tx.insert(logoPick).values([
+          { ...pick("lp-frame", "ld-a"), frame: FRAME },
+          { ...pick("lp-none", "ld-a"), frame: null },
+        ]),
+      );
+      const read = (ws: string) =>
+        inWorkspace(t.app, ws, (tx) =>
+          tx.select().from(logoPick).where(eq(logoPick.id, "lp-frame")),
+        );
+      expect((await read("ws-a")).map((row) => row.frame)).toEqual([FRAME]);
+      expect(await read("ws-b")).toEqual([]);
+      for (const frame of [
+        { ...FRAME, status: "waiting" },
+        { ...FRAME, logoType: "monogram" },
+        { ...FRAME, name: "" },
+        { ...FRAME, name: "n".repeat(61) },
+        { ...FRAME, name: 7 },
+        { status: "ready" },
+        [FRAME],
+        "ready",
+      ]) {
+        await failsWithCode(
+          t.admin.insert(logoPick).values({ ...pick("lp-bad", "ld-a"), frame }),
+          "23514",
+        );
+      }
     });
 
     it("logo rows are scoped: the app role sees its own workspace's, inserts for it, and never changes or deletes (T18)", async () => {
@@ -2865,7 +2889,7 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
         ]);
     });
 
-    it("keeps one brand draft per intake and basis, and one positioning draft per intake", async () => {
+    it("keeps every brand and positioning draft of an intake, of one basis or two (ORV-381)", async () => {
       const draft = (id: string, job: string, brand: unknown) => ({
         ...base(id, "ws-a", "re-i-a2"),
         job,
@@ -2879,23 +2903,20 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
       const on = (positioning: string | null) => ({ on: { positioning, personality: null } });
       await t.admin.insert(businessDraft).values(draft("re-bd1", "brand-draft", on(null)));
       await t.admin.insert(businessDraft).values(draft("re-bd2", "brand-draft", on("one")));
-      expect(
-        await codeOf(
-          t.admin.insert(businessDraft).values(
-            // The same basis with other words beside it, its keys the other way round.
-            draft("re-bd3", "brand-draft", {
-              words: ["x"],
-              on: { personality: null, positioning: "one" },
-            }),
-          ),
-        ),
-      ).toBe("23505");
+      await t.admin.insert(businessDraft).values(draft("re-bd3", "brand-draft", on("one")));
       await t.admin.insert(businessDraft).values(draft("re-pd1", "positioning-draft", null));
-      expect(
-        await codeOf(
-          t.admin.insert(businessDraft).values(draft("re-pd2", "positioning-draft", null)),
-        ),
-      ).toBe("23505");
+      await t.admin.insert(businessDraft).values(draft("re-pd2", "positioning-draft", null));
+      const rows = await t.admin
+        .select({ id: businessDraft.id })
+        .from(businessDraft)
+        .where(eq(businessDraft.intakeId, "re-i-a2"));
+      expect(rows.map((r) => r.id).sort()).toEqual([
+        "re-bd1",
+        "re-bd2",
+        "re-bd3",
+        "re-pd1",
+        "re-pd2",
+      ]);
     });
   });
   // ORV-112 AC 18: the counter table is the app role's to use and nobody else's.

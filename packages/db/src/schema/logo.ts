@@ -162,7 +162,8 @@ export const logoDraft = pgTable(
 /**
  * One pick of a draft as the project's logo mark (ORV-339 `logo-pick-1`): insert only, the newest
  * row of a project is its pick. The three-column key makes a pick of another project's or another
- * workspace's draft fail in the database too.
+ * workspace's draft fail in the database too. `frame` is what the board said when it was picked, which
+ * the pick is held against from then on (ORV-381, `keep-1`); the picture's own frame is the round's.
  */
 export const logoPick = pgTable(
   "logo_pick",
@@ -173,6 +174,8 @@ export const logoPick = pgTable(
       .references(() => organization.id, { onDelete: "cascade" }),
     projectId: text("project_id").notNull(),
     draftId: text("draft_id").notNull(),
+    /** Null for a pick made before ORV-381 and while the frame waited. */
+    frame: jsonb("frame"),
     // A plain id, not a foreign key: a record keeps who picked after they leave (as business_intake).
     createdBy: text("created_by").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
@@ -190,6 +193,11 @@ export const logoPick = pgTable(
       foreignColumns: [logoDraft.id, logoDraft.projectId, logoDraft.workspaceId],
       name: "logo_pick_draft_fk",
     }).onDelete("cascade"),
+    // The terms of `logo_round_frame_check`.
+    check(
+      "logo_pick_frame_check",
+      sql`${t.frame} is null or (jsonb_typeof(${t.frame}) = 'object' and ${t.frame}->>'status' = 'ready' and ${t.frame}->>'logoType' in ('wordmark', 'symbol-plus-name') and jsonb_typeof(${t.frame}->'name') = 'string' and char_length(${t.frame}->>'name') between 1 and 60) is true`,
+    ),
     index("logo_pick_workspaceId_idx").on(t.workspaceId),
     index("logo_pick_project_created_idx").on(t.projectId, t.createdAt),
   ],
