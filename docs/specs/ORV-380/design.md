@@ -108,12 +108,14 @@ The words are today's; the keys are under `business.`. First match wins, as `nod
 | is being made | 2 | กำลังร่าง, logo mark: กำลังวาด | Drafting, Drawing | `next.rail.drafting`, `.drawing` |
 | could not be made | 6 | ร่างไม่สำเร็จ, logo mark: วาดไม่สำเร็จ | Not drafted, Not drawn | `mark.notDrafted`, `.notDrawn` |
 | out of date | 5 | ต้องดูใหม่ | Out of date | `mark.changed` |
-| settled, or a told node with an answer | 4 | เสร็จแล้ว | Done | `next.rail.done` |
+| settled, or a told node with an answer (a colour worked out in part first: its row is below) | 4 | เสร็จแล้ว | Done | `next.rail.done` |
 | a draft with an open gate before it, or a rule-made one that waits for an earlier step | 3 | ร่างแล้ว | Drafted | `next.rail.drafted` |
 | a draft of Positioning, core idea, logo mark | 3 | รอให้คุณเลือก | Waits for your pick | `mark.choose` |
 | a draft of the personality | 3 | รอให้คุณตรวจ | Waits for your check | `mark.check` |
 | the name from the form | 3 | รอให้คุณยืนยัน | Waits for your yes | `mark.confirm` |
 | a question still open | 3 | รอคำตอบของคุณ | Waits for your answer | `state.needsAnswer` |
+| Positioning with its question answered and nothing drafted (`proposed`) | 1 | ยังไม่ได้ทำ | Not done yet | `next.rail.open` |
+| a colour worked out in part | 3 | รอคำตอบของคุณ while competitors' colours are missing, else ได้จากกฎที่กำหนดไว้บางส่วน | Waits for your answer, else Partly worked out by fixed rules | `state.needsAnswer`, `state.partly` |
 | skipped | 1 | ข้ามไว้ก่อน | Skipped for now | `state.skipped` |
 | waits for an earlier step | 1 | รอขั้นก่อนหน้า | Waits for an earlier step | `mark.before` |
 | nothing given | 1 | ยังไม่มีข้อมูล | Nothing given yet | `state.empty` |
@@ -122,7 +124,7 @@ The words are today's; the keys are under `business.`. First match wins, as `nod
 
 - **"ร่างแล้ว" and its second line.** Behind an open gate the draft is not the person's turn, so the header says it is drafted and the footer names the gate with `mark.waits`; a rule-made draft that waits for an earlier step shows `mark.before` there. Without this split every node of a fresh board would shout "waits for you", and only one does.
 - **The same word everywhere.** The list of steps takes the state's mark and word from the same function, the four told nodes too; its next row keeps today's dot and "ขั้นต่อไป". The slot in the panel shows the same pill, the gate spelled out (`waitsFull`) and its reason lines as today. `mark.making` has no user left and goes.
-- **The empty tray** never says "empty" twice. It names what it waits for (`state.waiting`), or asks the node's own question (`question.only`, `.person`, `.subBrands`, `.remember`, `.appIcon`, `.lineup`, `.scripts`; `name.give`; `logoMark.draw`).
+- **The empty tray** never says "empty" twice. It names what it waits for (`state.waiting`), or asks the node's own question (`question.only`, `.person`, `.subBrands`, `.remember`, `.appIcon`, `.lineup`, `.scripts`; `name.give`; `logoMark.draw`). **It never asks what was answered already:** for Positioning `question.only` stands only while `needsValue` is true. Else, `proposed` or skipped, the tray names the step's action (`positioning.draft`, or `positioning.writeOwn`) and the button is `mark.open`.
 - **The reason** of state 5 is `panel.sourceChanged`, of state 6 `failureReason`, both today's.
 
 ### Who made it, and the main action
@@ -141,12 +143,12 @@ The words are today's; the keys are under `business.`. First match wins, as `nod
 
 ### Motion
 
-| What moves                | How                                                                   | Under reduced motion                                                    |
-| ------------------------- | --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| a node being drafted      | the ring of ORV-57 and the spinner                                    | the ring stands still, the spinner turns (system rule, `spin-motion-1`) |
-| the links into it         | the gradient with the travelling light of `ds-edge__light`            | the gradient, still                                                     |
-| a body that arrives       | fades in over `motion.overlay.duration`, left to right as ORV-368 has | at once                                                                 |
-| hover, menu, state change | 120 ms as everywhere; a new state swaps without motion                | at once                                                                 |
+| What moves                | How                                                                                                       | Under reduced motion                                                    |
+| ------------------------- | --------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| a node being drafted      | the ring of ORV-57 and the spinner                                                                        | the ring stands still, the spinner turns (system rule, `spin-motion-1`) |
+| the links into it         | the gradient with the travelling light of `ds-edge__light`                                                | the gradient, still                                                     |
+| a body that arrives       | the fade of `RunFrame` (ORV-368, M2 and M3), card after card, 200 ms apart; the frame has none of its own | at once                                                                 |
+| hover, menu, state change | 120 ms as everywhere; a new state swaps without motion                                                    | at once                                                                 |
 
 Checked: with reduced motion on, the only running animation on a board that drafts is the spinner's.
 
@@ -192,7 +194,7 @@ Their own answers, field by field, as a `dl`.
 | Loading       | three grey lines                                                                               |
 | Between pairs | 12 px                                                                                          |
 
-**Which fields.** Every field the person answered, then the ones still to ask (`stillToAsk`) as missing: situation has the type of business and the website when given, market what customers choose instead, business core the offer and why it exists, audience the customers and their problem. Two at the most.
+**Which fields.** Every field the person answered, then the ones still to ask (`stillToAsk`) as missing: situation has the type of business and the website when given, market what customers choose instead, business core the offer and why it exists, audience the customers and their problem. Two at the most. **Situation always has the type of business,** as missing when it is null, and the website only when it was given: neither is ever in `stillToAsk`, and a node with no field at all would be an empty box.
 
 **What AI read is not a quote.** A field that only a reading fills (`why`, `category`, `name`) is neither shown nor called missing here: a reading is a proposal, and the panel shows it as one. So the footer's "จากคำตอบของคุณ" stays true for every word in the tray.
 
@@ -222,6 +224,8 @@ One large sentence in a `p`, the size worked out from its length in graphemes, n
 | To avoid       | "ความรู้สึกที่แบรนด์ไม่ควรให้" at 13 / 500 `text.secondary`, the feeling at 14 / 1.7 under it, two lines                                                                              |
 | Five scales    | rows of end, track, end (1fr 88 1fr, 8 apart, 4 between rows); five stops of 4 px, the point 12 px in `text.primary`; the side it leans to in 500 and ink                             |
 | Middle point   | neither end is heavier                                                                                                                                                                |
+| Missing        | the three words or the feeling not given: the field's name stays, with the dashed circle and "ยังไม่มีข้อมูล", as on a told node                                                      |
+| Whose words    | the bar of a quote stands beside the person's own words only; a draft quoted whole has none                                                                                           |
 | No scales      | the words and the feeling alone; no empty track                                                                                                                                       |
 | Loading        | three pills and five lines                                                                                                                                                            |
 
@@ -235,7 +239,7 @@ The two ends need words short enough for 78 px. They stand in a table of their o
 | `warm`       | สุขุม, อบอุ่น       | Reserved, Warm    |
 | `premium`    | เข้าถึงง่าย, หรูหรา | Everyday, Premium |
 
-A row is an `li` with `axisPointName` as hidden text and its picture hidden, so it reads "3 จาก 5, อยู่ตรงกลาง" and not ten words.
+A row is an `li` with hidden text and its picture hidden: `identity.axisLegend`, then `axisPointName`. So it says which scale it is in the middle too, and not ten words.
 
 ## 7. The two small nodes, and today's colour, type and logo
 
@@ -510,6 +514,18 @@ New stories: `CanvasNode` with a frame in seven states, three sizes, near and fa
 5. **How near the board stands in the run** (section 11). Recommended: never under 0.65 while the node it is about stays whole. Otherwise the first minute at 1280 x 800 is seen at 0.48, where names and marks are read and answers are not.
 6. **Two buttons in ink for one step.** Today the region's button and the card's tile share the ink on purpose. Recommended: keep that, the line's button and the node's. If only one may stay, it is the node's, as approved.
 7. **20 nodes at 1280 x 800** show whole at 0.27 with nothing floating over them, so not in ORV-379's free part. The small map and the parts at the top carry the whole there.
+
+**After an early read of A1 to A3 (2026-12-25, 10:40).** Four readers, each checked by a second one; their points stand on the card. What they change here, beside the lines of sections 4, 6 and 11 that are already put right:
+
+- **10. The person's own words stay as they wrote them:** line breaks stay in every body, the dotted line under their words is whole on the last line too, and two runs that share words print them once.
+- **11. A press does one thing.** While a node's menu is open, the press that closes it opens no card, by mouse and by finger. From far the place of the hidden menu belongs to the card. The main action lets a drag through to the board (it is `nodrag`, not `nopan`); the menu's button keeps both.
+- **12. From far what is asked for can be read:** the name of the port under the pointer or the key stands at its size on screen, and the lines of a focused card and of a link into a drafted node keep their width.
+- **13. The menu has a key:** Shift+F10 on a focused card, until ORV-381 settles the way into a card. Its button takes 44 px under a coarse pointer and never less than 24 on screen.
+- **14. A jump from the menu is the person's move:** the board tells its host, and B1 leaves the camera alone from then on.
+- **15. Words a person has typed and not saved** are said in the footer also while the node is drafted.
+- **16. The rooms are measured again** on each node's own longest name, state, maker and action, in both languages, with the quoted personality and the unsaved line where a node can have them. Two quoted fields have 360 everywhere.
+- **17. A failed or out of date card keeps its edge under the pointer.**
+- **18. The small map of ORV-379 reads a framed node's state too:** drafted, failed and out of date in their colours.
 
 ## 16. Pictures
 
