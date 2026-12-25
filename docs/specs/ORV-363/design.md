@@ -124,6 +124,8 @@ The body's order never changes: the offers or the colour's values, then the own 
 | `offered`         | AI เสนอ {count} สีจากคำของคุณ เลือกหนึ่งสี หรือใส่สีของคุณเอง            | AI suggested {count} colours from your words. Pick one, or give your own.                               |
 | `from`            | AI ร่างจากคำตอบ: {field}                                                 | Drafted by AI from: {field}                                                                             |
 | `use`             | ใช้สีนี้                                                                 | Use this colour                                                                                         |
+| `usedForNow`      | ใช้ไปก่อน                                                                | Used for now                                                                                            |
+| `takesPlace`      | สีแรกที่ AI เสนอจะใช้แทนสีที่มีอยู่ไปก่อน จนกว่าคุณจะเลือก               | The first colour AI suggests takes the place of the one you have, until you pick one.                   |
 | `status`          | สีนี้ใกล้กับสีแจ้งสถานะในแอป ถ้าจะทำแอปควรแยกให้ต่างกัน                  | This is close to status colours in apps. Keep them apart if you build one.                              |
 | `hardToRead`      | ตัวอักษรเล็กบนสีนี้อ่านยาก ใช้ตัวใหญ่ หรือเลือกสีที่เข้มกว่านี้          | Small text is hard to read on this colour. Use large text, or pick a deeper colour.                     |
 | `faint`           | สีนี้จางเมื่ออยู่บนพื้นสว่าง อย่าใช้กับตัวอักษรหรือเส้นบาง               | This colour is faint on a light background. Do not use it for text or thin lines.                       |
@@ -163,7 +165,7 @@ Other keys:
 | Key                               | Thai                                          | English                                                               |
 | --------------------------------- | --------------------------------------------- | --------------------------------------------------------------------- |
 | `business.next.pickColour`, new   | เลือกหนึ่งสีจากที่เสนอไว้                     | Pick one of the colours                                               |
-| `color.own.give`, changed         | ใส่สีของคุณเอง                                | Give your own colour (stays)                                          |
+| `color.own.give`, Thai changed    | ใส่สีของคุณเอง                                | Give your own colour                                                  |
 | `color.needsPersonality`, changed | บอกบุคลิกของแบรนด์ก่อน แล้ว AI จะเสนอสีให้ได้ | Describe your brand's personality first, then AI can suggest colours. |
 
 The next step on Colour is `business.next.pickColour` with a draft, `ask` with none, and `own.give` when a try has failed or AI cannot be asked.
@@ -260,3 +262,9 @@ Not in the pictures: the copy tick, `culture.source` under a group, `all` opened
 - [ ] A very pale, a very dark and a mid red own colour: every text on it reads, and nothing is refused.
 - [ ] One lime button, one inverse tile and at most one primary on the page in every state; no violet plane while a step is open.
 - [ ] No middle dot, no long dash, no word such as "best" or "right for you" near a colour.
+
+## 14. As built (ORV-389)
+
+- The card holds the colour as one field (N1, N2, N7 and N8). The sheet, the four moved cards, the strips of greys, the solid lines and the tile under the field (N3 to N6, N9) follow with the new nodes; until then the "next step" tile takes the field's place, as it took the draft's.
+- `takesPlace` is the line a brand saved before is told before the press (ORV-389 row 13).
+- The guidebook's colour entry names the colour, its six values and who made each part, so colour values show there (the "no colour value shows" rule of ORV-302 no longer holds for that entry).

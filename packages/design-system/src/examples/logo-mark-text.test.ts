@@ -12,9 +12,13 @@ import { describe, expect, it } from "vitest";
 import { LOCALES } from "../i18n/locale";
 import { messagesFor } from "../i18n/messages/index";
 import { LocaleProvider } from "../i18n/LocaleProvider";
+import { foundationProject } from "./business-fixtures";
+import { logoTypeEntry, scriptsEntry } from "./foundation-fixtures";
+import { foundationOf } from "./guidebook-fixtures";
 import {
   blackRoundOf,
   pickedAfterColourView,
+  pickOf,
   readyFrameOf,
   roundOf,
   sourcesOf,
@@ -30,7 +34,6 @@ import {
   nextColourLine,
 } from "./logo-mark-text";
 import { LogoMarkView } from "./logo-mark-view";
-import { nextStepView } from "./next-step-fixtures";
 import { runFixture } from "./run-fixtures";
 import { familyWord } from "./business-text";
 
@@ -244,8 +247,14 @@ describe.each(LOCALES)("a drafted value of the frame in %s", (locale) => {
   });
 
   // No family is guessed from the personality alone (ORV-363, colour-carry-2).
-  it("says nothing of a colour with no competitors' colours yet (fixture N13)", () => {
-    const view = nextStepView("N13", locale);
+  it("says nothing of a colour with no competitors' colours yet", () => {
+    const round = roundOf(readyFrameOf(locale, "one-colour"));
+    const view = foundationProject(
+      locale,
+      "agreed",
+      [...foundationOf(locale), scriptsEntry("thai-latin"), logoTypeEntry(false)],
+      { newest: round, picked: pickOf(round, 1) },
+    );
     const node = view.foundation.find((n) => n.id === "logo-mark");
     expect(
       node?.id === "logo-mark" && node.frame.status === "ready" && node.frame.madeWithout,

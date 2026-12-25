@@ -930,3 +930,55 @@ describe("a failed press on a brand that has a colour", () => {
     expect(after("run", "ai-failed")).toMatchObject({ reason: null });
   });
 });
+
+describe("a failed press the person has since answered (ORV-389 R1)", () => {
+  const press = (step: string, by: "run" | "person" = "person") => [
+    claimed(step, { by }),
+    ended(step, "ai-rate-limited", { retryAt: NOW + 5 }),
+  ];
+  const view = (
+    step: RunStepId,
+    nodes: Standings,
+    answered: NonNullable<RunInput["answered"]>,
+    by: "run" | "person" = "person",
+  ) => stateOf({ ...input({ events: press(step, by), nodes }), answered }, step);
+  const said = { reason: "ai-rate-limited", retryAt: NOW + 5 };
+  const unsaid = { reason: null, retryAt: null };
+  const AFTER = NOW - 400;
+
+  it.each([
+    ["positioning", "positioning"],
+    ["color", "color"],
+    ["logo", "logo-mark"],
+  ] as const)("says nothing of the %s step once its node is answered after it", (step, node) => {
+    expect(view(step, { [node]: "person" }, { [node]: AFTER })).toMatchObject(unsaid);
+  });
+
+  it("keeps the reason of an answer saved before the press ended, or at that moment", () => {
+    for (const at of [NOW - 600, NOW - 500]) {
+      expect(view("color", { color: "person" }, { color: at })).toMatchObject(said);
+    }
+  });
+
+  it("keeps the reason of the run's own claim", () => {
+    expect(view("color", { color: "draft" }, { color: AFTER }, "run")).toMatchObject(said);
+  });
+
+  it("names the node answered while the other node of the step still says it", () => {
+    const one = { "identity-frame": "person", "core-idea": "draft" } as const;
+    expect(view("brand", one, { "identity-frame": AFTER })).toMatchObject({
+      ...said,
+      answered: ["identity-frame"],
+    });
+    expect(
+      view("brand", { "identity-frame": "person" }, { "identity-frame": AFTER }),
+    ).toMatchObject({ state: "failed", answered: ["identity-frame"] });
+  });
+
+  it("says nothing once both nodes of the brand step are answered", () => {
+    const both = { "identity-frame": "person", "core-idea": "person" } as const;
+    const found = view("brand", both, { "identity-frame": AFTER, "core-idea": AFTER });
+    expect(found).toMatchObject(unsaid);
+    expect(found).not.toHaveProperty("answered");
+  });
+});

@@ -192,6 +192,8 @@ type LogoCall<T> = { answer: T; refresh: boolean };
  * and `failure` come from the page. ORV-291: the foundation entries run the same way through
  * `enterFoundation`, in a transition of their own with their own outcome; a request of either kind
  * is ignored while the other runs, an unchosen scale and an answer past its bound make no call.
+ * ORV-389: the Colour step's pick, keep and own colour are entries too, and its offers are asked as a
+ * draft is, through `runStep` with `by: "person"`.
  * ORV-362, ORV-373: the brand draft is asked in the same transition as an entry, so neither runs
  * beside the other; its step keeps "drafting" until it ends, also while the panel is closed, and a
  * refusal of it is kept by the step until that step closes.
@@ -315,7 +317,8 @@ export function ProjectBoard({
     if (pending || entering) return;
     setEntered((all) => ({ ...all, [from]: { kind: "drafting" } }));
     startEntering(async () => {
-      const next = await settleEntry(() => ask("brand"));
+      // The Colour step asks for its own offers; every other step here asks for the brand draft.
+      const next = await settleEntry(() => ask(from === "color" ? "color" : "brand"));
       // A refusal is kept by its step, as a failed save is, also while the viewer is closed.
       if (next.kind !== "answer" || !next.outcome.ok) {
         setEntered((all) => ({ ...all, [from]: next }));

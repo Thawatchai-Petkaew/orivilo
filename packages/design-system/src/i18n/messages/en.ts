@@ -830,7 +830,6 @@ export const en: Messages = {
       rule: "Rule: {rule}",
     },
     color: {
-      give: "Give competitors' colours",
       row: "Brand {n}",
       brandName: "Brand name",
       hex: "Main colour, as # and six characters",
@@ -879,15 +878,9 @@ export const en: Messages = {
         neutral: "Warm at {warm} of 5 sets the greys.",
         canvas: "Premium at {premium} of 5 sets the background.",
       },
-      waitsForLineup: "The signature colour waits for your competitors' colours.",
-      bothCrowded:
-        "Both candidate families for this personality, {first} and {second}, are crowded among the colours you gave, so no signature colour is chosen.",
-      needsPersonality:
-        "Describe the brand's personality to work out the colours: the colour rules read it.",
-      notDecided: "The colour rules gave no result for this input.",
+      needsPersonality: "Describe your brand's personality first, then AI can suggest colours.",
       hypothesis:
         "The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.",
-      familyOnly: "A colour family, not a final colour value.",
       palette: {
         title: "Colours by role",
         light: "Light",
@@ -895,8 +888,6 @@ export const en: Messages = {
         trace: "Rules: {rules}. Reasons: {because}.",
         curated:
           "Every value comes from a colour set ORIVILO picked and checked in advance. The rules choose the set; they do not make up colours.",
-        signatureRolesOpen:
-          "The {count} colours that follow the signature colour, such as buttons and links, wait for it.",
         secondColour:
           "The signature colour is kept for the brand itself. Buttons, links, selected items and keyboard focus use a second colour, paired with it.",
         group: {
@@ -957,22 +948,9 @@ export const en: Messages = {
         give: "Give your own colour",
         field: "Your colour, as # and six characters",
         save: "Save my colour",
-        label: "Your own choice, and your brand's colour. The rules did not pick it.",
-        family: "Colour family: {family}",
-        noPalette:
-          "ORIVILO cannot build a full set of colours from your colour yet, so it shows the checks for this one colour.",
         check: {
           crowd: "Not crowded among your competitors",
-          feedback: "Out of the warning, error, success and info families",
-          text: "Text can sit on it: {ink} gives {ratio} to 1, needs 4.5",
-          page: "Stands out from the background, {mode}: {ratio} to 1, needs 3",
         },
-        ink: {
-          dark: "near-black text",
-          light: "white text",
-        },
-        notRunNoLineup: "no competitors given yet",
-        notRunNoCanvas: "the background is not decided yet",
       },
       culture: {
         yellow:
@@ -982,8 +960,52 @@ export const en: Messages = {
         source:
           "Source: ORIVILO's research note on Thai colour culture (K-0040), confidence 0.7, from one news report and one explainer.",
       },
-      bothCrowdedNext:
-        "If you have a colour in mind, you can give it. ORIVILO keeps it with its checks and shows whether its family is crowded.",
+      ask: "Suggest colours",
+      asking: "Suggesting colours",
+      askNote:
+        "AI suggests two or three colours from your own words. It uses about {amount} of this month's AI budget.",
+      takesPlace:
+        "The first colour AI suggests takes the place of the one you have, until you pick one.",
+      offered: "AI suggested {count} colours from your words. Pick one, or give your own.",
+      from: "Drafted by AI from: {field}",
+      use: "Use this colour",
+      usedForNow: "Used for now",
+      status: "This is close to status colours in apps. Keep them apart if you build one.",
+      hardToRead:
+        "Small text is hard to read on this colour. Use large text, or pick a deeper colour.",
+      faint: "This colour is faint on a light background. Do not use it for text or thin lines.",
+      failed: "We could not suggest colours now. You can give your own.",
+      others: "Other colours AI suggested",
+      round: "AI suggested new colours. Yours stays until you pick another one.",
+      inUse: "The colour in use",
+      keep: "Keep this colour",
+      again: "Suggest again, about {amount}",
+      openAgain: "Open for new colours",
+      openNew: "New colours to pick from",
+      none: "No main colour yet",
+      compare: "Compare with competitors' colours (optional)",
+      compared: "Compared with competitors' colours",
+      compareNote:
+        "Your colour is compared with the brands you save here. The colour itself stays.",
+      compareThin: "Competitors you gave: {count}. With fewer than 3, the comparison says little.",
+      rest: "The text, line and background colours are worked out by rules from your brand's personality, not by AI.",
+      restWaits: "Describe your brand's personality to get the text, line and background colours.",
+      all: "All the colours and where they came from",
+      copy: "Copy {hex}",
+      copied: "Copied {hex}",
+      copyFailed: "Could not copy. Select the text and copy it yourself.",
+      on: {
+        light: "On light",
+        dark: "On dark",
+      },
+      part: {
+        main: "Main colour",
+        onMain: "Text on it",
+        text: "Text",
+        grey: "Grey text",
+        lines: "Lines",
+        background: "Background",
+      },
     },
     typography: {
       scripts: {
@@ -1112,6 +1134,7 @@ export const en: Messages = {
       inView: "Next step: {node}",
       pickOption: "Pick one of the drafted options",
       pickDraft: "Pick one of the logo drafts",
+      pickColour: "Pick one of the colours",
       byRule: "Picked by fixed rules from your board, not by AI.",
       doneTitle: "Every step is done",
       done: "See it all in your brand guidebook.",

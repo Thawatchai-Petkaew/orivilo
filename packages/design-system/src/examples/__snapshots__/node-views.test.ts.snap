@@ -23,219 +23,118 @@ Worked out from your answer: this brand does not sit above or below other brands
 exports[`the words of the node views, en > all decided color controls > en: all decided color controls 1`] = `
 "Colour
 Worked out by a fixed rule
-Checks run before any colour is shown
-Passed
-Signature colour family
+Main colour
 Lime
-Light
+This colour is faint on a light background. Do not use it for text or thin lines.
+Main colour
+On light
 #D9F66F
-Dark
+Copy #D9F66F
+On dark
 #D9F66F
-Bold at 4 of 5 and warm at 4 of 5 point to Lime, and Lime is not crowded among the colours you gave.
-Rule: color.signature.lime-warm
-The
-signature
-colour
-is
-kept
-for
-the
-brand
-itself.
-Buttons,
-links,
-selected
-items
-and
-keyboard
-focus
-use
-a
-second
-colour,
-paired
-with
-it.
-Give your own colour
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
+Copy #D9F66F
+Text on it
+On light
+#16151D
+Copy #16151D
+On dark
+#16151D
+Copy #16151D
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Colours by role
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-Colours
-you
-gave,
-typed
-or
-measured
-from
-an
-image
-you
-chose.
-ORIVILO
-did
-not
-look
-them
-up.
-Change competitors' colours
-Crowded colour families
-Near black, Orange, and Violet
-A colour family counts as crowded when two or more of the brands you gave share it."
+Give your own colour
+Compared with competitors' colours
+Not
+crowded
+among
+your
+competitors
+All the colours and where they came from"
 `;
 
 exports[`the words of the node views, en > all decided color read > en: all decided color read 1`] = `
 "Colour
 Worked out by a fixed rule
-Checks run before any colour is shown
-Passed
-Signature colour family
+Main colour
 Lime
-Light
+This colour is faint on a light background. Do not use it for text or thin lines.
+Main colour
+On light
 #D9F66F
-Dark
+Copy #D9F66F
+On dark
 #D9F66F
-Bold at 4 of 5 and warm at 4 of 5 point to Lime, and Lime is not crowded among the colours you gave.
-Rule: color.signature.lime-warm
-The
-signature
-colour
-is
-kept
-for
-the
-brand
-itself.
-Buttons,
-links,
-selected
-items
-and
-keyboard
-focus
-use
-a
-second
-colour,
-paired
-with
-it.
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
+Copy #D9F66F
+Text on it
+On light
+#16151D
+Copy #16151D
+On dark
+#16151D
+Copy #16151D
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Colours by role
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-Colours
-you
-gave,
-typed
-or
-measured
-from
-an
-image
-you
-chose.
-ORIVILO
-did
-not
-look
-them
-up.
-Crowded colour families
-Near black, Orange, and Violet
-A colour family counts as crowded when two or more of the brands you gave share it."
+Compared with competitors' colours
+Not
+crowded
+among
+your
+competitors
+All the colours and where they came from"
 `;
 
 exports[`the words of the node views, en > all decided core-idea controls > en: all decided core-idea controls 1`] = `
@@ -443,28 +342,35 @@ Worked out from your answer: this brand does not sit above or below other brands
 exports[`the words of the node views, en > architecture no color controls > en: architecture no color controls 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Give your own colour
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > architecture no color read > en: architecture no color read 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > architecture no core-idea controls > en: architecture no core-idea controls 1`] = `
@@ -604,28 +510,35 @@ A brand that sits above or below other brands needs a brand architecture study, 
 exports[`the words of the node views, en > architecture yes color controls > en: architecture yes color controls 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Give your own colour
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > architecture yes color read > en: architecture yes color read 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > architecture yes core-idea controls > en: architecture yes core-idea controls 1`] = `
@@ -764,31 +677,16 @@ Set for now. Answer the question to settle it."
 
 exports[`the words of the node views, en > colour asks color controls > en: colour asks color controls 1`] = `
 "Colour
-Waits for your answer
-Describe the brand's personality to work out the colours: the colour rules read it.
-Signature colour family
-The signature colour waits for your competitors' colours.
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+No main colour yet
+Give your own colour
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > colour asks color read > en: colour asks color read 1`] = `
 "Colour
-Waits for your answer
-Describe the brand's personality to work out the colours: the colour rules read it.
-Signature colour family
-The signature colour waits for your competitors' colours.
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet"
+No main colour yet
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > colour asks core-idea controls > en: colour asks core-idea controls 1`] = `
@@ -944,386 +842,85 @@ Set for now. Answer the question to settle it."
 
 exports[`the words of the node views, en > colour crowded color controls > en: colour crowded color controls 1`] = `
 "Colour
-Partly worked out by fixed rules
-Checks run before any colour is shown
-The
-signature
-colour's
-family
-is
-not
-crowded
-among
-your
-competitors
-Not run: there is no signature colour yet
-The
-same
-input
-gives
-the
-same
-colours,
-in
-any
-order
-Passed
-Every
-decision
-and
-every
-colour
-names
-its
-rule
-and
-its
-reason
-Passed
-No
-colour
-is
-filled
-in
-for
-a
-decision
-that
-is
-still
-open
-Passed
-The
-signature
-colour
-stays
-out
-of
-the
-warning,
-error,
-success
-and
-info
-families
-Not run: there is no signature colour yet
-Text
-contrast
-of
-4.5 to 1
-or
-more:
-32 checks
-in
-light
-and
-dark
-Passed
-Control
-and
-shape
-contrast
-of
-3 to 1
-or
-more:
-12 checks
-in
-light
-and
-dark
-Passed
-Signature colour family
-Both candidate families for this personality, Lime and Cyan, are crowded among the colours you gave, so no signature colour is chosen.
-If
-you
-have
-a
-colour
-in
-mind,
-you
-can
-give
-it.
-ORIVILO
-keeps
-it
-with
-its
-checks
-and
-shows
-whether
-its
-family
-is
-crowded.
+No main colour yet
 Give your own colour
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Colours by role
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
+Background
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
+Compared with competitors' colours
+Cyan,
+Lime,
+Magenta,
 and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-lime-a
-#C6F432
-lime-b
-#B5E61D
-cyan-a
-#00C8E0
-cyan-b
-#10D0E8
-magenta-a
-#D020B0
-magenta-b
-#E030C0
-teal-a
-#00C8A0
-teal-b
-#10D0A8
-Colours
-you
-gave,
-typed
-or
-measured
-from
-an
-image
-you
-chose.
-ORIVILO
-did
-not
-look
-them
-up.
-Change competitors' colours
-Crowded colour families
-Cyan, Lime, Magenta, and Teal
-A colour family counts as crowded when two or more of the brands you gave share it."
+Teal"
 `;
 
 exports[`the words of the node views, en > colour crowded color read > en: colour crowded color read 1`] = `
 "Colour
-Partly worked out by fixed rules
-Checks run before any colour is shown
-The
-signature
-colour's
-family
-is
-not
-crowded
-among
-your
-competitors
-Not run: there is no signature colour yet
-The
-same
-input
-gives
-the
-same
-colours,
-in
-any
-order
-Passed
-Every
-decision
-and
-every
-colour
-names
-its
-rule
-and
-its
-reason
-Passed
-No
-colour
-is
-filled
-in
-for
-a
-decision
-that
-is
-still
-open
-Passed
-The
-signature
-colour
-stays
-out
-of
-the
-warning,
-error,
-success
-and
-info
-families
-Not run: there is no signature colour yet
-Text
-contrast
-of
-4.5 to 1
-or
-more:
-32 checks
-in
-light
-and
-dark
-Passed
-Control
-and
-shape
-contrast
-of
-3 to 1
-or
-more:
-12 checks
-in
-light
-and
-dark
-Passed
-Signature colour family
-Both candidate families for this personality, Lime and Cyan, are crowded among the colours you gave, so no signature colour is chosen.
-If
-you
-have
-a
-colour
-in
-mind,
-you
-can
-give
-it.
-ORIVILO
-keeps
-it
-with
-its
-checks
-and
-shows
-whether
-its
-family
-is
-crowded.
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
+No main colour yet
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Colours by role
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
+Background
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
+Compared with competitors' colours
+Cyan,
+Lime,
+Magenta,
 and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-lime-a
-#C6F432
-lime-b
-#B5E61D
-cyan-a
-#00C8E0
-cyan-b
-#10D0E8
-magenta-a
-#D020B0
-magenta-b
-#E030C0
-teal-a
-#00C8A0
-teal-b
-#10D0A8
-Colours
-you
-gave,
-typed
-or
-measured
-from
-an
-image
-you
-chose.
-ORIVILO
-did
-not
-look
-them
-up.
-Crowded colour families
-Cyan, Lime, Magenta, and Teal
-A colour family counts as crowded when two or more of the brands you gave share it."
+Teal"
 `;
 
 exports[`the words of the node views, en > colour crowded core-idea controls > en: colour crowded core-idea controls 1`] = `
@@ -1500,219 +1097,118 @@ Set for now. Answer the question to settle it."
 exports[`the words of the node views, en > colour decided color controls > en: colour decided color controls 1`] = `
 "Colour
 Worked out by a fixed rule
-Checks run before any colour is shown
-Passed
-Signature colour family
+Main colour
 Lime
-Light
+This colour is faint on a light background. Do not use it for text or thin lines.
+Main colour
+On light
 #D9F66F
-Dark
+Copy #D9F66F
+On dark
 #D9F66F
-Bold at 4 of 5 and warm at 4 of 5 point to Lime, and Lime is not crowded among the colours you gave.
-Rule: color.signature.lime-warm
-The
-signature
-colour
-is
-kept
-for
-the
-brand
-itself.
-Buttons,
-links,
-selected
-items
-and
-keyboard
-focus
-use
-a
-second
-colour,
-paired
-with
-it.
-Give your own colour
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
+Copy #D9F66F
+Text on it
+On light
+#16151D
+Copy #16151D
+On dark
+#16151D
+Copy #16151D
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Colours by role
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-Colours
-you
-gave,
-typed
-or
-measured
-from
-an
-image
-you
-chose.
-ORIVILO
-did
-not
-look
-them
-up.
-Change competitors' colours
-Crowded colour families
-Near black, Orange, and Violet
-A colour family counts as crowded when two or more of the brands you gave share it."
+Give your own colour
+Compared with competitors' colours
+Not
+crowded
+among
+your
+competitors
+All the colours and where they came from"
 `;
 
 exports[`the words of the node views, en > colour decided color read > en: colour decided color read 1`] = `
 "Colour
 Worked out by a fixed rule
-Checks run before any colour is shown
-Passed
-Signature colour family
+Main colour
 Lime
-Light
+This colour is faint on a light background. Do not use it for text or thin lines.
+Main colour
+On light
 #D9F66F
-Dark
+Copy #D9F66F
+On dark
 #D9F66F
-Bold at 4 of 5 and warm at 4 of 5 point to Lime, and Lime is not crowded among the colours you gave.
-Rule: color.signature.lime-warm
-The
-signature
-colour
-is
-kept
-for
-the
-brand
-itself.
-Buttons,
-links,
-selected
-items
-and
-keyboard
-focus
-use
-a
-second
-colour,
-paired
-with
-it.
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
+Copy #D9F66F
+Text on it
+On light
+#16151D
+Copy #16151D
+On dark
+#16151D
+Copy #16151D
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Colours by role
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-Colours
-you
-gave,
-typed
-or
-measured
-from
-an
-image
-you
-chose.
-ORIVILO
-did
-not
-look
-them
-up.
-Crowded colour families
-Near black, Orange, and Violet
-A colour family counts as crowded when two or more of the brands you gave share it."
+Compared with competitors' colours
+Not
+crowded
+among
+your
+competitors
+All the colours and where they came from"
 `;
 
 exports[`the words of the node views, en > colour decided core-idea controls > en: colour decided core-idea controls 1`] = `
@@ -1889,227 +1385,118 @@ Set for now. Answer the question to settle it."
 exports[`the words of the node views, en > colour fallback color controls > en: colour fallback color controls 1`] = `
 "Colour
 Worked out by a fixed rule
-Checks run before any colour is shown
-Passed
-Signature colour family
+Main colour
 Cyan
-Light
+This colour is faint on a light background. Do not use it for text or thin lines.
+Main colour
+On light
 #45C3ED
-Dark
+Copy #45C3ED
+On dark
 #45C3ED
-Bold at 4 of 5 and warm at 4 of 5 point first to Lime, which is crowded among the colours you gave, so the next candidate, Cyan, is used.
-Rule: color.signature.cyan-warm-fallback
-The
-signature
-colour
-is
-kept
-for
-the
-brand
-itself.
-Buttons,
-links,
-selected
-items
-and
-keyboard
-focus
-use
-a
-second
-colour,
-paired
-with
-it.
-Give your own colour
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
+Copy #45C3ED
+Text on it
+On light
+#16151D
+Copy #16151D
+On dark
+#16151D
+Copy #16151D
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Colours by role
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-lime-a
-#C6F432
-lime-b
-#B5E61D
-Colours
-you
-gave,
-typed
-or
-measured
-from
-an
-image
-you
-chose.
-ORIVILO
-did
-not
-look
-them
-up.
-Change competitors' colours
-Crowded colour families
-Near black, Lime, Orange, and Violet
-A colour family counts as crowded when two or more of the brands you gave share it."
+Give your own colour
+Compared with competitors' colours
+Not
+crowded
+among
+your
+competitors
+All the colours and where they came from"
 `;
 
 exports[`the words of the node views, en > colour fallback color read > en: colour fallback color read 1`] = `
 "Colour
 Worked out by a fixed rule
-Checks run before any colour is shown
-Passed
-Signature colour family
+Main colour
 Cyan
-Light
+This colour is faint on a light background. Do not use it for text or thin lines.
+Main colour
+On light
 #45C3ED
-Dark
+Copy #45C3ED
+On dark
 #45C3ED
-Bold at 4 of 5 and warm at 4 of 5 point first to Lime, which is crowded among the colours you gave, so the next candidate, Cyan, is used.
-Rule: color.signature.cyan-warm-fallback
-The
-signature
-colour
-is
-kept
-for
-the
-brand
-itself.
-Buttons,
-links,
-selected
-items
-and
-keyboard
-focus
-use
-a
-second
-colour,
-paired
-with
-it.
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
+Copy #45C3ED
+Text on it
+On light
+#16151D
+Copy #16151D
+On dark
+#16151D
+Copy #16151D
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Colours by role
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-lime-a
-#C6F432
-lime-b
-#B5E61D
-Colours
-you
-gave,
-typed
-or
-measured
-from
-an
-image
-you
-chose.
-ORIVILO
-did
-not
-look
-them
-up.
-Crowded colour families
-Near black, Lime, Orange, and Violet
-A colour family counts as crowded when two or more of the brands you gave share it."
+Compared with competitors' colours
+Not
+crowded
+among
+your
+competitors
+All the colours and where they came from"
 `;
 
 exports[`the words of the node views, en > colour fallback core-idea controls > en: colour fallback core-idea controls 1`] = `
@@ -2287,300 +1674,119 @@ exports[`the words of the node views, en > colour gated color controls > en: col
 "Colour
 Worked out by a fixed rule
 A check did not pass, so no colour values are shown. What did not pass is listed below.
-Checks run before any colour is shown
-The
-signature
-colour's
-family
-is
-not
+Main colour
+Lime
+This colour is faint on a light background. Do not use it for text or thin lines.
+Main colour
+On light
+#D9F66F
+Copy #D9F66F
+On dark
+#D9F66F
+Copy #D9F66F
+Text on it
+On light
+#16151D
+Copy #16151D
+On dark
+#16151D
+Copy #16151D
+Text
+On light
+#16151D
+Copy #16151D
+On dark
+#F2F1EC
+Copy #F2F1EC
+Grey text
+On light
+#5B5A66
+Copy #5B5A66
+On dark
+#A9A7B3
+Copy #A9A7B3
+Lines
+On light
+#E3E2DC
+Copy #E3E2DC
+On dark
+#2B2A36
+Copy #2B2A36
+Background
+On light
+#F4F4F0
+Copy #F4F4F0
+On dark
+#16151D
+Copy #16151D
+Worked out by fixed rules from what you gave. Not decided by AI.
+Give your own colour
+Compared with competitors' colours
+Not
 crowded
 among
 your
 competitors
-Passed
-The
-same
-input
-gives
-the
-same
-colours,
-in
-any
-order
-Passed
-Every
-decision
-and
-every
-colour
-names
-its
-rule
-and
-its
-reason
-Passed
-No
-colour
-is
-filled
-in
-for
-a
-decision
-that
-is
-still
-open
-Passed
-The
-signature
-colour
-stays
-out
-of
-the
-warning,
-error,
-success
-and
-info
-families
-Passed
-Text
-contrast
-of
-4.5 to 1
-or
-more:
-58 checks
-in
-light
-and
-dark
-Not passed
-text.secondary on surface.canvas, Light: #9A99A3 on #F4F4F0 gives 2.55 to 1, needs 4.5.
-text.secondary on surface.card, Light: #9A99A3 on #FFFFFF gives 2.81 to 1, needs 4.5.
-text.secondary on surface.raised, Light: #9A99A3 on #FCFCFA gives 2.74 to 1, needs 4.5.
-text.secondary on surface.sunken, Light: #9A99A3 on #F2F1EC gives 2.48 to 1, needs 4.5.
-text.secondary on surface.hover, Light: #9A99A3 on #F2F1EC gives 2.48 to 1, needs 4.5.
-text.secondary on surface.selected, Light: #9A99A3 on #F4EEFD gives 2.47 to 1, needs 4.5.
-Control
-and
-shape
-contrast
-of
-3 to 1
-or
-more:
-30 checks
-in
-light
-and
-dark
-Passed
-Signature colour family
-Lime
-Bold at 4 of 5 and warm at 3 of 5 point to Lime, and Lime is not crowded among the colours you gave.
-Rule: color.signature.lime-warm
-Give your own colour
-Greys
-Near neutral greys
-Warm at 3 of 5 sets the greys.
-Rule: color.neutral.near
-Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Worked out by fixed rules from what you gave. Not decided by AI.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-Colours
-you
-gave,
-typed
-or
-measured
-from
-an
-image
-you
-chose.
-ORIVILO
-did
-not
-look
-them
-up.
-Change competitors' colours
-Crowded colour families
-Near black, Orange, and Violet
-A colour family counts as crowded when two or more of the brands you gave share it."
+All the colours and where they came from"
 `;
 
 exports[`the words of the node views, en > colour gated color read > en: colour gated color read 1`] = `
 "Colour
 Worked out by a fixed rule
 A check did not pass, so no colour values are shown. What did not pass is listed below.
-Checks run before any colour is shown
-The
-signature
-colour's
-family
-is
-not
+Main colour
+Lime
+This colour is faint on a light background. Do not use it for text or thin lines.
+Main colour
+On light
+#D9F66F
+Copy #D9F66F
+On dark
+#D9F66F
+Copy #D9F66F
+Text on it
+On light
+#16151D
+Copy #16151D
+On dark
+#16151D
+Copy #16151D
+Text
+On light
+#16151D
+Copy #16151D
+On dark
+#F2F1EC
+Copy #F2F1EC
+Grey text
+On light
+#5B5A66
+Copy #5B5A66
+On dark
+#A9A7B3
+Copy #A9A7B3
+Lines
+On light
+#E3E2DC
+Copy #E3E2DC
+On dark
+#2B2A36
+Copy #2B2A36
+Background
+On light
+#F4F4F0
+Copy #F4F4F0
+On dark
+#16151D
+Copy #16151D
+Worked out by fixed rules from what you gave. Not decided by AI.
+Compared with competitors' colours
+Not
 crowded
 among
 your
 competitors
-Passed
-The
-same
-input
-gives
-the
-same
-colours,
-in
-any
-order
-Passed
-Every
-decision
-and
-every
-colour
-names
-its
-rule
-and
-its
-reason
-Passed
-No
-colour
-is
-filled
-in
-for
-a
-decision
-that
-is
-still
-open
-Passed
-The
-signature
-colour
-stays
-out
-of
-the
-warning,
-error,
-success
-and
-info
-families
-Passed
-Text
-contrast
-of
-4.5 to 1
-or
-more:
-58 checks
-in
-light
-and
-dark
-Not passed
-text.secondary on surface.canvas, Light: #9A99A3 on #F4F4F0 gives 2.55 to 1, needs 4.5.
-text.secondary on surface.card, Light: #9A99A3 on #FFFFFF gives 2.81 to 1, needs 4.5.
-text.secondary on surface.raised, Light: #9A99A3 on #FCFCFA gives 2.74 to 1, needs 4.5.
-text.secondary on surface.sunken, Light: #9A99A3 on #F2F1EC gives 2.48 to 1, needs 4.5.
-text.secondary on surface.hover, Light: #9A99A3 on #F2F1EC gives 2.48 to 1, needs 4.5.
-text.secondary on surface.selected, Light: #9A99A3 on #F4EEFD gives 2.47 to 1, needs 4.5.
-Control
-and
-shape
-contrast
-of
-3 to 1
-or
-more:
-30 checks
-in
-light
-and
-dark
-Passed
-Signature colour family
-Lime
-Bold at 4 of 5 and warm at 3 of 5 point to Lime, and Lime is not crowded among the colours you gave.
-Rule: color.signature.lime-warm
-Greys
-Near neutral greys
-Warm at 3 of 5 sets the greys.
-Rule: color.neutral.near
-Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Worked out by fixed rules from what you gave. Not decided by AI.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-Colours
-you
-gave,
-typed
-or
-measured
-from
-an
-image
-you
-chose.
-ORIVILO
-did
-not
-look
-them
-up.
-Crowded colour families
-Near black, Orange, and Violet
-A colour family counts as crowded when two or more of the brands you gave share it."
+All the colours and where they came from"
 `;
 
 exports[`the words of the node views, en > colour gated core-idea controls > en: colour gated core-idea controls 1`] = `
@@ -2779,462 +1985,120 @@ Set for now. Answer the question to settle it."
 exports[`the words of the node views, en > colour own caution color controls > en: colour own caution color controls 1`] = `
 "Colour
 Given by you
-Signature colour family
-Your
-own
-choice,
-and
-your
-brand's
-colour.
-The
-rules
-did
-not
-pick
-it.
+Main colour
 #785A00
-Colour family: Yellow
-In
-Thailand,
-yellow
-is
-widely
-linked
-with
-the
-monarchy,
-so
-some
-people
-may
-read
-your
-brand
-that
-way.
-This
-is
-a
-caution
-to
-weigh,
-not
-a
-rule
-against
-the
-colour.
-Source:
-ORIVILO's
-research
-note
-on
-Thai
-colour
-culture
-(K-0040),
-confidence 0.7, from
-one
-news
-report
-and
-one
-explainer.
-In
-Thailand,
-red
-or
-yellow
-used
-alone
-has
-stood
-for
-political
-movements
-since 2005, so
-some
-people
-may
-read
-your
-brand
-that
-way.
-This
-is
-a
-caution
-to
-weigh,
-not
-a
-rule
-against
-the
-colour.
-Source:
-ORIVILO's
-research
-note
-on
-Thai
-colour
-culture
-(K-0040),
-confidence 0.7, from
-one
-news
-report
-and
-one
-explainer.
-ORIVILO
-cannot
-build
-a
-full
-set
-of
-colours
-from
-your
-colour
-yet,
-so
-it
-shows
-the
-checks
-for
-this
-one
-colour.
+This is close to status colours in apps. Keep them apart if you build one.
+In Thailand, yellow is widely linked with the monarchy, so some people may read your brand that way. This is a caution to weigh, not a rule against the colour.
+In Thailand, red or yellow used alone has stood for political movements since 2005, so some people may read your brand that way. This is a caution to weigh, not a rule against the colour.
+Main colour
+On light
+#785A00
+Copy #785A00
+On dark
+#D49F00
+Copy #D49F00
+Text on it
+On light
+#FFFFFF
+Copy #FFFFFF
+On dark
+#16151D
+Copy #16151D
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
+Background
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
+The text, line and background colours are worked out by rules from your brand's personality, not by AI.
+Give your own colour
+Compared with competitors' colours
 Not
 crowded
 among
 your
-competitors
-Passed
-Out
-of
-the
-warning,
-error,
-success
-and
-info
-families
-Not passed
-Text
-can
-sit
-on
-it:
-white
-text
-gives
-6.44 to 1,
-needs
-4.5
-Passed
-Stands
-out
-from
-the
-background,
-Light:
-5.818 to 1,
-needs
-3
-Passed
-Stands
-out
-from
-the
-background,
-Dark:
-2.719 to 1,
-needs
-3
-Not passed
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
-Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Worked out by fixed rules from what you gave. Not decided by AI.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-Colours
-you
-gave,
-typed
-or
-measured
-from
-an
-image
-you
-chose.
-ORIVILO
-did
-not
-look
-them
-up.
-Change competitors' colours
-Crowded colour families
-Near black, Orange, and Violet
-A colour family counts as crowded when two or more of the brands you gave share it."
+competitors"
 `;
 
 exports[`the words of the node views, en > colour own caution color read > en: colour own caution color read 1`] = `
 "Colour
 Given by you
-Signature colour family
-Your
-own
-choice,
-and
-your
-brand's
-colour.
-The
-rules
-did
-not
-pick
-it.
+Main colour
 #785A00
-Colour family: Yellow
-In
-Thailand,
-yellow
-is
-widely
-linked
-with
-the
-monarchy,
-so
-some
-people
-may
-read
-your
-brand
-that
-way.
-This
-is
-a
-caution
-to
-weigh,
-not
-a
-rule
-against
-the
-colour.
-Source:
-ORIVILO's
-research
-note
-on
-Thai
-colour
-culture
-(K-0040),
-confidence 0.7, from
-one
-news
-report
-and
-one
-explainer.
-In
-Thailand,
-red
-or
-yellow
-used
-alone
-has
-stood
-for
-political
-movements
-since 2005, so
-some
-people
-may
-read
-your
-brand
-that
-way.
-This
-is
-a
-caution
-to
-weigh,
-not
-a
-rule
-against
-the
-colour.
-Source:
-ORIVILO's
-research
-note
-on
-Thai
-colour
-culture
-(K-0040),
-confidence 0.7, from
-one
-news
-report
-and
-one
-explainer.
-ORIVILO
-cannot
-build
-a
-full
-set
-of
-colours
-from
-your
-colour
-yet,
-so
-it
-shows
-the
-checks
-for
-this
-one
-colour.
+This is close to status colours in apps. Keep them apart if you build one.
+In Thailand, yellow is widely linked with the monarchy, so some people may read your brand that way. This is a caution to weigh, not a rule against the colour.
+In Thailand, red or yellow used alone has stood for political movements since 2005, so some people may read your brand that way. This is a caution to weigh, not a rule against the colour.
+Main colour
+On light
+#785A00
+Copy #785A00
+On dark
+#D49F00
+Copy #D49F00
+Text on it
+On light
+#FFFFFF
+Copy #FFFFFF
+On dark
+#16151D
+Copy #16151D
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
+Background
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
+The text, line and background colours are worked out by rules from your brand's personality, not by AI.
+Compared with competitors' colours
 Not
 crowded
 among
 your
-competitors
-Passed
-Out
-of
-the
-warning,
-error,
-success
-and
-info
-families
-Not passed
-Text
-can
-sit
-on
-it:
-white
-text
-gives
-6.44 to 1,
-needs
-4.5
-Passed
-Stands
-out
-from
-the
-background,
-Light:
-5.818 to 1,
-needs
-3
-Passed
-Stands
-out
-from
-the
-background,
-Dark:
-2.719 to 1,
-needs
-3
-Not passed
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
-Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Worked out by fixed rules from what you gave. Not decided by AI.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-Colours
-you
-gave,
-typed
-or
-measured
-from
-an
-image
-you
-chose.
-ORIVILO
-did
-not
-look
-them
-up.
-Crowded colour families
-Near black, Orange, and Violet
-A colour family counts as crowded when two or more of the brands you gave share it."
+competitors"
 `;
 
 exports[`the words of the node views, en > colour own caution core-idea controls > en: colour own caution core-idea controls 1`] = `
@@ -3389,274 +2253,122 @@ Worked out by fixed rules from what you gave. Not decided by AI."
 exports[`the words of the node views, en > colour own color controls > en: colour own color controls 1`] = `
 "Colour
 Given by you
-Signature colour family
-Your
-own
-choice,
-and
-your
-brand's
-colour.
-The
-rules
-did
-not
-pick
-it.
+Main colour
 #7A22C7
-Colour family: Violet
-ORIVILO
-cannot
-build
-a
-full
-set
-of
-colours
-from
-your
-colour
-yet,
-so
-it
-shows
-the
-checks
-for
-this
-one
-colour.
-Not
-crowded
-among
-your
-competitors
-Not passed
 Violet: 3 of the competitors you gave use it.
-Out
-of
-the
-warning,
-error,
-success
-and
-info
-families
-Passed
+Main colour
+On light
+#7A22C7
+Copy #7A22C7
+On dark
+#C191EC
+Copy #C191EC
+Text on it
+On light
+#FFFFFF
+Copy #FFFFFF
+On dark
+#16151D
+Copy #16151D
 Text
-can
-sit
-on
-it:
-white
-text
-gives
-7.289 to 1,
-needs
-4.5
-Passed
-Stands
-out
-from
-the
-background,
-Light:
-6.611 to 1,
-needs
-3
-Passed
-Stands
-out
-from
-the
-background,
-Dark:
-2.486 to 1,
-needs
-3
-Not passed
-Greys
-Near neutral greys
-Warm at 3 of 5 sets the greys.
-Rule: color.neutral.near
+On light
+#16151D
+Copy #16151D
+On dark
+#F2F1EC
+Copy #F2F1EC
+Grey text
+On light
+#5B5A66
+Copy #5B5A66
+On dark
+#A9A7B3
+Copy #A9A7B3
+Lines
+On light
+#E3E2DC
+Copy #E3E2DC
+On dark
+#2B2A36
+Copy #2B2A36
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Worked out by fixed rules from what you gave. Not decided by AI.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-Colours
+On light
+#F4F4F0
+Copy #F4F4F0
+On dark
+#16151D
+Copy #16151D
+The text, line and background colours are worked out by rules from your brand's personality, not by AI.
+Give your own colour
+Compared with competitors' colours
+Violet:
+3 of
+the
+competitors
 you
-gave,
-typed
-or
-measured
-from
-an
-image
-you
-chose.
-ORIVILO
-did
-not
-look
-them
-up.
-Change competitors' colours
-Crowded colour families
-Near black, Orange, and Violet
-A colour family counts as crowded when two or more of the brands you gave share it."
+gave
+use
+it."
 `;
 
 exports[`the words of the node views, en > colour own color read > en: colour own color read 1`] = `
 "Colour
 Given by you
-Signature colour family
-Your
-own
-choice,
-and
-your
-brand's
-colour.
-The
-rules
-did
-not
-pick
-it.
+Main colour
 #7A22C7
-Colour family: Violet
-ORIVILO
-cannot
-build
-a
-full
-set
-of
-colours
-from
-your
-colour
-yet,
-so
-it
-shows
-the
-checks
-for
-this
-one
-colour.
-Not
-crowded
-among
-your
-competitors
-Not passed
 Violet: 3 of the competitors you gave use it.
-Out
-of
-the
-warning,
-error,
-success
-and
-info
-families
-Passed
+Main colour
+On light
+#7A22C7
+Copy #7A22C7
+On dark
+#C191EC
+Copy #C191EC
+Text on it
+On light
+#FFFFFF
+Copy #FFFFFF
+On dark
+#16151D
+Copy #16151D
 Text
-can
-sit
-on
-it:
-white
-text
-gives
-7.289 to 1,
-needs
-4.5
-Passed
-Stands
-out
-from
-the
-background,
-Light:
-6.611 to 1,
-needs
-3
-Passed
-Stands
-out
-from
-the
-background,
-Dark:
-2.486 to 1,
-needs
-3
-Not passed
-Greys
-Near neutral greys
-Warm at 3 of 5 sets the greys.
-Rule: color.neutral.near
+On light
+#16151D
+Copy #16151D
+On dark
+#F2F1EC
+Copy #F2F1EC
+Grey text
+On light
+#5B5A66
+Copy #5B5A66
+On dark
+#A9A7B3
+Copy #A9A7B3
+Lines
+On light
+#E3E2DC
+Copy #E3E2DC
+On dark
+#2B2A36
+Copy #2B2A36
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Worked out by fixed rules from what you gave. Not decided by AI.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-Colours
+On light
+#F4F4F0
+Copy #F4F4F0
+On dark
+#16151D
+Copy #16151D
+The text, line and background colours are worked out by rules from your brand's personality, not by AI.
+Compared with competitors' colours
+Violet:
+3 of
+the
+competitors
 you
-gave,
-typed
-or
-measured
-from
-an
-image
-you
-chose.
-ORIVILO
-did
-not
-look
-them
-up.
-Crowded colour families
-Near black, Orange, and Violet
-A colour family counts as crowded when two or more of the brands you gave share it."
+gave
+use
+it."
 `;
 
 exports[`the words of the node views, en > colour own core-idea controls > en: colour own core-idea controls 1`] = `
@@ -3832,296 +2544,76 @@ Set for now. Answer the question to settle it."
 
 exports[`the words of the node views, en > colour partly color controls > en: colour partly color controls 1`] = `
 "Colour
-Partly worked out by fixed rules
-Checks run before any colour is shown
-The
-signature
-colour's
-family
-is
-not
-crowded
-among
-your
-competitors
-Not run: there is no signature colour yet
-The
-same
-input
-gives
-the
-same
-colours,
-in
-any
-order
-Passed
-Every
-decision
-and
-every
-colour
-names
-its
-rule
-and
-its
-reason
-Passed
-No
-colour
-is
-filled
-in
-for
-a
-decision
-that
-is
-still
-open
-Passed
-The
-signature
-colour
-stays
-out
-of
-the
-warning,
-error,
-success
-and
-info
-families
-Not run: there is no signature colour yet
-Text
-contrast
-of
-4.5 to 1
-or
-more:
-32 checks
-in
-light
-and
-dark
-Passed
-Control
-and
-shape
-contrast
-of
-3 to 1
-or
-more:
-12 checks
-in
-light
-and
-dark
-Passed
-Signature colour family
-The signature colour waits for your competitors' colours.
-The 15 colours
-that
-follow
-the
-signature
-colour,
-such
-as
-buttons
-and
-links,
-wait
-for
-it.
+No main colour yet
 Give your own colour
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Colours by role
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
+Background
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > colour partly color read > en: colour partly color read 1`] = `
 "Colour
-Partly worked out by fixed rules
-Checks run before any colour is shown
-The
-signature
-colour's
-family
-is
-not
-crowded
-among
-your
-competitors
-Not run: there is no signature colour yet
-The
-same
-input
-gives
-the
-same
-colours,
-in
-any
-order
-Passed
-Every
-decision
-and
-every
-colour
-names
-its
-rule
-and
-its
-reason
-Passed
-No
-colour
-is
-filled
-in
-for
-a
-decision
-that
-is
-still
-open
-Passed
-The
-signature
-colour
-stays
-out
-of
-the
-warning,
-error,
-success
-and
-info
-families
-Not run: there is no signature colour yet
-Text
-contrast
-of
-4.5 to 1
-or
-more:
-32 checks
-in
-light
-and
-dark
-Passed
-Control
-and
-shape
-contrast
-of
-3 to 1
-or
-more:
-12 checks
-in
-light
-and
-dark
-Passed
-Signature colour family
-The signature colour waits for your competitors' colours.
-The 15 colours
-that
-follow
-the
-signature
-colour,
-such
-as
-buttons
-and
-links,
-wait
-for
-it.
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
+No main colour yet
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Colours by role
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
+Background
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-Nothing given yet"
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > colour partly core-idea controls > en: colour partly core-idea controls 1`] = `
@@ -4300,111 +2792,60 @@ exports[`the words of the node views, en > colour provisional color controls > e
 Worked out by a fixed rule
 Provisional. This rests on a step you skipped.
 Rests on: Positioning
-Checks run before any colour is shown
-Passed
-Signature colour family
+Main colour
 Lime
-Light
+This colour is faint on a light background. Do not use it for text or thin lines.
+Main colour
+On light
 #D9F66F
-Dark
+Copy #D9F66F
+On dark
 #D9F66F
-Bold at 4 of 5 and warm at 4 of 5 point to Lime, and Lime is not crowded among the colours you gave.
-Rule: color.signature.lime-warm
-The
-signature
-colour
-is
-kept
-for
-the
-brand
-itself.
-Buttons,
-links,
-selected
-items
-and
-keyboard
-focus
-use
-a
-second
-colour,
-paired
-with
-it.
-Give your own colour
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
+Copy #D9F66F
+Text on it
+On light
+#16151D
+Copy #16151D
+On dark
+#16151D
+Copy #16151D
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Colours by role
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-Colours
-you
-gave,
-typed
-or
-measured
-from
-an
-image
-you
-chose.
-ORIVILO
-did
-not
-look
-them
-up.
-Change competitors' colours
-Crowded colour families
-Near black, Orange, and Violet
-A colour family counts as crowded when two or more of the brands you gave share it."
+Give your own colour
+Compared with competitors' colours
+Not
+crowded
+among
+your
+competitors
+All the colours and where they came from"
 `;
 
 exports[`the words of the node views, en > colour provisional color read > en: colour provisional color read 1`] = `
@@ -4412,109 +2853,59 @@ exports[`the words of the node views, en > colour provisional color read > en: c
 Worked out by a fixed rule
 Provisional. This rests on a step you skipped.
 Rests on: Positioning
-Checks run before any colour is shown
-Passed
-Signature colour family
+Main colour
 Lime
-Light
+This colour is faint on a light background. Do not use it for text or thin lines.
+Main colour
+On light
 #D9F66F
-Dark
+Copy #D9F66F
+On dark
 #D9F66F
-Bold at 4 of 5 and warm at 4 of 5 point to Lime, and Lime is not crowded among the colours you gave.
-Rule: color.signature.lime-warm
-The
-signature
-colour
-is
-kept
-for
-the
-brand
-itself.
-Buttons,
-links,
-selected
-items
-and
-keyboard
-focus
-use
-a
-second
-colour,
-paired
-with
-it.
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
+Copy #D9F66F
+Text on it
+On light
+#16151D
+Copy #16151D
+On dark
+#16151D
+Copy #16151D
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Colours by role
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-Colours
-you
-gave,
-typed
-or
-measured
-from
-an
-image
-you
-chose.
-ORIVILO
-did
-not
-look
-them
-up.
-Crowded colour families
-Near black, Orange, and Violet
-A colour family counts as crowded when two or more of the brands you gave share it."
+Compared with competitors' colours
+Not
+crowded
+among
+your
+competitors
+All the colours and where they came from"
 `;
 
 exports[`the words of the node views, en > colour provisional core-idea controls > en: colour provisional core-idea controls 1`] = `
@@ -4692,220 +3083,119 @@ exports[`the words of the node views, en > colour unchecked color controls > en:
 "Colour
 Worked out by a fixed rule
 Not yet checked against: Positioning
-Checks run before any colour is shown
-Passed
-Signature colour family
+Main colour
 Lime
-Light
+This colour is faint on a light background. Do not use it for text or thin lines.
+Main colour
+On light
 #D9F66F
-Dark
+Copy #D9F66F
+On dark
 #D9F66F
-Bold at 4 of 5 and warm at 4 of 5 point to Lime, and Lime is not crowded among the colours you gave.
-Rule: color.signature.lime-warm
-The
-signature
-colour
-is
-kept
-for
-the
-brand
-itself.
-Buttons,
-links,
-selected
-items
-and
-keyboard
-focus
-use
-a
-second
-colour,
-paired
-with
-it.
-Give your own colour
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
+Copy #D9F66F
+Text on it
+On light
+#16151D
+Copy #16151D
+On dark
+#16151D
+Copy #16151D
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Colours by role
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-Colours
-you
-gave,
-typed
-or
-measured
-from
-an
-image
-you
-chose.
-ORIVILO
-did
-not
-look
-them
-up.
-Change competitors' colours
-Crowded colour families
-Near black, Orange, and Violet
-A colour family counts as crowded when two or more of the brands you gave share it."
+Give your own colour
+Compared with competitors' colours
+Not
+crowded
+among
+your
+competitors
+All the colours and where they came from"
 `;
 
 exports[`the words of the node views, en > colour unchecked color read > en: colour unchecked color read 1`] = `
 "Colour
 Worked out by a fixed rule
 Not yet checked against: Positioning
-Checks run before any colour is shown
-Passed
-Signature colour family
+Main colour
 Lime
-Light
+This colour is faint on a light background. Do not use it for text or thin lines.
+Main colour
+On light
 #D9F66F
-Dark
+Copy #D9F66F
+On dark
 #D9F66F
-Bold at 4 of 5 and warm at 4 of 5 point to Lime, and Lime is not crowded among the colours you gave.
-Rule: color.signature.lime-warm
-The
-signature
-colour
-is
-kept
-for
-the
-brand
-itself.
-Buttons,
-links,
-selected
-items
-and
-keyboard
-focus
-use
-a
-second
-colour,
-paired
-with
-it.
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
+Copy #D9F66F
+Text on it
+On light
+#16151D
+Copy #16151D
+On dark
+#16151D
+Copy #16151D
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Colours by role
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-Colours
-you
-gave,
-typed
-or
-measured
-from
-an
-image
-you
-chose.
-ORIVILO
-did
-not
-look
-them
-up.
-Crowded colour families
-Near black, Orange, and Violet
-A colour family counts as crowded when two or more of the brands you gave share it."
+Compared with competitors' colours
+Not
+crowded
+among
+your
+competitors
+All the colours and where they came from"
 `;
 
 exports[`the words of the node views, en > colour unchecked core-idea controls > en: colour unchecked core-idea controls 1`] = `
@@ -5078,28 +3368,35 @@ Set for now. Answer the question to settle it."
 exports[`the words of the node views, en > colour waits color controls > en: colour waits color controls 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Give your own colour
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > colour waits color read > en: colour waits color read 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > colour waits core-idea controls > en: colour waits core-idea controls 1`] = `
@@ -5243,28 +3540,35 @@ Set for now. Answer the question to settle it."
 exports[`the words of the node views, en > core idea alone color controls > en: core idea alone color controls 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Give your own colour
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > core idea alone color read > en: core idea alone color read 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > core idea alone core-idea controls > en: core idea alone core-idea controls 1`] = `
@@ -5413,28 +3717,35 @@ Set for now. Answer the question to settle it."
 exports[`the words of the node views, en > core idea color controls > en: core idea color controls 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Give your own colour
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > core idea color read > en: core idea color read 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > core idea core-idea controls > en: core idea core-idea controls 1`] = `
@@ -5562,9 +3873,23 @@ Nothing given yet"
 
 exports[`the words of the node views, en > editor color lineup > en: editor color lineup 1`] = `
 "Colour
-Partly worked out by fixed rules
+No main colour yet
 Which brands do customers compare you with, and what is the main colour of each?
 A colour family counts as crowded when two or more of the brands you gave share it.
+Your
+colour
+is
+compared
+with
+the
+brands
+you
+save
+here.
+The
+colour
+itself
+stays.
 The
 brand's
 app
@@ -5614,113 +3939,62 @@ Cancel"
 exports[`the words of the node views, en > editor color own > en: editor color own 1`] = `
 "Colour
 Worked out by a fixed rule
-Checks run before any colour is shown
-Passed
-Signature colour family
+Main colour
 Lime
-Light
+This colour is faint on a light background. Do not use it for text or thin lines.
+Main colour
+On light
 #D9F66F
-Dark
+Copy #D9F66F
+On dark
 #D9F66F
-Bold at 4 of 5 and warm at 4 of 5 point to Lime, and Lime is not crowded among the colours you gave.
-Rule: color.signature.lime-warm
-The
-signature
-colour
-is
-kept
-for
-the
-brand
-itself.
-Buttons,
-links,
-selected
-items
-and
-keyboard
-focus
-use
-a
-second
-colour,
-paired
-with
-it.
+Copy #D9F66F
+Text on it
+On light
+#16151D
+Copy #16151D
+On dark
+#16151D
+Copy #16151D
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
+Background
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
+Worked out by fixed rules from what you gave. Not decided by AI.
 Your colour, as # and six characters
 Save my colour
 Cancel
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
-Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Colours by role
-Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-Colours
-you
-gave,
-typed
-or
-measured
-from
-an
-image
-you
-chose.
-ORIVILO
-did
-not
-look
-them
-up.
-Change competitors' colours
-Crowded colour families
-Near black, Orange, and Violet
-A colour family counts as crowded when two or more of the brands you gave share it."
+Compared with competitors' colours
+Not
+crowded
+among
+your
+competitors
+All the colours and where they came from"
 `;
 
 exports[`the words of the node views, en > editor core-idea > en: editor core-idea 1`] = `
@@ -5804,296 +4078,76 @@ Set for now. Answer the question to settle it."
 
 exports[`the words of the node views, en > given color controls > en: given color controls 1`] = `
 "Colour
-Partly worked out by fixed rules
-Checks run before any colour is shown
-The
-signature
-colour's
-family
-is
-not
-crowded
-among
-your
-competitors
-Not run: there is no signature colour yet
-The
-same
-input
-gives
-the
-same
-colours,
-in
-any
-order
-Passed
-Every
-decision
-and
-every
-colour
-names
-its
-rule
-and
-its
-reason
-Passed
-No
-colour
-is
-filled
-in
-for
-a
-decision
-that
-is
-still
-open
-Passed
-The
-signature
-colour
-stays
-out
-of
-the
-warning,
-error,
-success
-and
-info
-families
-Not run: there is no signature colour yet
-Text
-contrast
-of
-4.5 to 1
-or
-more:
-32 checks
-in
-light
-and
-dark
-Passed
-Control
-and
-shape
-contrast
-of
-3 to 1
-or
-more:
-12 checks
-in
-light
-and
-dark
-Passed
-Signature colour family
-The signature colour waits for your competitors' colours.
-The 15 colours
-that
-follow
-the
-signature
-colour,
-such
-as
-buttons
-and
-links,
-wait
-for
-it.
+No main colour yet
 Give your own colour
-Greys
-Warm greys
-Warm at 5 of 5 sets the greys.
-Rule: color.neutral.warm
 Background
-Bright white
-Premium at 1 of 5 sets the background.
-Rule: color.canvas.bright
-Colours by role
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
+Background
+On light
+#FFFFFF
+Copy #FFFFFF
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > given color read > en: given color read 1`] = `
 "Colour
-Partly worked out by fixed rules
-Checks run before any colour is shown
-The
-signature
-colour's
-family
-is
-not
-crowded
-among
-your
-competitors
-Not run: there is no signature colour yet
-The
-same
-input
-gives
-the
-same
-colours,
-in
-any
-order
-Passed
-Every
-decision
-and
-every
-colour
-names
-its
-rule
-and
-its
-reason
-Passed
-No
-colour
-is
-filled
-in
-for
-a
-decision
-that
-is
-still
-open
-Passed
-The
-signature
-colour
-stays
-out
-of
-the
-warning,
-error,
-success
-and
-info
-families
-Not run: there is no signature colour yet
-Text
-contrast
-of
-4.5 to 1
-or
-more:
-32 checks
-in
-light
-and
-dark
-Passed
-Control
-and
-shape
-contrast
-of
-3 to 1
-or
-more:
-12 checks
-in
-light
-and
-dark
-Passed
-Signature colour family
-The signature colour waits for your competitors' colours.
-The 15 colours
-that
-follow
-the
-signature
-colour,
-such
-as
-buttons
-and
-links,
-wait
-for
-it.
-Greys
-Warm greys
-Warm at 5 of 5 sets the greys.
-Rule: color.neutral.warm
+No main colour yet
 Background
-Bright white
-Premium at 1 of 5 sets the background.
-Rule: color.canvas.bright
-Colours by role
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
+Background
+On light
+#FFFFFF
+Copy #FFFFFF
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-Nothing given yet"
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > given core-idea controls > en: given core-idea controls 1`] = `
@@ -6271,298 +4325,78 @@ Nothing given yet"
 
 exports[`the words of the node views, en > given unchecked color controls > en: given unchecked color controls 1`] = `
 "Colour
-Partly worked out by fixed rules
+No main colour yet
 Not yet checked against: Positioning
-Checks run before any colour is shown
-The
-signature
-colour's
-family
-is
-not
-crowded
-among
-your
-competitors
-Not run: there is no signature colour yet
-The
-same
-input
-gives
-the
-same
-colours,
-in
-any
-order
-Passed
-Every
-decision
-and
-every
-colour
-names
-its
-rule
-and
-its
-reason
-Passed
-No
-colour
-is
-filled
-in
-for
-a
-decision
-that
-is
-still
-open
-Passed
-The
-signature
-colour
-stays
-out
-of
-the
-warning,
-error,
-success
-and
-info
-families
-Not run: there is no signature colour yet
-Text
-contrast
-of
-4.5 to 1
-or
-more:
-32 checks
-in
-light
-and
-dark
-Passed
-Control
-and
-shape
-contrast
-of
-3 to 1
-or
-more:
-12 checks
-in
-light
-and
-dark
-Passed
-Signature colour family
-The signature colour waits for your competitors' colours.
-The 15 colours
-that
-follow
-the
-signature
-colour,
-such
-as
-buttons
-and
-links,
-wait
-for
-it.
 Give your own colour
-Greys
-Warm greys
-Warm at 5 of 5 sets the greys.
-Rule: color.neutral.warm
 Background
-Bright white
-Premium at 1 of 5 sets the background.
-Rule: color.canvas.bright
-Colours by role
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
+Background
+On light
+#FFFFFF
+Copy #FFFFFF
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > given unchecked color read > en: given unchecked color read 1`] = `
 "Colour
-Partly worked out by fixed rules
+No main colour yet
 Not yet checked against: Positioning
-Checks run before any colour is shown
-The
-signature
-colour's
-family
-is
-not
-crowded
-among
-your
-competitors
-Not run: there is no signature colour yet
-The
-same
-input
-gives
-the
-same
-colours,
-in
-any
-order
-Passed
-Every
-decision
-and
-every
-colour
-names
-its
-rule
-and
-its
-reason
-Passed
-No
-colour
-is
-filled
-in
-for
-a
-decision
-that
-is
-still
-open
-Passed
-The
-signature
-colour
-stays
-out
-of
-the
-warning,
-error,
-success
-and
-info
-families
-Not run: there is no signature colour yet
-Text
-contrast
-of
-4.5 to 1
-or
-more:
-32 checks
-in
-light
-and
-dark
-Passed
-Control
-and
-shape
-contrast
-of
-3 to 1
-or
-more:
-12 checks
-in
-light
-and
-dark
-Passed
-Signature colour family
-The signature colour waits for your competitors' colours.
-The 15 colours
-that
-follow
-the
-signature
-colour,
-such
-as
-buttons
-and
-links,
-wait
-for
-it.
-Greys
-Warm greys
-Warm at 5 of 5 sets the greys.
-Rule: color.neutral.warm
 Background
-Bright white
-Premium at 1 of 5 sets the background.
-Rule: color.canvas.bright
-Colours by role
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
+Background
+On light
+#FFFFFF
+Copy #FFFFFF
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-Nothing given yet"
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > given unchecked core-idea controls > en: given unchecked core-idea controls 1`] = `
@@ -6737,28 +4571,35 @@ Worked out from your answer: this brand does not sit above or below other brands
 exports[`the words of the node views, en > logo asks color controls > en: logo asks color controls 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Give your own colour
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > logo asks color read > en: logo asks color read 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > logo asks core-idea controls > en: logo asks core-idea controls 1`] = `
@@ -7160,28 +5001,35 @@ Worked out from your answer: this brand does not sit above or below other brands
 exports[`the words of the node views, en > logo long yes color controls > en: logo long yes color controls 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Give your own colour
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > logo long yes color read > en: logo long yes color read 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > logo long yes core-idea controls > en: logo long yes core-idea controls 1`] = `
@@ -7339,28 +5187,35 @@ Worked out from your answer: this brand does not sit above or below other brands
 exports[`the words of the node views, en > logo no color controls > en: logo no color controls 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Give your own colour
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > logo no color read > en: logo no color read 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > logo no core-idea controls > en: logo no core-idea controls 1`] = `
@@ -8644,28 +6499,35 @@ Worked out from your answer: this brand does not sit above or below other brands
 exports[`the words of the node views, en > logo waits color controls > en: logo waits color controls 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Give your own colour
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > logo waits color read > en: logo waits color read 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > logo waits core-idea controls > en: logo waits core-idea controls 1`] = `
@@ -8807,28 +6669,35 @@ Worked out from your answer: this brand does not sit above or below other brands
 exports[`the words of the node views, en > logo yes color controls > en: logo yes color controls 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Give your own colour
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > logo yes color read > en: logo yes color read 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > logo yes core-idea controls > en: logo yes core-idea controls 1`] = `
@@ -8986,28 +6855,35 @@ Set for now. Answer the question to settle it."
 exports[`the words of the node views, en > name color controls > en: name color controls 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Give your own colour
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > name color read > en: name color read 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > name core-idea controls > en: name core-idea controls 1`] = `
@@ -9155,28 +7031,35 @@ Set for now. Answer the question to settle it."
 exports[`the words of the node views, en > open color controls > en: open color controls 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Give your own colour
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > open color read > en: open color read 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > open core-idea controls > en: open core-idea controls 1`] = `
@@ -10881,31 +8764,16 @@ Set for now. Answer the question to settle it."
 
 exports[`the words of the node views, en > skipped color controls > en: skipped color controls 1`] = `
 "Colour
-Waits for your answer
-Describe the brand's personality to work out the colours: the colour rules read it.
-Signature colour family
-The signature colour waits for your competitors' colours.
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+No main colour yet
+Give your own colour
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > skipped color read > en: skipped color read 1`] = `
 "Colour
-Waits for your answer
-Describe the brand's personality to work out the colours: the colour rules read it.
-Signature colour family
-The signature colour waits for your competitors' colours.
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet"
+No main colour yet
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > skipped core-idea controls > en: skipped core-idea controls 1`] = `
@@ -11178,296 +9046,76 @@ Set for now. Answer the question to settle it."
 
 exports[`the words of the node views, en > typography asks color controls > en: typography asks color controls 1`] = `
 "Colour
-Partly worked out by fixed rules
-Checks run before any colour is shown
-The
-signature
-colour's
-family
-is
-not
-crowded
-among
-your
-competitors
-Not run: there is no signature colour yet
-The
-same
-input
-gives
-the
-same
-colours,
-in
-any
-order
-Passed
-Every
-decision
-and
-every
-colour
-names
-its
-rule
-and
-its
-reason
-Passed
-No
-colour
-is
-filled
-in
-for
-a
-decision
-that
-is
-still
-open
-Passed
-The
-signature
-colour
-stays
-out
-of
-the
-warning,
-error,
-success
-and
-info
-families
-Not run: there is no signature colour yet
-Text
-contrast
-of
-4.5 to 1
-or
-more:
-32 checks
-in
-light
-and
-dark
-Passed
-Control
-and
-shape
-contrast
-of
-3 to 1
-or
-more:
-12 checks
-in
-light
-and
-dark
-Passed
-Signature colour family
-The signature colour waits for your competitors' colours.
-The 15 colours
-that
-follow
-the
-signature
-colour,
-such
-as
-buttons
-and
-links,
-wait
-for
-it.
+No main colour yet
 Give your own colour
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Colours by role
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
+Background
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > typography asks color read > en: typography asks color read 1`] = `
 "Colour
-Partly worked out by fixed rules
-Checks run before any colour is shown
-The
-signature
-colour's
-family
-is
-not
-crowded
-among
-your
-competitors
-Not run: there is no signature colour yet
-The
-same
-input
-gives
-the
-same
-colours,
-in
-any
-order
-Passed
-Every
-decision
-and
-every
-colour
-names
-its
-rule
-and
-its
-reason
-Passed
-No
-colour
-is
-filled
-in
-for
-a
-decision
-that
-is
-still
-open
-Passed
-The
-signature
-colour
-stays
-out
-of
-the
-warning,
-error,
-success
-and
-info
-families
-Not run: there is no signature colour yet
-Text
-contrast
-of
-4.5 to 1
-or
-more:
-32 checks
-in
-light
-and
-dark
-Passed
-Control
-and
-shape
-contrast
-of
-3 to 1
-or
-more:
-12 checks
-in
-light
-and
-dark
-Passed
-Signature colour family
-The signature colour waits for your competitors' colours.
-The 15 colours
-that
-follow
-the
-signature
-colour,
-such
-as
-buttons
-and
-links,
-wait
-for
-it.
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
+No main colour yet
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Colours by role
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
+Background
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-Nothing given yet"
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > typography asks core-idea controls > en: typography asks core-idea controls 1`] = `
@@ -11643,296 +9291,76 @@ Set for now. Answer the question to settle it."
 
 exports[`the words of the node views, en > typography decided color controls > en: typography decided color controls 1`] = `
 "Colour
-Partly worked out by fixed rules
-Checks run before any colour is shown
-The
-signature
-colour's
-family
-is
-not
-crowded
-among
-your
-competitors
-Not run: there is no signature colour yet
-The
-same
-input
-gives
-the
-same
-colours,
-in
-any
-order
-Passed
-Every
-decision
-and
-every
-colour
-names
-its
-rule
-and
-its
-reason
-Passed
-No
-colour
-is
-filled
-in
-for
-a
-decision
-that
-is
-still
-open
-Passed
-The
-signature
-colour
-stays
-out
-of
-the
-warning,
-error,
-success
-and
-info
-families
-Not run: there is no signature colour yet
-Text
-contrast
-of
-4.5 to 1
-or
-more:
-32 checks
-in
-light
-and
-dark
-Passed
-Control
-and
-shape
-contrast
-of
-3 to 1
-or
-more:
-12 checks
-in
-light
-and
-dark
-Passed
-Signature colour family
-The signature colour waits for your competitors' colours.
-The 15 colours
-that
-follow
-the
-signature
-colour,
-such
-as
-buttons
-and
-links,
-wait
-for
-it.
+No main colour yet
 Give your own colour
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Colours by role
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
+Background
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > typography decided color read > en: typography decided color read 1`] = `
 "Colour
-Partly worked out by fixed rules
-Checks run before any colour is shown
-The
-signature
-colour's
-family
-is
-not
-crowded
-among
-your
-competitors
-Not run: there is no signature colour yet
-The
-same
-input
-gives
-the
-same
-colours,
-in
-any
-order
-Passed
-Every
-decision
-and
-every
-colour
-names
-its
-rule
-and
-its
-reason
-Passed
-No
-colour
-is
-filled
-in
-for
-a
-decision
-that
-is
-still
-open
-Passed
-The
-signature
-colour
-stays
-out
-of
-the
-warning,
-error,
-success
-and
-info
-families
-Not run: there is no signature colour yet
-Text
-contrast
-of
-4.5 to 1
-or
-more:
-32 checks
-in
-light
-and
-dark
-Passed
-Control
-and
-shape
-contrast
-of
-3 to 1
-or
-more:
-12 checks
-in
-light
-and
-dark
-Passed
-Signature colour family
-The signature colour waits for your competitors' colours.
-The 15 colours
-that
-follow
-the
-signature
-colour,
-such
-as
-buttons
-and
-links,
-wait
-for
-it.
-Greys
-Warm greys
-Warm at 4 of 5 sets the greys.
-Rule: color.neutral.warm
+No main colour yet
 Background
-Soft off-white, with white cards on it
-Premium at 4 of 5 sets the background.
-Rule: color.canvas.soft
-Colours by role
+Text
+On light
+#1C1915
+Copy #1C1915
+On dark
+#F4F0EA
+Copy #F4F0EA
+Grey text
+On light
+#5E5850
+Copy #5E5850
+On dark
+#ADA59A
+Copy #ADA59A
+Lines
+On light
+#E5DED3
+Copy #E5DED3
+On dark
+#332E27
+Copy #332E27
+Background
+On light
+#F6F3EE
+Copy #F6F3EE
+On dark
+#1C1915
+Copy #1C1915
 Worked out by fixed rules from what you gave. Not decided by AI.
-Every
-value
-comes
-from
-a
-colour
-set
-ORIVILO
-picked
-and
-checked
-in
-advance.
-The
-rules
-choose
-the
-set;
-they
-do
-not
-make
-up
-colours.
-The thresholds and the candidate colour families are ORIVILO's working rules, not a tested method.
-Competitors' main colours
-Nothing given yet"
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > typography decided core-idea controls > en: typography decided core-idea controls 1`] = `
@@ -12127,31 +9555,16 @@ Set for now. Answer the question to settle it."
 
 exports[`the words of the node views, en > typography provisional color controls > en: typography provisional color controls 1`] = `
 "Colour
-Waits for your answer
-Describe the brand's personality to work out the colours: the colour rules read it.
-Signature colour family
-The signature colour waits for your competitors' colours.
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+No main colour yet
+Give your own colour
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > typography provisional color read > en: typography provisional color read 1`] = `
 "Colour
-Waits for your answer
-Describe the brand's personality to work out the colours: the colour rules read it.
-Signature colour family
-The signature colour waits for your competitors' colours.
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet"
+No main colour yet
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > typography provisional core-idea controls > en: typography provisional core-idea controls 1`] = `
@@ -12331,28 +9744,35 @@ Set for now. Answer the question to settle it."
 exports[`the words of the node views, en > typography waits color controls > en: typography waits color controls 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Give your own colour
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > typography waits color read > en: typography waits color read 1`] = `
 "Colour
 Waits for Brand personality
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > typography waits core-idea controls > en: typography waits core-idea controls 1`] = `
@@ -12494,28 +9914,35 @@ Nothing given yet"
 exports[`the words of the node views, en > waiting color controls > en: waiting color controls 1`] = `
 "Colour
 Waits for Positioning
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet
-Give competitors' colours"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Give your own colour
+Compare with competitors' colours (optional)
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > waiting color read > en: waiting color read 1`] = `
 "Colour
 Waits for Positioning
-Signature colour family
-Nothing given yet
-Greys
-Nothing given yet
-Background
-Nothing given yet
-Competitors' main colours
-Nothing given yet"
+Describe
+your
+brand's
+personality
+first,
+then
+AI
+can
+suggest
+colours.
+Not compared with competitors yet"
 `;
 
 exports[`the words of the node views, en > waiting core-idea controls > en: waiting core-idea controls 1`] = `
@@ -12651,123 +10078,110 @@ exports[`the words of the node views, th > all decided architecture read > th: a
 exports[`the words of the node views, th > all decided color controls > th: all decided color controls 1`] = `
 "สี
 ได้จากกฎที่กำหนดไว้
-การตรวจที่ทำก่อนแสดงสี
-ผ่าน
-กลุ่มสีประจำแบรนด์
+สีหลัก
 เขียวมะนาว
-โหมดสว่าง
+สีนี้จางเมื่ออยู่บนพื้นสว่าง อย่าใช้กับตัวอักษรหรือเส้นบาง
+สีหลัก
+บนพื้นสว่าง
 #D9F66F
-โหมดมืด
+คัดลอก #D9F66F
+บนพื้นเข้ม
 #D9F66F
-ความโดดเด่นระดับ 4 จาก 5 และความอบอุ่นระดับ 4 จาก 5 ชี้ไปที่กลุ่มสี เขียวมะนาว และกลุ่มสีนี้ไม่ซ้ำกับสีที่คุณระบุ
-กฎ: color.signature.lime-warm
-สีประจำแบรนด์เก็บไว้ใช้กับตัวแบรนด์
-ส่วนปุ่ม
-ลิงก์
-รายการที่เลือก
-และกรอบโฟกัส
-ใช้สีที่สอง
-ซึ่งจับคู่มากับสีประจำแบรนด์
-ระบุสีที่คุณเลือกเอง
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+คัดลอก #D9F66F
+ตัวอักษรบนสีหลัก
+บนพื้นสว่าง
+#16151D
+คัดลอก #16151D
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-สีที่คุณระบุเอง
-ด้วยการพิมพ์
-หรือวัดจากภาพที่คุณเลือก
-ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
-แก้ไขสีของคู่แข่ง
-กลุ่มสีที่ซ้ำกัน
-เกือบดำ ส้ม และม่วง
-กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น"
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง
+ไม่ซ้ำกับคู่แข่งที่คุณระบุ
+สีครบชุดและที่มา"
 `;
 
 exports[`the words of the node views, th > all decided color read > th: all decided color read 1`] = `
 "สี
 ได้จากกฎที่กำหนดไว้
-การตรวจที่ทำก่อนแสดงสี
-ผ่าน
-กลุ่มสีประจำแบรนด์
+สีหลัก
 เขียวมะนาว
-โหมดสว่าง
+สีนี้จางเมื่ออยู่บนพื้นสว่าง อย่าใช้กับตัวอักษรหรือเส้นบาง
+สีหลัก
+บนพื้นสว่าง
 #D9F66F
-โหมดมืด
+คัดลอก #D9F66F
+บนพื้นเข้ม
 #D9F66F
-ความโดดเด่นระดับ 4 จาก 5 และความอบอุ่นระดับ 4 จาก 5 ชี้ไปที่กลุ่มสี เขียวมะนาว และกลุ่มสีนี้ไม่ซ้ำกับสีที่คุณระบุ
-กฎ: color.signature.lime-warm
-สีประจำแบรนด์เก็บไว้ใช้กับตัวแบรนด์
-ส่วนปุ่ม
-ลิงก์
-รายการที่เลือก
-และกรอบโฟกัส
-ใช้สีที่สอง
-ซึ่งจับคู่มากับสีประจำแบรนด์
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+คัดลอก #D9F66F
+ตัวอักษรบนสีหลัก
+บนพื้นสว่าง
+#16151D
+คัดลอก #16151D
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-สีที่คุณระบุเอง
-ด้วยการพิมพ์
-หรือวัดจากภาพที่คุณเลือก
-ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
-กลุ่มสีที่ซ้ำกัน
-เกือบดำ ส้ม และม่วง
-กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น"
+เทียบกับสีคู่แข่ง
+ไม่ซ้ำกับคู่แข่งที่คุณระบุ
+สีครบชุดและที่มา"
 `;
 
 exports[`the words of the node views, th > all decided core-idea controls > th: all decided core-idea controls 1`] = `
@@ -12975,28 +10389,21 @@ exports[`the words of the node views, th > architecture no architecture read > t
 exports[`the words of the node views, th > architecture no color controls > th: architecture no color controls 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > architecture no color read > th: architecture no color read 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > architecture no core-idea controls > th: architecture no core-idea controls 1`] = `
@@ -13136,28 +10543,21 @@ exports[`the words of the node views, th > architecture yes architecture read > 
 exports[`the words of the node views, th > architecture yes color controls > th: architecture yes color controls 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > architecture yes color read > th: architecture yes color read 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > architecture yes core-idea controls > th: architecture yes core-idea controls 1`] = `
@@ -13296,31 +10696,16 @@ exports[`the words of the node views, th > colour asks architecture read > th: c
 
 exports[`the words of the node views, th > colour asks color controls > th: colour asks color controls 1`] = `
 "สี
-รอคำตอบของคุณ
-บอกบุคลิกของแบรนด์ก่อน เพราะกฎสีอ่านค่าจากบุคลิก
-กลุ่มสีประจำแบรนด์
-สีประจำแบรนด์รอสีของคู่แข่งจากคุณ
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+ยังไม่มีสีหลัก
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > colour asks color read > th: colour asks color read 1`] = `
 "สี
-รอคำตอบของคุณ
-บอกบุคลิกของแบรนด์ก่อน เพราะกฎสีอ่านค่าจากบุคลิก
-กลุ่มสีประจำแบรนด์
-สีประจำแบรนด์รอสีของคู่แข่งจากคุณ
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+ยังไม่มีสีหลัก
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > colour asks core-idea controls > th: colour asks core-idea controls 1`] = `
@@ -13488,158 +10873,83 @@ exports[`the words of the node views, th > colour crowded architecture read > th
 
 exports[`the words of the node views, th > colour crowded color controls > th: colour crowded color controls 1`] = `
 "สี
-ได้จากกฎที่กำหนดไว้บางส่วน
-การตรวจที่ทำก่อนแสดงสี
-กลุ่มของสีประจำแบรนด์ไม่ซ้ำกับคู่แข่งที่คุณระบุ
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ข้อมูลเดิมให้สีเดิม
-ไม่ว่าจะเรียงลำดับแบบไหน
-ผ่าน
-ทุกการตัดสินและทุกสีระบุกฎและเหตุผล
-ผ่าน
-ไม่มีการเติมสีให้การตัดสินที่ยังเปิดอยู่
-ผ่าน
-สีประจำแบรนด์ไม่อยู่ในกลุ่มสีแจ้งเตือน
-สีผิดพลาด
-สีสำเร็จ
-และสีข้อมูล
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ตัวอักษรต่างจากพื้นตั้งแต่
-4.5 ต่อ 1:
-ตรวจ 32 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-ขอบและรูปทรงต่างจากพื้นตั้งแต่
-3 ต่อ 1:
-ตรวจ 12 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-กลุ่มสีประจำแบรนด์
-กลุ่มสีตัวเลือกทั้งสองของบุคลิกนี้ คือ เขียวมะนาว และ ฟ้าอมเขียว ซ้ำกับสีที่คุณระบุ จึงยังไม่เลือกสีประจำแบรนด์
-ถ้าคุณมีสีอยู่ในใจ
-ระบุสีนั้นได้
-ORIVILO
-จะเก็บไว้พร้อมผลตรวจ
-และแสดงให้เห็นว่ากลุ่มสีนั้นซ้ำกับคู่แข่งหรือไม่
-ระบุสีที่คุณเลือกเอง
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+ยังไม่มีสีหลัก
+ใส่สีของคุณเอง
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
+พื้นหลัง
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-lime-a
-#C6F432
-lime-b
-#B5E61D
-cyan-a
-#00C8E0
-cyan-b
-#10D0E8
-magenta-a
-#D020B0
-magenta-b
-#E030C0
-teal-a
-#00C8A0
-teal-b
-#10D0A8
-สีที่คุณระบุเอง
-ด้วยการพิมพ์
-หรือวัดจากภาพที่คุณเลือก
-ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
-แก้ไขสีของคู่แข่ง
-กลุ่มสีที่ซ้ำกัน
-ฟ้าอมเขียว เขียวมะนาว บานเย็น และเขียวอมฟ้า
-กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น"
+เทียบกับสีคู่แข่ง
+ฟ้าอมเขียว
+เขียวมะนาว
+บานเย็น
+และเขียวอมฟ้า"
 `;
 
 exports[`the words of the node views, th > colour crowded color read > th: colour crowded color read 1`] = `
 "สี
-ได้จากกฎที่กำหนดไว้บางส่วน
-การตรวจที่ทำก่อนแสดงสี
-กลุ่มของสีประจำแบรนด์ไม่ซ้ำกับคู่แข่งที่คุณระบุ
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ข้อมูลเดิมให้สีเดิม
-ไม่ว่าจะเรียงลำดับแบบไหน
-ผ่าน
-ทุกการตัดสินและทุกสีระบุกฎและเหตุผล
-ผ่าน
-ไม่มีการเติมสีให้การตัดสินที่ยังเปิดอยู่
-ผ่าน
-สีประจำแบรนด์ไม่อยู่ในกลุ่มสีแจ้งเตือน
-สีผิดพลาด
-สีสำเร็จ
-และสีข้อมูล
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ตัวอักษรต่างจากพื้นตั้งแต่
-4.5 ต่อ 1:
-ตรวจ 32 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-ขอบและรูปทรงต่างจากพื้นตั้งแต่
-3 ต่อ 1:
-ตรวจ 12 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-กลุ่มสีประจำแบรนด์
-กลุ่มสีตัวเลือกทั้งสองของบุคลิกนี้ คือ เขียวมะนาว และ ฟ้าอมเขียว ซ้ำกับสีที่คุณระบุ จึงยังไม่เลือกสีประจำแบรนด์
-ถ้าคุณมีสีอยู่ในใจ
-ระบุสีนั้นได้
-ORIVILO
-จะเก็บไว้พร้อมผลตรวจ
-และแสดงให้เห็นว่ากลุ่มสีนั้นซ้ำกับคู่แข่งหรือไม่
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+ยังไม่มีสีหลัก
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
+พื้นหลัง
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-lime-a
-#C6F432
-lime-b
-#B5E61D
-cyan-a
-#00C8E0
-cyan-b
-#10D0E8
-magenta-a
-#D020B0
-magenta-b
-#E030C0
-teal-a
-#00C8A0
-teal-b
-#10D0A8
-สีที่คุณระบุเอง
-ด้วยการพิมพ์
-หรือวัดจากภาพที่คุณเลือก
-ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
-กลุ่มสีที่ซ้ำกัน
-ฟ้าอมเขียว เขียวมะนาว บานเย็น และเขียวอมฟ้า
-กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น"
+เทียบกับสีคู่แข่ง
+ฟ้าอมเขียว
+เขียวมะนาว
+บานเย็น
+และเขียวอมฟ้า"
 `;
 
 exports[`the words of the node views, th > colour crowded core-idea controls > th: colour crowded core-idea controls 1`] = `
@@ -13828,123 +11138,110 @@ exports[`the words of the node views, th > colour decided architecture read > th
 exports[`the words of the node views, th > colour decided color controls > th: colour decided color controls 1`] = `
 "สี
 ได้จากกฎที่กำหนดไว้
-การตรวจที่ทำก่อนแสดงสี
-ผ่าน
-กลุ่มสีประจำแบรนด์
+สีหลัก
 เขียวมะนาว
-โหมดสว่าง
+สีนี้จางเมื่ออยู่บนพื้นสว่าง อย่าใช้กับตัวอักษรหรือเส้นบาง
+สีหลัก
+บนพื้นสว่าง
 #D9F66F
-โหมดมืด
+คัดลอก #D9F66F
+บนพื้นเข้ม
 #D9F66F
-ความโดดเด่นระดับ 4 จาก 5 และความอบอุ่นระดับ 4 จาก 5 ชี้ไปที่กลุ่มสี เขียวมะนาว และกลุ่มสีนี้ไม่ซ้ำกับสีที่คุณระบุ
-กฎ: color.signature.lime-warm
-สีประจำแบรนด์เก็บไว้ใช้กับตัวแบรนด์
-ส่วนปุ่ม
-ลิงก์
-รายการที่เลือก
-และกรอบโฟกัส
-ใช้สีที่สอง
-ซึ่งจับคู่มากับสีประจำแบรนด์
-ระบุสีที่คุณเลือกเอง
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+คัดลอก #D9F66F
+ตัวอักษรบนสีหลัก
+บนพื้นสว่าง
+#16151D
+คัดลอก #16151D
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-สีที่คุณระบุเอง
-ด้วยการพิมพ์
-หรือวัดจากภาพที่คุณเลือก
-ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
-แก้ไขสีของคู่แข่ง
-กลุ่มสีที่ซ้ำกัน
-เกือบดำ ส้ม และม่วง
-กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น"
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง
+ไม่ซ้ำกับคู่แข่งที่คุณระบุ
+สีครบชุดและที่มา"
 `;
 
 exports[`the words of the node views, th > colour decided color read > th: colour decided color read 1`] = `
 "สี
 ได้จากกฎที่กำหนดไว้
-การตรวจที่ทำก่อนแสดงสี
-ผ่าน
-กลุ่มสีประจำแบรนด์
+สีหลัก
 เขียวมะนาว
-โหมดสว่าง
+สีนี้จางเมื่ออยู่บนพื้นสว่าง อย่าใช้กับตัวอักษรหรือเส้นบาง
+สีหลัก
+บนพื้นสว่าง
 #D9F66F
-โหมดมืด
+คัดลอก #D9F66F
+บนพื้นเข้ม
 #D9F66F
-ความโดดเด่นระดับ 4 จาก 5 และความอบอุ่นระดับ 4 จาก 5 ชี้ไปที่กลุ่มสี เขียวมะนาว และกลุ่มสีนี้ไม่ซ้ำกับสีที่คุณระบุ
-กฎ: color.signature.lime-warm
-สีประจำแบรนด์เก็บไว้ใช้กับตัวแบรนด์
-ส่วนปุ่ม
-ลิงก์
-รายการที่เลือก
-และกรอบโฟกัส
-ใช้สีที่สอง
-ซึ่งจับคู่มากับสีประจำแบรนด์
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+คัดลอก #D9F66F
+ตัวอักษรบนสีหลัก
+บนพื้นสว่าง
+#16151D
+คัดลอก #16151D
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-สีที่คุณระบุเอง
-ด้วยการพิมพ์
-หรือวัดจากภาพที่คุณเลือก
-ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
-กลุ่มสีที่ซ้ำกัน
-เกือบดำ ส้ม และม่วง
-กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น"
+เทียบกับสีคู่แข่ง
+ไม่ซ้ำกับคู่แข่งที่คุณระบุ
+สีครบชุดและที่มา"
 `;
 
 exports[`the words of the node views, th > colour decided core-idea controls > th: colour decided core-idea controls 1`] = `
@@ -14133,131 +11430,110 @@ exports[`the words of the node views, th > colour fallback architecture read > t
 exports[`the words of the node views, th > colour fallback color controls > th: colour fallback color controls 1`] = `
 "สี
 ได้จากกฎที่กำหนดไว้
-การตรวจที่ทำก่อนแสดงสี
-ผ่าน
-กลุ่มสีประจำแบรนด์
+สีหลัก
 ฟ้าอมเขียว
-โหมดสว่าง
+สีนี้จางเมื่ออยู่บนพื้นสว่าง อย่าใช้กับตัวอักษรหรือเส้นบาง
+สีหลัก
+บนพื้นสว่าง
 #45C3ED
-โหมดมืด
+คัดลอก #45C3ED
+บนพื้นเข้ม
 #45C3ED
-ความโดดเด่นระดับ 4 จาก 5 และความอบอุ่นระดับ 4 จาก 5 ชี้ไปที่กลุ่มสี เขียวมะนาว ก่อน แต่กลุ่มสีนั้นซ้ำกับสีที่คุณระบุ จึงใช้ตัวเลือกถัดไป คือ ฟ้าอมเขียว
-กฎ: color.signature.cyan-warm-fallback
-สีประจำแบรนด์เก็บไว้ใช้กับตัวแบรนด์
-ส่วนปุ่ม
-ลิงก์
-รายการที่เลือก
-และกรอบโฟกัส
-ใช้สีที่สอง
-ซึ่งจับคู่มากับสีประจำแบรนด์
-ระบุสีที่คุณเลือกเอง
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+คัดลอก #45C3ED
+ตัวอักษรบนสีหลัก
+บนพื้นสว่าง
+#16151D
+คัดลอก #16151D
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-lime-a
-#C6F432
-lime-b
-#B5E61D
-สีที่คุณระบุเอง
-ด้วยการพิมพ์
-หรือวัดจากภาพที่คุณเลือก
-ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
-แก้ไขสีของคู่แข่ง
-กลุ่มสีที่ซ้ำกัน
-เกือบดำ เขียวมะนาว ส้ม และม่วง
-กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น"
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง
+ไม่ซ้ำกับคู่แข่งที่คุณระบุ
+สีครบชุดและที่มา"
 `;
 
 exports[`the words of the node views, th > colour fallback color read > th: colour fallback color read 1`] = `
 "สี
 ได้จากกฎที่กำหนดไว้
-การตรวจที่ทำก่อนแสดงสี
-ผ่าน
-กลุ่มสีประจำแบรนด์
+สีหลัก
 ฟ้าอมเขียว
-โหมดสว่าง
+สีนี้จางเมื่ออยู่บนพื้นสว่าง อย่าใช้กับตัวอักษรหรือเส้นบาง
+สีหลัก
+บนพื้นสว่าง
 #45C3ED
-โหมดมืด
+คัดลอก #45C3ED
+บนพื้นเข้ม
 #45C3ED
-ความโดดเด่นระดับ 4 จาก 5 และความอบอุ่นระดับ 4 จาก 5 ชี้ไปที่กลุ่มสี เขียวมะนาว ก่อน แต่กลุ่มสีนั้นซ้ำกับสีที่คุณระบุ จึงใช้ตัวเลือกถัดไป คือ ฟ้าอมเขียว
-กฎ: color.signature.cyan-warm-fallback
-สีประจำแบรนด์เก็บไว้ใช้กับตัวแบรนด์
-ส่วนปุ่ม
-ลิงก์
-รายการที่เลือก
-และกรอบโฟกัส
-ใช้สีที่สอง
-ซึ่งจับคู่มากับสีประจำแบรนด์
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+คัดลอก #45C3ED
+ตัวอักษรบนสีหลัก
+บนพื้นสว่าง
+#16151D
+คัดลอก #16151D
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-lime-a
-#C6F432
-lime-b
-#B5E61D
-สีที่คุณระบุเอง
-ด้วยการพิมพ์
-หรือวัดจากภาพที่คุณเลือก
-ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
-กลุ่มสีที่ซ้ำกัน
-เกือบดำ เขียวมะนาว ส้ม และม่วง
-กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น"
+เทียบกับสีคู่แข่ง
+ไม่ซ้ำกับคู่แข่งที่คุณระบุ
+สีครบชุดและที่มา"
 `;
 
 exports[`the words of the node views, th > colour fallback core-idea controls > th: colour fallback core-idea controls 1`] = `
@@ -14447,148 +11723,111 @@ exports[`the words of the node views, th > colour gated color controls > th: col
 "สี
 ได้จากกฎที่กำหนดไว้
 มีการตรวจที่ไม่ผ่าน จึงไม่แสดงค่าสี รายการที่ไม่ผ่านอยู่ด้านล่าง
-การตรวจที่ทำก่อนแสดงสี
-กลุ่มของสีประจำแบรนด์ไม่ซ้ำกับคู่แข่งที่คุณระบุ
-ผ่าน
-ข้อมูลเดิมให้สีเดิม
-ไม่ว่าจะเรียงลำดับแบบไหน
-ผ่าน
-ทุกการตัดสินและทุกสีระบุกฎและเหตุผล
-ผ่าน
-ไม่มีการเติมสีให้การตัดสินที่ยังเปิดอยู่
-ผ่าน
-สีประจำแบรนด์ไม่อยู่ในกลุ่มสีแจ้งเตือน
-สีผิดพลาด
-สีสำเร็จ
-และสีข้อมูล
-ผ่าน
-ตัวอักษรต่างจากพื้นตั้งแต่
-4.5 ต่อ 1:
-ตรวจ 58 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ไม่ผ่าน
-text.secondary บน surface.canvas โหมดสว่าง: #9A99A3 บน #F4F4F0 ได้ 2.55 ต่อ 1 ต้องได้ 4.5
-text.secondary บน surface.card โหมดสว่าง: #9A99A3 บน #FFFFFF ได้ 2.81 ต่อ 1 ต้องได้ 4.5
-text.secondary บน surface.raised โหมดสว่าง: #9A99A3 บน #FCFCFA ได้ 2.74 ต่อ 1 ต้องได้ 4.5
-text.secondary บน surface.sunken โหมดสว่าง: #9A99A3 บน #F2F1EC ได้ 2.48 ต่อ 1 ต้องได้ 4.5
-text.secondary บน surface.hover โหมดสว่าง: #9A99A3 บน #F2F1EC ได้ 2.48 ต่อ 1 ต้องได้ 4.5
-text.secondary บน surface.selected โหมดสว่าง: #9A99A3 บน #F4EEFD ได้ 2.47 ต่อ 1 ต้องได้ 4.5
-ขอบและรูปทรงต่างจากพื้นตั้งแต่
-3 ต่อ 1:
-ตรวจ 30 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-กลุ่มสีประจำแบรนด์
+สีหลัก
 เขียวมะนาว
-ความโดดเด่นระดับ 4 จาก 5 และความอบอุ่นระดับ 3 จาก 5 ชี้ไปที่กลุ่มสี เขียวมะนาว และกลุ่มสีนี้ไม่ซ้ำกับสีที่คุณระบุ
-กฎ: color.signature.lime-warm
-ระบุสีที่คุณเลือกเอง
-สีเทา
-เทากลาง
-ความอบอุ่นระดับ 3 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.near
+สีนี้จางเมื่ออยู่บนพื้นสว่าง อย่าใช้กับตัวอักษรหรือเส้นบาง
+สีหลัก
+บนพื้นสว่าง
+#D9F66F
+คัดลอก #D9F66F
+บนพื้นเข้ม
+#D9F66F
+คัดลอก #D9F66F
+ตัวอักษรบนสีหลัก
+บนพื้นสว่าง
+#16151D
+คัดลอก #16151D
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
+ตัวอักษร
+บนพื้นสว่าง
+#16151D
+คัดลอก #16151D
+บนพื้นเข้ม
+#F2F1EC
+คัดลอก #F2F1EC
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5B5A66
+คัดลอก #5B5A66
+บนพื้นเข้ม
+#A9A7B3
+คัดลอก #A9A7B3
+เส้น
+บนพื้นสว่าง
+#E3E2DC
+คัดลอก #E3E2DC
+บนพื้นเข้ม
+#2B2A36
+คัดลอก #2B2A36
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
+บนพื้นสว่าง
+#F4F4F0
+คัดลอก #F4F4F0
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-สีที่คุณระบุเอง
-ด้วยการพิมพ์
-หรือวัดจากภาพที่คุณเลือก
-ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
-แก้ไขสีของคู่แข่ง
-กลุ่มสีที่ซ้ำกัน
-เกือบดำ ส้ม และม่วง
-กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น"
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง
+ไม่ซ้ำกับคู่แข่งที่คุณระบุ
+สีครบชุดและที่มา"
 `;
 
 exports[`the words of the node views, th > colour gated color read > th: colour gated color read 1`] = `
 "สี
 ได้จากกฎที่กำหนดไว้
 มีการตรวจที่ไม่ผ่าน จึงไม่แสดงค่าสี รายการที่ไม่ผ่านอยู่ด้านล่าง
-การตรวจที่ทำก่อนแสดงสี
-กลุ่มของสีประจำแบรนด์ไม่ซ้ำกับคู่แข่งที่คุณระบุ
-ผ่าน
-ข้อมูลเดิมให้สีเดิม
-ไม่ว่าจะเรียงลำดับแบบไหน
-ผ่าน
-ทุกการตัดสินและทุกสีระบุกฎและเหตุผล
-ผ่าน
-ไม่มีการเติมสีให้การตัดสินที่ยังเปิดอยู่
-ผ่าน
-สีประจำแบรนด์ไม่อยู่ในกลุ่มสีแจ้งเตือน
-สีผิดพลาด
-สีสำเร็จ
-และสีข้อมูล
-ผ่าน
-ตัวอักษรต่างจากพื้นตั้งแต่
-4.5 ต่อ 1:
-ตรวจ 58 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ไม่ผ่าน
-text.secondary บน surface.canvas โหมดสว่าง: #9A99A3 บน #F4F4F0 ได้ 2.55 ต่อ 1 ต้องได้ 4.5
-text.secondary บน surface.card โหมดสว่าง: #9A99A3 บน #FFFFFF ได้ 2.81 ต่อ 1 ต้องได้ 4.5
-text.secondary บน surface.raised โหมดสว่าง: #9A99A3 บน #FCFCFA ได้ 2.74 ต่อ 1 ต้องได้ 4.5
-text.secondary บน surface.sunken โหมดสว่าง: #9A99A3 บน #F2F1EC ได้ 2.48 ต่อ 1 ต้องได้ 4.5
-text.secondary บน surface.hover โหมดสว่าง: #9A99A3 บน #F2F1EC ได้ 2.48 ต่อ 1 ต้องได้ 4.5
-text.secondary บน surface.selected โหมดสว่าง: #9A99A3 บน #F4EEFD ได้ 2.47 ต่อ 1 ต้องได้ 4.5
-ขอบและรูปทรงต่างจากพื้นตั้งแต่
-3 ต่อ 1:
-ตรวจ 30 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-กลุ่มสีประจำแบรนด์
+สีหลัก
 เขียวมะนาว
-ความโดดเด่นระดับ 4 จาก 5 และความอบอุ่นระดับ 3 จาก 5 ชี้ไปที่กลุ่มสี เขียวมะนาว และกลุ่มสีนี้ไม่ซ้ำกับสีที่คุณระบุ
-กฎ: color.signature.lime-warm
-สีเทา
-เทากลาง
-ความอบอุ่นระดับ 3 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.near
+สีนี้จางเมื่ออยู่บนพื้นสว่าง อย่าใช้กับตัวอักษรหรือเส้นบาง
+สีหลัก
+บนพื้นสว่าง
+#D9F66F
+คัดลอก #D9F66F
+บนพื้นเข้ม
+#D9F66F
+คัดลอก #D9F66F
+ตัวอักษรบนสีหลัก
+บนพื้นสว่าง
+#16151D
+คัดลอก #16151D
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
+ตัวอักษร
+บนพื้นสว่าง
+#16151D
+คัดลอก #16151D
+บนพื้นเข้ม
+#F2F1EC
+คัดลอก #F2F1EC
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5B5A66
+คัดลอก #5B5A66
+บนพื้นเข้ม
+#A9A7B3
+คัดลอก #A9A7B3
+เส้น
+บนพื้นสว่าง
+#E3E2DC
+คัดลอก #E3E2DC
+บนพื้นเข้ม
+#2B2A36
+คัดลอก #2B2A36
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
+บนพื้นสว่าง
+#F4F4F0
+คัดลอก #F4F4F0
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-สีที่คุณระบุเอง
-ด้วยการพิมพ์
-หรือวัดจากภาพที่คุณเลือก
-ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
-กลุ่มสีที่ซ้ำกัน
-เกือบดำ ส้ม และม่วง
-กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น"
+เทียบกับสีคู่แข่ง
+ไม่ซ้ำกับคู่แข่งที่คุณระบุ
+สีครบชุดและที่มา"
 `;
 
 exports[`the words of the node views, th > colour gated core-idea controls > th: colour gated core-idea controls 1`] = `
@@ -14799,206 +12038,112 @@ exports[`the words of the node views, th > colour own caution architecture read 
 exports[`the words of the node views, th > colour own caution color controls > th: colour own caution color controls 1`] = `
 "สี
 คุณกำหนดเอง
-กลุ่มสีประจำแบรนด์
-สีนี้คุณเลือกเอง
-ใช้เป็นสีของแบรนด์
-ไม่ได้มาจากกฎ
+สีหลัก
 #785A00
-กลุ่มสี: เหลือง
-ในไทย
-สีเหลืองมักถูกเชื่อมโยง
-กับสถาบันพระมหากษัตริย์
-บางคนอาจมองแบรนด์ของคุณ
-ในแง่นี้
-นี่เป็นข้อควรพิจารณา
-ไม่ใช่ข้อห้าม
-ที่มา:
-บันทึกค้นคว้าของ
-ORIVILO
-เรื่องสีในวัฒนธรรมไทย
-(K-0040)
-ความมั่นใจ 0.7 มาจากสองแหล่ง
-คือรายงานข่าวหนึ่งชิ้น
-และบทความอธิบายหนึ่งชิ้น
-ในไทย
-สีแดงหรือสีเหลือง
-ที่ใช้เพียงสีเดียว
-เป็นสัญลักษณ์ของกลุ่มการเมือง
-ตั้งแต่ปี 2548 เป็นต้นมา
-บางคนอาจมองแบรนด์ของคุณ
-ในแง่นี้
-นี่เป็นข้อควรพิจารณา
-ไม่ใช่ข้อห้าม
-ที่มา:
-บันทึกค้นคว้าของ
-ORIVILO
-เรื่องสีในวัฒนธรรมไทย
-(K-0040)
-ความมั่นใจ 0.7 มาจากสองแหล่ง
-คือรายงานข่าวหนึ่งชิ้น
-และบทความอธิบายหนึ่งชิ้น
-ตอนนี้
-ORIVILO
-ยังสร้างชุดสีครบจากสีของคุณไม่ได้
-จึงแสดงเฉพาะผลตรวจของสีนี้
-ไม่ซ้ำกับคู่แข่งที่คุณระบุ
-ผ่าน
-ไม่อยู่ในกลุ่มสีแจ้งเตือน
-สีผิดพลาด
-สีสำเร็จ
-และสีข้อมูล
-ไม่ผ่าน
-วางตัวอักษรบนสีนี้ได้:
-ตัวอักษรสีขาว
-ได้ 6.44 ต่อ 1
-ต้องได้
-4.5
-ผ่าน
-ต่างจากพื้นหลังโหมดสว่าง:
-ได้ 5.818 ต่อ 1
-ต้องได้
-3
-ผ่าน
-ต่างจากพื้นหลังโหมดมืด:
-ได้ 2.719 ต่อ 1
-ต้องได้
-3
-ไม่ผ่าน
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+สีนี้ใกล้กับสีแจ้งสถานะในแอป ถ้าจะทำแอปควรแยกให้ต่างกัน
+ในไทย สีเหลืองมักถูกเชื่อมโยง กับสถาบันพระมหากษัตริย์ บางคนอาจมองแบรนด์ของคุณ ในแง่นี้ นี่เป็นข้อควรพิจารณา ไม่ใช่ข้อห้าม
+ในไทย สีแดงหรือสีเหลือง ที่ใช้เพียงสีเดียว เป็นสัญลักษณ์ของกลุ่มการเมือง ตั้งแต่ปี 2548 เป็นต้นมา บางคนอาจมองแบรนด์ของคุณ ในแง่นี้ นี่เป็นข้อควรพิจารณา ไม่ใช่ข้อห้าม
+สีหลัก
+บนพื้นสว่าง
+#785A00
+คัดลอก #785A00
+บนพื้นเข้ม
+#D49F00
+คัดลอก #D49F00
+ตัวอักษรบนสีหลัก
+บนพื้นสว่าง
+#FFFFFF
+คัดลอก #FFFFFF
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-สีที่คุณระบุเอง
-ด้วยการพิมพ์
-หรือวัดจากภาพที่คุณเลือก
-ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
-แก้ไขสีของคู่แข่ง
-กลุ่มสีที่ซ้ำกัน
-เกือบดำ ส้ม และม่วง
-กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น"
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
+สีตัวอักษร เส้น และพื้นหลัง คำนวณด้วยกฎจากบุคลิกของแบรนด์ ไม่ได้ใช้ AI
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง
+ไม่ซ้ำกับคู่แข่งที่คุณระบุ"
 `;
 
 exports[`the words of the node views, th > colour own caution color read > th: colour own caution color read 1`] = `
 "สี
 คุณกำหนดเอง
-กลุ่มสีประจำแบรนด์
-สีนี้คุณเลือกเอง
-ใช้เป็นสีของแบรนด์
-ไม่ได้มาจากกฎ
+สีหลัก
 #785A00
-กลุ่มสี: เหลือง
-ในไทย
-สีเหลืองมักถูกเชื่อมโยง
-กับสถาบันพระมหากษัตริย์
-บางคนอาจมองแบรนด์ของคุณ
-ในแง่นี้
-นี่เป็นข้อควรพิจารณา
-ไม่ใช่ข้อห้าม
-ที่มา:
-บันทึกค้นคว้าของ
-ORIVILO
-เรื่องสีในวัฒนธรรมไทย
-(K-0040)
-ความมั่นใจ 0.7 มาจากสองแหล่ง
-คือรายงานข่าวหนึ่งชิ้น
-และบทความอธิบายหนึ่งชิ้น
-ในไทย
-สีแดงหรือสีเหลือง
-ที่ใช้เพียงสีเดียว
-เป็นสัญลักษณ์ของกลุ่มการเมือง
-ตั้งแต่ปี 2548 เป็นต้นมา
-บางคนอาจมองแบรนด์ของคุณ
-ในแง่นี้
-นี่เป็นข้อควรพิจารณา
-ไม่ใช่ข้อห้าม
-ที่มา:
-บันทึกค้นคว้าของ
-ORIVILO
-เรื่องสีในวัฒนธรรมไทย
-(K-0040)
-ความมั่นใจ 0.7 มาจากสองแหล่ง
-คือรายงานข่าวหนึ่งชิ้น
-และบทความอธิบายหนึ่งชิ้น
-ตอนนี้
-ORIVILO
-ยังสร้างชุดสีครบจากสีของคุณไม่ได้
-จึงแสดงเฉพาะผลตรวจของสีนี้
-ไม่ซ้ำกับคู่แข่งที่คุณระบุ
-ผ่าน
-ไม่อยู่ในกลุ่มสีแจ้งเตือน
-สีผิดพลาด
-สีสำเร็จ
-และสีข้อมูล
-ไม่ผ่าน
-วางตัวอักษรบนสีนี้ได้:
-ตัวอักษรสีขาว
-ได้ 6.44 ต่อ 1
-ต้องได้
-4.5
-ผ่าน
-ต่างจากพื้นหลังโหมดสว่าง:
-ได้ 5.818 ต่อ 1
-ต้องได้
-3
-ผ่าน
-ต่างจากพื้นหลังโหมดมืด:
-ได้ 2.719 ต่อ 1
-ต้องได้
-3
-ไม่ผ่าน
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+สีนี้ใกล้กับสีแจ้งสถานะในแอป ถ้าจะทำแอปควรแยกให้ต่างกัน
+ในไทย สีเหลืองมักถูกเชื่อมโยง กับสถาบันพระมหากษัตริย์ บางคนอาจมองแบรนด์ของคุณ ในแง่นี้ นี่เป็นข้อควรพิจารณา ไม่ใช่ข้อห้าม
+ในไทย สีแดงหรือสีเหลือง ที่ใช้เพียงสีเดียว เป็นสัญลักษณ์ของกลุ่มการเมือง ตั้งแต่ปี 2548 เป็นต้นมา บางคนอาจมองแบรนด์ของคุณ ในแง่นี้ นี่เป็นข้อควรพิจารณา ไม่ใช่ข้อห้าม
+สีหลัก
+บนพื้นสว่าง
+#785A00
+คัดลอก #785A00
+บนพื้นเข้ม
+#D49F00
+คัดลอก #D49F00
+ตัวอักษรบนสีหลัก
+บนพื้นสว่าง
+#FFFFFF
+คัดลอก #FFFFFF
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-สีที่คุณระบุเอง
-ด้วยการพิมพ์
-หรือวัดจากภาพที่คุณเลือก
-ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
-กลุ่มสีที่ซ้ำกัน
-เกือบดำ ส้ม และม่วง
-กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น"
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
+สีตัวอักษร เส้น และพื้นหลัง คำนวณด้วยกฎจากบุคลิกของแบรนด์ ไม่ได้ใช้ AI
+เทียบกับสีคู่แข่ง
+ไม่ซ้ำกับคู่แข่งที่คุณระบุ"
 `;
 
 exports[`the words of the node views, th > colour own caution core-idea controls > th: colour own caution core-idea controls 1`] = `
@@ -15165,144 +12310,110 @@ Inter
 exports[`the words of the node views, th > colour own color controls > th: colour own color controls 1`] = `
 "สี
 คุณกำหนดเอง
-กลุ่มสีประจำแบรนด์
-สีนี้คุณเลือกเอง
-ใช้เป็นสีของแบรนด์
-ไม่ได้มาจากกฎ
+สีหลัก
 #7A22C7
-กลุ่มสี: ม่วง
-ตอนนี้
-ORIVILO
-ยังสร้างชุดสีครบจากสีของคุณไม่ได้
-จึงแสดงเฉพาะผลตรวจของสีนี้
-ไม่ซ้ำกับคู่แข่งที่คุณระบุ
-ไม่ผ่าน
 ม่วง: คู่แข่งที่คุณระบุใช้กลุ่มสีนี้ 3 ราย
-ไม่อยู่ในกลุ่มสีแจ้งเตือน
-สีผิดพลาด
-สีสำเร็จ
-และสีข้อมูล
-ผ่าน
-วางตัวอักษรบนสีนี้ได้:
-ตัวอักษรสีขาว
-ได้ 7.289 ต่อ 1
-ต้องได้
-4.5
-ผ่าน
-ต่างจากพื้นหลังโหมดสว่าง:
-ได้ 6.611 ต่อ 1
-ต้องได้
-3
-ผ่าน
-ต่างจากพื้นหลังโหมดมืด:
-ได้ 2.486 ต่อ 1
-ต้องได้
-3
-ไม่ผ่าน
-สีเทา
-เทากลาง
-ความอบอุ่นระดับ 3 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.near
+สีหลัก
+บนพื้นสว่าง
+#7A22C7
+คัดลอก #7A22C7
+บนพื้นเข้ม
+#C191EC
+คัดลอก #C191EC
+ตัวอักษรบนสีหลัก
+บนพื้นสว่าง
+#FFFFFF
+คัดลอก #FFFFFF
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
+ตัวอักษร
+บนพื้นสว่าง
+#16151D
+คัดลอก #16151D
+บนพื้นเข้ม
+#F2F1EC
+คัดลอก #F2F1EC
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5B5A66
+คัดลอก #5B5A66
+บนพื้นเข้ม
+#A9A7B3
+คัดลอก #A9A7B3
+เส้น
+บนพื้นสว่าง
+#E3E2DC
+คัดลอก #E3E2DC
+บนพื้นเข้ม
+#2B2A36
+คัดลอก #2B2A36
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-สีที่คุณระบุเอง
-ด้วยการพิมพ์
-หรือวัดจากภาพที่คุณเลือก
-ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
-แก้ไขสีของคู่แข่ง
-กลุ่มสีที่ซ้ำกัน
-เกือบดำ ส้ม และม่วง
-กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น"
+บนพื้นสว่าง
+#F4F4F0
+คัดลอก #F4F4F0
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
+สีตัวอักษร เส้น และพื้นหลัง คำนวณด้วยกฎจากบุคลิกของแบรนด์ ไม่ได้ใช้ AI
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง
+ม่วง:
+คู่แข่งที่คุณระบุใช้กลุ่มสีนี้ 3 ราย"
 `;
 
 exports[`the words of the node views, th > colour own color read > th: colour own color read 1`] = `
 "สี
 คุณกำหนดเอง
-กลุ่มสีประจำแบรนด์
-สีนี้คุณเลือกเอง
-ใช้เป็นสีของแบรนด์
-ไม่ได้มาจากกฎ
+สีหลัก
 #7A22C7
-กลุ่มสี: ม่วง
-ตอนนี้
-ORIVILO
-ยังสร้างชุดสีครบจากสีของคุณไม่ได้
-จึงแสดงเฉพาะผลตรวจของสีนี้
-ไม่ซ้ำกับคู่แข่งที่คุณระบุ
-ไม่ผ่าน
 ม่วง: คู่แข่งที่คุณระบุใช้กลุ่มสีนี้ 3 ราย
-ไม่อยู่ในกลุ่มสีแจ้งเตือน
-สีผิดพลาด
-สีสำเร็จ
-และสีข้อมูล
-ผ่าน
-วางตัวอักษรบนสีนี้ได้:
-ตัวอักษรสีขาว
-ได้ 7.289 ต่อ 1
-ต้องได้
-4.5
-ผ่าน
-ต่างจากพื้นหลังโหมดสว่าง:
-ได้ 6.611 ต่อ 1
-ต้องได้
-3
-ผ่าน
-ต่างจากพื้นหลังโหมดมืด:
-ได้ 2.486 ต่อ 1
-ต้องได้
-3
-ไม่ผ่าน
-สีเทา
-เทากลาง
-ความอบอุ่นระดับ 3 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.near
+สีหลัก
+บนพื้นสว่าง
+#7A22C7
+คัดลอก #7A22C7
+บนพื้นเข้ม
+#C191EC
+คัดลอก #C191EC
+ตัวอักษรบนสีหลัก
+บนพื้นสว่าง
+#FFFFFF
+คัดลอก #FFFFFF
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
+ตัวอักษร
+บนพื้นสว่าง
+#16151D
+คัดลอก #16151D
+บนพื้นเข้ม
+#F2F1EC
+คัดลอก #F2F1EC
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5B5A66
+คัดลอก #5B5A66
+บนพื้นเข้ม
+#A9A7B3
+คัดลอก #A9A7B3
+เส้น
+บนพื้นสว่าง
+#E3E2DC
+คัดลอก #E3E2DC
+บนพื้นเข้ม
+#2B2A36
+คัดลอก #2B2A36
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-สีที่คุณระบุเอง
-ด้วยการพิมพ์
-หรือวัดจากภาพที่คุณเลือก
-ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
-กลุ่มสีที่ซ้ำกัน
-เกือบดำ ส้ม และม่วง
-กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น"
+บนพื้นสว่าง
+#F4F4F0
+คัดลอก #F4F4F0
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
+สีตัวอักษร เส้น และพื้นหลัง คำนวณด้วยกฎจากบุคลิกของแบรนด์ ไม่ได้ใช้ AI
+เทียบกับสีคู่แข่ง
+ม่วง:
+คู่แข่งที่คุณระบุใช้กลุ่มสีนี้ 3 ราย"
 `;
 
 exports[`the words of the node views, th > colour own core-idea controls > th: colour own core-idea controls 1`] = `
@@ -15490,110 +12601,76 @@ exports[`the words of the node views, th > colour partly architecture read > th:
 
 exports[`the words of the node views, th > colour partly color controls > th: colour partly color controls 1`] = `
 "สี
-ได้จากกฎที่กำหนดไว้บางส่วน
-การตรวจที่ทำก่อนแสดงสี
-กลุ่มของสีประจำแบรนด์ไม่ซ้ำกับคู่แข่งที่คุณระบุ
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ข้อมูลเดิมให้สีเดิม
-ไม่ว่าจะเรียงลำดับแบบไหน
-ผ่าน
-ทุกการตัดสินและทุกสีระบุกฎและเหตุผล
-ผ่าน
-ไม่มีการเติมสีให้การตัดสินที่ยังเปิดอยู่
-ผ่าน
-สีประจำแบรนด์ไม่อยู่ในกลุ่มสีแจ้งเตือน
-สีผิดพลาด
-สีสำเร็จ
-และสีข้อมูล
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ตัวอักษรต่างจากพื้นตั้งแต่
-4.5 ต่อ 1:
-ตรวจ 32 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-ขอบและรูปทรงต่างจากพื้นตั้งแต่
-3 ต่อ 1:
-ตรวจ 12 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-กลุ่มสีประจำแบรนด์
-สีประจำแบรนด์รอสีของคู่แข่งจากคุณ
-สี 15 รายการที่ขึ้นกับสีประจำแบรนด์
-เช่น ปุ่มและลิงก์
-ยังรอสีประจำแบรนด์
-ระบุสีที่คุณเลือกเอง
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+ยังไม่มีสีหลัก
+ใส่สีของคุณเอง
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
+พื้นหลัง
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > colour partly color read > th: colour partly color read 1`] = `
 "สี
-ได้จากกฎที่กำหนดไว้บางส่วน
-การตรวจที่ทำก่อนแสดงสี
-กลุ่มของสีประจำแบรนด์ไม่ซ้ำกับคู่แข่งที่คุณระบุ
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ข้อมูลเดิมให้สีเดิม
-ไม่ว่าจะเรียงลำดับแบบไหน
-ผ่าน
-ทุกการตัดสินและทุกสีระบุกฎและเหตุผล
-ผ่าน
-ไม่มีการเติมสีให้การตัดสินที่ยังเปิดอยู่
-ผ่าน
-สีประจำแบรนด์ไม่อยู่ในกลุ่มสีแจ้งเตือน
-สีผิดพลาด
-สีสำเร็จ
-และสีข้อมูล
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ตัวอักษรต่างจากพื้นตั้งแต่
-4.5 ต่อ 1:
-ตรวจ 32 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-ขอบและรูปทรงต่างจากพื้นตั้งแต่
-3 ต่อ 1:
-ตรวจ 12 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-กลุ่มสีประจำแบรนด์
-สีประจำแบรนด์รอสีของคู่แข่งจากคุณ
-สี 15 รายการที่ขึ้นกับสีประจำแบรนด์
-เช่น ปุ่มและลิงก์
-ยังรอสีประจำแบรนด์
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+ยังไม่มีสีหลัก
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
+พื้นหลัง
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > colour partly core-idea controls > th: colour partly core-idea controls 1`] = `
@@ -15784,63 +12861,56 @@ exports[`the words of the node views, th > colour provisional color controls > t
 ได้จากกฎที่กำหนดไว้
 ชั่วคราว เพราะอิงกับขั้นตอนที่คุณข้ามไว้
 อิงกับ: จุดยืน
-การตรวจที่ทำก่อนแสดงสี
-ผ่าน
-กลุ่มสีประจำแบรนด์
+สีหลัก
 เขียวมะนาว
-โหมดสว่าง
+สีนี้จางเมื่ออยู่บนพื้นสว่าง อย่าใช้กับตัวอักษรหรือเส้นบาง
+สีหลัก
+บนพื้นสว่าง
 #D9F66F
-โหมดมืด
+คัดลอก #D9F66F
+บนพื้นเข้ม
 #D9F66F
-ความโดดเด่นระดับ 4 จาก 5 และความอบอุ่นระดับ 4 จาก 5 ชี้ไปที่กลุ่มสี เขียวมะนาว และกลุ่มสีนี้ไม่ซ้ำกับสีที่คุณระบุ
-กฎ: color.signature.lime-warm
-สีประจำแบรนด์เก็บไว้ใช้กับตัวแบรนด์
-ส่วนปุ่ม
-ลิงก์
-รายการที่เลือก
-และกรอบโฟกัส
-ใช้สีที่สอง
-ซึ่งจับคู่มากับสีประจำแบรนด์
-ระบุสีที่คุณเลือกเอง
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+คัดลอก #D9F66F
+ตัวอักษรบนสีหลัก
+บนพื้นสว่าง
+#16151D
+คัดลอก #16151D
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-สีที่คุณระบุเอง
-ด้วยการพิมพ์
-หรือวัดจากภาพที่คุณเลือก
-ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
-แก้ไขสีของคู่แข่ง
-กลุ่มสีที่ซ้ำกัน
-เกือบดำ ส้ม และม่วง
-กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น"
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง
+ไม่ซ้ำกับคู่แข่งที่คุณระบุ
+สีครบชุดและที่มา"
 `;
 
 exports[`the words of the node views, th > colour provisional color read > th: colour provisional color read 1`] = `
@@ -15848,61 +12918,55 @@ exports[`the words of the node views, th > colour provisional color read > th: c
 ได้จากกฎที่กำหนดไว้
 ชั่วคราว เพราะอิงกับขั้นตอนที่คุณข้ามไว้
 อิงกับ: จุดยืน
-การตรวจที่ทำก่อนแสดงสี
-ผ่าน
-กลุ่มสีประจำแบรนด์
+สีหลัก
 เขียวมะนาว
-โหมดสว่าง
+สีนี้จางเมื่ออยู่บนพื้นสว่าง อย่าใช้กับตัวอักษรหรือเส้นบาง
+สีหลัก
+บนพื้นสว่าง
 #D9F66F
-โหมดมืด
+คัดลอก #D9F66F
+บนพื้นเข้ม
 #D9F66F
-ความโดดเด่นระดับ 4 จาก 5 และความอบอุ่นระดับ 4 จาก 5 ชี้ไปที่กลุ่มสี เขียวมะนาว และกลุ่มสีนี้ไม่ซ้ำกับสีที่คุณระบุ
-กฎ: color.signature.lime-warm
-สีประจำแบรนด์เก็บไว้ใช้กับตัวแบรนด์
-ส่วนปุ่ม
-ลิงก์
-รายการที่เลือก
-และกรอบโฟกัส
-ใช้สีที่สอง
-ซึ่งจับคู่มากับสีประจำแบรนด์
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+คัดลอก #D9F66F
+ตัวอักษรบนสีหลัก
+บนพื้นสว่าง
+#16151D
+คัดลอก #16151D
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-สีที่คุณระบุเอง
-ด้วยการพิมพ์
-หรือวัดจากภาพที่คุณเลือก
-ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
-กลุ่มสีที่ซ้ำกัน
-เกือบดำ ส้ม และม่วง
-กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น"
+เทียบกับสีคู่แข่ง
+ไม่ซ้ำกับคู่แข่งที่คุณระบุ
+สีครบชุดและที่มา"
 `;
 
 exports[`the words of the node views, th > colour provisional core-idea controls > th: colour provisional core-idea controls 1`] = `
@@ -16092,124 +13156,111 @@ exports[`the words of the node views, th > colour unchecked color controls > th:
 "สี
 ได้จากกฎที่กำหนดไว้
 ยังไม่ได้ตรวจทานกับ: จุดยืน
-การตรวจที่ทำก่อนแสดงสี
-ผ่าน
-กลุ่มสีประจำแบรนด์
+สีหลัก
 เขียวมะนาว
-โหมดสว่าง
+สีนี้จางเมื่ออยู่บนพื้นสว่าง อย่าใช้กับตัวอักษรหรือเส้นบาง
+สีหลัก
+บนพื้นสว่าง
 #D9F66F
-โหมดมืด
+คัดลอก #D9F66F
+บนพื้นเข้ม
 #D9F66F
-ความโดดเด่นระดับ 4 จาก 5 และความอบอุ่นระดับ 4 จาก 5 ชี้ไปที่กลุ่มสี เขียวมะนาว และกลุ่มสีนี้ไม่ซ้ำกับสีที่คุณระบุ
-กฎ: color.signature.lime-warm
-สีประจำแบรนด์เก็บไว้ใช้กับตัวแบรนด์
-ส่วนปุ่ม
-ลิงก์
-รายการที่เลือก
-และกรอบโฟกัส
-ใช้สีที่สอง
-ซึ่งจับคู่มากับสีประจำแบรนด์
-ระบุสีที่คุณเลือกเอง
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+คัดลอก #D9F66F
+ตัวอักษรบนสีหลัก
+บนพื้นสว่าง
+#16151D
+คัดลอก #16151D
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-สีที่คุณระบุเอง
-ด้วยการพิมพ์
-หรือวัดจากภาพที่คุณเลือก
-ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
-แก้ไขสีของคู่แข่ง
-กลุ่มสีที่ซ้ำกัน
-เกือบดำ ส้ม และม่วง
-กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น"
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง
+ไม่ซ้ำกับคู่แข่งที่คุณระบุ
+สีครบชุดและที่มา"
 `;
 
 exports[`the words of the node views, th > colour unchecked color read > th: colour unchecked color read 1`] = `
 "สี
 ได้จากกฎที่กำหนดไว้
 ยังไม่ได้ตรวจทานกับ: จุดยืน
-การตรวจที่ทำก่อนแสดงสี
-ผ่าน
-กลุ่มสีประจำแบรนด์
+สีหลัก
 เขียวมะนาว
-โหมดสว่าง
+สีนี้จางเมื่ออยู่บนพื้นสว่าง อย่าใช้กับตัวอักษรหรือเส้นบาง
+สีหลัก
+บนพื้นสว่าง
 #D9F66F
-โหมดมืด
+คัดลอก #D9F66F
+บนพื้นเข้ม
 #D9F66F
-ความโดดเด่นระดับ 4 จาก 5 และความอบอุ่นระดับ 4 จาก 5 ชี้ไปที่กลุ่มสี เขียวมะนาว และกลุ่มสีนี้ไม่ซ้ำกับสีที่คุณระบุ
-กฎ: color.signature.lime-warm
-สีประจำแบรนด์เก็บไว้ใช้กับตัวแบรนด์
-ส่วนปุ่ม
-ลิงก์
-รายการที่เลือก
-และกรอบโฟกัส
-ใช้สีที่สอง
-ซึ่งจับคู่มากับสีประจำแบรนด์
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+คัดลอก #D9F66F
+ตัวอักษรบนสีหลัก
+บนพื้นสว่าง
+#16151D
+คัดลอก #16151D
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-สีที่คุณระบุเอง
-ด้วยการพิมพ์
-หรือวัดจากภาพที่คุณเลือก
-ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
-กลุ่มสีที่ซ้ำกัน
-เกือบดำ ส้ม และม่วง
-กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น"
+เทียบกับสีคู่แข่ง
+ไม่ซ้ำกับคู่แข่งที่คุณระบุ
+สีครบชุดและที่มา"
 `;
 
 exports[`the words of the node views, th > colour unchecked core-idea controls > th: colour unchecked core-idea controls 1`] = `
@@ -16394,28 +13445,21 @@ exports[`the words of the node views, th > colour waits architecture read > th: 
 exports[`the words of the node views, th > colour waits color controls > th: colour waits color controls 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > colour waits color read > th: colour waits color read 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > colour waits core-idea controls > th: colour waits core-idea controls 1`] = `
@@ -16559,28 +13603,21 @@ exports[`the words of the node views, th > core idea alone architecture read > t
 exports[`the words of the node views, th > core idea alone color controls > th: core idea alone color controls 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > core idea alone color read > th: core idea alone color read 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > core idea alone core-idea controls > th: core idea alone core-idea controls 1`] = `
@@ -16729,28 +13766,21 @@ exports[`the words of the node views, th > core idea architecture read > th: cor
 exports[`the words of the node views, th > core idea color controls > th: core idea color controls 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > core idea color read > th: core idea color read 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > core idea core-idea controls > th: core idea core-idea controls 1`] = `
@@ -16878,9 +13908,11 @@ exports[`the words of the node views, th > core idea typography read > th: core 
 
 exports[`the words of the node views, th > editor color lineup > th: editor color lineup 1`] = `
 "สี
-ได้จากกฎที่กำหนดไว้บางส่วน
+ยังไม่มีสีหลัก
 ลูกค้าเปรียบเทียบคุณกับแบรนด์ใดบ้าง และแต่ละแบรนด์ใช้สีหลักสีอะไร
 กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น
+เทียบสีของคุณกับแบรนด์ที่บันทึกตรงนี้
+สีที่เลือกไว้ไม่เปลี่ยน
 ใช้ไอคอนแอปของแบรนด์นี้จะได้ผลดีที่สุด
 ภาพอยู่ในเครื่องของคุณเท่านั้น
 ORIVILO วัดสีบนเครื่องนี้
@@ -16908,65 +13940,58 @@ JPEG
 exports[`the words of the node views, th > editor color own > th: editor color own 1`] = `
 "สี
 ได้จากกฎที่กำหนดไว้
-การตรวจที่ทำก่อนแสดงสี
-ผ่าน
-กลุ่มสีประจำแบรนด์
+สีหลัก
 เขียวมะนาว
-โหมดสว่าง
+สีนี้จางเมื่ออยู่บนพื้นสว่าง อย่าใช้กับตัวอักษรหรือเส้นบาง
+สีหลัก
+บนพื้นสว่าง
 #D9F66F
-โหมดมืด
+คัดลอก #D9F66F
+บนพื้นเข้ม
 #D9F66F
-ความโดดเด่นระดับ 4 จาก 5 และความอบอุ่นระดับ 4 จาก 5 ชี้ไปที่กลุ่มสี เขียวมะนาว และกลุ่มสีนี้ไม่ซ้ำกับสีที่คุณระบุ
-กฎ: color.signature.lime-warm
-สีประจำแบรนด์เก็บไว้ใช้กับตัวแบรนด์
-ส่วนปุ่ม
-ลิงก์
-รายการที่เลือก
-และกรอบโฟกัส
-ใช้สีที่สอง
-ซึ่งจับคู่มากับสีประจำแบรนด์
+คัดลอก #D9F66F
+ตัวอักษรบนสีหลัก
+บนพื้นสว่าง
+#16151D
+คัดลอก #16151D
+บนพื้นเข้ม
+#16151D
+คัดลอก #16151D
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
+พื้นหลัง
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
+คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
 สีของคุณ เขียนเป็น # ตามด้วยหกตัวอักษร
 บันทึกสีของฉัน
 ยกเลิก
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
-พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
-คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-stand-in-a
-#5B3FD9
-stand-in-b
-#6E4AE8
-stand-in-c
-#7B5CF0
-stand-in-d
-#111111
-stand-in-e
-#0A0A0A
-stand-in-f
-#D2691E
-stand-in-g
-#C8743F
-สีที่คุณระบุเอง
-ด้วยการพิมพ์
-หรือวัดจากภาพที่คุณเลือก
-ORIVILO ไม่ได้ค้นหาสีเหล่านี้เอง
-แก้ไขสีของคู่แข่ง
-กลุ่มสีที่ซ้ำกัน
-เกือบดำ ส้ม และม่วง
-กลุ่มสีจะนับว่าซ้ำกันเมื่อแบรนด์ที่คุณระบุตั้งแต่สองแบรนด์ขึ้นไปใช้กลุ่มสีนั้น"
+เทียบกับสีคู่แข่ง
+ไม่ซ้ำกับคู่แข่งที่คุณระบุ
+สีครบชุดและที่มา"
 `;
 
 exports[`the words of the node views, th > editor core-idea > th: editor core-idea 1`] = `
@@ -17050,110 +14075,76 @@ exports[`the words of the node views, th > given architecture read > th: given a
 
 exports[`the words of the node views, th > given color controls > th: given color controls 1`] = `
 "สี
-ได้จากกฎที่กำหนดไว้บางส่วน
-การตรวจที่ทำก่อนแสดงสี
-กลุ่มของสีประจำแบรนด์ไม่ซ้ำกับคู่แข่งที่คุณระบุ
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ข้อมูลเดิมให้สีเดิม
-ไม่ว่าจะเรียงลำดับแบบไหน
-ผ่าน
-ทุกการตัดสินและทุกสีระบุกฎและเหตุผล
-ผ่าน
-ไม่มีการเติมสีให้การตัดสินที่ยังเปิดอยู่
-ผ่าน
-สีประจำแบรนด์ไม่อยู่ในกลุ่มสีแจ้งเตือน
-สีผิดพลาด
-สีสำเร็จ
-และสีข้อมูล
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ตัวอักษรต่างจากพื้นตั้งแต่
-4.5 ต่อ 1:
-ตรวจ 32 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-ขอบและรูปทรงต่างจากพื้นตั้งแต่
-3 ต่อ 1:
-ตรวจ 12 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-กลุ่มสีประจำแบรนด์
-สีประจำแบรนด์รอสีของคู่แข่งจากคุณ
-สี 15 รายการที่ขึ้นกับสีประจำแบรนด์
-เช่น ปุ่มและลิงก์
-ยังรอสีประจำแบรนด์
-ระบุสีที่คุณเลือกเอง
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 5 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+ยังไม่มีสีหลัก
+ใส่สีของคุณเอง
 พื้นหลัง
-ขาวสว่าง
-ความหรูหราระดับ 1 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.bright
-สีตามหน้าที่ใช้งาน
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
+พื้นหลัง
+บนพื้นสว่าง
+#FFFFFF
+คัดลอก #FFFFFF
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > given color read > th: given color read 1`] = `
 "สี
-ได้จากกฎที่กำหนดไว้บางส่วน
-การตรวจที่ทำก่อนแสดงสี
-กลุ่มของสีประจำแบรนด์ไม่ซ้ำกับคู่แข่งที่คุณระบุ
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ข้อมูลเดิมให้สีเดิม
-ไม่ว่าจะเรียงลำดับแบบไหน
-ผ่าน
-ทุกการตัดสินและทุกสีระบุกฎและเหตุผล
-ผ่าน
-ไม่มีการเติมสีให้การตัดสินที่ยังเปิดอยู่
-ผ่าน
-สีประจำแบรนด์ไม่อยู่ในกลุ่มสีแจ้งเตือน
-สีผิดพลาด
-สีสำเร็จ
-และสีข้อมูล
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ตัวอักษรต่างจากพื้นตั้งแต่
-4.5 ต่อ 1:
-ตรวจ 32 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-ขอบและรูปทรงต่างจากพื้นตั้งแต่
-3 ต่อ 1:
-ตรวจ 12 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-กลุ่มสีประจำแบรนด์
-สีประจำแบรนด์รอสีของคู่แข่งจากคุณ
-สี 15 รายการที่ขึ้นกับสีประจำแบรนด์
-เช่น ปุ่มและลิงก์
-ยังรอสีประจำแบรนด์
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 5 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+ยังไม่มีสีหลัก
 พื้นหลัง
-ขาวสว่าง
-ความหรูหราระดับ 1 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.bright
-สีตามหน้าที่ใช้งาน
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
+พื้นหลัง
+บนพื้นสว่าง
+#FFFFFF
+คัดลอก #FFFFFF
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > given core-idea controls > th: given core-idea controls 1`] = `
@@ -17343,112 +14334,78 @@ exports[`the words of the node views, th > given unchecked architecture read > t
 
 exports[`the words of the node views, th > given unchecked color controls > th: given unchecked color controls 1`] = `
 "สี
-ได้จากกฎที่กำหนดไว้บางส่วน
+ยังไม่มีสีหลัก
 ยังไม่ได้ตรวจทานกับ: จุดยืน
-การตรวจที่ทำก่อนแสดงสี
-กลุ่มของสีประจำแบรนด์ไม่ซ้ำกับคู่แข่งที่คุณระบุ
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ข้อมูลเดิมให้สีเดิม
-ไม่ว่าจะเรียงลำดับแบบไหน
-ผ่าน
-ทุกการตัดสินและทุกสีระบุกฎและเหตุผล
-ผ่าน
-ไม่มีการเติมสีให้การตัดสินที่ยังเปิดอยู่
-ผ่าน
-สีประจำแบรนด์ไม่อยู่ในกลุ่มสีแจ้งเตือน
-สีผิดพลาด
-สีสำเร็จ
-และสีข้อมูล
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ตัวอักษรต่างจากพื้นตั้งแต่
-4.5 ต่อ 1:
-ตรวจ 32 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-ขอบและรูปทรงต่างจากพื้นตั้งแต่
-3 ต่อ 1:
-ตรวจ 12 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-กลุ่มสีประจำแบรนด์
-สีประจำแบรนด์รอสีของคู่แข่งจากคุณ
-สี 15 รายการที่ขึ้นกับสีประจำแบรนด์
-เช่น ปุ่มและลิงก์
-ยังรอสีประจำแบรนด์
-ระบุสีที่คุณเลือกเอง
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 5 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+ใส่สีของคุณเอง
 พื้นหลัง
-ขาวสว่าง
-ความหรูหราระดับ 1 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.bright
-สีตามหน้าที่ใช้งาน
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
+พื้นหลัง
+บนพื้นสว่าง
+#FFFFFF
+คัดลอก #FFFFFF
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > given unchecked color read > th: given unchecked color read 1`] = `
 "สี
-ได้จากกฎที่กำหนดไว้บางส่วน
+ยังไม่มีสีหลัก
 ยังไม่ได้ตรวจทานกับ: จุดยืน
-การตรวจที่ทำก่อนแสดงสี
-กลุ่มของสีประจำแบรนด์ไม่ซ้ำกับคู่แข่งที่คุณระบุ
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ข้อมูลเดิมให้สีเดิม
-ไม่ว่าจะเรียงลำดับแบบไหน
-ผ่าน
-ทุกการตัดสินและทุกสีระบุกฎและเหตุผล
-ผ่าน
-ไม่มีการเติมสีให้การตัดสินที่ยังเปิดอยู่
-ผ่าน
-สีประจำแบรนด์ไม่อยู่ในกลุ่มสีแจ้งเตือน
-สีผิดพลาด
-สีสำเร็จ
-และสีข้อมูล
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ตัวอักษรต่างจากพื้นตั้งแต่
-4.5 ต่อ 1:
-ตรวจ 32 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-ขอบและรูปทรงต่างจากพื้นตั้งแต่
-3 ต่อ 1:
-ตรวจ 12 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-กลุ่มสีประจำแบรนด์
-สีประจำแบรนด์รอสีของคู่แข่งจากคุณ
-สี 15 รายการที่ขึ้นกับสีประจำแบรนด์
-เช่น ปุ่มและลิงก์
-ยังรอสีประจำแบรนด์
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 5 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
 พื้นหลัง
-ขาวสว่าง
-ความหรูหราระดับ 1 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.bright
-สีตามหน้าที่ใช้งาน
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
+พื้นหลัง
+บนพื้นสว่าง
+#FFFFFF
+คัดลอก #FFFFFF
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > given unchecked core-idea controls > th: given unchecked core-idea controls 1`] = `
@@ -17635,28 +14592,21 @@ exports[`the words of the node views, th > logo asks architecture read > th: log
 exports[`the words of the node views, th > logo asks color controls > th: logo asks color controls 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > logo asks color read > th: logo asks color read 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > logo asks core-idea controls > th: logo asks core-idea controls 1`] = `
@@ -17926,28 +14876,21 @@ exports[`the words of the node views, th > logo long yes architecture read > th:
 exports[`the words of the node views, th > logo long yes color controls > th: logo long yes color controls 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > logo long yes color read > th: logo long yes color read 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > logo long yes core-idea controls > th: logo long yes core-idea controls 1`] = `
@@ -18105,28 +15048,21 @@ exports[`the words of the node views, th > logo no architecture read > th: logo 
 exports[`the words of the node views, th > logo no color controls > th: logo no color controls 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > logo no color read > th: logo no color read 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > logo no core-idea controls > th: logo no core-idea controls 1`] = `
@@ -18858,28 +15794,21 @@ exports[`the words of the node views, th > logo waits architecture read > th: lo
 exports[`the words of the node views, th > logo waits color controls > th: logo waits color controls 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > logo waits color read > th: logo waits color read 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > logo waits core-idea controls > th: logo waits core-idea controls 1`] = `
@@ -19021,28 +15950,21 @@ exports[`the words of the node views, th > logo yes architecture read > th: logo
 exports[`the words of the node views, th > logo yes color controls > th: logo yes color controls 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > logo yes color read > th: logo yes color read 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > logo yes core-idea controls > th: logo yes core-idea controls 1`] = `
@@ -19200,28 +16122,21 @@ exports[`the words of the node views, th > name architecture read > th: name arc
 exports[`the words of the node views, th > name color controls > th: name color controls 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > name color read > th: name color read 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > name core-idea controls > th: name core-idea controls 1`] = `
@@ -19369,28 +16284,21 @@ exports[`the words of the node views, th > open architecture read > th: open arc
 exports[`the words of the node views, th > open color controls > th: open color controls 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > open color read > th: open color read 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > open core-idea controls > th: open core-idea controls 1`] = `
@@ -21095,31 +18003,16 @@ exports[`the words of the node views, th > skipped architecture read > th: skipp
 
 exports[`the words of the node views, th > skipped color controls > th: skipped color controls 1`] = `
 "สี
-รอคำตอบของคุณ
-บอกบุคลิกของแบรนด์ก่อน เพราะกฎสีอ่านค่าจากบุคลิก
-กลุ่มสีประจำแบรนด์
-สีประจำแบรนด์รอสีของคู่แข่งจากคุณ
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+ยังไม่มีสีหลัก
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > skipped color read > th: skipped color read 1`] = `
 "สี
-รอคำตอบของคุณ
-บอกบุคลิกของแบรนด์ก่อน เพราะกฎสีอ่านค่าจากบุคลิก
-กลุ่มสีประจำแบรนด์
-สีประจำแบรนด์รอสีของคู่แข่งจากคุณ
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+ยังไม่มีสีหลัก
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > skipped core-idea controls > th: skipped core-idea controls 1`] = `
@@ -21404,110 +18297,76 @@ exports[`the words of the node views, th > typography asks architecture read > t
 
 exports[`the words of the node views, th > typography asks color controls > th: typography asks color controls 1`] = `
 "สี
-ได้จากกฎที่กำหนดไว้บางส่วน
-การตรวจที่ทำก่อนแสดงสี
-กลุ่มของสีประจำแบรนด์ไม่ซ้ำกับคู่แข่งที่คุณระบุ
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ข้อมูลเดิมให้สีเดิม
-ไม่ว่าจะเรียงลำดับแบบไหน
-ผ่าน
-ทุกการตัดสินและทุกสีระบุกฎและเหตุผล
-ผ่าน
-ไม่มีการเติมสีให้การตัดสินที่ยังเปิดอยู่
-ผ่าน
-สีประจำแบรนด์ไม่อยู่ในกลุ่มสีแจ้งเตือน
-สีผิดพลาด
-สีสำเร็จ
-และสีข้อมูล
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ตัวอักษรต่างจากพื้นตั้งแต่
-4.5 ต่อ 1:
-ตรวจ 32 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-ขอบและรูปทรงต่างจากพื้นตั้งแต่
-3 ต่อ 1:
-ตรวจ 12 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-กลุ่มสีประจำแบรนด์
-สีประจำแบรนด์รอสีของคู่แข่งจากคุณ
-สี 15 รายการที่ขึ้นกับสีประจำแบรนด์
-เช่น ปุ่มและลิงก์
-ยังรอสีประจำแบรนด์
-ระบุสีที่คุณเลือกเอง
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+ยังไม่มีสีหลัก
+ใส่สีของคุณเอง
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
+พื้นหลัง
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > typography asks color read > th: typography asks color read 1`] = `
 "สี
-ได้จากกฎที่กำหนดไว้บางส่วน
-การตรวจที่ทำก่อนแสดงสี
-กลุ่มของสีประจำแบรนด์ไม่ซ้ำกับคู่แข่งที่คุณระบุ
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ข้อมูลเดิมให้สีเดิม
-ไม่ว่าจะเรียงลำดับแบบไหน
-ผ่าน
-ทุกการตัดสินและทุกสีระบุกฎและเหตุผล
-ผ่าน
-ไม่มีการเติมสีให้การตัดสินที่ยังเปิดอยู่
-ผ่าน
-สีประจำแบรนด์ไม่อยู่ในกลุ่มสีแจ้งเตือน
-สีผิดพลาด
-สีสำเร็จ
-และสีข้อมูล
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ตัวอักษรต่างจากพื้นตั้งแต่
-4.5 ต่อ 1:
-ตรวจ 32 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-ขอบและรูปทรงต่างจากพื้นตั้งแต่
-3 ต่อ 1:
-ตรวจ 12 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-กลุ่มสีประจำแบรนด์
-สีประจำแบรนด์รอสีของคู่แข่งจากคุณ
-สี 15 รายการที่ขึ้นกับสีประจำแบรนด์
-เช่น ปุ่มและลิงก์
-ยังรอสีประจำแบรนด์
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+ยังไม่มีสีหลัก
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
+พื้นหลัง
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > typography asks core-idea controls > th: typography asks core-idea controls 1`] = `
@@ -21695,110 +18554,76 @@ exports[`the words of the node views, th > typography decided architecture read 
 
 exports[`the words of the node views, th > typography decided color controls > th: typography decided color controls 1`] = `
 "สี
-ได้จากกฎที่กำหนดไว้บางส่วน
-การตรวจที่ทำก่อนแสดงสี
-กลุ่มของสีประจำแบรนด์ไม่ซ้ำกับคู่แข่งที่คุณระบุ
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ข้อมูลเดิมให้สีเดิม
-ไม่ว่าจะเรียงลำดับแบบไหน
-ผ่าน
-ทุกการตัดสินและทุกสีระบุกฎและเหตุผล
-ผ่าน
-ไม่มีการเติมสีให้การตัดสินที่ยังเปิดอยู่
-ผ่าน
-สีประจำแบรนด์ไม่อยู่ในกลุ่มสีแจ้งเตือน
-สีผิดพลาด
-สีสำเร็จ
-และสีข้อมูล
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ตัวอักษรต่างจากพื้นตั้งแต่
-4.5 ต่อ 1:
-ตรวจ 32 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-ขอบและรูปทรงต่างจากพื้นตั้งแต่
-3 ต่อ 1:
-ตรวจ 12 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-กลุ่มสีประจำแบรนด์
-สีประจำแบรนด์รอสีของคู่แข่งจากคุณ
-สี 15 รายการที่ขึ้นกับสีประจำแบรนด์
-เช่น ปุ่มและลิงก์
-ยังรอสีประจำแบรนด์
-ระบุสีที่คุณเลือกเอง
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+ยังไม่มีสีหลัก
+ใส่สีของคุณเอง
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
+พื้นหลัง
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > typography decided color read > th: typography decided color read 1`] = `
 "สี
-ได้จากกฎที่กำหนดไว้บางส่วน
-การตรวจที่ทำก่อนแสดงสี
-กลุ่มของสีประจำแบรนด์ไม่ซ้ำกับคู่แข่งที่คุณระบุ
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ข้อมูลเดิมให้สีเดิม
-ไม่ว่าจะเรียงลำดับแบบไหน
-ผ่าน
-ทุกการตัดสินและทุกสีระบุกฎและเหตุผล
-ผ่าน
-ไม่มีการเติมสีให้การตัดสินที่ยังเปิดอยู่
-ผ่าน
-สีประจำแบรนด์ไม่อยู่ในกลุ่มสีแจ้งเตือน
-สีผิดพลาด
-สีสำเร็จ
-และสีข้อมูล
-ไม่ได้ตรวจ: ยังไม่มีสีประจำแบรนด์
-ตัวอักษรต่างจากพื้นตั้งแต่
-4.5 ต่อ 1:
-ตรวจ 32 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-ขอบและรูปทรงต่างจากพื้นตั้งแต่
-3 ต่อ 1:
-ตรวจ 12 ครั้ง
-ทั้งโหมดสว่างและโหมดมืด
-ผ่าน
-กลุ่มสีประจำแบรนด์
-สีประจำแบรนด์รอสีของคู่แข่งจากคุณ
-สี 15 รายการที่ขึ้นกับสีประจำแบรนด์
-เช่น ปุ่มและลิงก์
-ยังรอสีประจำแบรนด์
-สีเทา
-เทาโทนอุ่น
-ความอบอุ่นระดับ 4 จาก 5 กำหนดสีเทา
-กฎ: color.neutral.warm
+ยังไม่มีสีหลัก
 พื้นหลัง
-ขาวนวล มีการ์ดสีขาววางอยู่ด้านบน
-ความหรูหราระดับ 4 จาก 5 กำหนดพื้นหลัง
-กฎ: color.canvas.soft
-สีตามหน้าที่ใช้งาน
+ตัวอักษร
+บนพื้นสว่าง
+#1C1915
+คัดลอก #1C1915
+บนพื้นเข้ม
+#F4F0EA
+คัดลอก #F4F0EA
+ตัวอักษรสีเทา
+บนพื้นสว่าง
+#5E5850
+คัดลอก #5E5850
+บนพื้นเข้ม
+#ADA59A
+คัดลอก #ADA59A
+เส้น
+บนพื้นสว่าง
+#E5DED3
+คัดลอก #E5DED3
+บนพื้นเข้ม
+#332E27
+คัดลอก #332E27
+พื้นหลัง
+บนพื้นสว่าง
+#F6F3EE
+คัดลอก #F6F3EE
+บนพื้นเข้ม
+#1C1915
+คัดลอก #1C1915
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI
-ทุกค่าสีมาจากชุดสีที่
-ORIVILO
-คัดและตรวจไว้ล่วงหน้า
-กฎทำหน้าที่เลือกชุด
-ไม่ได้สร้างสีขึ้นมาเอง
-เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > typography decided core-idea controls > th: typography decided core-idea controls 1`] = `
@@ -21993,31 +18818,16 @@ exports[`the words of the node views, th > typography provisional architecture r
 
 exports[`the words of the node views, th > typography provisional color controls > th: typography provisional color controls 1`] = `
 "สี
-รอคำตอบของคุณ
-บอกบุคลิกของแบรนด์ก่อน เพราะกฎสีอ่านค่าจากบุคลิก
-กลุ่มสีประจำแบรนด์
-สีประจำแบรนด์รอสีของคู่แข่งจากคุณ
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+ยังไม่มีสีหลัก
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > typography provisional color read > th: typography provisional color read 1`] = `
 "สี
-รอคำตอบของคุณ
-บอกบุคลิกของแบรนด์ก่อน เพราะกฎสีอ่านค่าจากบุคลิก
-กลุ่มสีประจำแบรนด์
-สีประจำแบรนด์รอสีของคู่แข่งจากคุณ
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+ยังไม่มีสีหลัก
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > typography provisional core-idea controls > th: typography provisional core-idea controls 1`] = `
@@ -22197,28 +19007,21 @@ exports[`the words of the node views, th > typography waits architecture read > 
 exports[`the words of the node views, th > typography waits color controls > th: typography waits color controls 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > typography waits color read > th: typography waits color read 1`] = `
 "สี
 รอ บุคลิกของแบรนด์ ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > typography waits core-idea controls > th: typography waits core-idea controls 1`] = `
@@ -22360,28 +19163,21 @@ exports[`the words of the node views, th > waiting architecture read > th: waiti
 exports[`the words of the node views, th > waiting color controls > th: waiting color controls 1`] = `
 "สี
 รอ จุดยืน ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล
-ระบุสีของคู่แข่ง"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ใส่สีของคุณเอง
+เทียบกับสีคู่แข่ง (ไม่บังคับ)
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > waiting color read > th: waiting color read 1`] = `
 "สี
 รอ จุดยืน ก่อน
-กลุ่มสีประจำแบรนด์
-ยังไม่มีข้อมูล
-สีเทา
-ยังไม่มีข้อมูล
-พื้นหลัง
-ยังไม่มีข้อมูล
-สีหลักของคู่แข่ง
-ยังไม่มีข้อมูล"
+บอกบุคลิกของแบรนด์ก่อน
+แล้ว AI
+จะเสนอสีให้ได้
+ยังไม่ได้เทียบกับสีคู่แข่ง"
 `;
 
 exports[`the words of the node views, th > waiting core-idea controls > th: waiting core-idea controls 1`] = `

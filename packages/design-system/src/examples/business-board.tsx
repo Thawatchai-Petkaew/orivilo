@@ -15,7 +15,6 @@ import {
   DialogContent,
   type Graph,
   PageHeader,
-  Panel,
   Row,
   RowList,
 } from "../components/index";
@@ -49,7 +48,8 @@ import {
   railWord,
   readReasonLine,
 } from "./business-text";
-import { Phrases, Strip } from "./color-view";
+import { ColorCardField } from "./color-sheet";
+import { Phrases } from "./color-view";
 import {
   type FoundationControls,
   type FoundationEditor,
@@ -201,8 +201,11 @@ function savedOffScreen(
     )
       return [node.id];
     if (node.id === "color" && editor.node === "color") {
-      if (editor.part === "own") return node.controls.includes("giveOwn") ? [] : [node.id];
       const was = before.foundation.find((n) => n.id === "color");
+      // The colour's own field is done once the colour that goes on is another one.
+      if (editor.part === "own") {
+        return was?.id === "color" && was.carried?.hex === node.carried?.hex ? [] : [node.id];
+      }
       const changed =
         JSON.stringify(was?.id === "color" && was.lineup) !== JSON.stringify(node.lineup);
       const offered = node.controls.includes("give") || node.controls.includes("change");
@@ -561,9 +564,12 @@ function ReadyBoard({
     );
   // While the slot offers the next round, or one is being made, the logo view draws no button.
   const openMark = openedId === undefined ? null : nodeMarkOf(view, openedId, heldNow);
+  // So the Colour step, whose slot also holds the button of a try that failed (ORV-374 D33).
   const slotDraws =
     run !== undefined &&
-    (openMark?.kind === "making" || (openMark?.kind === "changed" && openMark.again === "logo"));
+    (openMark?.kind === "making" ||
+      (openMark?.kind === "changed" && openMark.again !== null) ||
+      (openMark?.kind === "failed" && openedId === "color"));
   const body =
     openedId === undefined ? null : (
       <StepBody key={openedId} label={title}>
@@ -586,6 +592,7 @@ function ReadyBoard({
             heading={false}
             stateLine={false}
             slotDraws={slotDraws}
+            making={openMark?.kind === "making"}
             logo={logo}
             logoRun={[logoRun, setLogoRun]}
             controls={controlsFor(openedFoundation.id)}
@@ -924,7 +931,6 @@ function NextStepRegion({
             { count: String(old.length) },
           ),
           line: fill(m.business.run.changedLine, { node: nodeTitle(m, first) }),
-          reason: null,
         };
   const target = step.kind === "next" ? step.node : first;
   const chevron = <ChevronRightIcon />;
@@ -977,11 +983,6 @@ function NextStepRegion({
               {m.business.board.openGuidebook}
             </a>
           </Button>
-        )}
-        {lines.reason === null ? null : (
-          <p className="text-body-sm text-text-secondary" data-next-step-reason="">
-            {lines.reason}
-          </p>
         )}
         <p className="text-body-xs text-text-secondary" data-next-step-rule="">
           {m.business.next.byRule}
@@ -1093,15 +1094,6 @@ function PathRail({
 
 // ----- the card at rest (design 5) -----
 
-/** The roles the Colour card's strip draws, in the order of the palette's own strips (design 5.2). */
-const STRIP_PATHS = [
-  "brand.signature",
-  "surface.canvas",
-  "surface.card",
-  "text.primary",
-  "action.primary",
-] as const;
-
 type Foundation = BusinessView["foundation"][number];
 
 /** The person's own text, clamped, with its own direction (design 5.1). */
@@ -1186,12 +1178,7 @@ function FoundationValue({
       return null;
     }
     case "color":
-      return (node.state === "derived" || node.state === "partly") &&
-        STRIP_PATHS.some((path) => node.roles[path] !== undefined) ? (
-        <Panel aria-hidden="true">
-          <Strip roles={node.roles} paths={STRIP_PATHS} mode="light" className="h-10" markFilled />
-        </Panel>
-      ) : null;
+      return node.carried?.hex != null ? <ColorCardField carried={node.carried} /> : null;
     case "typography": {
       const display = node.faces?.display[0];
       const reading = node.faces?.reading[0];
@@ -1282,9 +1269,7 @@ function CardRest({
   }
   if (found === undefined && node === undefined) return null;
   const mark = nodeMarkOf(view, id, held);
-  // A colour the rules could not carry on keeps the strip of what they did work out.
-  const stripOnly = mark.kind === "draft" && found?.id === "color" && found.carried === null;
-  const drafted = draftReplacesValue(mark) && !stripOnly;
+  const drafted = draftReplacesValue(mark);
   // A card stands below three of the nodes: there the tile takes the draft's place.
   const tiled = tile !== null && mark.kind === "draft" && nextTileReplacesDraft(id);
   const statement = view.positioning.statement;

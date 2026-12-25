@@ -13,7 +13,7 @@ import {
   type Standing,
 } from "@orivilo/intent-engine";
 import { type ComponentType, useEffect, useState } from "react";
-import { Badge, Button, Panel, Skeleton, Spinner } from "../components/index";
+import { Badge, Button, Skeleton, Spinner } from "../components/index";
 import { CheckIcon, DraftStepIcon, StaleIcon, WarningIcon } from "../components/icons";
 import { formatBangkokClock, formatUsd } from "../i18n/format";
 import type { Locale } from "../i18n/locale";
@@ -21,7 +21,6 @@ import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
 import {
   draftedLine,
-  familyWord,
   FIELD_NOTE,
   foundationFieldLabel,
   foundationStateLine,
@@ -30,7 +29,7 @@ import {
   logoTypeWord,
   nodeStateLine,
 } from "./business-text";
-import { Strip } from "./color-view";
+import { ColorCardField } from "./color-sheet";
 import { nextColourLine } from "./logo-mark-text";
 import { DraftImage } from "./logo-mark-view";
 
@@ -87,7 +86,7 @@ const PLAIN_STATES = ["skipped", "waiting", "empty", "notInVersion", "needsAnswe
 function answerLabel(view: BusinessView, id: string): string | undefined {
   if (id === "positioning") return view.positioning.statement?.label;
   const node = foundationOf(view, id);
-  if (node?.id === "identity-frame") return node.by?.label;
+  if (node?.id === "identity-frame" || node?.id === "color") return node.by?.label;
   return node?.id === "core-idea" ? node.statement?.label : undefined;
 }
 
@@ -118,6 +117,9 @@ export function nodeMarkOf(view: BusinessView, id: string, held: RunHeld): NodeM
     };
   }
   if (is === "changed") return { kind: "changed", by: standing.by, again: standing.again };
+  // A colour the rules chose is no draft to settle: nothing is asked of it (ORV-363 design row 190).
+  if (is === "draft" && standing.by === "rules" && id === "color" && standing.waitsFor.length === 0)
+    return { kind: "settled", chosen: false };
   if (is === "draft" && standing.by !== null && standing.by !== "person")
     return { kind: "draft", by: standing.by };
   if (is === "person" && !PLAIN_STATES.includes(state))
@@ -169,6 +171,17 @@ function waitsLine(
   return questionOpen(foundationOf(view, id)) ? m.business.state.needsAnswer : words.before;
 }
 
+/** Whether offers newer than the one the person picked wait beside it (ORV-389 row 13). */
+function newColoursWait(view: BusinessView): boolean {
+  const node = foundationOf(view, "color");
+  return (
+    node?.id === "color" &&
+    node.offers !== null &&
+    node.carried?.from === "picked" &&
+    node.carried.draft?.id !== node.offers.draftId
+  );
+}
+
 /** The words of the first line, the pill apart. */
 export function firstLineOf(
   m: Messages,
@@ -190,6 +203,10 @@ export function firstLineOf(
       return waitsLine(m, locale, view, id, full);
     case "changed":
       if (id === "logo-mark") return words.drawAgain;
+      if (id === "color") {
+        if (mark.again !== null) return m.business.color.openAgain;
+        return newColoursWait(view) ? m.business.color.openNew : words.look;
+      }
       return mark.again === null ? words.look : words.draftAgain;
     case "failed":
       // The panel offers no retry where AI is not set up or the month's budget is used up.
@@ -300,6 +317,13 @@ function Making({ id }: { id: string }) {
       </div>
     );
   }
+  if (id === "color") {
+    return (
+      <div data-making="">
+        <Skeleton shape="block" className="h-21 w-full" />
+      </div>
+    );
+  }
   const widths = id === "positioning" ? ["w-full", "w-full", "w-3/5"] : ["w-full", "w-3/5"];
   return (
     <div className="flex min-w-0 flex-col gap-2" data-making="">
@@ -319,33 +343,10 @@ function Words({ text, className }: { text: string; className: string }) {
   );
 }
 
-function ColorDraft({ node }: { node: Extract<FoundationNode, { id: "color" }> }) {
-  const m = useMessages();
-  const carried = node.carried;
-  if (carried === null) return null;
-  // `Strip` reads the light value of the paths it is given and nothing else of a role.
-  const roles = { "brand.signature": { light: carried.hex } } as unknown as Parameters<
-    typeof Strip
-  >[0]["roles"];
-  return (
-    <div className="flex min-w-0 flex-col gap-2">
-      {carried.hex === null ? null : (
-        <Panel aria-hidden="true">
-          <Strip
-            roles={roles}
-            paths={["brand.signature"]}
-            mode="light"
-            className="h-10"
-            markFilled
-          />
-        </Panel>
-      )}
-      <p className="text-body-md">{familyWord(m, carried.family)}</p>
-      {carried.crowd?.result === "not-run" ? (
-        <p className={FIELD_NOTE}>{m.business.mark.notCompared}</p>
-      ) : null}
-    </div>
-  );
+/** The colour a node holds, as the card's one field; nothing with no value to show. */
+function colourOf(view: BusinessView) {
+  const node = foundationOf(view, "color");
+  return node?.id === "color" && node.carried?.hex != null ? node.carried : null;
 }
 
 function LogoDraft({
@@ -441,7 +442,7 @@ function Draft({
       );
     }
     case "color":
-      return <ColorDraft node={node} />;
+      return node.carried === null ? null : <ColorCardField carried={node.carried} />;
     case "logo-mark":
       return <LogoDraft node={node} sources={sources} />;
     default:
@@ -463,6 +464,9 @@ export function NodeDraft({
   sources?: Readonly<Record<string, string>> | undefined;
 }) {
   if (!draftReplacesValue(mark)) return null;
+  // A colour that is made again stays where it is, in the ring (ORV-363 design section 4).
+  const colour = id === "color" ? colourOf(view) : null;
+  if (mark.kind === "making" && colour !== null) return <ColorCardField carried={colour} />;
   return mark.kind === "making" ? (
     <Making id={id} />
   ) : (
@@ -575,14 +579,21 @@ export function NodeSlot({
   const mayRetry = useMayRetry([mark.kind === "failed" ? mark.retryAt : null]);
   const lines: string[] = [];
   let action: { step: RunStepId; label: string } | null = null;
+  // The colour has one failure line, whatever the cause (ORV-363 design section 5).
+  const whyFailed = (step: RunStepId, reason: RunReason, retryAt: number | null) =>
+    step === "color" ? m.business.color.failed : failureReason(m, locale, reason, retryAt);
   if (mark.kind === "changed") {
     // Where AI wrote what stands there, the line says who.
     lines.push(mark.by === "ai" ? m.business.panel.draftChanged : m.business.panel.sourceChanged);
     if (mark.by === "person") lines.push(m.business.panel.keeps);
     if (mark.again !== null) {
       const amount = priceOf(mark.again, locale);
-      const words =
-        mark.again === "logo" ? m.business.panel.drawAgain : m.business.panel.draftAgain;
+      const words = {
+        logo: m.business.panel.drawAgain,
+        color: m.business.color.again,
+        positioning: m.business.panel.draftAgain,
+        brand: m.business.panel.draftAgain,
+      }[mark.again];
       if (amount !== null) action = { step: mark.again, label: fill(words, { amount }) };
     }
     // The press is paid: where it changes the logo's colour, the slot says so first (D16).
@@ -591,14 +602,23 @@ export function NodeSlot({
       action?.step === "logo" && logo?.id === "logo-mark" ? nextColourLine(m, logo) : undefined;
     if (colour !== undefined) lines.push(colour);
   } else if (mark.kind === "failed") {
-    lines.push(failureReason(m, locale, mark.reason, mark.retryAt));
-    if (mayRetry(mark.reason, mark.retryAt))
+    lines.push(whyFailed(mark.step, mark.reason, mark.retryAt));
+    if (mayRetry(mark.reason, mark.retryAt)) {
       action = { step: mark.step, label: m.business.run.retry };
+      // No paid press without its price beside it (ORV-389).
+      const amount = mark.step === "color" ? priceOf("color", locale) : null;
+      if (amount !== null) lines.push(fill(m.business.color.askNote, { amount }));
+    }
   }
   // A try that gave nothing over a node that holds something leaves its reason (spec row 7).
   const tried = view.run?.steps.find((s) => s.id === stepOfNode(id));
-  if (tried?.reason && mark.kind !== "failed" && mark.kind !== "making")
-    lines.push(failureReason(m, locale, tried.reason, tried.retryAt));
+  if (
+    tried?.reason &&
+    !tried.answered?.includes(id as RunNodeId) &&
+    mark.kind !== "failed" &&
+    mark.kind !== "making"
+  )
+    lines.push(whyFailed(tried.id, tried.reason, tried.retryAt));
   return (
     <div className="flex min-w-0 shrink-0 flex-wrap items-start gap-3" data-node-slot="">
       <div role="status" className="flex min-w-0 flex-1 flex-col gap-1">

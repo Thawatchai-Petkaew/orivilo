@@ -34,6 +34,7 @@ import {
   styleWord,
   uncheckedLine,
 } from "./business-text";
+import { PartRows } from "./color-sheet";
 import { Phrases } from "./color-view";
 import { logoDraftAlt } from "./logo-mark-text";
 import { DraftImage, DraftLabels, FrameRows } from "./logo-mark-view";
@@ -476,6 +477,8 @@ function IdentityValue({
 
 /** The labels block after a visual item's value, 12 below it: each line a note. */
 function Labels({ lines }: { lines: ReadonlyArray<string | null> }) {
+  // An empty block takes no space.
+  if (lines.every((line) => line === null)) return null;
   return (
     <div className="flex min-w-0 flex-col gap-2" data-labels>
       {lines.map((line) =>
@@ -569,40 +572,65 @@ function ColorValue({
   hypothesis: string | null;
 }) {
   const m = useMessages();
-  const { decisions, points } = value;
+  const { decisions, points, colour } = value;
   const { signature, neutral, canvas } = decisions;
   const explain = { points, decisions };
-  // A brand with a colour of its own has no rules' signature (ORV-363): with nothing to say of one,
-  // the field and the line about a colour family are left out.
-  const signatureShown = signature !== null || item.notes.length > 0 || item.questions.length > 0;
+  // Who made the colour, on the colour itself (ORV-389 row 12).
+  const by =
+    colour === null
+      ? null
+      : colour.from === "picked"
+        ? m.business.draft.chosen
+        : colour.from === "own"
+          ? m.business.state.given
+          : m.business.state.derived;
+  const skipped = item.notes.length > 0;
   return (
     <>
       <dl className="flex min-w-0 flex-col gap-4" data-value>
-        {!signatureShown ? null : (
-          <div className="flex min-w-0 flex-col gap-1" data-field="signature">
-            <dt className={FIELD_NOTE}>{foundationFieldLabel(m, "signature")}</dt>{" "}
-            {signature === null ? (
+        {colour === null ? null : (
+          <div className="flex min-w-0 flex-col gap-1" data-field="colour">
+            <dt className={FIELD_NOTE}>{m.business.logoMark.frame.colour}</dt>
+            {colour.name === null ? null : (
+              <dd className="text-body-lg">
+                <bdi>{colour.name}</bdi>
+              </dd>
+            )}
+            {signature === null ? null : (
+              <dd className="text-body-lg">{familyWord(m, signature.value)}</dd>
+            )}
+            {colour.hex === null ? null : (
+              <dd className="font-mono text-body-lg tabular-nums">{colour.hex}</dd>
+            )}
+            <dd className={FIELD_NOTE} data-made-by>
+              {by}
+            </dd>
+            {signature === null ? null : (
               <>
-                {item.notes.map((note, i) => (
-                  <dd key={note.key} className={i === 0 ? "text-body-sm" : "mt-1 text-body-sm"}>
-                    {noteLine(m, note)}
-                  </dd>
-                ))}
-                {item.questions.length === 0 ? null : (
-                  <dd className="mt-2">
-                    <Ask questions={item.questions} />
-                  </dd>
-                )}
-              </>
-            ) : (
-              <>
-                <dd className="text-body-lg">{familyWord(m, signature.value)}</dd>
                 <dd className={FIELD_NOTE}>{colorReason(m, explain, signature.because)}</dd>
                 <dd className={`mt-1 ${FIELD_NOTE}`} data-rule>
                   {decisionRule(m, signature.rule)}
                 </dd>
               </>
             )}
+          </div>
+        )}
+        {!skipped ? null : (
+          <div className="flex min-w-0 flex-col gap-1" data-field="signature">
+            <dt className={FIELD_NOTE}>{foundationFieldLabel(m, "signature")}</dt>
+            {item.notes.map((note) => (
+              <dd key={note.key} className="text-body-sm">
+                {noteLine(m, note)}
+              </dd>
+            ))}
+          </div>
+        )}
+        {colour?.palette == null ? null : (
+          <div className="flex min-w-0 flex-col gap-1" data-field="palette">
+            <dt className="sr-only">{m.business.color.part.main}</dt>
+            <dd>
+              <PartRows palette={colour.palette} />
+            </dd>
           </div>
         )}
         {neutral === null ? null : (
@@ -627,11 +655,13 @@ function ColorValue({
         )}
       </dl>
       <Labels
-        lines={
-          signatureShown
-            ? [hypothesis, m.business.color.familyOnly]
-            : [neutral === null && canvas === null ? null : hypothesis]
-        }
+        lines={[
+          // The thresholds' line is about a colour and greys the rules chose.
+          signature === null && neutral === null && canvas === null ? null : hypothesis,
+          colour !== null && colour.from !== "rules" && (neutral !== null || canvas !== null)
+            ? m.business.color.rest
+            : null,
+        ]}
       />
     </>
   );

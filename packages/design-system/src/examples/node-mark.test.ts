@@ -163,10 +163,11 @@ describe("NodeDraft: what the card holds", () => {
     expect(draftHtml("done", "logo-type")).not.toBe("");
     expect(draftHtml("done", "typography")).toContain("data-faces");
   });
-  it("holds one colour, marked as not compared where so (row 11)", () => {
+  it("holds one colour as one field, and no comparison line (row 11, ORV-363 row 190)", () => {
     const color = draftHtml("done", "color");
-    expect(color.match(/data-segment=/g)).toHaveLength(1);
-    expect(color).toContain(th.business.mark.notCompared);
+    expect(color.match(/data-colour-field=/g)).toHaveLength(1);
+    expect(color).toContain("#2F6B4F");
+    expect(color).not.toContain(th.business.mark.notCompared);
   });
   it("holds the carried picture large and the three others beside it (row 11)", () => {
     const logo = draftHtml("done", "logo-mark");

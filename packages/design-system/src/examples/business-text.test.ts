@@ -2,7 +2,6 @@ import {
   BUSINESS_FIELDS,
   type BusinessView,
   type CultureFlag,
-  type OwnCheck,
   PALETTE_ROLES,
   type PaletteCheck,
   type Face,
@@ -35,12 +34,10 @@ import {
   neutralWord,
   nodeStateLine,
   nodeTitle,
-  ownCheckLines,
   provisionalLines,
   railWord,
   readingQuotes,
   scriptsWord,
-  signatureOpenLine,
   styleWord,
   uncheckedLine,
   checkLines,
@@ -58,7 +55,6 @@ import {
 } from "./business-text";
 import {
   asksPersonality,
-  bothCrowded,
   decided,
   cyan,
   fallback,
@@ -331,32 +327,21 @@ describe("expression lines", () => {
     );
   });
 
-  it("gives the signature's open line, the lineup wait or both families quoted", () => {
-    const waits = colorOf(partly("en"));
-    expect(waits.signatureOpen).toEqual({ why: "waitsForLineup" });
-    expect(signatureOpenLine(en, waits.signatureOpen)).toBe(
-      "The signature colour waits for your competitors' colours.",
-    );
-    const both = colorOf(bothCrowded("en"));
-    expect(signatureOpenLine(en, both.signatureOpen)).toBe(
-      "Both candidate families for this personality, Lime and Cyan, are crowded among the colours you gave, so no signature colour is chosen.",
-    );
-    expect(signatureOpenLine(th, both.signatureOpen)).toBe(
-      "กลุ่มสีตัวเลือกทั้งสองของบุคลิกนี้ คือ เขียวมะนาว และ ฟ้าอมเขียว ซ้ำกับสีที่คุณระบุ จึงยังไม่เลือกสีประจำแบรนด์",
-    );
-    expect(signatureOpenLine(en, null)).toBeNull();
-  });
-
-  it("titles the Colour node from the catalog, and gives its partly and needs-answer state lines", () => {
+  // ORV-363 design section 8: the colour is never "partly worked out".
+  it("titles the Colour node from the catalog, and never calls it partly worked out", () => {
     const node = colorOf(partly("en"));
     expect(node.state).toBe("partly");
+    expect(node.carried).toBeNull();
     expect(nodeTitle(en, "color")).toBe("Colour");
     expect(nodeTitle(th, "color")).toBe("สี");
-    expect(foundationStateLine(en, "en", node)).toBe("Partly worked out by fixed rules");
-    expect(foundationStateLine(th, "th", node)).toBe("ได้จากกฎที่กำหนดไว้บางส่วน");
+    expect(foundationStateLine(en, "en", node)).toBe("No main colour yet");
+    expect(foundationStateLine(th, "th", node)).toBe("ยังไม่มีสีหลัก");
     const asks = colorOf(asksPersonality("en"));
     expect(asks.state).toBe("needsAnswer");
-    expect(foundationStateLine(th, "th", asks)).toBe("รอคำตอบของคุณ");
+    expect(foundationStateLine(th, "th", asks)).toBe("ยังไม่มีสีหลัก");
+    const rules = colorOf(decided("en"));
+    const half = { ...rules, state: "partly" as const };
+    expect(foundationStateLine(en, "en", half)).toBe("Worked out by a fixed rule");
   });
 });
 
@@ -790,141 +775,6 @@ describe("the palette helpers", () => {
     });
   });
 
-  describe("ownCheckLines (ORV-321, design B2 and B4)", () => {
-    const crowd: OwnCheck = { id: "crowd", result: "fail", family: "violet", entries: 3 };
-    const text: OwnCheck = {
-      id: "text",
-      result: "pass",
-      ink: "light",
-      inkHex: "#FFFFFF",
-      ratio: 7.289,
-      floor: 4.5,
-    };
-    const page = (mode: "light" | "dark", ratio: number, result: "pass" | "fail"): OwnCheck => ({
-      id: "page",
-      mode,
-      result,
-      canvasHex: "#16151D",
-      ratio,
-      floor: 3,
-    });
-
-    it.each(LOCALES)(
-      "%s: a text check names its ink and its ratio in the catalog's format",
-      (locale) => {
-        const m = messagesFor(locale);
-        const lines = ownCheckLines(m, locale, text);
-        expect(lines.name).toBe(
-          fill(m.business.color.own.check.text, {
-            ink: m.business.color.own.ink.light,
-            ratio: formatNumber(7.289, locale),
-          }),
-        );
-        expect(lines.name).toContain("7.289");
-        expect(lines.result).toBe("pass");
-        expect(lines.notRun).toBeNull();
-        expect(lines.failures).toEqual([]);
-        const dark = ownCheckLines(m, locale, {
-          ...text,
-          ink: "dark",
-          inkHex: "#16151D",
-        } as OwnCheck);
-        expect(dark.name).toContain(m.business.color.own.ink.dark);
-      },
-    );
-
-    it.each(LOCALES)("%s: a page check names its mode and its ratio, once per mode", (locale) => {
-      const m = messagesFor(locale);
-      const light = ownCheckLines(m, locale, page("light", 6.611, "pass"));
-      const dark = ownCheckLines(m, locale, page("dark", 2.486, "fail"));
-      expect(light.name).toContain(m.business.color.palette.light);
-      expect(light.name).toContain("6.611");
-      expect(dark.name).toContain(m.business.color.palette.dark);
-      expect(dark.name).toContain("2.486");
-      expect(dark.result).toBe("fail");
-      expect(dark.failures).toEqual([]);
-    });
-
-    it("a page check that did not run has no ratio: its name stops at the colon, and it says why", () => {
-      for (const locale of LOCALES) {
-        const m = messagesFor(locale);
-        const lines = ownCheckLines(m, locale, {
-          id: "page",
-          mode: "light",
-          result: "not-run",
-          why: "noCanvas",
-        });
-        expect(lines.name).not.toMatch(/[{}:]/);
-        expect(lines.name).toContain(m.business.color.palette.light);
-        expect(lines.notRun).toBe(
-          fill(m.business.color.checks.notRun, { why: m.business.color.own.notRunNoCanvas }),
-        );
-        expect(lines.result).toBe("not-run");
-      }
-      expect(
-        ownCheckLines(messagesFor("en"), "en", {
-          id: "page",
-          mode: "dark",
-          result: "not-run",
-          why: "noCanvas",
-        }).name,
-      ).toBe("Stands out from the background, Dark");
-    });
-
-    it("a crowd check says how many competitors use the family, only when it failed; not run says why", () => {
-      const en = messagesFor("en");
-      const th = messagesFor("th");
-      expect(ownCheckLines(en, "en", crowd).failures).toEqual([
-        "Violet: 3 of the competitors you gave use it.",
-      ]);
-      expect(ownCheckLines(th, "th", crowd).failures).toEqual([
-        fill(th.business.color.fail.crowded, {
-          family: th.business.color.family.violet,
-          entries: "3",
-        }),
-      ]);
-      expect(ownCheckLines(en, "en", { ...crowd, result: "pass", entries: 1 }).failures).toEqual(
-        [],
-      );
-      const notRun = ownCheckLines(en, "en", { id: "crowd", result: "not-run", why: "noLineup" });
-      expect(notRun.notRun).toBe("Not run: no competitors given yet");
-      expect(notRun.name).toBe(en.business.color.own.check.crowd);
-      expect(notRun.failures).toEqual([]);
-    });
-
-    it("the feedback check is its own line, with no failure line", () => {
-      const m = messagesFor("en");
-      const lines = ownCheckLines(m, "en", { id: "feedback", result: "fail", family: "red" });
-      expect(lines.name).toBe(m.business.color.own.check.feedback);
-      expect(lines.failures).toEqual([]);
-    });
-
-    it("refuses a check id the catalog does not hold, instead of showing a raw key", () => {
-      expect(() =>
-        ownCheckLines(messagesFor("en"), "en", {
-          id: "contrast",
-          result: "pass",
-        } as unknown as OwnCheck),
-      ).toThrow('ownCheckName: no own check "contrast"');
-      expect(() =>
-        ownCheckLines(messagesFor("th"), "th", {
-          id: "toString",
-          result: "pass",
-        } as unknown as OwnCheck),
-      ).toThrow("ownCheckName");
-    });
-
-    it("refuses a not-run reason the catalog does not hold", () => {
-      expect(() =>
-        ownCheckLines(messagesFor("en"), "en", {
-          id: "crowd",
-          result: "not-run",
-          why: "noPalette",
-        } as unknown as OwnCheck),
-      ).toThrow("ownLine");
-    });
-  });
-
   describe("cultureLine (ORV-321, color-culture-1)", () => {
     it.each(LOCALES)("%s: each flag gives its own catalog line", (locale) => {
       const m = messagesFor(locale);
@@ -1019,6 +869,11 @@ describe("the palette helpers", () => {
  * space-separated tokens: (a) a ratio, (b) a count with its unit and the plain word before it,
  * (c) a short Thai lead word with the part after it. The text is never changed.
  */
+const ROLES_OPEN = {
+  th: "สี {count} รายการที่ขึ้นกับสีประจำแบรนด์ เช่น ปุ่มและลิงก์ ยังรอสีประจำแบรนด์",
+  en: "The {count} colours that follow the signature colour, such as buttons and links, wait for it.",
+};
+
 describe("phraseParts (A20)", () => {
   const colour = (locale: (typeof LOCALES)[number]) => messagesFor(locale).business.color;
   /** Each string the three blocks and the two check names show, filled with the fixtures' counts. */
@@ -1029,7 +884,8 @@ describe("phraseParts (A20)", () => {
       "thin, 2": fill(c.lineupThin, { count: n(2) }),
       "thin, 3": fill(c.lineupThin, { count: n(3) }),
       curated: c.palette.curated,
-      "roles open": fill(c.palette.signatureRolesOpen, { count: n(15) }),
+      // A line the catalog held until ORV-389; it stays as a sample of the splitter's case (c).
+      "roles open": fill(ROLES_OPEN[locale], { count: n(15) }),
       E7: fill(c.checks.E7, { judged: n(58) }),
       E8: fill(c.checks.E8, { judged: n(12) }),
       "E7, 1,234": fill(c.checks.E7, { judged: n(1234) }),
@@ -1368,12 +1224,13 @@ const ACTION_WORDS: Record<Extract<NextStateId, `N${number}`>, { en: string; th:
   N9: { en: "Draw four logo drafts", th: "วาดภาพร่างโลโก้สี่แบบ" },
   N10: { en: "Pick one of the logo drafts", th: "เลือกภาพร่างโลโก้หนึ่งแบบ" },
   N11: { en: "Draw four more drafts", th: "วาดภาพร่างใหม่อีกสี่แบบ" },
-  N12: { en: "Describe the personality", th: "บอกบุคลิกของแบรนด์" },
-  N13: { en: "Give competitors' colours", th: "ระบุสีของคู่แข่ง" },
   N14: {
     en: "Which scripts will your brand write in?",
     th: messagesFor("th").business.question.scripts,
   },
+  N15: { en: "Pick one of the colours", th: "เลือกหนึ่งสีจากที่เสนอไว้" },
+  N16: { en: "Suggest colours", th: "ให้ AI เสนอสี" },
+  N17: { en: "Give your own colour", th: "ใส่สีของคุณเอง" },
 };
 
 describe.each(LOCALES)("next step words, %s", (locale) => {
@@ -1390,7 +1247,6 @@ describe.each(LOCALES)("next step words, %s", (locale) => {
         eyebrow: m.business.next.title,
         headline: nodeTitle(m, step.node),
         line: ACTION_WORDS[step.state][locale],
-        reason: id === "N12" ? m.business.color.needsPersonality : null,
       });
     },
   );
@@ -1413,7 +1269,6 @@ describe.each(LOCALES)("next step words, %s", (locale) => {
       eyebrow: null,
       headline: locale === "th" ? "ครบทุกขั้นแล้ว" : "Every step is done",
       line: locale === "th" ? "ดูทั้งหมดได้ในคู่มือแบรนด์" : "See it all in your brand guidebook.",
-      reason: null,
     });
   });
 
@@ -1428,7 +1283,6 @@ describe.each(LOCALES)("next step words, %s", (locale) => {
         locale === "th"
           ? "เปิดคู่มือแบรนด์ได้เลย ขั้นที่ข้ามไว้กลับมาทำเมื่อไรก็ได้"
           : "Open your brand guidebook now, or come back to a skipped step any time.",
-      reason: null,
     });
   });
 
@@ -1440,7 +1294,6 @@ describe.each(LOCALES)("next step words, %s", (locale) => {
           ? "เวอร์ชันนี้ไปต่อจากโครงสร้างแบรนด์ไม่ได้"
           : "This version cannot go on from Brand architecture.",
       line: m.business.architecture.notInVersion,
-      reason: null,
     });
   });
 
@@ -1456,15 +1309,6 @@ describe.each(LOCALES)("next step words, %s", (locale) => {
     );
     // English is unchanged and holds none.
     expect(en.business.architecture.notInVersion).not.toContain("\u200b");
-  });
-
-  it("X2 names Colour and its own reason", () => {
-    expect(nextPlaneLines(m, locale, stepOf("X2"), nextStepView("X2", locale))).toEqual({
-      eyebrow: null,
-      headline: fill(m.business.next.stopped, { node: nodeTitle(m, "color") }),
-      line: m.business.color.notDecided,
-      reason: null,
-    });
   });
 
   it("X3 shows the state line of the node it stops on", () => {
@@ -1498,7 +1342,7 @@ describe.each(LOCALES)("next step words, %s", (locale) => {
   it("the plane lines hold no middot and no em dash and no unfilled placeholder", () => {
     for (const id of NEXT_STATE_IDS) {
       const lines = nextPlaneLines(m, locale, stepOf(id), nextStepView(id, locale));
-      for (const text of [lines.eyebrow, lines.headline, lines.line, lines.reason]) {
+      for (const text of [lines.eyebrow, lines.headline, lines.line]) {
         expect(text ?? "").not.toMatch(/[\u00b7\u2014{}]/);
       }
     }
