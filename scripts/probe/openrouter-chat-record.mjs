@@ -3,9 +3,9 @@
 // turbo and outside every test. One streamed call per case of chat-eval/cases.json (22), through the
 // engine's own streaming client, so the request is the one the route sends: the pinned model, the
 // system prompt, the board, earlier exchanges and question as the user message, the provider block
-// and max_tokens. No retry; a 45 s abort per call; a failed call is kept with `raw: null` and the
+// and max_tokens. No retry; a 60 s abort per call; a failed call is kept with `raw: null` and the
 // run goes on, but the first answer that shows a wrong key or no credit ends it. The run needs the
-// owner's confirmation of the calls and the cost (about 0.21 US dollars, at most 0.70, inferred),
+// owner's confirmation of the calls and the cost (about 0.21 US dollars, at most 0.91, inferred),
 // given here as the `--confirm` flag. The key arrives only through the environment, never from a
 // file this script opens:
 //
@@ -47,7 +47,7 @@ const STREAM_MAX_BYTES = 1_048_576;
 /** Per case, in millionths of a US dollar, on Sonnet (tech notes section 7). */
 const ESTIMATE = 13_000;
 /** 8,000 characters in, counted as one token each, and a full answer out. */
-const WORST = 31_000;
+const WORST = 41_000;
 const NO_WAY_ON = [401, 402, 403];
 // On the direct path a 400 is also how no credit arrives, and every request has the same form.
 const DIRECT_NO_WAY_ON = [400, ...NO_WAY_ON];
@@ -242,7 +242,7 @@ export async function record({
   }
   write(
     `This run makes ${cases.length} calls to ${CHAT_MODEL}, one per case, streamed, no retry, ` +
-      `about 0.21 US dollars, at most 0.70 (inferred, not measured).`,
+      `about 0.21 US dollars, at most 0.91 (inferred, not measured).`,
   );
   if (!argv.includes(CONFIRM_FLAG)) {
     write(

@@ -12,8 +12,8 @@ import {
   type ChatInput,
   chatRequestOf,
   openRouterStream,
-  toBusinessView,
 } from "@orivilo/intent-engine";
+import { viewOfOpened } from "../app/business/data";
 import { recordUsage } from "./ai-usage";
 
 /**
@@ -26,23 +26,9 @@ import { recordUsage } from "./ai-usage";
 /** The first line is padded to this size: a browser may hold back a smaller response. */
 const START_BYTES = 1_024;
 
-/** What the chat knows of the project, from the same view the screen shows. */
+/** What the chat knows of the project, from the one view the page shows. */
 export function chatBoardFor(opened: OpenedProject, scope: ChatInput["scope"]): ChatBoard {
-  const view = toBusinessView({
-    project: {
-      id: opened.project.id,
-      name: opened.project.name,
-      createdAt: opened.savedAt.toISOString(),
-    },
-    intake: opened.intake,
-    reading: opened.reading,
-    positioning: opened.positioning,
-    brandDraft: opened.brandDraft,
-    draftModels: opened.draftModels,
-    foundation: opened.foundation,
-    logo: opened.logo,
-  });
-  return chatBoardOf(view, scope);
+  return chatBoardOf(viewOfOpened(opened), scope);
 }
 
 const encoder = new TextEncoder();
@@ -86,8 +72,9 @@ export function streamChatAnswer({
   send(startLine());
 
   async function read(): Promise<void> {
-    // Before the call, a reader who has left costs nothing. After it has begun, the answer is read
-    // to its end.
+    // Before the call, a reader who has left costs nothing, where the server is told that they left:
+    // Vercel tells a function only when it opts in, and this one does not (ORV-369 tech notes
+    // section 7). After the call has begun, the answer is read to its end.
     if (requestSignal.aborted) {
       logStep({
         step: "chat",

@@ -187,6 +187,9 @@ describe.each(["en", "th"] as const)("/business/[projectId] in %s", (locale) => 
     expect(wrapper.props["errors"]).toBe(webMessages[locale].saved.errors);
     expect(wrapper.props["wait"]).toBe(webMessages[locale].wait);
     expect(wrapper.props["failure"]).toBe(webMessages[locale].failure);
+    // ORV-385: the chat's line names its model as a person reads it, and the id stays on the server.
+    expect(wrapper.props["chatModel"]).toBe("Claude Sonnet 5.5");
+    expect(JSON.stringify(wrapper.props)).not.toContain("anthropic/");
     // ORV-341: no round is stored, so no draft has a path.
     expect(wrapper.props["logoSources"]).toEqual({});
   });

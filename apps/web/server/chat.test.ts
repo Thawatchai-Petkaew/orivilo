@@ -1,5 +1,6 @@
 import type { OpenedProject } from "@orivilo/auth";
 import { captureLines } from "@orivilo/auth/log-testing";
+import { chatBoardOf } from "@orivilo/intent-engine";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // ORV-369 tech notes sections 2 and 3: the board of an opened project, and the answer on the wire.
@@ -16,6 +17,7 @@ const fetchSpy = vi.fn<() => Promise<Response>>();
 vi.stubGlobal("fetch", fetchSpy);
 
 const { chatBoardFor, streamChatAnswer } = await import("./chat");
+const { viewOfOpened } = await import("../app/business/data");
 
 const INTAKE_ID = "22222222-2222-4222-8222-222222222222";
 const opened = {
@@ -61,6 +63,34 @@ describe("chatBoardFor", () => {
     const board = chatBoardFor(opened, null);
     expect(board).toHaveLength(13);
     expect(JSON.stringify(board)).toContain("fresh coffee");
+  });
+
+  // ORV-385 row 12: a draft that waits for the person's word is on the page and in the chat alike.
+  it("is made of the view the page shows, with its drafts as drafts", () => {
+    const made = { intakeId: INTAKE_ID, modelId: "m", adapter: { id: "a", version: "1" } };
+    const drafted = {
+      ...opened,
+      intake: { version: "intake-1", idea: "fresh coffee", value: "same day" },
+      positioning: {
+        intakeId: INTAKE_ID,
+        choice: null,
+        draft: {
+          ...made,
+          id: "d-1",
+          job: "positioning-draft",
+          promptVersion: "p",
+          options: [{ statement: "Fresh every day", quotes: [] }],
+        },
+      },
+      logo: { newest: null, picked: null },
+    } as unknown as OpenedProject;
+    const board = chatBoardFor(drafted, null);
+    expect(board).toEqual(chatBoardOf(viewOfOpened(drafted), null));
+    expect(board.find((n) => n.id === "positioning")).toMatchObject({
+      status: "ai-draft",
+      values: { aiDraftStatement1: "Fresh every day" },
+    });
+    expect(board.find((n) => n.id === "architecture")).toMatchObject({ status: "rule" });
   });
 });
 

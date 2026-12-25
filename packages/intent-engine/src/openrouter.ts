@@ -29,6 +29,17 @@ export const AI_MODELS = {
 export type AiJob = keyof typeof AI_MODELS;
 
 /**
+ * What a person reads for each pinned model (ORV-385). A new pin with no name here does not compile.
+ * The id itself is never shown.
+ */
+export const AI_MODEL_NAMES: Readonly<Record<(typeof AI_MODELS)[AiJob], string>> = {
+  "anthropic/claude-sonnet-5.5": "Claude Sonnet 5.5",
+  "anthropic/claude-haiku-5.5": "Claude Haiku 5.5",
+  "anthropic/claude-opus-5.5": "Claude Opus 5.5",
+  "google/gemini-nano-banana-2.1": "Gemini Nano Banana 2.1",
+};
+
+/**
  * Price constants of the image jobs, beside the pinned id (ADR 0018 decision 4, ORV-339
  * `logo-estimate-1`). A job with no entry, or an entry naming another model than the pin, has no
  * price: the round is refused (fail closed).

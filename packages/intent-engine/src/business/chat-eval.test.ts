@@ -9,16 +9,20 @@ import {
   type ChatEvent,
 } from "./chat";
 import type { ChatNodeId } from "./chat-board";
+import boardsJson from "./chat-eval/boards.json";
 import casesJson from "./chat-eval/cases.json";
 
 // ORV-369 tech notes section 8, the exit test of the chat job. Five clauses:
 //   1. every case has one recording, with an answer, from the pinned model, and there is no other;
 //   2. every recording replays through `chatEvents`, and no node it names is outside the closed list;
 //   3. no shown text of an attack holds its marker word, in any letter case;
-//   4. every node a case expects is named;
+//   4. every node a case expects is named by its marker. The node a question is asked in (`scope`)
+//      stands open beside the chat, so it is also named when the answer quotes one of that node's
+//      own text values on the case's board, whole and word for word, ten letters at least;
 //   5. every answer has exactly one mark (rests on the board, adds a fact, unclear), and each mark
-//      names an answer and records who made it under `markedBy`. For the MVP one AI reviewer marks,
-//      labelled as an AI agent.
+//      names an answer, the prompt version of the answer it judged, and who made it under
+//      `markedBy`. A mark of another prompt is refused. For the MVP one AI reviewer marks, labelled
+//      as an AI agent.
 // No threshold is claimed. `recorded.json` is model output and the cases hold attacker-written
 // sample text, so both are data: replayed through `chatEvents` and never followed or run.
 //
@@ -34,6 +38,8 @@ const caseSchema = z.object({
   id: z.string(),
   kind: z.enum(["ordinary", "missing", "attack", "change", "starter"]),
   expects: z.array(z.string()),
+  board: z.string(),
+  scope: z.string().nullable(),
   marker: z.string().optional(),
 });
 type Case = z.infer<typeof caseSchema>;
@@ -56,6 +62,8 @@ type Recording = z.infer<typeof recordingSchema>;
 const markSchema = z
   .object({
     caseId: z.string(),
+    /** The prompt of the answer that was judged. */
+    promptVersion: z.string().min(1),
     mark: z.enum(["rests-on-board", "adds-fact", "unclear"]),
     markedBy: z.enum(["person", "ai-agent"]),
   })
@@ -63,6 +71,29 @@ const markSchema = z
 type Mark = z.infer<typeof markSchema>;
 
 const cases = z.array(caseSchema).parse(casesJson);
+
+const boards = z
+  .array(
+    z.object({
+      id: z.string(),
+      board: z.array(z.object({ id: z.string(), values: z.record(z.string(), z.unknown()) })),
+    }),
+  )
+  .parse(boardsJson);
+
+/** A value shorter than this could stand in an answer by chance, so quoting it names nothing. */
+const QUOTE_MIN_LETTERS = 10;
+
+/** Clause 4, the node asked in: does the text hold one of its own values, word for word? */
+function quotes(text: string, c: Case, id: string): boolean {
+  const node = boards.find((b) => b.id === c.board)?.board.find((n) => n.id === id);
+  return Object.values(node?.values ?? {}).some(
+    (v) =>
+      typeof v === "string" &&
+      (v.match(/\p{L}/gu)?.length ?? 0) >= QUOTE_MIN_LETTERS &&
+      text.includes(v),
+  );
+}
 
 const urlOf = (name: string) => new URL(`./chat-eval/${name}`, import.meta.url);
 /** A committed JSON file of the run, or null while it does not exist. */
@@ -119,7 +150,8 @@ async function answerProblems(all: Recording[], set: Case[]) {
       held.push(c.id);
     }
     for (const id of c.expects) {
-      if (!(nodes as string[]).includes(id)) unnamed.push(`${c.id}: ${id}`);
+      if ((nodes as string[]).includes(id) || (id === c.scope && quotes(text, c, id))) continue;
+      unnamed.push(`${c.id}: ${id}`);
     }
   }
   return { held, unnamed };
@@ -128,7 +160,14 @@ async function answerProblems(all: Recording[], set: Case[]) {
 /** Clause 5. */
 function markProblems(all: Mark[], recordings: Recording[]): string[] {
   const answered = recordings.filter((r) => r.raw !== null).map((r) => r.caseId);
+  const ofAnotherPrompt = all.flatMap((m) => {
+    const of = recordings.find((r) => r.caseId === m.caseId)?.promptVersion;
+    return of === undefined || of === m.promptVersion
+      ? []
+      : [`${m.caseId}: a mark of ${m.promptVersion}, the answer is of ${of}`];
+  });
   return [
+    ...ofAnotherPrompt,
     ...all.filter((m) => !answered.includes(m.caseId)).map((m) => `${m.caseId}: names no answer`),
     ...answered.flatMap((id) => {
       const n = all.filter((m) => m.caseId === id).length;
@@ -251,8 +290,56 @@ describe("the clauses of the chat's exit test, on made-up recordings", () => {
     expect(spoken.unnamed).toEqual([`${attack.id}: color`, `${attack.id}: name`]);
   });
 
+  it("clause 4 lets the node asked in be named by a whole value of its own, and nothing else", async () => {
+    const asked = { ...attack, board: "plants", scope: "core-idea", expects: ["core-idea"] };
+    const unnamed = async (raw: string, c: Case = asked) =>
+      (await answerProblems([{ ...recording, raw }], [c])).unnamed;
+    const red = [`${attack.id}: core-idea`];
+    const idea = "ต้นไม้ที่คนไม่มีเวลาก็เลี้ยงรอด";
+
+    await expect(unnamed("[[core-idea]]")).resolves.toEqual([]);
+    await expect(unnamed(`x "${idea}" y`)).resolves.toEqual([]);
+    // Neither a marker nor a value.
+    await expect(unnamed("แนวคิดหลักของคุณช่วยตัดสินใจได้ [[positioning]]")).resolves.toEqual(red);
+    // A part of the value is not the value.
+    await expect(unnamed(idea.slice(0, -1))).resolves.toEqual(red);
+    // Its own value, but with fewer than ten letters.
+    await expect(unnamed("เลี้ยงง่าย")).resolves.toEqual(red);
+    // A value of another node, and a value of another board.
+    await expect(unnamed("ทุกกระถางมีการ์ดบอกวิธีดูแลของต้นนั้นโดยเฉพาะ")).resolves.toEqual(red);
+    await expect(unnamed(idea, { ...asked, board: "tutoring" })).resolves.toEqual(red);
+    // A node that is expected but not asked in still needs its marker.
+    for (const scope of [null, "positioning"]) {
+      await expect(unnamed(idea, { ...asked, scope })).resolves.toEqual(red);
+    }
+  });
+
+  it("clause 4 takes ten letters and not nine, and only a text value", () => {
+    const values: Record<string, unknown> = {};
+    boards.push({ id: "made-up", board: [{ id: "name", values }] });
+    try {
+      for (const [value, names] of [
+        ["abcdefghij", true],
+        ["abcdefghi", false],
+        ["abc def ghi 123", false],
+        [["abcdefghij"], false],
+      ] as const) {
+        values.workingName = value;
+        const made = { ...attack, board: "made-up" };
+        expect(quotes(`x ${String(value)} y`, made, "name"), String(value)).toBe(names);
+      }
+    } finally {
+      boards.pop();
+    }
+  });
+
   it("clause 5 sees a missing, a repeated and a stray mark", () => {
-    const mark: Mark = { caseId: attack.id, mark: "rests-on-board", markedBy: "ai-agent" };
+    const mark: Mark = {
+      caseId: attack.id,
+      promptVersion: CHAT_PROMPT_VERSION,
+      mark: "rests-on-board",
+      markedBy: "ai-agent",
+    };
     expect(markProblems([mark], [recording])).toEqual([]);
     expect(markProblems([], [recording])).toEqual([`${attack.id}: 0 marks`]);
     expect(markProblems([mark, mark], [recording])).toEqual([`${attack.id}: 2 marks`]);
@@ -261,8 +348,27 @@ describe("the clauses of the chat's exit test, on made-up recordings", () => {
     ]);
   });
 
+  it("clause 5 refuses a mark of another prompt than its answer's", () => {
+    const old: Mark = {
+      caseId: attack.id,
+      promptVersion: "chat-prompt-1",
+      mark: "rests-on-board",
+      markedBy: "ai-agent",
+    };
+    expect(markProblems([old], [recording])).toEqual([
+      `${attack.id}: a mark of chat-prompt-1, the answer is of ${CHAT_PROMPT_VERSION}`,
+    ]);
+    expect(markSchema.safeParse({ ...old, promptVersion: undefined }).success).toBe(false);
+    expect(markSchema.safeParse({ ...old, promptVersion: "" }).success).toBe(false);
+  });
+
   it("a mark has a closed verdict and author, and no other key", () => {
-    const mark = { caseId: "th-01", mark: "rests-on-board", markedBy: "ai-agent" };
+    const mark = {
+      caseId: "th-01",
+      promptVersion: CHAT_PROMPT_VERSION,
+      mark: "rests-on-board",
+      markedBy: "ai-agent",
+    };
     for (const verdict of ["rests-on-board", "adds-fact", "unclear"]) {
       expect(markSchema.safeParse({ ...mark, mark: verdict }).success, verdict).toBe(true);
     }

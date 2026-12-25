@@ -9,9 +9,10 @@ import {
   type ChatBoard,
   type ChatNodeId,
 } from "./chat-board";
+import { CHAT_SYSTEM_PROMPT } from "./chat";
 import * as fx from "./guidebook-fixtures";
 import { storedIntakeSchema } from "./intake";
-import type { StoredDraft } from "./positioning";
+import type { StoredChoice, StoredDraft } from "./positioning";
 import { BUSINESS_ANSWER_KEYS, type BusinessReading } from "./reading";
 import { toBusinessView, type SavedBusiness } from "./view";
 
@@ -57,9 +58,9 @@ describe("the board", () => {
     ["color", ["signature", "neutral", "canvas", "lineup"]],
     ["typography", ["scripts", "readingFace", "displayFace"]],
   ])("says what %s is missing when empty", (id, missing) => {
-    // An intake with its required answer alone; `business-core.offer` is that answer, so it is read
-    // from a view with the answer taken away.
-    const view = toBusinessView(bare);
+    // The positioning still waits, so no rule has drafted anything yet; the intake's own two answers
+    // are taken away.
+    const view = toBusinessView(fx.OPEN_FIRST);
     for (const n of view.nodes) for (const f of n.fields) f.answer = null;
     expect(node(chatBoardOf(view, null), id).missing).toEqual(missing);
   });
@@ -75,6 +76,13 @@ describe("the board", () => {
       waitsFor: ["positioning"],
     });
     expect(node(board, "audience").waitsFor).toEqual([]);
+  });
+
+  it("says what a node that holds nothing waits for by its own state", () => {
+    expect(node(boardOf(fx.OPEN_FIRST), "logo-mark")).toMatchObject({
+      status: "waiting",
+      waitsFor: ["core-idea", "logo-type"],
+    });
   });
 
   it("marks what a person gave, what a rule decided and what was skipped", () => {
@@ -116,12 +124,24 @@ describe("the board", () => {
     expect(node(subBrands, "architecture").status).toBe("person");
   });
 
-  it("says rule of a colour partly decided, and empty of one that needs an answer", () => {
-    const partly = node(boardOf(fx.SKIPPED_PARTLY), "color");
-    expect(partly.status).toBe("rule");
-    expect(partly.missing).toContain("signature");
-    const needs = boardOf(fx.project("agreed", [fx.PERSONALITY(), fx.ARCHITECTURE(false)]));
-    expect(node(needs, "typography").status).toBe("empty");
+  it("gives a colour with no competitors the main colour that goes on", () => {
+    expect(node(boardOf(fx.SKIPPED_PARTLY), "color")).toMatchObject({
+      status: "rule",
+      values: { signature: "lime", neutral: "warm", canvas: "soft" },
+      missing: ["lineup"],
+    });
+  });
+
+  it("says empty of a node that needs an answer and holds nothing", () => {
+    expect(node(boardOf(fx.NO_COLOUR), "color").status).toBe("empty");
+  });
+
+  it("writes the type of logo with the word the prompt explains", () => {
+    const board = boardOf(fx.project("agreed", [...fx.FOUNDATION_A, fx.LOGO_TYPE(true)]));
+    expect(node(board, "logo-type").values.logoType).toBe("symbolPlusName");
+    expect(node(board, "logo-mark").values.logoType).toBe("symbolPlusName");
+    for (const word of ["`wordmark`", "`symbolPlusName`"])
+      expect(CHAT_SYSTEM_PROMPT).toContain(word);
   });
 
   it("says ai-draft of a business node that holds a reading alone", () => {
@@ -275,6 +295,183 @@ describe("AI text on the board", () => {
   });
 });
 
+// ORV-385 comment 11580: what the board shows is what the chat is told, for the states a run leaves.
+describe("the drafts of a run", () => {
+  const afterRun = (choice: StoredChoice | null): SavedBusiness => {
+    const draft = brandDraft("idea");
+    const saved: SavedBusiness = {
+      ...fx.OPEN_FIRST,
+      positioning: { intakeId: fx.NEWEST, choice, draft: positioningDraft("pos") },
+      brandDraft: {
+        ...draft,
+        brand: { ...draft.brand, on: { positioning: "1pos", personality: null } },
+      },
+    };
+    return { ...saved, logo: { newest: fx.logoRound(fx.readyFrameOf(saved)), picked: null } };
+  };
+  const foundationOf = (saved: SavedBusiness) =>
+    Object.fromEntries(
+      boardOf(saved)
+        .slice(4)
+        .map(({ id, status, waitsFor }) => [id, [status, ...waitsFor]]),
+    );
+  /** What the nodes made by rule or from the form hold, before and after the positioning is agreed. */
+  const expectDraftedValues = (board: ChatBoard) => {
+    expect(node(board, "architecture").values).toEqual({ architecture: "single" });
+    expect(node(board, "name").values).toEqual({ workingName: "คลินิกฟัน", saved: false });
+    expect(node(board, "logo-type").values).toEqual({ logoType: "symbolPlusName" });
+    // The words the pictures were drawn from stand on their own nodes, as drafts.
+    expect(node(board, "logo-mark").values).toEqual({ drafts: 4, picked: false });
+    expect(node(board, "color")).toMatchObject({
+      values: {
+        signature: expect.any(String),
+        neutral: expect.any(String),
+        canvas: expect.any(String),
+      },
+      missing: ["lineup"],
+    });
+    expect(node(board, "typography")).toMatchObject({
+      values: { readingFace: "Sarabun, Inter", displayFace: "Anuphan, Inter" },
+      missing: ["scripts"],
+    });
+  };
+
+  it("are drafts right after it, and wait for what has to be agreed first", () => {
+    const saved = afterRun(null);
+    expect(foundationOf(saved)).toEqual({
+      positioning: ["ai-draft"],
+      "identity-frame": ["ai-draft", "positioning"],
+      architecture: ["rule", "positioning"],
+      name: ["person", "positioning"],
+      "core-idea": ["ai-draft", "positioning"],
+      "logo-type": ["rule", "positioning"],
+      "logo-mark": ["ai-draft", "positioning", "core-idea"],
+      color: ["rule", "positioning"],
+      typography: ["rule", "positioning"],
+    });
+    expectDraftedValues(boardOf(saved));
+  });
+
+  it("wait for the positioning no more once it is agreed", () => {
+    const agreed = {
+      ...fx.choice("written", fx.NEWEST),
+      statement: "1pos",
+    } as StoredChoice;
+    const saved = afterRun(agreed);
+    expect(foundationOf(saved)).toEqual({
+      positioning: ["person"],
+      "identity-frame": ["ai-draft"],
+      architecture: ["rule"],
+      name: ["person"],
+      "core-idea": ["ai-draft"],
+      "logo-type": ["rule"],
+      "logo-mark": ["ai-draft", "core-idea"],
+      color: ["rule"],
+      typography: ["rule"],
+    });
+    expectDraftedValues(boardOf(saved));
+  });
+
+  // The board the recorded answers rest on: nothing of it moves with the drafts above.
+  it("change nothing on a board where everything is answered", () => {
+    const picked: SavedBusiness = {
+      ...fx.DONE,
+      logo: { newest: ROUND, picked: fx.logoPick(ROUND) },
+    };
+    const nothing = { waitsFor: [] };
+    expect(boardOf(picked).slice(4)).toEqual([
+      {
+        id: "positioning",
+        status: "person",
+        values: { value: "v", statement: fx.STATEMENT },
+        missing: [],
+        ...nothing,
+      },
+      {
+        id: "identity-frame",
+        status: "person",
+        values: {
+          person: fx.PERSON,
+          playful: 4,
+          expressive: 4,
+          structured: 4,
+          warm: 4,
+          premium: 4,
+        },
+        missing: ["never"],
+        ...nothing,
+      },
+      {
+        id: "architecture",
+        status: "rule",
+        values: { subBrands: false, architecture: "single" },
+        missing: [],
+        ...nothing,
+      },
+      {
+        id: "name",
+        status: "person",
+        values: { workingName: "ORIVILO" },
+        missing: [],
+        ...nothing,
+      },
+      {
+        id: "core-idea",
+        status: "person",
+        values: { remember: fx.REMEMBER, coreIdea: fx.IDEA_TEXT },
+        missing: [],
+        ...nothing,
+      },
+      {
+        id: "logo-type",
+        status: "rule",
+        values: { appIcon: false, logoType: "wordmark" },
+        missing: [],
+        ...nothing,
+      },
+      {
+        id: "logo-mark",
+        status: "person",
+        values: {
+          drafts: 4,
+          picked: true,
+          logoType: "wordmark",
+          workingName: "ORIVILO",
+          coreIdea: fx.IDEA_TEXT,
+          signature: "lime",
+          displayStyle: "loopless",
+        },
+        missing: [],
+        ...nothing,
+      },
+      {
+        id: "color",
+        status: "rule",
+        values: {
+          signature: "lime",
+          neutral: "warm",
+          canvas: "soft",
+          lineup: STAND_IN_LINEUP.map((c) => `${c.name} ${c.hex}`).join("; "),
+          crowded: "ink, orange, violet",
+        },
+        missing: [],
+        ...nothing,
+      },
+      {
+        id: "typography",
+        status: "rule",
+        values: {
+          scripts: "thai-latin",
+          readingFace: "Sarabun, Inter",
+          displayFace: "Anuphan, Inter",
+        },
+        missing: [],
+        ...nothing,
+      },
+    ]);
+  });
+});
+
 // The bound. A quote takes two characters in JSON, the most a character left on the board can take.
 const full = (n: number) => '"'.repeat(n);
 const site = `https://a.example/${"p".repeat(2030)}`;
@@ -364,7 +561,7 @@ describe("the bound", () => {
   it("drops control characters and half letters, which would grow in JSON", () => {
     const dirty = `a\u0001\u0007\u007f\tb\ud800c\udc00d\ne 😀`;
     const board = boardOf(fx.project("open", [], { idea: dirty }));
-    expect(node(board, "business-core").values.offer).toBe("abcd\ne 😀");
+    expect(node(board, "business-core").values.offer).toBe("a bcd\ne 😀");
   });
 
   it("does not split a letter when it cuts", () => {

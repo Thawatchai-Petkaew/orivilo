@@ -31,8 +31,8 @@ import { mayRead } from "../../../server/read-access";
  * usage record.
  */
 
-/** Holds the 45 s of the model call and what comes before and after it. */
-export const maxDuration = 60;
+/** Holds the 60 s of the model call and what comes before and after it. */
+export const maxDuration = 75;
 
 /** The most bytes of a request body; more is not read. */
 const BODY_MAX_BYTES = 96 * 1024;
