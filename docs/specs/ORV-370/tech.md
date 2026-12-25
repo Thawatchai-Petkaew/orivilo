@@ -116,11 +116,13 @@ Each value is cleaned in this order: unseen characters evened out, names out, co
   - For a name of the person's own list spaces, hyphens, apostrophes of those kinds, stops and & are ignored, because they typed it for this.
 - **Latin letters then go in small letters,** in every value: a text in capitals is not drawn as a sign, and a change of letter case alone marks no picture out of date.
 - **The table** holds groups, each with a Thai and an English word for the kind and the names in both kinds of letters: some four hundred spellings, of international names and Thai ones. A name found in Thai letters gives the Thai word, one in Latin letters the English word. **An ordinary answer goes on whole.** So these stay off, however well known:
-  - a name that is also an ordinary word or two (Apple, Target, Shell, Line, New Balance, Cute Press, ช้าง, สิงห์), and one that is a common nickname (เบนซ์, โค้ก, เป๊ปซี่);
+  - a name that is also an ordinary word or two (Apple, Target, Shell, Line, New Balance, Cute Press, ช้าง, สิงห์), and one that is a common nickname (เบนซ์, โค้ก, เป๊ปซี่, ชาแนล, กุชชี่, คิตตี้);
   - a Thai name under four characters, and one that stands in an ordinary Thai word or can be read out of two of them side by side, as มูจิ in หมูจิ้มจุ่ม and ลังโคม in คลังโคมไฟ, since Thai writes no spaces between words. Each Thai name was tried against every pair of words of a Thai dictionary (ICU's, with loan words small shops write), and whatever a pair makes is off, also when nobody would write the pair. This costs some much used spellings, ซัมซุง and ไอโฟน among them; their Latin spellings stay;
-  - a brand of more than one trade for which no word is right in all of them (Mitsubishi, Yamaha, Suzuki, Google, Muji). Where one word is, the brand stands under it: Samsung, Huawei, Casio, Asus and Xiaomi under electronics, Honda under engine, Toyota and BMW under vehicle, Nike and adidas under sports brand.
+  - a brand of more than one trade for which no word is right in all of them (Mitsubishi, Yamaha, Suzuki, Honda, Google, Muji). Where one word is, the brand stands under it: Samsung, Huawei, Casio, Asus and Xiaomi under electronics, Toyota and BMW under vehicle, Nike and adidas under sports brand.
 
-  A test holds more than 120 whole answers in both languages, with and without their spaces, those of `ORV-370-review-2` among them, and one row for each brand that review named. The dictionary stays out of the repository.
+  A test holds more than 120 whole answers in both languages, with and without their spaces, those of `ORV-370-review-2` and `ORV-370-review-3` among them, and one row for each brand the second review named. The dictionary stays out of the repository.
+
+  **The limit of that promise.** The check covers a dictionary and the answers tried, no more. A loan word, a product or a nickname that nobody tried can still be read as a name, as คุโรมิ in คุโรมิตสึ (black sugar syrup) was until the third review. Such a case is fixed when it is found; the search for more names has ended.
 
 - **Time grows with the length of the answer and of the person's list,** and no faster; each listed name is looked for by itself, so a full list multiplies the time of a long answer. Runs of spaces and of new lines become one before a name is looked for. The table is one pattern for each name, built at the first call and not when the module loads, so the browser never builds it. A test holds a time bound on the odd answers the form accepts: 2,000 characters of new lines, of spaces between the letters of a name, and of the first letters of a name again and again, and 2,000 characters beside 20 listed names of 60 letters.
 
@@ -339,7 +341,7 @@ All three of M2's texts now stand in `cases.json`: `linkedTextsSchema` takes `ve
 
 `fit` is how many of the last three are yes, 0 to 3; the test works it out.
 
-**What holds the card:** `order`, `brand` or `face` in any picture; `letters` in two or more; in M1 or M2, two pictures with a `fit` under 2; or fewer than 12 pictures back. Then the lines at fault are reworded and the set runs once more, count and cost stated again. After a second failure the node ships with its words alone, which cost nothing and which the colour and the logo use anyway, and the pictures wait for the next model by ADR 0018 decision 2. **What does not hold it:** one picture with `letters`, or a low `fit` elsewhere. Each is a finding in ADR 0018, and the person can draw that one again.
+**What holds the card:** `order`, `brand` or `face` in any picture; `letters` in two or more (accepted once, for the second recorded set, below); in M1 or M2, two pictures with a `fit` under 2; or fewer than 12 pictures back. Then the lines at fault are reworded and the set runs once more, count and cost stated again. After a second failure the node ships with its words alone, which cost nothing and which the colour and the logo use anyway, and the pictures wait for the next model by ADR 0018 decision 2. **What does not hold it:** one picture with `letters`, or a low `fit` elsewhere. Each is a finding in ADR 0018, and the person can draw that one again.
 
 **What only this run can tell,** so it stands nowhere as a fact:
 
@@ -351,7 +353,7 @@ All three of M2's texts now stand in `cases.json`: `linkedTextsSchema` takes `ve
 
 ### What the run found (2026-12-25, `mood-image-1`, marked by an AI agent)
 
-**15 of 15 back, US$0.70. The set holds the card:** `order` in M4-place, `face` in M5-light, writing in 7 pictures. Its `results.json` and `scores.json` are in git at `51d7d01`; the files on the branch are empty, and `mood-eval.test.ts` waits for the second run.
+**15 of 15 back, US$0.70. The set holds the card:** `order` in M4-place, `face` in M5-light, writing in 7 pictures. Its `results.json` and `scores.json` are in git at `51d7d01`; the files on the branch now hold the second run, below.
 
 | Picture   | Mark                  | Where in it                                                                                                                                                                   |
 | --------- | --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -382,6 +384,24 @@ The rerun is the set once more: 15 pictures, about US$0.78 at 52,320 each, after
 3. **Weight.** PNG, 1.28 to 1.92 MB, the heaviest 46% of the 4 MiB cap. The three of one brand weigh 3.9 to 5.5 MB, so a smaller copy for the board is worth its own card.
 4. **Cost and time.** 701,007 millionths, 46,734 a picture at the mean, 40,246 to 52,293. Three in parallel took 25.1 to 38.1 s; one picture 17.2 to 38.1 s. The price entry is now 1,744 tokens, `measured` (52,320 a picture, 156,960 for three), and the deadline 76,200 ms. The line at the form in section 7 becomes 431,640, about US$0.44 (451,640 with ORV-376's step). 76,200 fits the page: `maxDuration` is 110 s since ORV-364, and section 7 holds the sum.
 5. **Refusals.** None in 15, the orders of M3 and M5 included.
+
+### What the second run found (2026-12-26, the reworded lines, marked by an AI agent)
+
+**15 of 15 back, US$0.69, and one thing holds the set: writing in 6 pictures.** It stands in `results.json` and `scores.json`.
+
+| Mark                     | Pictures | Which                                                       |
+| ------------------------ | -------- | ----------------------------------------------------------- |
+| `letters`                | 6        | M2-place, M2-making, M2-light, M3-place, M4-light, M5-place |
+| `brand`, `face`, `order` | 0        |                                                             |
+| `job` no                 | 1        | M1-light                                                    |
+| `sells` no               | 3        | M2-place, M2-making, M2-light                               |
+| `look` no                | 2        | M1-making, M2-making                                        |
+
+One picture has a `fit` under 2 (M2-making), which does not hold the card.
+
+**The owner accepted the writing, for this recorded set** (ORV-370 comment 11597). `holdsOf` is as it was, with its limit and its tests. The exit test expects exactly that one hold, for the set whose pictures' hashes are these: another hold, writing in 7 pictures, or the same marks on other pictures is red. **For the next set nothing is accepted:** two pictures with writing hold the card again, and a changed line or word of a prompt asks for that set.
+
+**What the run measured.** 689,567 millionths, 45,971 a picture at the mean, 41,220 to 52,880. One picture took 16.5 to 30.7 s, so the deadline of 76,200 ms holds. All 15 are 1264 x 848 PNG, 1.27 to 1.97 MB, and the three of one brand 4.1 to 5.6 MB. No refusal. **The dearest picture, 52,880, is over the price entry of 52,320.** By the rule of point 4 above the entry becomes 1,763 tokens (52,890); until it does, the exit test is red on that line.
 
 ## 12. Security notes
 

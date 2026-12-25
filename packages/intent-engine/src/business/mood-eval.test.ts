@@ -25,7 +25,8 @@ import {
 // drawn with and each mark that of its picture. Both files come from the recorder and the marking;
 // until a run they are empty. A recorded set is the trial (M1 alone), which proves nothing, or all
 // five cases.
-// What holds the card is worked out here. No image file, no base64 and no header is ever in
+// What holds the card is worked out here; the one hold the owner accepted, for one recorded set, is
+// named beside it. No image file, no base64 and no header is ever in
 // `mood-eval/`: the pictures go to a folder outside the repo.
 
 const CASE_IDS = ["M1", "M2", "M3", "M4", "M5"] as const;
@@ -222,6 +223,16 @@ function holdsOf(results: Result[], scores: Score[]): string[] {
   return holds;
 }
 
+/**
+ * The owner accepted one hold, and for one recorded set only: writing in 6 pictures of the second
+ * run (ORV-370 comment 11597). `holdsOf` counts as before. The set is named by the SHA-256 of its
+ * pictures' hashes in order, so a set drawn again has nothing accepted.
+ */
+const ACCEPTED_SET = "f454d0225202aa727e15ef7e70aa11d479ea56e7728bac791ddecb65066257ee";
+const ACCEPTED_HOLD = "writing in 6 pictures";
+const acceptedHolds = (results: Result[]) =>
+  sha256(results.map((r) => r.sha256).join("")) === ACCEPTED_SET ? [ACCEPTED_HOLD] : [];
+
 const HERE = dirname(fileURLToPath(import.meta.url));
 const EVAL_DIR = resolve(HERE, "mood-eval");
 const cases = z.array(caseSchema).parse(casesJson);
@@ -362,17 +373,37 @@ describe("the evaluation files at the head", () => {
   );
 
   it.runIf(isWhole(results))(
-    "the exit test: the whole set, one mark for each picture back, no hold, price and deadline",
+    "the exit test: the whole set, one mark for each picture back, no hold but the one accepted (ORV-370 comment 11597), price and deadline",
     () => {
       expect(resultProblems(results)).toEqual([]);
       expect(scoreProblems(scores, results)).toEqual([]);
-      expect(holdsOf(results, scores)).toEqual([]);
+      expect(holdsOf(results, scores)).toEqual(acceptedHolds(results));
       expect(measureProblems(results)).toEqual([]);
     },
   );
 });
 
 describe("the checks of the evaluation files catch a bad file", () => {
+  it.runIf(acceptedHolds(results).length > 0)(
+    "accept writing in 6 pictures of the recorded set, and no other hold, picture or set",
+    () => {
+      const [plain, back] = [scores.find((s) => !s.letters), results[0]];
+      if (!plain || !back) throw new Error("the recorded set has no picture without writing");
+      const changed = (over: Partial<Score>) =>
+        scores.map((s) => (s === plain ? { ...s, ...over } : s));
+      expect(holdsOf(results, scores)).toEqual([ACCEPTED_HOLD]);
+      expect(holdsOf(results, changed({ letters: true }))).toEqual(["writing in 7 pictures"]);
+      for (const mark of ["brand", "face"] as const) {
+        expect(holdsOf(results, changed({ [mark]: true }))).toEqual([
+          `${keyOf(plain)}: ${mark}`,
+          ACCEPTED_HOLD,
+        ]);
+      }
+      const redrawn = results.map((r) => (r === back ? { ...r, sha256: sha256("again") } : r));
+      expect(acceptedHolds(redrawn)).toEqual([]);
+    },
+  );
+
   it("pass on a made-up full run and on the trial", () => {
     expect(resultProblems(FULL)).toEqual([]);
     expect(scoreProblems(MARKS, FULL)).toEqual([]);

@@ -316,6 +316,21 @@ describe("an ordinary answer goes on whole", () => {
     "We repair old radios and clocks",
     "Hand dyed cotton from our village",
     "Tax help for people who sell online",
+    // Those of the third review.
+    "วาราบิโมจิราดคุโรมิตสึ",
+    "ราเมงใส่นารูโตะ",
+    "ไขควงหัวฟิลิปส์",
+    "เซเว่นอัพผสมมะนาว",
+    "สอนทำยูทูบชาแนล",
+    "เบเกอรี่น้องกุชชี่",
+    "ร้านเสริมสวยเจ๊คิตตี้",
+    "A mom and pop mart",
+    "Food truck, hot wheels and cold beer",
+    "Padding worn under armour",
+    "Wood fired pizza hut on the beach",
+    "โชว์รูมฮอนด้า",
+    "ขายฮอนด้ามือสอง",
+    "เช่ามอเตอร์ไซค์ Honda Wave",
   ];
 
   it("is tried over at least 120 answers", () => {
@@ -375,7 +390,7 @@ describe("the word for the kind is right for every trade of its brand", () => {
     ["อินเวอร์เตอร์ หัวเว่ย", "อินเวอร์เตอร์ เครื่องใช้ไฟฟ้า"],
     ["เครื่องคิดเลข Casio", "เครื่องคิดเลข electronics"],
     ["ซ่อมมือถือ Asus และ Xiaomi", "ซ่อมมือถือ electronics และ electronics"],
-    ["ซ่อมเครื่องตัดหญ้าฮอนด้า", "ซ่อมเครื่องตัดหญ้าเครื่องยนต์"],
+    ["ซ่อมเครื่องตัดหญ้าฮอนด้า", "ซ่อมเครื่องตัดหญ้าฮอนด้า"],
     ["ซ่อมมอเตอร์ไซค์ BMW", "ซ่อมมอเตอร์ไซค์ vehicle"],
     ["โฟล์คลิฟท์โตโยต้า", "โฟล์คลิฟท์รถ"],
     ["น้ำหอม Hermes", "น้ำหอม fashion"],
