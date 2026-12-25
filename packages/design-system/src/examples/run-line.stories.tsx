@@ -3,7 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { useLocale } from "../i18n/LocaleProvider";
-import type { Messages } from "../i18n/messages/index";
+import { fill, type Messages } from "../i18n/messages/index";
 import { atWindow } from "../testing/window";
 import { en, expectFitsAt360, FixtureNote, inEnglish, th } from "./business-story-helpers";
 import { nextStepOf } from "./next-step";
@@ -27,6 +27,8 @@ interface SampleProps {
 }
 
 const FREE: RunHeld = { halted: null, pending: null };
+/** The brand step's try, with what the press costs (D33). */
+const RETRY_BRAND = fill(th.business.run.retryCost, { amount: "US$0.02" });
 
 /** One piece on a sample run: typed sample data, no model wrote a draft. */
 function Sample({
@@ -175,11 +177,10 @@ export const RetryComesAfterTheTime: Story = {
   args: { moment: "limit", part: "today", soon: 1_500 },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
-    await expect(canvas.queryByRole("button", { name: th.business.run.retry })).toBeNull();
-    await waitFor(
-      () => expect(canvas.getByRole("button", { name: th.business.run.retry })).toBeVisible(),
-      { timeout: 4_000 },
-    );
+    await expect(canvas.queryByRole("button", { name: RETRY_BRAND })).toBeNull();
+    await waitFor(() => expect(canvas.getByRole("button", { name: RETRY_BRAND })).toBeVisible(), {
+      timeout: 4_000,
+    });
   },
 };
 
@@ -231,7 +232,7 @@ export const RefusedEnglish: Story = {
   play: async ({ canvasElement }) => {
     await expect(canvasElement).toHaveTextContent("Could not go on");
     await expect(canvasElement).toHaveTextContent(
-      "What is drafted stays. Load this page again, then go on.",
+      "What is drafted stays. Load this page again, then try again.",
     );
   },
 };
@@ -241,9 +242,7 @@ export const PartDone: Story = { args: { moment: "part" } };
 export const Failed: Story = {
   args: { moment: "failed" },
   play: async ({ canvasElement, args }) => {
-    await userEvent.click(
-      within(canvasElement).getByRole("button", { name: th.business.run.retry }),
-    );
+    await userEvent.click(within(canvasElement).getByRole("button", { name: RETRY_BRAND }));
     await expect(args.onRetry).toHaveBeenCalledWith("brand");
   },
 };

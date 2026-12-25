@@ -152,7 +152,13 @@ function FoundationValue({
  * action's words, on the inverse plane, so the region's button and this tile share one ground. It is
  * static: the card around it is the control (row 14), so the tile holds no button and no Tab stop.
  */
-function NextTile({ step }: { step: Extract<DraftedNextStep, { kind: "next" }> }) {
+function NextTile({
+  step,
+  words,
+}: {
+  step: Extract<DraftedNextStep, { kind: "next" }>;
+  words: string | undefined;
+}) {
   const m = useMessages();
   return (
     <Card variant="inverse" data-next-tile="">
@@ -160,7 +166,7 @@ function NextTile({ step }: { step: Extract<DraftedNextStep, { kind: "next" }> }
         <RadioDotIcon />
         {m.business.next.title}
       </p>
-      <p className="text-body-md font-medium">{nextActionLine(m, step)}</p>
+      <p className="text-body-md font-medium">{words ?? nextActionLine(m, step)}</p>
     </Card>
   );
 }
@@ -178,6 +184,7 @@ export function CardRest({
   held,
   sources,
   unsaved,
+  nextWords,
 }: {
   id: string;
   view: BusinessView;
@@ -186,9 +193,14 @@ export function CardRest({
   held: RunHeld;
   sources: LogoMarkControls["sources"] | undefined;
   unsaved: boolean;
+  /** The tile's words where the step does not hold its usual act (ORV-374 D33). */
+  nextWords?: string | undefined;
 }) {
   const m = useMessages();
-  const tile = !quiet && step.kind === "next" && step.node === id ? <NextTile step={step} /> : null;
+  const tile =
+    !quiet && step.kind === "next" && step.node === id ? (
+      <NextTile step={step} words={nextWords} />
+    ) : null;
   const note = unsaved ? (
     <p className="text-body-sm text-text-primary" data-unsaved="">
       {m.business.panel.unsavedCard}
@@ -220,13 +232,17 @@ export function CardRest({
   const stripOnly = mark.kind === "draft" && found?.id === "color" && found.carried === null;
   const drafted = draftReplacesValue(mark) && !stripOnly;
   // A card stands below three of the nodes: there the tile takes the draft's place.
-  const tiled = tile !== null && mark.kind === "draft" && nextTileReplacesDraft(id);
+  // An out of date draft is a draft here too: no card grows over the next label (D38).
+  const tiled =
+    tile !== null &&
+    (mark.kind === "draft" || (mark.kind === "changed" && mark.by === "ai")) &&
+    nextTileReplacesDraft(id);
   const statement = view.positioning.statement;
   return (
     <div className="flex min-w-0 flex-col gap-2" data-card-rest="">
       <NodeFirstLine view={view} id={id} mark={mark} />
       {tiled ? null : drafted ? (
-        <NodeDraft view={view} id={id} mark={mark} sources={sources} />
+        <NodeDraft view={view} id={id} mark={mark} sources={sources} unsaved={unsaved} />
       ) : found !== undefined ? (
         <FoundationValue node={found} sources={sources} unsaved={unsaved} />
       ) : (node?.gatePassed || mark.kind === "changed") && statement !== null ? (

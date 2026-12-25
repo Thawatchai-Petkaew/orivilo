@@ -39,13 +39,14 @@ import { familyWord } from "./business-text";
  * description; the frame rows come in the design's order; the alt text holds the name as text.
  */
 describe("the estimate of a round", () => {
-  it("is $0.21 in English and US$0.21 in Thai, for 4 images, with the caveat under it", () => {
+  // D39: rounded up to whole cents, as the slot, the alert and the offer say it.
+  it("is $0.22 in English and US$0.22 in Thai, for 4 images, with the caveat under it", () => {
     expect(logoEstimateLines(messagesFor("en"), "en")).toEqual({
-      line: "Estimated cost: $0.21 for 4 images.",
+      line: "Estimated cost: $0.22 for 4 images.",
       note: "This figure was measured on one test run. The real charge can differ.",
     });
     expect(logoEstimateLines(messagesFor("th"), "th")).toEqual({
-      line: "ค่าใช้จ่ายโดยประมาณ US$0.21 สำหรับภาพ 4 ภาพ",
+      line: "ค่าใช้จ่ายโดยประมาณ US$0.22 สำหรับภาพ 4 ภาพ",
       note: "ตัวเลขนี้วัดจากการทดสอบครั้งเดียว ค่าใช้จ่ายจริงอาจต่างออกไป",
     });
   });

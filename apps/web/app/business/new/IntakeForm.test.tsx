@@ -97,7 +97,9 @@ const submit = (locale: "en" | "th", intake: unknown = INTAKE) =>
   (elementOf(locale).props["onSubmit"] as (i: unknown) => void)(intake);
 const text = (markup: string) => markup.replace(/<[^>]*>/g, "");
 const submitButton = (html: string) => /<button[^>]*type="submit"[^>]*>/.exec(html)?.[0] ?? "";
-const alertOf = (html: string) => /<div role="alert"[^>]*>(.*?)<\/div>/s.exec(html)?.[1] ?? "";
+/** What the alerts say: the empty ones are on the page all the time. */
+const alertOf = (html: string) =>
+  [...html.matchAll(/<div role="alert"[^>]*>(.*?)<\/div>/gs)].map((found) => found[1]).join("");
 
 beforeEach(() => {
   seed.locale = "en";
@@ -176,19 +178,60 @@ describe("a project that was saved", () => {
   });
 });
 
-// A rejected call is `failed`, shown at once, and the form works again.
-describe("a call that is rejected", () => {
+// ORV-374 D25: a send with no answer may have been saved, so the screen leads to the list before
+// it offers to send again. It is never retried by itself.
+describe("a send whose answer is lost", () => {
   it.each(["en", "th"] as const)(
-    "shows saved.errors.failed and enables the button in %s",
+    "shows the way to the list before it offers to send again in %s",
     async (locale) => {
+      const m = messagesFor(locale).business.intake;
       createProject.mockRejectedValue(new Error("network"));
       submit(locale);
       await seed.running;
+      const props = elementOf(locale).props;
+      expect(props["lost"]).toBe(true);
+      expect(props["failure"]).toBeUndefined();
       const html = markupOf(locale);
-      expect(text(alertOf(html))).toContain(webMessages[locale].saved.errors.failed);
+      const way = html.indexOf(m.lostList);
+      expect(way).toBeGreaterThan(-1);
+      // The send button stands under the alert, and now says it sends again.
+      const send = submitButton(html);
+      expect(html.indexOf(send)).toBeGreaterThan(way);
+      expect(html.slice(html.indexOf(send)).split("</button>")[0]).toContain(m.sendAgain);
+      expect(text(html)).toContain(m.lostTitle);
+      expect(text(html)).not.toContain(webMessages[locale].saved.errors.failed);
       expect(submitButton(html)).not.toContain("disabled");
       expect(createProject).toHaveBeenCalledTimes(1);
       expect(push).not.toHaveBeenCalled();
+    },
+  );
+
+  it("leaves at the next press of send, before that send has answered", async () => {
+    createProject.mockRejectedValueOnce(new Error("network"));
+    submit("en");
+    await seed.running;
+    let finish: (outcome: unknown) => void = () => {};
+    createProject.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    submit("en");
+    expect(elementOf("en").props["lost"]).toBe(false);
+    finish(failed({ error: "signed-out", code: "UNAUTHENTICATED" }));
+    await seed.running;
+    expect(elementOf("en").props["lost"]).toBe(false);
+  });
+
+  it.each(["en", "th"] as const)(
+    "is not what a plain refusal is: its line stands, with no way to the list, in %s",
+    async (locale) => {
+      const m = messagesFor(locale).business.intake;
+      createProject.mockResolvedValue(failed({ error: "failed", code: "INTERNAL_ERROR" }));
+      submit(locale);
+      await seed.running;
+      expect(elementOf(locale).props["lost"]).toBe(false);
+      const html = markupOf(locale);
+      expect(alertOf(html)).toContain(webMessages[locale].saved.errors.failed);
+      expect(text(html)).not.toContain(m.lostTitle);
+      expect(html.slice(html.indexOf(submitButton(html)))).not.toContain(m.sendAgain);
+      expect(text(html)).toContain(m.submitRun);
     },
   );
 });

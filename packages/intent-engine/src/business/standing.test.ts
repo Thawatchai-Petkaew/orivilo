@@ -466,10 +466,10 @@ describe("out of date, and again (row 10)", () => {
     expect(two({ ...DRAFTED, choice: agreedOn("A") })).toEqual(["draft ai null", "draft ai null"]);
   });
 
-  it("marks both answers alike, and offers a call only while the draft is stale too", () => {
+  it("offers a call for the answered core idea only while the draft is stale too, and never for the answered personality (ORV-374 D28)", () => {
     const answers = { entries: [personality("A"), idea("A")], choice: agreedOn("B") };
     expect(two({ ...DRAFTED, ...answers })).toEqual([
-      "changed person brand",
+      "changed person null",
       "changed person brand",
     ]);
     const redrafted = brandDraft({ positioning: "B", personality: { axes: fx.AXES as never } });

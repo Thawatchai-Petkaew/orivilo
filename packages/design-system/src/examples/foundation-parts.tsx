@@ -130,7 +130,7 @@ export function focusArrived(target: HTMLElement | null | undefined) {
   if (
     held === null ||
     held.contains(target) ||
-    held.matches('[data-choice="draft"], [data-choice="draw"]')
+    held.matches('[data-choice="draft"], [data-choice="draw"], [data-slot-action]')
   )
     target.focus();
 }

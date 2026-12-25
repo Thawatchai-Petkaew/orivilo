@@ -507,7 +507,10 @@ export function LogoMarkView({
   run,
   top,
   slotDraws = false,
+  drawingNow = false,
 }: {
+  /** A round over a picked logo is being drawn (ORV-374 D35). */
+  drawingNow?: boolean | undefined;
   node: LogoMarkNode;
   logo?: LogoMarkControls | undefined;
   run?: LogoRunState | undefined;
@@ -566,7 +569,7 @@ export function LogoMarkView({
   const sources = logo?.sources ?? {};
 
   const draw = () => {
-    if (logo === undefined || drawing) return;
+    if (logo === undefined || drawing || drawingNow) return;
     patch({ drawing: true, answer: null, pickFailed: null });
     void logo
       .onDraw()
@@ -589,7 +592,8 @@ export function LogoMarkView({
 
   const asked = logo !== undefined;
   const mayPick = asked && node.controls.includes("pick");
-  const mayDraw = asked && !slotDraws && node.controls.includes("draw");
+  // The engine takes `draw` away while the round runs; over a pick the button stays and loads.
+  const mayDraw = asked && !slotDraws && (node.controls.includes("draw") || drawingNow);
   const partial =
     round !== null && round.returned > 0 && round.returned < round.requested ? round : null;
   // A stored round that returned nothing reads as a failed round after a reload, as the answer does at once.
@@ -700,7 +704,7 @@ export function LogoMarkView({
                   data-next-action={
                     picked !== null || node.controls.includes("pick") ? undefined : ""
                   }
-                  loading={drawing}
+                  loading={drawing || drawingNow}
                   loadingLabel={m.business.logoMark.drawing}
                   // Inert while a pick is in flight, as every pick is inert while a draw is
                   // (`logo-pick-1`, design V9): the Button blocks the press of an inert control.
