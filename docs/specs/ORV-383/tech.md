@@ -1,6 +1,6 @@
 ---
 issue: ORV-383
-spec: docs/specs/ORV-383/spec.md v2.3
+spec: docs/specs/ORV-383/spec.md v2.4
 design: docs/specs/ORV-383/design.md
 adr: docs/adr/0015-standards-and-required-controls.md (decision 11) and docs/adr/0018-image-generation-provider.md, one addition each, proposed in section 8
 version: 2.3
@@ -21,7 +21,7 @@ Read on `feature/ORV-374-run-on-board` at `cc2dcc7`. **Section 0 of `docs/specs/
 | P3  | Transport       | `PUT /api/board-pictures/<project id>/<picture id>`, the raw bytes, one file for each request. `GET` on the same address reads it (sections 4 and 5)                                                   |
 | P4  | Order of saving | A row first, then the file, then the picture on the board. So no file can lie in storage without a row that names it (section 4)                                                                       |
 | P5  | Numbers         | 20 pictures and 40,000,000 bytes a brand, counted after the server made them. The page counts the room itself from the pictures it holds. 40 uploads an hour and 100 a day a person                    |
-| P6  | Removing        | Off the board at once. The file goes 24 hours later, by a small sweep that a visit starts (section 6)                                                                                                  |
+| P6  | Removing        | Off the board at once. The file goes with the first visit after 24 hours, which starts a small sweep (section 6)                                                                                       |
 | P7  | Storage         | A second private bucket, `board-pictures`, behind the one storage module. Only this bucket can lose an object                                                                                          |
 | P8  | Who sees it     | It travels as a board item, never inside `BusinessView`: no prompt, no chat and no Brand Book page can reach it                                                                                        |
 | P9  | Order           | PR 1: the server and the page's upload module. PR 2: the board                                                                                                                                         |

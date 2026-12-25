@@ -1,8 +1,8 @@
 ---
 issue: ORV-381
-spec: docs/specs/ORV-381/spec.md v1.2
+spec: docs/specs/ORV-381/spec.md v1.4
 adr: docs/adr/0031-positioning-picked-again-text-drafts-again.md
-version: 1.2
+version: 1.4
 author: strategy thread
 date: 2026-12-25
 ---
@@ -15,7 +15,7 @@ Read on `feature/ORV-374-run-on-board` at `cc2dcc7` (it holds ORV-367, 368 and 3
 
 | PR  | Holds                                                                                              | Starts when `develop` has                                                                                                   | Sections |
 | --- | -------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | -------- |
-| S   | Pick again, ask again: the engine, the doors, one migration and the panel's part                   | Round 1. Best after the server sides of ORV-363 and ORV-376, so that one rule covers them, and before the server of ORV-388 | 1 to 7   |
+| S   | Pick again, ask again, keep as it is: the engine, the doors, one migration and the panel's part    | Round 1. Best after the server sides of ORV-363 and ORV-376, so that one rule covers them, and before the server of ORV-388 | 1 to 7   |
 | A   | The board's actions, the four parts, search, the tool rail, the picks on positioning and core idea | Round 2 (ORV-379, 380, 387, 385) and PR S                                                                                   | 8 to 13  |
 | B   | Colour, logo and the mood board, and "this node and the nodes after it"                            | Rounds 3 and 4 and PR A                                                                                                     | 14       |
 
@@ -25,22 +25,51 @@ Read on `feature/ORV-374-run-on-board` at `cc2dcc7` (it holds ORV-367, 368 and 3
 
 ## 1. What the code does today
 
-| A person wants to                                 | What stops them                                                                                                                                                                                                                                                           |
-| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pick another positioning after they agreed to one | The unique index `business_positioning_choice_one_agreed` (migration 0012); `choose` answers `gate-passed` (`packages/auth/src/positioning.ts`); the view gives no options and no controls once agreed (`positioningOf` in `packages/intent-engine/src/business/view.ts`) |
-| Pick another core idea after they chose one       | The panel hides the options (`core-idea-view.tsx:128`). The server allows it since ADR 0029                                                                                                                                                                               |
-| Get a new set of text drafts for the same answers | The unique index `business_draft_one_per_basis` (migration 0028); both doors answer the stored draft with no call; `stepOffered` (`standing.ts:316`) is true only for a `draft` or `draw` control or a node that is out of date                                           |
-| Draw the logo again                               | Nothing: `draw` stays, and each round is new                                                                                                                                                                                                                              |
+| A person wants to                                                    | What stops them                                                                                                                                                                                                                                                                                                                                                                                                |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Pick another positioning after they agreed to one                    | The unique index `business_positioning_choice_one_agreed` (migration 0012); `choose` answers `gate-passed` (`packages/auth/src/positioning.ts`); the view gives no options and no controls once agreed (`positioningOf` in `packages/intent-engine/src/business/view.ts`)                                                                                                                                      |
+| Pick another core idea after they chose one                          | The panel hides the options (`core-idea-view.tsx:128`). The server allows it since ADR 0029                                                                                                                                                                                                                                                                                                                    |
+| Get a new set of text drafts for the same answers                    | The unique index `business_draft_one_per_basis` (migration 0028); both doors answer the stored draft with no call; `stepOffered` (`standing.ts:316`) is true only for a `draft` or `draw` control or a node that is out of date                                                                                                                                                                                |
+| Draw the logo again                                                  | Nothing: `draw` stays, and each round is new                                                                                                                                                                                                                                                                                                                                                                   |
+| Say that an answer is still right though something before it changed | Text nodes: the server stores an equal answer with what it rests on now (ORV-362, section 5), but both editors close without a call when the text is unchanged (`core-idea-view.tsx`, `identity-frame-view.tsx:254`). Positioning after new answers: only as a text of one's own, which loses "AI drafted it, you chose it". Logo: nothing, a pick is compared with the frame of its round (`standing.ts:303`) |
 
 ## 2. `pick-again-1`: a positioning can be picked again
 
 - **`positioningService.choose`**, under the same project lock:
   - `picked`, `edited` and `written` write a new row whatever stands before them. `readChoice` reads the newest already;
   - `skipped` after an agreement on the newest answers is still `gate-passed`;
-  - the same choice sent again (the same kind, draft, option and statement as the newest row, after `settleEdit`) writes no row and answers as saved, as the lineup does (ADR 0023);
-  - a pick may name any draft of the newest answers, also one of an older set. The query does that today, by id.
+  - the same choice sent again on the same answers (the same intake, kind, draft, option and statement as the newest row, after `settleEdit`) writes no row and answers as saved, as the lineup does (ADR 0023). On newer answers the same choice is a new row: that is `keep-1`;
+  - a pick may name any draft of the newest answers, also one of an older set. The query does that today, by id. It may also name the draft that the project's newest choice names, whatever answers that one was made on. Any other id is `not-found`. `storedDraftOf` checks a draft against the answers it was drafted from, so for an older one its own intake is read.
 - **`foundationService.enter`** must allow the same for the core idea and the personality. Today it compares the draft that an entry names with the one the board shows, so a pick from an older set on a page that was not read again is `not-found`. It reads the draft that the entry names by its id, in the same answers and workspace. `AnswerSources` gains `named: NamedDraft | null` beside `draft`, and `storedPayloadOf` looks for the id in both. `NamedDraft` is what that function needs and no more: `{ id: string; ideas: readonly string[]; personality: PersonalityOn | null }`. `namedDraftOf(row)` makes it from the row by its `job`, and answers null for a job it does not know. PR S knows `brand-draft`; ORV-388 adds its own job there.
 - **What rested on the old pick** is marked by `brandStandings` and `logoStandingOf` as they are. Nothing is written for it.
+
+### `keep-1`: an answer that is out of date can stay as it is (row 13)
+
+> To keep an answer is to save the same answer again. The server stores it with what it rests on now, so the mark goes by itself, and it comes back when one of those things changes again.
+
+No new kind, no new door and no field that says "kept". One pure function builds the request, for the panel and the node alike: `keepRequestOf(view, node)` in `business/keep.ts`, from the view alone.
+
+| Node        | What the press sends                                                                                                 | What the server does                                                                                                                                 |
+| ----------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Positioning | `choosePositioning`: `edited` with `statement.from` and the statement as it is, or `written` when there is no `from` | New: takes the draft of the newest choice (above). `settleEdit` gives `picked` back when the words are the draft's. The row is on the newest answers |
+| Personality | `enterFoundation`, `given`, with the same `axes`, `person` and `never` and no `draft`                                | As today: it keeps the draft's id and `as`, and writes `on` anew (`storedPayloadOf`)                                                                 |
+| Core idea   | `enterFoundation`, `written`, with the same `statement` and `remember` and no `draft`                                | As today, the same                                                                                                                                   |
+| Logo        | `pickLogoDraft` with the id of the picture that is picked                                                            | New: every pick stores the frame it was made against (below)                                                                                         |
+
+- **When it is offered:** the node is `changed` and `by` the person. For the personality and the core idea only while the positioning is not itself out of date. Tried in the other order: they were kept against a positioning that does not stand now, and both were marked again as soon as the positioning was kept. A draft of AI's that is out of date needs no such press: "ใช้ข้อนี้" / "Use this one" does it.
+- **The logo.** `logo_pick` gets `frame`, null on the rows there are. `pickLogoDraft` opens the project as the draw door does and gives the frame of now to `logoService.pick`, which stores `keptFrameOf(drawn, now)`; a frame that waits is stored as null.
+
+  ```ts
+  /** The frame of now, without what the picture was drawn without and so is not held against it. */
+  export function keptFrameOf(drawn: LogoFrameReady, now: LogoFrameReady): LogoFrameReady;
+  // logoStandingOf: drawnDiffers(shown.against ?? shown.frame, frame)
+  ```
+
+  It stands beside `drawnDiffers` in `standing.ts`, and one test holds the two together: `drawnDiffers(keptFrameOf(drawn, now), now)` is false for every pair. Colour and letter style are null where the picture was drawn with none. Every card that adds a comparison adds its line in both (ORV-364, ORV-370, and ORV-372 for a link: a logo that is kept is not marked for a link that was there when it was kept).
+  - So a picture from an earlier round is not marked right after it is picked: the person has just seen the board and chosen it.
+  - The panel, the guidebook and the Brand Book go on saying what the picture was drawn from: that is the frame of the round, and it does not change.
+
+- **Nodes of rounds 3 and 4** that can be the person's and out of date (the colour of ORV-363, the mood board of ORV-370, the brand words of ORV-376) follow the same sentence: the same answer saved again is stored with what it rests on now. Check each when it is in `develop`.
 
 ## 3. `draft-again-1`: a person's press makes a new set, the run never pays twice
 
@@ -82,18 +111,22 @@ One rule for the door of every text step:
 statement: null | { text; label; modelId; from: null | { draftId: string; option: 1 | 2 | 3 } };
 options: null | { draftId; modelId; items }; // also after an agreement
 inUse: 1 | 2 | 3 | null;
-controls: Array<"draft" | "draftAgain" | "writeOwn" | "skip" | "pick" | "edit">;
+controls: Array<"draft" | "draftAgain" | "writeOwn" | "skip" | "pick" | "edit" | "keep">;
 
 // the core idea: `options` as today, and
 inUse: 1 | 2 | 3 | null;
-controls: Array<"draft" | "draftAgain" | "writeOwn" | "skip" | "pick" | "edit">;
+controls: Array<"draft" | "draftAgain" | "writeOwn" | "skip" | "pick" | "edit" | "keep">;
 
 // the personality
-controls: Array<"draft" | "draftAgain" | "describe" | "skip" | "pick" | "edit">;
+controls: Array<"draft" | "draftAgain" | "describe" | "skip" | "pick" | "edit" | "keep">;
+
+// the logo: "keep" beside "draw" and "pick"; its pick gains
+against: LogoFrameReady | null; // for `logoStandingOf` alone, shown nowhere
 ```
 
-- **`inUse`** is the option that is the answer now: the pick is of the set shown, its kind is `picked`, and it is not stale. After a new set it is null, and the statement alone shows what is in use. An edited text is no option any more, so it is null there too.
-- **`from`** is the draft and option of a `picked` or `edited` statement. "Edit" sends it back, so a text that AI drafted never turns into "your own words". The core idea needs no such field: its server keeps the draft of the saved answer.
+- **`inUse`** is the option that is the answer now: the pick is of the set shown and its kind is `picked`, also while the node is out of date. After a new set it is null, and the statement alone shows what is in use. An edited text is no option any more, so it is null there too.
+- **`statement.modelId`** is the model of the draft that the choice names, from `draftModels` and no longer from the draft shown: after a new set the two are not the same. It stays null for a text of one's own and while the label says that the answers changed.
+- **`from`** is the draft and option of a `picked` or `edited` statement, also of one made on older answers. "Edit" sends it back, so a text that AI drafted never turns into "your own words". The core idea needs no such field: its server keeps the draft of the saved answer.
 
 | Node        | No answer, no set                                         | No answer, a set                                                | Answered                                                                               |
 | ----------- | --------------------------------------------------------- | --------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
@@ -101,10 +134,12 @@ controls: Array<"draft" | "draftAgain" | "describe" | "skip" | "pick" | "edit">;
 | Core idea   | As today                                                  | As today; new: `draftAgain`                                     | `edit`; new: with a set `pick`; new: `draftAgain`                                      |
 | Personality | As today                                                  | As today; new: `draftAgain`                                     | `edit`, as today. No `draftAgain`: a given personality is sent to the model as settled |
 
+- **Out of date and the person's** (`keep-1`): `keep` joins what the last column gives. A positioning made on older answers is such a node, and not an empty one as today: `keep`, `edit` with the statement in use, `skip`; with a set on the new answers `pick` and `draftAgain`, else `draft` when there is a value answer. `writeOwn` goes there: `edit` is the way to other words.
+
 - `edit` on an answered node is the text in use. Beside `pick` it is also each draft's, as the tiles have it today.
 - A skipped node keeps its rules, without `skip`.
 - `draft` and `draftAgain` never stand together. `draft` stays the lime button of an empty node; `draftAgain` is a quiet one.
-- **`withoutHeld`** takes `draftAgain` away as it takes `draft`: a step that is under way, or whose sources are missing or out of date, is not offered.
+- **`withoutHeld`** takes `draftAgain` away as it takes `draft`: a step that is under way, or whose sources are missing or out of date, is not offered. It leaves `keep`: that costs nothing and calls no model.
 - `needsValue`, `gate`, `skipped` and `stale` do not change.
 
 ## 5. The migration
@@ -117,14 +152,30 @@ CREATE INDEX "business_draft_intake_job_created_idx"
 ALTER TABLE "business_draft" DROP CONSTRAINT "business_draft_options_check";
 ALTER TABLE "business_draft" ADD CONSTRAINT "business_draft_options_check"
   CHECK (jsonb_typeof("options") = 'array' and jsonb_array_length("options") between 1 and 3);
+-- keep-1: a choice may name a draft of older answers, still of its own workspace
+ALTER TABLE "business_draft" ADD CONSTRAINT "business_draft_id_workspace_unique"
+  UNIQUE ("id", "workspace_id");
+ALTER TABLE "business_positioning_choice" DROP CONSTRAINT "business_positioning_choice_draft_fk";
+ALTER TABLE "business_positioning_choice" ADD CONSTRAINT "business_positioning_choice_draft_fk"
+  FOREIGN KEY ("draft_id", "workspace_id")
+  REFERENCES "business_draft" ("id", "workspace_id") ON DELETE cascade;
+ALTER TABLE "business_draft" DROP CONSTRAINT "business_draft_id_intake_workspace_unique";
+-- keep-1: the frame a logo was picked against; null on the rows there are
+ALTER TABLE "logo_pick" ADD COLUMN "frame" jsonb;
+ALTER TABLE "logo_pick" ADD CONSTRAINT "logo_pick_frame_check"
+  CHECK ("frame" is null or (/* the terms of logo_round_frame_check */) is true);
 ```
+
+- **Tried on 2026-12-25** on Postgres 17, after the 28 migrations of `cc2dcc7` and with rows of today in the tables: it runs in one transaction. After it a second agreement, a second draft on one basis, a draft with one option, a pick on new answers that names the old draft and a pick with a frame are taken. A draft of another workspace, no option or four, a pick with no draft, a text of one's own with one, and a frame that waits are refused as before. The app's role sees and adds rows of its own workspace only, and can change or delete none.
+- **What the key gives up:** it proved that a pick's draft is of the pick's own answers, and now it proves the workspace. That the draft is of this project is the service's to hold (section 2), with a test. The old unique constraint goes only if no other key points to it by then.
 
 - **One option in a row** is for ORV-388: a proposal from the chat holds a single text. The schema of each job still says how many it takes, so a positioning draft with one option is refused by the engine as today. If ORV-363 or ORV-376 has changed this check by then, keep theirs and lower its floor to 1.
 
 - If ORV-363 or ORV-376 has put another unique index on `business_draft` by then, that one goes instead.
 - Grants, row security and policies stay: the app role may insert and select in both tables, and nothing else.
-- It only widens, so every stored row passes. The way back needs a data step first; the head of the file says so, as 0028 does.
-- The comments of `businessDraft` and `businessPositioningChoice` in `packages/db/src/schema/business.ts` say today that a second draft and a second agreement cannot be. They change with it.
+- It only widens, so every stored row passes. The way back needs a data step first; the head of the file says so, as 0028 does. An app from before PR S reads the new rows: it never asks for the new column, and a statement from an older set names no model there.
+- `packages/db/src/schema/classification.ts` names the new column, with the tag that `logo_round.frame` has.
+- The comments of `businessDraft` and `businessPositioningChoice` in `packages/db/src/schema/business.ts` say today that a second draft and a second agreement cannot be, and that a pick names a draft of its own answers. They change with it.
 
 ## 6. The panel
 
@@ -157,6 +208,14 @@ ALTER TABLE "business_draft" ADD CONSTRAINT "business_draft_options_check"
 
 The press goes where every paid press goes: `ask(step)` in `ProjectBoard.tsx`, so `runStep` with `by: "person"` and `seen`.
 
+**Keep it as it is** (row 13), in the same slot, for all four nodes. When the view offers `keep`, a second button stands beside the one with the cost, and alone when there is no such button: `Button` ghost, sm, `panel.keepAsIs`, "ใช้ของเดิมต่อ" / "Keep it as it is".
+
+- The lines of the slot stay as they are: "ขั้นก่อนหน้าเปลี่ยนไป" and "ที่คุณเลือกไว้ยังอยู่".
+- While the save runs the button loads and the slot's others wait. Then the mark goes, the slot's status region says once `panel.kept`, "เก็บของเดิมไว้แล้ว" / "Kept as it is", and the focus goes to the node's heading, because the button is gone.
+- A refusal stands in the slot in the words a refused save has, and the button stays.
+- A personality or a core idea that is out of date while the positioning is too shows no such button and one more line, `panel.lookFirst`: "ดู {node} ก่อน โนดนี้อาจไม่ต้องแก้" / "Look at {node} first. This one may need nothing then."
+- **"บันทึก" / "Save" with the text unchanged** also sends the answer while the node is out of date (ORV-362, section 5). In every other case it closes without a call, as today. ORV-374 may bring this part and a word for it with its decision D29, before this card: then the words and the place here are those.
+
 ## 7. What else reads what changes
 
 | Reader                                                                      | What to do                                                                                                                                                                                                                                           |
@@ -164,6 +223,7 @@ The press goes where every paid press goes: `ask(step)` in `ProjectBoard.tsx`, s
 | `packages/intent-engine/src/business/chat-board.ts:85` to `89` (ORV-369)    | It gives the model every drafted statement of the positioning. It must give them only while no statement is current (`current` stands two lines above). Else the chat reads three drafts beside the agreed one                                       |
 | `node-mark.tsx:385`, `395`                                                  | None: the first draft stands on the card only while the node is a draft or being made                                                                                                                                                                |
 | `next-step.ts:115` to `144`, `199`                                          | Nothing in the code: it asks for the gate or for an empty node before it reads `pick`. The comment at line 199 says that `pick` is offered only while nothing of the person's is stored; it changes. The test gains an agreed positioning with a set |
+| `view.ts:802`, `guidebook.ts:432`, `logo-mark-view.tsx:484`                 | None: they show the frame the picture was drawn from. Only `logoStandingOf` reads `against`                                                                                                                                                          |
 | `guidebook.ts`; `book-pages.ts` (ORV-361, not pushed when this was written) | None in the first: it reads statements, never options. Check the second                                                                                                                                                                              |
 | `business-fixtures.ts`, `run-fixtures.ts`                                   | New fields; one fixture with an agreed positioning and its set                                                                                                                                                                                       |
 
@@ -205,7 +265,7 @@ actions?: BoardActions | undefined;
 
 ORV-372 puts "เชื่อมไปยัง" / "Connect to" before Details. Six is the most.
 
-**`why` (row 6),** first match: the node is being made: "AI กำลังร่างโนดนี้ รอสักครู่" / "AI is drafting this node. One moment."; what it rests on is missing or out of date: "รอ {nodes} ก่อน จึงจะร่างได้" / "Waits for {nodes} before it can be drafted"; AI is not set up, or the month's budget is spent: the words `failureReason` has. Nothing in the MVP locks a node.
+**`why` (row 6),** first match: the node is being made: "AI กำลังร่างโนดนี้ รอสักครู่" / "AI is drafting this node. One moment."; what it rests on is missing or out of date: "รอ {nodes} ก่อน จึงจะร่างได้" / "Waits for {nodes} before it can be drafted"; the last try ended because AI is not set up or the month's budget is spent: the words `failureReason` has. Nothing in the MVP locks a node.
 
 ## 9. The commands
 
@@ -270,17 +330,18 @@ export interface OptionPagerProps {
 
 **On the text nodes** (the body "text" of ORV-380). Which draft is looked at is state of the page, kept for each node while the board is open.
 
-| The node                  | Line under the title | Below the text                                                                                                              |
-| ------------------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Being drafted             | "กำลังร่าง"          | Nothing                                                                                                                     |
-| A set, no answer          | "รอให้คุณเลือก"      | The pager; "ใช้ข้อนี้" dark; "ร่างใหม่" quiet                                                                               |
-| Answered                  | "เลือกแล้ว"          | "เปลี่ยน" / "Change" quiet when there is a set; "ร่างใหม่" quiet                                                            |
-| Answered, after "เปลี่ยน" | "เลือกแล้ว"          | The pager, open at the one in use, which reads "ใช้อยู่" / "In use"; on another one "ใช้ข้อนี้". Escape or a pick closes it |
-| Out of date               | "ต้องดูใหม่"         | "ร่างใหม่" dark when the view offers `again`, else the pager                                                                |
-| A failed try, no set      | "ร่างไม่สำเร็จ"      | The reason, "ลองอีกครั้ง" / "Try again"                                                                                     |
-| Empty, can be drafted     | As today             | "ให้ AI ร่าง" dark                                                                                                          |
+| The node                  | Line under the title | Below the text                                                                                                                              |
+| ------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Being drafted             | "กำลังร่าง"          | Nothing                                                                                                                                     |
+| A set, no answer          | "รอให้คุณเลือก"      | The pager; "ใช้ข้อนี้" dark; "ร่างใหม่" quiet                                                                                               |
+| Answered                  | "เลือกแล้ว"          | "เปลี่ยน" / "Change" quiet when there is a set; "ร่างใหม่" quiet                                                                            |
+| Answered, after "เปลี่ยน" | "เลือกแล้ว"          | The pager, open at the one in use, which reads "ใช้อยู่" / "In use"; on another one "ใช้ข้อนี้". Escape or a pick closes it                 |
+| Out of date, theirs       | "ต้องดูใหม่"         | "ร่างใหม่" dark when the view offers `again`; "ใช้ของเดิมต่อ" quiet when it offers `keep`; else only the line "ดู {node} ก่อน" of section 6 |
+| Out of date, AI's draft   | "ต้องดูใหม่"         | "ร่างใหม่" dark when the view offers `again`; the pager with "ใช้ข้อนี้" quiet                                                              |
+| A failed try, no set      | "ร่างไม่สำเร็จ"      | The reason, "ลองอีกครั้ง" / "Try again"                                                                                                     |
+| Empty, can be drafted     | As today             | "ให้ AI ร่าง" dark                                                                                                                          |
 
-- A pick sends what the panel's "ใช้ข้อนี้" sends: `choosePositioning` or `enterFoundation` with the draft and its option. After the save `router.refresh()` brings the node and the panel one view, so neither tells the other (row 1).
+- A pick sends what the panel's "ใช้ข้อนี้" sends: `choosePositioning` or `enterFoundation` with the draft and its option. "ใช้ของเดิมต่อ" sends `keepRequestOf`, as the panel does. After the save `router.refresh()` brings the node and the panel one view, so neither tells the other (row 1).
 - While a save runs, the button loads and the others wait. A refusal stands as one line on the node, in the words of the panel.
 - The buttons carry `nodrag nopan`, so a press on them never moves the board or the node.
 - The prototype's "ถาม AI ว่าทำไม" on a failed node is left out: the chat is not told why a draft failed, and the node says it in words.
@@ -296,13 +357,14 @@ export interface OptionPagerProps {
   - what else the same call fills, by `RUN_STEPS[step].fills` (Personality and Core idea);
   - what it marks: "อีก {n} โนดจะต้องดูใหม่ และยังไม่ถูกร่างใหม่" / "{n} more nodes will be out of date. They are not drafted again." The number is 0 when the node is answered, and the line is left out then;
   - one button with the cost: "ร่างเฉพาะ {node} ราว {amount}" / "Draft {node} only, about {amount}". `runEstimate([step])` gives it, or `estimateRound` for the logo. With no price there is no button.
-- The press is `ask(step)` and the dialog closes when the claim is taken. A refusal (the cap, a limit, "not now") stands in the dialog, with the button again where it makes sense.
+- The press is `ask(step)`, and the dialog closes when the answer is `started`. **The dialog says only what `runStep` knows before it claims.** With `not-now` the page reads the board again, as the panel does today: when the node still offers a draft the dialog shows the cost of now, else the line `why` of section 8. No session, too many presses (`write`), no connection, a server that does not answer: the line the panel has for it, with the button again.
+- **The limit of the drafts (`ai-read`, for the logo `logo-image`) and the spend cap are not among these.** The door reads them after `runStep` has answered `started` (`runClaimedStep`), so they end the try: the node says why in the words of `failureReason`, what stands on it stays, and nothing was spent. `runStep` gets no such check of its own: it would ask the same question twice, and the answer could still change before the door asks.
 - **The number of nodes** is `previewOf(saved, step.fills with null).outOfDate.length`, from `business/board-diff.ts` of ORV-388 (section 8 of its tech notes): `null` stands for a draft nobody has seen yet. Its engine can be built before this PR. If it is not in `develop`, this PR builds that file as it stands there: there is one list, not two. The page asks for it when the dialog opens, or finds it in the view: the builder chooses, and no model is called.
 
 ## 14. PR B: colour, pictures and the nodes after
 
 - **Colour:** the body `NodeSwatches` shows one of the three sets; the pager and "ใช้ชุดนี้" / "Use this set". The save is the one of ORV-363.
-- **Logo:** `NodeImages` shows one picture large beside the others; a press on a small one looks at it, "ใช้ภาพนี้" / "Use this picture" saves it (`pickLogoDraft`). "ดูภาพใหญ่" opens the viewer the panel has. "ดาวน์โหลด" is the download of ORV-364 with its word "ฉบับร่าง".
+- **Logo:** `NodeImages` shows one picture large beside the others; a press on a small one looks at it, "ใช้ภาพนี้" / "Use this picture" saves it (`pickLogoDraft`). "ดูภาพใหญ่" opens the viewer the panel has. "ดาวน์โหลด" is the download of ORV-364 with its word "ฉบับร่าง". Out of date and theirs: "ใช้ของเดิมต่อ" beside "วาดใหม่", as on the text nodes.
 - **Mood board:** "วาดใหม่" and "ดูภาพใหญ่". There is nothing to pick on it.
 - **The Brand Book in the search:** a page is found by its title or by "หน้า 12" / "page 12", from `BOOK_PAGES` with only the pages the brand has. Its chapter stands on the right. Choosing it opens the reader at that page.
 
@@ -321,34 +383,35 @@ What stands in the way today: the run claims each step once for a set of answers
 
 ## 15. Builder tasks and tests
 
-| Task | PR  | Files                                                                                                                                                                       | Overlaps              |
-| ---- | --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
-| S1   | S   | `packages/intent-engine/src/business/run.ts`, `standing.ts`, `view.ts`, `foundation.ts` (`storedPayloadOf`), `chat-board.ts`, and the fixtures                              | ORV-363, ORV-376      |
-| S2   | S   | `packages/db/src/schema/business.ts`, one migration with its snapshot and journal                                                                                           | ORV-363, ORV-376, 370 |
-| S3   | S   | `packages/auth/src/positioning.ts`, `brand-draft.ts`, `foundation.ts`, `business.ts`                                                                                        | S1, S2                |
-| S4   | S   | `apps/web/app/business/positioning-actions.ts`, `brand-draft-actions.ts`; `apps/web/server/color-door.ts`, `verbal-door.ts`                                                 | S1, S3                |
-| S5   | S   | `packages/design-system/src/examples/business-node-view.tsx`, `core-idea-view.tsx`, `node-mark.tsx`, the messages of both languages, stories                                | S1, ORV-380           |
-| A1   | A   | `catalog/commands/canvas.yaml`, `scripts/build-commands.ts`, its generated module, `src/commands/index.ts`, `src/commands/glyphs.tsx`                                       | ORV-382               |
-| A2   | A   | `canvas-board/CanvasBoard.tsx`, `context.ts`, and the seven components that read `readOnly`                                                                                 | A1, ORV-382, ORV-372  |
-| A3   | A   | `node-toolbar/`, `canvas-context-menu/`, `command-menu/`, `shortcut-sheet/`, `canvas-controls/`, `menu-item.tsx`, the `toolbar` and `menu` tokens, catalog entries, stories | A1, A2                |
-| A4   | A   | `option-pager/`, its catalog entry and stories; the pick on the text body                                                                                                   | ORV-380               |
-| A5   | A   | `src/examples/board-actions.ts`, `business-graph.ts` (`lines`), `business-board.tsx`, `RedrawDialog`; `ProjectBoard.tsx`                                                    | A2 to A4, ORV-385     |
-| B1   | B   | The picks on `NodeSwatches` and `NodeImages`, view large, download                                                                                                          | ORV-363, 364, 370     |
-| B2   | B   | `run.ts` (`run-again-1`), the migration, `packages/auth/src/run.ts`, `run-actions.ts`, the second choice of the dialog                                                      | ORV-388               |
-| B3   | B   | The pages of the Brand Book in the search                                                                                                                                   | ORV-361, ORV-366      |
+| Task | PR  | Files                                                                                                                                                                                            | Overlaps               |
+| ---- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
+| S1   | S   | `packages/intent-engine/src/business/run.ts`, `standing.ts`, `view.ts`, `foundation.ts` (`storedPayloadOf`), `keep.ts`, `chat-board.ts`, and the fixtures                                        | ORV-363, 364, 376, 372 |
+| S2   | S   | `packages/db/src/schema/business.ts`, `logo.ts`, `classification.ts`, one migration with its snapshot and journal                                                                                | ORV-363, ORV-376, 370  |
+| S3   | S   | `packages/auth/src/positioning.ts`, `brand-draft.ts`, `foundation.ts`, `business.ts`, `logo.ts`                                                                                                  | S1, S2, ORV-364        |
+| S4   | S   | `apps/web/app/business/positioning-actions.ts`, `brand-draft-actions.ts`, `logo-actions.ts` (`pickLogoDraft`), `[projectId]/ProjectBoard.tsx`; `apps/web/server/color-door.ts`, `verbal-door.ts` | S1, S3                 |
+| S5   | S   | `packages/design-system/src/examples/business-node-view.tsx`, `core-idea-view.tsx`, `identity-frame-view.tsx`, `node-mark.tsx`, the messages of both languages, stories                          | S1, ORV-380            |
+| A1   | A   | `catalog/commands/canvas.yaml`, `scripts/build-commands.ts`, its generated module, `src/commands/index.ts`, `src/commands/glyphs.tsx`                                                            | ORV-382                |
+| A2   | A   | `canvas-board/CanvasBoard.tsx`, `context.ts`, and the seven components that read `readOnly`                                                                                                      | A1, ORV-382, ORV-372   |
+| A3   | A   | `node-toolbar/`, `canvas-context-menu/`, `command-menu/`, `shortcut-sheet/`, `canvas-controls/`, `menu-item.tsx`, the `toolbar` and `menu` tokens, catalog entries, stories                      | A1, A2                 |
+| A4   | A   | `option-pager/`, its catalog entry and stories; the pick on the text body                                                                                                                        | ORV-380                |
+| A5   | A   | `src/examples/board-actions.ts`, `business-graph.ts` (`lines`), `business-board.tsx`, `RedrawDialog`; `ProjectBoard.tsx`                                                                         | A2 to A4, ORV-385      |
+| B1   | B   | The picks on `NodeSwatches` and `NodeImages`, view large, download                                                                                                                               | ORV-363, 364, 370      |
+| B2   | B   | `run.ts` (`run-again-1`), the migration, `packages/auth/src/run.ts`, `run-actions.ts`, the second choice of the dialog                                                                           | ORV-388                |
+| B3   | B   | The pages of the Brand Book in the search                                                                                                                                                        | ORV-361, ORV-366       |
 
-| Row | Proof                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1   | `ProjectBoard.test.tsx`: a pick on the node sends the same request as the pick in the panel, for each of the four nodes. Stories: the pager forwards, backwards and round the ends, with no save                                                                                                                                                                                                                                                                                                                                         |
-| 2   | Story: the dialog with a cost, with a refusal, with no price. `run-actions.test.ts`: no claim before the press                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| 3   | `surfaces.test.ts`: with `actions`, every surface shows exactly the enabled ones; without, the lists of today. No item of a board with `actions` is disabled                                                                                                                                                                                                                                                                                                                                                                             |
-| 4   | `ProjectBoard.test.tsx`: `node.ask` sets the scope and the focus                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| 5   | `CommandMenu` stories: found by title, by a line, by a page; nothing found. Thai with no spaces                                                                                                                                                                                                                                                                                                                                                                                                                                          |
-| 6   | `board-actions.test.ts`: `why` for each case of section 8                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| 7   | A story that walks the toolbar with the arrow keys; `board-actions.test.ts`: every command of a node is also in the command menu                                                                                                                                                                                                                                                                                                                                                                                                         |
-| 9   | `run.test.ts`: a second round takes its steps once each, in order; a stop and going on pay for none twice; another list than the one shown is refused                                                                                                                                                                                                                                                                                                                                                                                    |
-| 11  | `positioning-actions.test.ts` and `business.integration.test.ts`: a second pick, an edit and an own text each make a row, and the newest is read; the same one again makes none; a skip after an agreement is refused; two picks at once give two rows and one order. A pick from an older set is saved. `standing.test.ts`: the core idea that rested on the old one is `changed`                                                                                                                                                       |
-| 12  | `run.test.ts`: `paysAgain` for a person's live claim, for the run's, for an ended one, for one past its time. The doors: with a stored draft on the basis, a person's press calls the model once and saves a second row, and the run's claim calls nothing. A direct call of the door with no claim calls nothing. `brand-draft.integration.test.ts`: the newest on the basis is read; a row that cannot be read is passed over; the 21st row is not read. A failed press keeps the set and shows the reason, also over an answered node |
+| Row | Proof                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | `ProjectBoard.test.tsx`: a pick on the node sends the same request as the pick in the panel, for each of the four nodes. Stories: the pager forwards, backwards and round the ends, with no save                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 2   | Stories: the dialog with a cost, after `not-now`, with no connection, with no price; the node after a limit and after the cap said no, its set and its answer still there. `run-actions.test.ts`: no claim before the press                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| 3   | `surfaces.test.ts`: with `actions`, every surface shows exactly the enabled ones; without, the lists of today. No item of a board with `actions` is disabled                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| 4   | `ProjectBoard.test.tsx`: `node.ask` sets the scope and the focus                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 5   | `CommandMenu` stories: found by title, by a line, by a page; nothing found. Thai with no spaces                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| 6   | `board-actions.test.ts`: `why` for each case of section 8                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| 7   | A story that walks the toolbar with the arrow keys; `board-actions.test.ts`: every command of a node is also in the command menu                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| 9   | `run.test.ts`: a second round takes its steps once each, in order; a stop and going on pay for none twice; another list than the one shown is refused                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 11  | `positioning-actions.test.ts` and `business.integration.test.ts`: a second pick, an edit and an own text each make a row, and the newest is read; the same one again makes none; a skip after an agreement is refused; two picks at once give two rows and one order. A pick from an older set is saved. `standing.test.ts`: the core idea that rested on the old one is `changed`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| 12  | `run.test.ts`: `paysAgain` for a person's live claim, for the run's, for an ended one, for one past its time. The doors: with a stored draft on the basis, a person's press calls the model once and saves a second row, and the run's claim calls nothing. A direct call of the door with no claim calls nothing. `brand-draft.integration.test.ts`: the newest on the basis is read; a row that cannot be read is passed over; the 21st row is not read. A failed press keeps the set and shows the reason, also over an answered node                                                                                                                                                                                                                                                                                                                             |
+| 13  | `standing.test.ts`: `keptFrameOf` and `drawnDiffers` hold together for every pair of frames in the fixtures; a kept logo is marked by the next change, and by none when that one is taken back. `keep.test.ts`: for each of the four nodes the request leaves the text, the label and the model as they were, and the node is no longer out of date; one press on the positioning clears a board whose form had one word put right; the personality and the core idea offer nothing while the positioning is out of date. `business.integration.test.ts`: a choice on new answers takes the draft of the newest choice, and no other older one, no other project's and no other workspace's. `logo-actions.test.ts`: the frame comes from the project and a frame in the input is refused. Stories: the slot of each node with the button, while it saves, and after |
 
 **Tests that hold the old rules** and change with PR S: `positioning-actions.test.ts:488`, `698`; `business.integration.test.ts:849`, `1246`, `1378`, `1388`; `brand-draft.integration.test.ts:307`, `348`, `473`; the cases of `standing.test.ts` that ask `offeredSteps` (its line 558); every fixture that names `brandDraftUnreadable`.
 
@@ -356,17 +419,19 @@ What stands in the way today: the run claims each step once for a set of answers
 
 For the review of PR S:
 
-1. A second paid call for the same answers needs a live claim that a person made through `runStep`. The door reads it from the store and takes no word of the caller's. A door called by itself behaves as it does today.
+1. A second paid call for the same answers needs a live claim of the step with `by: "person"`. The door reads it from the store and has no field for it, so a door called by itself behaves as it does today. `by` is what the page sent to `runStep`, so a changed page can call every claim a person's, as it can press the button by itself. That is why the money is bounded by point 2 and not by this one.
 2. The spend cap, `ai-read` and the claim's lock are not touched. The most a person can spend by pressing again and again is 10 calls an hour, about 15 US cents at the estimate of ADR 0009.
 3. Rows: a draft is a row for each paid call. A choice is a row for each press that changes something, under the `write` limit (60 in 10 minutes), as the entries of ADR 0029 are. No read grows with them: `readChoice` and `readPositioning` take one row, `readBrandDraft` at most 20.
 4. The two tables keep insert and select only, and their row security. A draft named by an entry is looked up in the caller's workspace and in the project's newest answers; any other id is the one `not-found`.
 5. The texts of drafts and picks are people's and a model's: text children only, as today.
+6. **Keep.** The database's key now proves the workspace of a pick's draft and no longer its answers, so the service holds the rest: a draft id is taken when it is of the project's newest answers, or when the project's newest choice names it, read under the project's lock. Everything else is the one `not-found`. The frame stored with a logo pick is worked out on the server from the project; the page sends ids only.
 
 For the review of PR B: point 1 widens to a claim of the run in a round the person began, whose list the server worked out itself (`run-again-1`, points 4 and 5).
 
 ## 17. Documents that change with PR S
 
-- `docs/specs/ORV-285/tech.md`: D4 and lines 28, 109, 247, 415, 463, 506.
+- **`docs/adr/0009-ai-through-openrouter.md`:** "one draft per intake" in the additions of 2026-11-19 (ORV-292) and 2026-12-24 (ORV-362), "one draft per intake and basis" in that of 2026-12-24 (ORV-368), and the same words in those of ORV-363 and ORV-376 (lines 220, 280, 301, 325 and 353 on ORV-376's branch). An ADR is not rewritten, so the builder of PR S adds one dated addition at its end: "'One draft per intake' and 'one draft per intake and basis' read from here on as ADR 0031, decisions 3 and 4: the run pays once for a basis, and a person's press may pay again, under `ai-read` and the spend cap each time."
+- `docs/specs/ORV-285/tech.md`: D4 and lines 28, 109, 247, 415, 463, 506. `docs/specs/ORV-285/spec.md`: line 118 ("Changing an agreed positioning is out of scope") and line 161 ("one per intake and job").
 - `docs/specs/ORV-368/tech.md:56` and section 15, "drafting positioning again for the same answers".
 - `docs/specs/ORV-369/tech.md`, section 12, its last point.
 - `docs/context/comfyui-canvas-reference.md:37`, on `claude/project-thread-xjnrtr`.
@@ -377,6 +442,8 @@ For the review of PR B: point 1 widens to a claim of the run in a round the pers
 - After an edit of a text that AI drafted, the label stays "AI ร่าง คุณเป็นคนเลือก" also when the person has replaced every word. The core idea does the same since ORV-368.
 - Two doors called at the same moment with no claim can both pay, as today. The cap counts both.
 - An older set cannot be seen again on the board.
+- A logo that is kept after the name has changed still shows the old name, also in the Brand Book. The panel goes on naming what the picture was drawn from.
+- `positioning-stale-1` marks a positioning after every new save of the form, also when only an answer it does not quote has changed. One press takes it off (row 13); a finer rule is not part of this card.
 - **Read again before the work starts:** ORV-363 and ORV-376, their two doors and whether `RUN_STEPS` has more steps; ORV-380, the body "text" and its places for a footer; ORV-379 and 387, the board page and `placeBoard`; ORV-385, the box and its scope; ORV-388, `board-diff.ts`; round 1's own last files.
 
-Confirmation: not confirmed yet; follow-up: the tests of section 15, the `security` review of PR S and PR B, the check of the words of a second set (section 3), and the pairs of pictures of row 10.
+Confirmation: the migration of section 5 and the rules of `keep-1` were tried with throwaway code on 2026-12-25 (Postgres 17, `cc2dcc7`); the rest is not confirmed yet. Follow-up: the tests of section 15, the `security` review of PR S and PR B, the check of the words of a second set (section 3), and the pairs of pictures of row 10.
