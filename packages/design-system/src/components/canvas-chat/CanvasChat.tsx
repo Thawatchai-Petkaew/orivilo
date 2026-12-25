@@ -250,8 +250,10 @@ export function CanvasChat({
 
   const latest = exchanges[exchanges.length - 1];
   const streaming = latest?.status === "streaming";
-  // When Send or Stop last took the other's place, or had a press held back.
+  // When Send or Stop last took the other's place, or Send had a press held back.
   const cameAt = useRef(-Infinity);
+  // When the focus went from Stop to the field because the answer ended.
+  const leftStopAt = useRef(-Infinity);
   const wasStreaming = useRef(streaming);
   useLayoutEffect(() => {
     if (wasStreaming.current === streaming) return;
@@ -498,12 +500,12 @@ export function CanvasChat({
     setExchanges((list) => list.map((e) => (e.id === id ? { ...e, ...change } : e)));
   };
 
-  /** The button that had focus is about to unmount: move focus to the textarea instead (D2). */
+  /** Stop is about to unmount with the focus on it: move the focus to the textarea instead (D2). */
   const keepFocus = () => {
-    const active = document.activeElement;
-    if (active && composerRef.current?.contains(active) && active !== textarea()) {
-      textarea()?.focus();
-    }
+    const stopButton = composerRef.current?.querySelector(".ds-chat__send");
+    if (!stopButton || stopButton !== document.activeElement) return;
+    textarea()?.focus();
+    leftStopAt.current = performance.now();
   };
 
   const run = async (id: number, request: ChatRequest) => {
@@ -671,10 +673,12 @@ export function CanvasChat({
   };
 
   // The second press of a double click, or a press aimed at the button that was there, does nothing.
+  // Each press held back on Send starts its time again. On Stop it does not: somebody who presses
+  // again and again wants the answer to stop, and it does once the time is over.
   const holdBack = (event: MouseEvent) => {
     const now = performance.now();
     if (now - cameAt.current >= PRESS_HOLD_MS) return;
-    cameAt.current = now;
+    if (!streaming) cameAt.current = now;
     event.preventDefault();
     event.stopPropagation();
   };
@@ -719,8 +723,10 @@ export function CanvasChat({
     if (event.key !== "Enter" || event.shiftKey) return;
     if (isComposing) return;
     event.preventDefault();
-    // A held Enter repeats. One that was pressed on Stop goes on in the field and sends nothing.
-    if (!event.repeat) submit();
+    // A held Enter repeats. One that was pressed on Stop goes on in the field and sends nothing. Nor
+    // does one meant for Stop that comes just after the answer ended and the focus moved here.
+    if (event.repeat || performance.now() - leftStopAt.current < PRESS_HOLD_MS) return;
+    submit();
   };
 
   return (

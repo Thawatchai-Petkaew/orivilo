@@ -3622,6 +3622,47 @@ const pressAsItEnds = (lang: PanelLang, variant: "panel" | "sidebar"): Story =>
     await expect(t.field().value).toBe("");
   });
 
+/**
+ * Send, then a press on Stop every 400 ms: the first, inside the 500 ms, does nothing, and the
+ * second stops the answer, because a press held back on Stop does not start the time again.
+ */
+const pressStopAgain = (lang: PanelLang, variant: "panel" | "sidebar"): Story =>
+  pressStory(lang, variant, async (t) => {
+    await userEvent.type(t.field(), `${chatFixtures.question}{Enter}`);
+    await waitFor(() => expect(t.stop()).toBeVisible(), { interval: 10 });
+    const came = performance.now();
+    await sleep(400);
+    const at = performance.now() - came;
+    t.stop().click();
+    await expect(at).toBeLessThan(500);
+    await expect(t.aborted(0)).toBe(false);
+    await sleep(400);
+    await t.real.click(t.stop());
+    await expect(t.aborted(0)).toBe(true);
+    await expect(chatOf(t.root)).toHaveAttribute("data-state", "stopped");
+    await expect(t.asked()).toBe(1);
+  });
+
+/**
+ * Enter meant for Stop, a moment after the answer ended and the focus went to the field: the words
+ * half written there are not sent. Half a second later Enter sends them.
+ */
+const enterAsItEnds = (lang: PanelLang, variant: "panel" | "sidebar"): Story =>
+  pressStory(lang, variant, async (t) => {
+    await t.ask();
+    await userEvent.type(t.field(), WORDS);
+    t.stop().focus();
+    t.release();
+    await waitFor(() => expect(t.field()).toHaveFocus(), { interval: 10 });
+    await t.real.keyboard("{Enter}");
+    await sleep(100);
+    await expect(t.asked()).toBe(1);
+    await expect(t.field().value).toBe(WORDS);
+    await pressable();
+    await t.real.keyboard("{Enter}");
+    await waitFor(() => expect(t.asked()).toBe(2));
+  });
+
 export const PanelDoubleSend: Story = doubleSend("th", "panel");
 export const PanelDoubleSendEnglish: Story = doubleSend("en", "panel");
 export const SidebarDoubleSend: Story = doubleSend("th", "sidebar");
@@ -3638,3 +3679,7 @@ export const PanelPressAsItEnds: Story = pressAsItEnds("th", "panel");
 export const PanelPressAsItEndsEnglish: Story = pressAsItEnds("en", "panel");
 export const SidebarPressAsItEnds: Story = pressAsItEnds("th", "sidebar");
 export const SidebarPressAsItEndsEnglish: Story = pressAsItEnds("en", "sidebar");
+export const PanelPressStopAgain: Story = pressStopAgain("th", "panel");
+export const SidebarPressStopAgain: Story = pressStopAgain("en", "sidebar");
+export const PanelEnterAsItEnds: Story = enterAsItEnds("th", "panel");
+export const SidebarEnterAsItEnds: Story = enterAsItEnds("en", "sidebar");
