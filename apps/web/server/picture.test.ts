@@ -482,7 +482,7 @@ const FORMS = {
 } as const;
 
 const importsSharp = (text: string): boolean =>
-  /\b(?:from|import|import\s*\(|require\s*\()\s*(["'`])sharp(?:\/[^"'`]*)?\1/.test(text);
+  /\b(?:from|import|import\s*\(|require\s*\()\s*["'`]sharp["'`/]/.test(text);
 
 const SOURCE = /\.(?:[cm]?[jt]sx?)$/;
 const TEST = /\.test\.[cm]?[jt]sx?$/;
@@ -508,6 +508,7 @@ describe("one module", () => {
     `const corner = "sharp";`,
     `import { sharp } from "./corners";`,
     `import type { Corner } from "@orivilo/sharp";`,
+    `import { crisp } from "sharpen";`,
     `export const corners = ["sharp", "soft"];`,
   ])("the scan leaves %s alone", (text) => {
     expect(importsSharp(text)).toBe(false);
