@@ -1,3 +1,4 @@
+import { VERBAL_PARTS } from "./verbal-draft";
 import { describe, expect, it, vi } from "vitest";
 import type { Complete } from "../llm-interpreter";
 import { INTAKE_FIELDS, storedIntakeSchema, type Intake } from "./intake";
@@ -738,6 +739,7 @@ describe("foundation in the view", () => {
         "architecture",
         "name",
         "core-idea",
+        "verbal",
         "logo-type",
         "logo-mark",
         "color",
@@ -2074,6 +2076,8 @@ describe("foundation in the view", () => {
         "derived",
         "given",
         "agreed",
+        // ORV-376: the brand words, with no draft and no words.
+        "empty",
         // ORV-298 PR 3: logo type, with a name and the architecture and no answer yet.
         "needsAnswer",
         // ORV-339 `logo-node-1`: the logo mark waits for the logo type.
@@ -2303,6 +2307,11 @@ describe("foundation in the view", () => {
         "crowd",
         "noLineup",
         "own",
+        // ORV-376: the brand words' node, its parts and what a part with nothing is.
+        "verbal",
+        ...VERBAL_PARTS,
+        "none",
+        "edit",
         ...TYPOGRAPHY_FAMILIES.flatMap((f) => [f.id, f.family, f.style, f.licenceName]),
       ]);
       // The palette (ORV-320): curated values, the corpus ids of each trace, and the checks' ids and results.
@@ -2676,6 +2685,7 @@ describe("the logo mark node", () => {
       "architecture",
       "name",
       "core-idea",
+      "verbal",
       "logo-type",
       "logo-mark",
       "color",

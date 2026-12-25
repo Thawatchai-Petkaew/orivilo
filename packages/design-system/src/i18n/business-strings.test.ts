@@ -197,6 +197,8 @@ const SPEC_KEYS = [
   "business.name.notScreened",
   // ORV-291 PR 3 (ORV-296): the core idea.
   "business.node.coreIdea",
+  // ORV-376: the node of the brand words; its card's words come with the card.
+  "business.node.verbal",
   "business.question.remember",
   "business.field.remember",
   "business.field.coreIdea",

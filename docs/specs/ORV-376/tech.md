@@ -109,6 +109,11 @@ As built (fix 3):
 - `form` also refuses a lone surrogate, with which the database would refuse the whole row, and a format character (`\p{Cf}`), which nobody sees. A quote that holds one is no quote (`quote`). Each drops its own item alone.
 - The `word` check reads both Thai spellings as one, and a quote is found with either apostrophe.
 
+As built (U1b, security review 2, SEC-8 and SEC-9), which replaces the line of fix 3 on a quote:
+
+- `form` refuses whatever shows as nothing, not only a format character: every `Default_Ignorable_Code_Point` (variation selectors, the grapheme joiner, the Hangul fillers), but for U+FE0F straight after a pictograph.
+- A quote is refused for a lone surrogate alone. It is the owner's own text, stored from their answer, so a zero width space they pasted stays.
+
 | Part       | Has a draft with                                  | Kept           |
 | ---------- | ------------------------------------------------- | -------------- |
 | `vision`   | The vision or the mission, each alone             | Both           |
@@ -141,6 +146,10 @@ Module `business/verbal-claims.ts`, pure: `claimsIn(text, answers, name)` gives 
 - **A closed table of pairs** (`verbal-pairs.ts`): a form is held when an answer holds any name of its pair. ออร์แกนิก with organic; ฮาลาล with halal; ฟรี with "for free" and "free of charge", never a bare "free" ("sugar free"); each listed province with its Latin name; กรุงเทพ with กทม and Bangkok; each listed country with its Latin name and adjective (อังกฤษ with England, English, Britain and British). A Latin place name of two words or more is looked up whole.
 - **Small numbers are pairs too:** two to twelve and the tens to ninety, as English words and as digits; in Thai หนึ่ง to สิบ and digits, only with the same counting word ("สามปี" and "3 ปี", never "3 คน").
 - **An English pair needs no unit,** as digits need none: "two years" is held by an answer that says "2 minutes". Accepted as built.
+- **The name's edges** (U1b). A listed form that begins before the name and ends inside it counts where the name truly stands: "แวะมาที่สุดใจได้เลย" is a rank for a brand named สุดใจ, the same goes for หนึ่ง, and "every Morning Mist loaf" reads as "every morning". In Thai the two cannot be told apart there; the person can write that line.
+- **The blanked name leaves a small letter where it began** (U1b, SEC-10), so the capital word after it is still read: "Mist Michelin bread" gives a place.
+- **An owner's ending is taken off on both sides** (U1b): `'s`, or the bare `'` after a Latin word, in the answers' words and in the words with a capital. "Bangkok’s old town" holds "Bangkok" and กรุงเทพ.
+- **A place with a small-letter tail is held by the word before the hyphen** (U1b): an answer with "Bangkok" holds "Bangkok-based", never "Bangkok-Tokyo".
 - **Only the six answers can hold a claim.** The name, the positioning, the personality, the core idea and the texts of other nodes cannot, because AI may have written them.
 - **Every form of the table runs on every text,** whatever its language. The length check comes first, so the finder never reads more than 180 letters. The answers are read at every place by the Thai forms alone, once for each kind.
 - **Tried on 2026-12-24** on 194 texts this model wrote in the recorded sets of ORV-362 and ORV-292: one is dropped, and it does hold a superlative no answer has. All of 28 invented claims are found and none of 19 innocent sentences is.
@@ -242,11 +251,18 @@ As built (S2):
 
 As built (S2): `verbalPartsOf` gives `id`, `is`, `by`, `words` and `drafted`. `label` is added where `view.ts` makes the node (U1), since `AnswerBy` and the model ids are read there. A name marks a part by that part's own texts; the draft as a whole, for the read and the door, by all of its texts, without the quotes.
 
+As built (U1, the half with no look):
+
+- The node is in `toBusinessView`, the run and the door; a person's four entries are in `EntryRequest`, and the board sends them as every other entry.
+- The board has no card for it: `isOnBoard` in `packages/design-system/src/examples/business-graph.ts` leaves `verbal` out of the graph, its links and its ports, and `FoundationNodeView` draws no step for it. The task with the card turns both on, with the place on the path (`next-step.ts`), the words of section 6 of `design.md` and the address `?step=verbal-*`.
+- Until then the run's line, its count of ten and the offer's cost already hold the step, and the node has its title alone (`business.node.verbal`).
+- The chat of ORV-369 is not in this branch, so there is no `CHAT_NODE_IDS` to leave `verbal` out of yet.
+
 **A page's state comes from its part, not from the node.** For these four, `stateOf` in `brand-book.ts` reads `parts`; its table and its labels stay as they are. `none` is the "Not yet" state of row 9: the page asks its question and opens the node, and print leaves it out by row 16 of ORV-361.
 
 ## 8. The door and the run step
 
-`draftVerbal(input: { projectId })` in the new `apps/web/server/verbal-door.ts` (server-only and no server action, ORV-368 SEC-5; `color-door-reach.test.ts` keeps every 'use server' file off it), with the order of `draftColors`: session, approved list, input check, `businessService.open`, preconditions, key, `ai-read` limit, spend cap, one call, usage record, save. From the key on it is `runTextDraft`. Preconditions, `verbal-chain-1`:
+`draftVerbal(input: { projectId })` in the new `apps/web/server/verbal-door.ts` (server-only and no server action, ORV-368 SEC-5; `run-doors.test.ts` keeps every 'use server' file off it), with the order of `draftColors`: session, approved list, input check, `businessService.open`, preconditions, key, `ai-read` limit, spend cap, one call, usage record, save. From the key on it is `runTextDraft`. Preconditions, `verbal-chain-1`:
 
 | What holds                                                 | Result                                           |
 | ---------------------------------------------------------- | ------------------------------------------------ |
@@ -264,6 +280,7 @@ A missing name or positioning never stops it. Every stopped draft shows the line
 | -------- | ------ | ---------------------- | ------------------------- | ------------- |
 | `verbal` | Verbal | Personality, core idea | `verbal-draft`, `ai-read` | `draftVerbal` |
 
+- **As built (U1):** all steps with the reading of the form are 294,680 millionths, shown as US$0.30: the logo's estimate moved since these notes.
 - **What rests on it:** no step and no other node, only the pages. When it fails, colour and logo go on (row 6).
 - **Cost.** 20,000 millionths join `RUN_TEXT_ESTIMATES`. With ORV-363's step 264,600 becomes 284,600, shown as US$0.29. Worked out from section 2 and K-0413's prices, not measured on this job.
 - **Limits stay.** One brand then uses 5 of 10 `ai-read` units an hour. That is exactly the half `run-step.test.ts` allows, so the next text step needs a decision on that number first.

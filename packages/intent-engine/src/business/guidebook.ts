@@ -258,7 +258,10 @@ function nodeOf<I extends FoundationNode["id"]>(
   return node;
 }
 
-function linesOf(node: FoundationNode): Omit<ItemLines, "notes" | "questions"> {
+/** Every foundation node the guidebook holds: the brand words are in `GUIDEBOOK_NOT_HELD`. */
+type ItemNode = Exclude<FoundationNode, { id: "verbal" }>;
+
+function linesOf(node: ItemNode): Omit<ItemLines, "notes" | "questions"> {
   return {
     id: node.id,
     state: node.state,
@@ -500,6 +503,8 @@ function unconfirmedOf(view: BusinessView, items: readonly GuidebookItem[]): Gui
   const steps = [
     ...(view.positioning.skipped ? (["positioning"] as const) : []),
     ...view.foundation
+      // The words have no skip, so they are never a step left open.
+      .filter((n): n is ItemNode => n.id !== "verbal")
       .filter((n) => n.result.status === "open" && n.result.skipped)
       .map((n) => n.id),
   ].sort((a, b) => MARK_NUMBERS[a] - MARK_NUMBERS[b]);

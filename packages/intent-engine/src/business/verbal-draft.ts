@@ -377,9 +377,12 @@ export type VerbalAnswerRead = {
   items: Record<VerbalList, VerbalItemCounts>;
 };
 
-// Half of a character pair, which the database refuses with its whole row, and a format character,
-// which nobody sees and so cannot agree to.
-const HIDDEN = /[\p{Cs}\p{Cf}]/u;
+// Half of a character pair, which the database refuses with its whole row.
+const LONE_SURROGATE = /\p{Cs}/u;
+// That, and what nobody sees and so cannot agree to: a format character and whatever else Unicode
+// shows as nothing. The emoji sign straight after a pictograph is how an ordinary emoji is typed.
+const HIDDEN =
+  /[\p{Cs}\p{Cf}]|(?!(?<=\p{Extended_Pictographic})\uFE0F)\p{Default_Ignorable_Code_Point}/u;
 // Control characters, a middle dot, a long dash.
 const FORBIDDEN = /[\p{Cc}·—]/u;
 // ครับ, ค่ะ or คะ where a sentence ends: no Thai letter or mark follows (so คะแนน is a word).
@@ -504,15 +507,15 @@ export function readVerbalAnswer(
 
   /**
    * The quotes of one value or message. A quote is the owner's own words, so of the form checks only
-   * its length applies; without one or two that stand in the answers they name, each with three
-   * letters and no hidden character, there is no quote. It is found in either Thai spelling and with
-   * either apostrophe, and kept in the owner's letters.
+   * its length applies, also when the owner pasted a hidden character; without one or two that stand
+   * in the answers they name, each with three letters and no lone surrogate, there is no quote. It is
+   * found in either Thai spelling and with either apostrophe, and kept in the owner's letters.
    */
   function quoted(quotes: (typeof answer.messages)[number]["quotes"]) {
     const texts = quotes.map((q) => ({ answer: q.answer, text: q.text.trim() }));
     const spans = texts.flatMap(({ answer: key, text }) => {
       const typed = answers[key] ?? "";
-      const unread = lettersIn(text) < LETTERS_MIN || HIDDEN.test(text);
+      const unread = lettersIn(text) < LETTERS_MIN || LONE_SURROGATE.test(text);
       const span = unread ? null : verbalSpanOf(typed, text);
       return span ? [{ answer: key, ...span, text: typed.slice(span.start, span.end) }] : [];
     });

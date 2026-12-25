@@ -89,12 +89,19 @@ describe("runLineOf: which state of the table the run is in", () => {
     const asked = { ...view, run: { ...run, asked: "logo" as const } };
     expect(runLineOf(asked, step, free)).toMatchObject({ kind: "asked", node: "logo-mark" });
   });
+  // ORV-376 U1: the words have no card, so the line never offers to open them.
+  it("says no node is asked for while the words the person asked for are made", () => {
+    const { view, step } = at("done");
+    if (view.run === undefined) throw new Error("no run");
+    const words: typeof view = { ...view, run: { ...view.run, asked: "verbal" } };
+    expect(runLineOf(words, step, free)?.kind).toBe("done");
+  });
 });
 
 describe("the line with no step open", () => {
   it("says what is being made, with one stop and the meter (row 2)", () => {
     const out = region("brand");
-    expect(out).toContain("AI กำลังร่าง เติมแล้ว 4 จาก 9");
+    expect(out).toContain("AI กำลังร่าง เติมแล้ว 4 จาก 10");
     expect(out).toContain("กำลังร่างบุคลิกของแบรนด์และแนวคิดหลัก");
     expect(buttons(out)).toEqual([`secondary:${th.business.run.stop}`]);
     // The one live status; the meter's own is hidden with it.
@@ -113,7 +120,7 @@ describe("the line with no step open", () => {
     ["stopped", "lineStopped", "kept"],
   ] as const)("%s offers to go on with one button (row 4)", (moment, a, b) => {
     const out = region(moment);
-    expect(out).toContain(th.business.run[a].replace("{filled}", "4").replace("{total}", "9"));
+    expect(out).toContain(th.business.run[a].replace("{filled}", "4").replace("{total}", "10"));
     expect(out).toContain(th.business.run[b]);
     expect(buttons(out)).toEqual([`primary:${th.business.run.go}`]);
   });
@@ -143,7 +150,7 @@ describe("the line with no step open", () => {
     expect(out).toContain(th.business.run.doneTitle);
     expect(out).toContain("ต่อไปเป็นตาคุณ เริ่มที่จุดยืน");
     expect(buttons(out)).toEqual(["primary:ไปที่จุดยืน"]);
-    expect(region("part")).toContain("ร่างได้ 8 จาก 9 ขั้น");
+    expect(region("part")).toContain("ร่างได้ 9 จาก 10 ขั้น");
   });
   it("names the next step where the run has no say", () => {
     const out = region("chosen");
@@ -176,9 +183,9 @@ describe("the second line: a step that failed (row 7)", () => {
 
 describe("the line beside an open step", () => {
   it.each([
-    ["brand", free, "AI กำลังร่าง เติมแล้ว 4 จาก 9", th.business.run.stop],
+    ["brand", free, "AI กำลังร่าง เติมแล้ว 4 จาก 10", th.business.run.stop],
     ["stopping", free, th.business.run.stopping, th.business.run.go],
-    ["stopped", free, "หยุดไว้ที่ 4 จาก 9", th.business.run.go],
+    ["stopped", free, "หยุดไว้ที่ 4 จาก 10", th.business.run.go],
     ["brand", lost, th.business.run.offline, th.business.run.retry],
     ["brand", refused, th.business.run.refused, th.business.run.go],
   ] as const)("%s says it with a quiet button", (moment, held, words, button) => {
@@ -225,7 +232,7 @@ describe("the second line: the offer on an old board (row 12)", () => {
     const out = offer("offer");
     expect(out).toContain(th.business.run.offerTitle);
     expect(out).toContain(th.business.run.offerPictures);
-    expect(out).toContain("US$0.27");
+    expect(out).toContain("US$0.29");
     expect(out).toContain("data-run-offer");
     expect(buttons(out).at(-1)).toBe(`secondary:${th.business.run.offer}`);
   });

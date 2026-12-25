@@ -126,6 +126,8 @@ export function FoundationNodeView({
 }: FoundationNodeViewProps) {
   const m = useMessages();
   const locale = useLocale();
+  // The words' step is not built yet (`isOnBoard`): nothing of it is drawn, not even its head.
+  if (node.id === "verbal") return null;
   const unchecked = uncheckedLine(m, locale, node);
   const provisional = provisionalLines(m, locale, node);
   // Colour only: what the node needs before it can decide, in words, as a mark line says what a value rests on.

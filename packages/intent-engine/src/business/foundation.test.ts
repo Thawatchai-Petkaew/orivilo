@@ -1644,6 +1644,7 @@ describe("exports", () => {
       "architecture",
       "name",
       "core-idea",
+      "verbal",
       "logo-type",
       "logo-mark",
       "color",

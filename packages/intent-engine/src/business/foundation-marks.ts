@@ -3,6 +3,7 @@ import { colorOf, expressionOf, isLongName, type ExpressionOutcomes } from "./ex
 import {
   newestByNode,
   standInPersonality,
+  VERBAL_NODES,
   type AxisValue,
   type EntryInput,
   type NewestByNode,
@@ -24,12 +25,16 @@ import type { GateState, StoredChoice } from "./positioning";
  * core idea be saved again. ORV-363 lets the colour be given at any time and saved again.
  */
 
-/** Fill order, by ORV-126 node number from `core-idea` on: 11, 13, 14, 15, 16. */
+/**
+ * Fill order, by ORV-126 node number from `core-idea` on: 11, 13, 14, 15, 16. `verbal`, ORV-126's
+ * node 10, stands after `core-idea`, which it rests on (ORV-376 tech notes section 15).
+ */
 export const FOUNDATION_NODES = [
   "identity-frame",
   "architecture",
   "name",
   "core-idea",
+  "verbal",
   "logo-type",
   "logo-mark",
   "color",
@@ -47,6 +52,7 @@ export const FOUNDATION_REQUIRES = {
   architecture: ["situation", "positioning"],
   name: ["positioning", "architecture"],
   "core-idea": ["positioning", "identity-frame"],
+  verbal: ["identity-frame", "core-idea"],
   "logo-type": ["architecture", "name"],
   "logo-mark": ["core-idea", "logo-type"],
   color: ["competitive-frame", "identity-frame"],
@@ -66,6 +72,7 @@ export const MARK_NUMBERS: Record<MarkRef, number> = {
   "identity-frame": 7,
   architecture: 8,
   name: 9,
+  verbal: 10,
   "core-idea": 11,
   "logo-type": 13,
   "logo-mark": 14,
@@ -126,6 +133,8 @@ export function ownStatus(
     name: name === null ? "open" : "given", // working-name-1
     // core-idea-gate-1: a written idea is given, a skip is skipped, none is open.
     "core-idea": coreIdea === null ? "open" : coreIdea.kind === "written" ? "given" : "skipped",
+    // Given once the person holds any of the four parts (ORV-376); a draft is no value.
+    verbal: VERBAL_NODES.some((node) => newest[node] !== null) ? "given" : "open",
     // logo-type-1: derived with a decision, open without one.
     "logo-type": expression.logoType === null ? "open" : "derived",
     // logo-node-1: no entry holds it; the view sets its state from the frame and the stored round.

@@ -227,7 +227,7 @@ describe("every done item carries its value, its method and its labels", () => {
 });
 
 /** The value fields a view node holds for each guidebook value arm, written out by hand. */
-function viewValue(node: BusinessView["foundation"][number]): unknown {
+function viewValue(node: Exclude<BusinessView["foundation"][number], { id: "verbal" }>): unknown {
   switch (node.id) {
     case "identity-frame":
       return { person: node.person, never: node.never, axes: node.axes, by: node.by };
@@ -260,7 +260,9 @@ describe("the guidebook and the board agree", () => {
     (_name, s) => {
       const view = viewOf(s);
       const g = guidebookOf(view);
+      // The words are not in the guidebook (`GUIDEBOOK_NOT_HELD`).
       for (const node of view.foundation) {
+        if (node.id === "verbal") continue;
         const item = itemOf(g, node.id);
         expect([item.id, item.state, item.waitingFor, item.restsOn, item.unchecked]).toEqual([
           node.id,
@@ -903,9 +905,8 @@ describe("visual items carry their decisions", () => {
 
   it("equals the view's state on each of the three items", () => {
     const view = viewOf(DONE);
-    for (const node of view.foundation.filter((n) =>
-      ["logo-type", "color", "typography"].includes(n.id),
-    )) {
+    for (const node of view.foundation) {
+      if (node.id !== "logo-type" && node.id !== "color" && node.id !== "typography") continue;
       expect(itemOf(g, node.id).state).toBe(node.state);
     }
   });

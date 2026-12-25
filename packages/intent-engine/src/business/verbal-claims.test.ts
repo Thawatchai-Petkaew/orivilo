@@ -1,3 +1,4 @@
+import { nameSpans } from "./verbal-name";
 import { describe, expect, it } from "vitest";
 import { BUSINESS_ANSWER_KEYS, type BusinessAnswers } from "./reading";
 import { CLAIM_KINDS, claimsIn, type ClaimKind } from "./verbal-claims";
@@ -438,6 +439,61 @@ describe("the brand's name is excused only where it stands", () => {
     ["เเชมป์", "ขนมจากแชมป์"],
   ])("a brand named %s is taken out of %s", (name, text) => {
     expect(claimsIn(text, PLAIN_EN, name)).toEqual([]);
+  });
+
+  it.each([
+    ["Mist", "Mist Michelin bread"],
+    ["Mist", "Fresh bread. Mist Bangkok is open"],
+    ["หมอกเช้า", "หมอกเช้า Michelin"],
+  ])("a brand named %s hides no capital word after it in %s", (name, text) => {
+    expect(claimsIn(text, PLAIN_EN, name)).toEqual(["place"]);
+  });
+
+  // Review 2, name-clauses-untested: a sign in a name, a form that runs past it, a Thai name in an
+  // English line, and every place of the name.
+  it.each(["C++", "(", "[1]", "(a+)+$"])("reads the signs of the name %s as letters", (name) => {
+    expect(() => claimsIn(`Hi from ${name}`, PLAIN_EN, name)).not.toThrow();
+    expect(nameSpans(`Hi from ${name}`, name)).toHaveLength(1);
+  });
+
+  it("takes a sign in a name for no pattern", () => {
+    expect(nameSpans("Hi from abc", "a.c")).toEqual([]);
+  });
+
+  it("excuses no form that starts in the name and ends after it", () => {
+    expect(claimsIn("ส่งทั่วไทย", PLAIN_TH, "ทั่ว")).toEqual(["place"]);
+    expect(claimsIn("an award-winning loaf", PLAIN_EN, "award")).toEqual(["award"]);
+  });
+
+  it("judges the language with the name blanked", () => {
+    expect(claimsIn("Welcome to หมอกเช้า, come in", PLAIN_EN, "หมอกเช้า")).toEqual([]);
+  });
+
+  it("excuses every place of the name", () => {
+    expect(claimsIn("Best Bread, Best Bread", PLAIN_EN, "Best Bread")).toEqual([]);
+  });
+
+  // Review 2, owners-form-in-an-answer: the owner's ending is taken off on both sides.
+  it.each([
+    ["A small bakery in Bangkok\u2019s old town", "We bake bread in Bangkok"],
+    ["A small bakery in Bangkok's old town", "We bake bread in Bangkok"],
+    ["A small bakery in Bangkok\u2019s old town", "ร้านขนมปังในกรุงเทพ"],
+    ["We sell \u2018Sai Ua\u2019 by hand", "We make Sai Ua by hand"],
+    ["ร้านขนมปังในกรุงเทพ", "Bread from Bangkok\u2019s old town"],
+    ["James bakes our bread", "Bread from James\u2019 oven"],
+    ["A farm near Chiang Mai", "ข้าวจาก Chiang Mai's"],
+    ["a studio in Bangkok", "our Bangkok-based studio"],
+  ])("an answer %s holds what %s names", (idea, text) => {
+    expect(claimsIn(text, { idea }, null)).toEqual([]);
+  });
+
+  it.each([
+    ["A small bakery in Bangkok\u2019s old town", "We bake bread in Chonburi"],
+    ["James bakes our bread", "Bread from Jamie\u2019s oven"],
+    ["a studio in Bangkok", "our Tokyo-based studio"],
+    ["a studio in Bangkok", "from our Bangkok-Tokyo studio"],
+  ])("an answer %s holds no other name in %s", (idea, text) => {
+    expect(claimsIn(text, { idea }, null)).toEqual(["place"]);
   });
 
   it("reads the next capital word after a held long place as inside a sentence", () => {

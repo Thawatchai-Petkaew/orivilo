@@ -134,7 +134,9 @@ describe("page 3 shows every node and link the engine's lists hold, in both lang
         ...(rules.length === 0 && knowledge.length === 0 ? [] : [t.open]),
       ]);
       // The other view line and the other requires wording are absent.
-      expect(text).not.toContain(norm(id in BUSINESS_POSITIONS ? t.noView : t.hasView));
+      // In Thai the line for no view holds the words of the line for one, so it is taken out first.
+      if (id in BUSINESS_POSITIONS) expect(text).not.toContain(norm(t.noView));
+      else expect(text.replace(norm(t.noView), "")).not.toContain(norm(t.hasView));
       expect(text.includes(norm(t.requiresNothing))).toBe(requires.length === 0);
       expect(text.includes(norm(t.noNumber))).toBe(number === undefined);
       // The colour node's lists, and the link only where a rule or an entry sits.

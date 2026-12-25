@@ -318,16 +318,11 @@ const entryInputSchema = z.discriminatedUnion("node", [
 /** The checked entry. Answers are trimmed; length is counted in UTF-16 units, as `checkIntake`. */
 export type EntryInput = z.infer<typeof entryInputSchema>;
 
-/**
- * An entry as a screen sends it: `EntryInput` without the project, which the caller knows. The brand
- * words are left out until a screen sends them (ORV-376 task U1); the door takes them already.
- */
+/** An entry as a screen sends it: `EntryInput` without the project, which the caller knows. */
 export type EntryRequest = EntryInput extends infer E
-  ? E extends { node: VerbalNodeId }
-    ? never
-    : E extends unknown
-      ? Omit<E, "projectId">
-      : never
+  ? E extends unknown
+    ? Omit<E, "projectId">
+    : never
   : never;
 
 export type EntryProblem = {

@@ -26,7 +26,15 @@ import { nodeFrameFor, type RunHeld } from "./node-mark";
  * with one source keeps the single `in`.
  */
 
-type NodeRef = BusinessNodeId | FoundationNodeId;
+/**
+ * The brand words are in the view and the run, and their card, step and place on the path are not
+ * built yet (ORV-376 task U1): the board leaves them out until then, so none is shown half built.
+ */
+type OffBoard = "verbal";
+type OnBoard = Exclude<FoundationNodeId, OffBoard>;
+export const isOnBoard = <N extends string>(id: N): id is Exclude<N, OffBoard> => id !== "verbal";
+
+type NodeRef = BusinessNodeId | OnBoard;
 
 /** The three stages of the board (design 5A.2) with the nodes each holds: told, strategy, identity. */
 export const BUSINESS_STAGES: readonly {
@@ -69,9 +77,11 @@ export const NODE_BOXES: Record<NodeRef, { width: 240 | 320; room: number }> = {
 
 const ALL_EDGES: ReadonlyArray<readonly [NodeRef, NodeRef]> = [
   ...BUSINESS_EDGES,
-  ...FOUNDATION_EDGES,
+  ...FOUNDATION_EDGES.flatMap(([from, to]) =>
+    isOnBoard(from) && isOnBoard(to) ? [[from, to] as const] : [],
+  ),
 ];
-const PATH: readonly NodeRef[] = [...BUSINESS_NODES, ...FOUNDATION_NODES];
+const PATH: readonly NodeRef[] = [...BUSINESS_NODES, ...FOUNDATION_NODES.filter(isOnBoard)];
 
 /** The board laid out, once: it depends on no view. */
 const LAYOUT = placeBoard({
@@ -134,7 +144,8 @@ export function boardGraphOf(
   { locale = DEFAULT_LOCALE, held, turn, turnWords, unsaved }: BoardGraphOptions = {},
 ): Graph {
   const edgeList = edgesOf(view);
-  const nodes: BoardNode[] = [...view.nodes, ...view.foundation].map(({ id }) => ({
+  const ids = [...view.nodes, ...view.foundation].map(({ id }) => id).filter(isOnBoard);
+  const nodes: BoardNode[] = ids.map((id) => ({
     id,
     type: "orivilo",
     position: BUSINESS_POSITIONS[id],

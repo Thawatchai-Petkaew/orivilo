@@ -333,7 +333,8 @@ describe("path-end-1, the settled states", () => {
   it("settles a foundation node by the engine's DONE_STATES and no other state", () => {
     expect([...DONE_STATES]).toEqual(["agreed", "given", "derived", "partly", "picked"]);
     const view = nextStepView("D1", "en");
-    for (const node of view.foundation) {
+    // The brand words are not on the path yet (ORV-376 U1).
+    for (const node of view.foundation.filter((n) => n.id !== "verbal")) {
       expect((DONE_STATES as readonly string[]).includes(node.state)).toBe(true);
     }
   });

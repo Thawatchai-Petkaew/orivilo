@@ -1,5 +1,5 @@
 import { BUSINESS_ANSWER_KEYS, type BusinessAnswers } from "./reading";
-import { nameSpans, withoutName } from "./verbal-name";
+import { nameSpans } from "./verbal-name";
 import { LONG_PLACE_NAMES, OTHER_NAMES } from "./verbal-pairs";
 import { verbalSpelled } from "./verbal-spelling";
 
@@ -116,6 +116,10 @@ const unhyphened = (words: string) =>
     .replace(/\bnon?-[a-z0-9'-]+/g, " ")
     .replace(/[- ]+/g, " ")
     .trim();
+/** Without an owner's ending: 's, or the bare ' of a name that ends in s. */
+const ownerless = (text: string) => text.replace(/(?<=[a-z])(?:'s\b|'(?![a-z]))/gi, "");
+/** A name with a lower-case tail, "Bangkok-based": the word before the hyphen names the place. */
+const HYPHEN_TAIL = /^([A-Z][A-Za-z']*)(?:-[a-z]+)+$/;
 /** A Latin form, as a singular and without an owner's ending: each is held by the word alone. */
 const singularsOf = (word: string) =>
   [
@@ -176,7 +180,7 @@ function foundAt(text: string, form: string, at: number): Found {
 function holderOf(answers: BusinessAnswers): (found: Found, kind: ClaimKind) => boolean {
   const given = BUSINESS_ANSWER_KEYS.flatMap((key) => answers[key] ?? []).map(verbalSpelled);
   const numbers = new Set(given.flatMap(numbersIn));
-  const latin = given.map((text) => ` ${latinWords(text)} `);
+  const latin = given.map((text) => ` ${ownerless(latinWords(text))} `);
   const apart = latin.map((text) => ` ${unhyphened(text)} `);
   /** As typed, so a space can end a word, and with the spaces taken out. */
   const thai = given.flatMap((text) => [arabic(text), unspaced(text)]);
@@ -242,7 +246,12 @@ function holderOf(answers: BusinessAnswers): (found: Found, kind: ClaimKind) => 
     if (/^[0-9๐-๙]/.test(form) && numbers.has(arabic(form).replaceAll(",", ""))) return true;
     if (kind === "number" && numberHeld(found)) return true;
     if (/^[0-9๐-๙]/.test(form)) return false;
-    return named(form, kind) || (run !== form && written(run, kind));
+    const before = kind === "place" ? HYPHEN_TAIL.exec(form)?.[1] : undefined;
+    return (
+      named(form, kind) ||
+      (run !== form && written(run, kind)) ||
+      (before !== undefined && named(before, kind))
+    );
   };
 }
 
@@ -268,10 +277,15 @@ export function claimsIn(text: string, answers: BusinessAnswers, name: string | 
   const spans = name ? nameSpans(read, name) : [];
   const inName = (at: number, form: string) =>
     spans.some(([start, end]) => at >= start && at + form.length <= end);
-  // The capital words are read with the name blanked, so it starts no sentence of its own.
-  const own = name ? withoutName(read, name) : read;
+  // The capital words are read with the name blanked. A small letter stays where it began, so the
+  // next capital word is still read as inside a sentence and no first word of its own.
+  const own = spans.reduce(
+    (rest, [start, end]) =>
+      `${rest.slice(0, start)}x${" ".repeat(end - start - 1)}${rest.slice(end)}`,
+    read,
+  );
   const held = holderOf(answers);
-  const names = withoutHeldPlaces(own, held);
+  const names = ownerless(withoutHeldPlaces(own, held));
   const capitals = [...names.matchAll(THAI.test(own) ? LATIN_IN_THAI : NAMED_IN_ENGLISH)];
   return CLAIM_KINDS.filter((kind) => {
     const found = FORMS[kind].flatMap((form) =>

@@ -65,7 +65,7 @@ import {
   foundationProject,
   BRAND_DRAFTS,
 } from "./business-fixtures";
-import { BUSINESS_POSITIONS, BUSINESS_STAGES, NODE_BOXES } from "./business-graph";
+import { BUSINESS_POSITIONS, BUSINESS_STAGES, isOnBoard, NODE_BOXES } from "./business-graph";
 import { frameIdsOf, nextStepOf } from "./next-step";
 import { GLIDE_AFTER_MS } from "./run-frame";
 import {
@@ -163,6 +163,7 @@ const KIND_OF: Record<BusinessNodeId | FoundationNodeId, "knowledge" | "directio
   "identity-frame": "direction",
   architecture: "direction",
   "core-idea": "direction",
+  verbal: "direction",
   name: "direction",
   color: "artifact",
   typography: "artifact",
@@ -175,7 +176,8 @@ export const nodeEl = (root: ParentNode, id: string) =>
 /** Every card of the board, in fill order: the business nodes, then the foundation nodes (ORV-291). */
 const BOARD_NODES: readonly (BusinessNodeId | FoundationNodeId)[] = [
   ...BUSINESS_NODES,
-  ...FOUNDATION_NODES,
+  // The brand words have no card yet (ORV-376 U1).
+  ...FOUNDATION_NODES.filter(isOnBoard),
 ];
 
 const nodeNamed = (m: Messages, id: BusinessNodeId | FoundationNodeId) =>

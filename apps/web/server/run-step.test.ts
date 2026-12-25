@@ -25,6 +25,7 @@ const door = (name: string) => async (input: unknown) => {
 vi.mock("./positioning-door", () => ({ draftPositioning: door("positioning") }));
 vi.mock("./brand-door", () => ({ draftBrand: door("brand") }));
 vi.mock("./color-door", () => ({ draftColors: door("color") }));
+vi.mock("./verbal-door", () => ({ draftVerbal: door("verbal") }));
 vi.mock("./logo-door", () => ({ drawLogoDrafts: door("logo") }));
 vi.mock("@orivilo/auth", async (importOriginal) => {
   const real = await importOriginal<typeof import("@orivilo/auth")>();
@@ -137,6 +138,7 @@ describe("one run and the hourly limits", () => {
   const UNITS = {
     positioning: "ai-read",
     brand: "ai-read",
+    verbal: "ai-read",
     color: "ai-read",
     logo: "logo-image",
   } satisfies Record<RunStepId, keyof typeof LIMITS>;

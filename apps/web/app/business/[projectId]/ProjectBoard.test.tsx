@@ -1411,3 +1411,29 @@ describe("the board's own controls", () => {
     await expect(setLocale.mock.results[0]?.value).rejects.toThrow("offline");
   });
 });
+
+// ORV-376: the four parts of the brand words are sent by the same wrapper as every entry.
+describe("an entry of the brand words", () => {
+  it.each([
+    ["verbal-vision", { vision: "A quiet desk" }],
+    [
+      "verbal-values",
+      {
+        values: [
+          { title: "Shade first", line: "We dry out of the sun" },
+          { title: "A known farm", line: "We say where it grew" },
+        ],
+      },
+    ],
+    ["verbal-voice", { lines: [], samples: { hello: "Hello, come in" } }],
+    ["verbal-messages", { messages: [{ text: "Dried in the shade" }, { text: "One farm" }] }],
+  ])("sends %s with the project to the action", async (node, payload) => {
+    enterFoundation.mockResolvedValue({ ok: true, value: { node, kind: "given" } });
+    enter("en", { node, kind: "given", payload });
+    await vi.waitFor(() =>
+      expect(enterFoundation).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ node, kind: "given", payload }),
+      ),
+    );
+  });
+});

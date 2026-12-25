@@ -273,6 +273,8 @@ function foundationCases(
 ): Array<[string, string[]]> {
   const cases: Array<[string, string[]]> = [];
   for (const node of view.foundation) {
+    // The brand words have no step yet (ORV-376 U1): nothing of theirs is drawn to record.
+    if (node.id === "verbal") continue;
     cases.push([
       `${name} ${node.id} read`,
       render(locale, createElement(FoundationNodeView, { node })),

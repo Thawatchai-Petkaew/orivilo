@@ -8,9 +8,19 @@ import { describe, expect, it } from "vitest";
 import type { Graph } from "../components/canvas-board/graph";
 import { placeBoard } from "../components/canvas-board/place";
 import { messagesFor } from "../i18n/messages/index";
-import { boardGraphOf, BUSINESS_POSITIONS, BUSINESS_STAGES, NODE_BOXES } from "./business-graph";
+import {
+  boardGraphOf,
+  BUSINESS_POSITIONS,
+  BUSINESS_STAGES,
+  NODE_BOXES,
+  isOnBoard,
+} from "./business-graph";
 import { SKIPPED_VIEW, THAI_VIEW } from "./business-fixtures";
 import { nodeTitle } from "./business-text";
+
+/** The engine's nodes and requires that have a card: the brand words have none yet (ORV-376 U1). */
+const BOARD_FOUNDATION = FOUNDATION_NODES.filter(isOnBoard);
+const BOARD_EDGES = FOUNDATION_EDGES.filter(([from, to]) => isOnBoard(from) && isOnBoard(to));
 
 /**
  * ORV-281 tech notes T26, spec rows 22 and 23: `boardGraphOf` gives the business nodes in fill order,
@@ -77,7 +87,7 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
   const graph = boardGraphOf(THAI_VIEW, m);
 
   it("has thirteen nodes in fill order, each titled by the catalog and opening with no count", () => {
-    const fill = [...BUSINESS_NODES, ...FOUNDATION_NODES];
+    const fill = [...BUSINESS_NODES, ...BOARD_FOUNDATION];
     expect(graph.nodes.map((n) => n.id)).toEqual(fill);
     expect(graph.nodes.map((n) => n.data.title)).toEqual(fill.map((id) => nodeTitle(m, id)));
     for (const node of graph.nodes) {
@@ -103,7 +113,7 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
       ...LOGO_MARK_EDGES,
     ]);
     expect([...BUSINESS_EDGES].map(([a, b]) => `${a}>${b}`)).toEqual(W2);
-    expect(FOUNDATION_EDGES.map(([a, b]) => `${a}>${b}`)).toEqual(W2_PR3_LOGO.slice(6));
+    expect(BOARD_EDGES.map(([a, b]) => `${a}>${b}`)).toEqual(W2_PR3_LOGO.slice(6));
     // Every link is solid: the node's footer says what rules drafted (ORV-380 design section 5).
     for (const edge of graph.edges) {
       expect(edge.data).toMatchObject({ meaning: "input", label: false });
@@ -356,15 +366,15 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
   it("sets the nodes where the rule puts them, and gives each link its way", () => {
     const placed = placeBoard({
       stages: BUSINESS_STAGES.map((stage) => stage.id),
-      nodes: [...BUSINESS_NODES, ...FOUNDATION_NODES].map((id) => ({
+      nodes: [...BUSINESS_NODES, ...BOARD_FOUNDATION].map((id) => ({
         id,
         stage: BUSINESS_STAGES.find((stage) => stage.nodes.includes(id))?.id ?? "",
         ...NODE_BOXES[id],
       })),
-      links: [...BUSINESS_EDGES, ...FOUNDATION_EDGES],
+      links: [...BUSINESS_EDGES, ...BOARD_EDGES],
     });
     expect(Object.fromEntries(graph.nodes.map((n) => [n.id, n.position]))).toEqual(placed.at);
-    expect(Object.keys(BUSINESS_POSITIONS)).toEqual([...BUSINESS_NODES, ...FOUNDATION_NODES]);
+    expect(Object.keys(BUSINESS_POSITIONS)).toEqual([...BUSINESS_NODES, ...BOARD_FOUNDATION]);
     expect(placed.crossings).toBe(0);
     for (const edge of graph.edges) {
       expect(edge.data?.way).toEqual(placed.ways[`${edge.source}>${edge.target}`]);
@@ -453,7 +463,7 @@ describe("BUSINESS_STAGES (design 5A.2)", () => {
 
   it("holds every node of the board once, and gives each a position", () => {
     const staged = BUSINESS_STAGES.flatMap((stage) => [...stage.nodes]);
-    expect([...staged].sort()).toEqual([...BUSINESS_NODES, ...FOUNDATION_NODES].sort());
+    expect([...staged].sort()).toEqual([...BUSINESS_NODES, ...BOARD_FOUNDATION].sort());
     expect(new Set(staged).size).toBe(13);
     for (const id of staged) expect(BUSINESS_POSITIONS).toHaveProperty(id);
   });
@@ -506,5 +516,18 @@ describe("boardGraphOf in two languages", () => {
       "สี",
       "ตัวอักษร",
     ]);
+  });
+});
+
+describe("a node that is not built yet", () => {
+  it("is in the engine and has no card, no link and no port on the board", () => {
+    expect(FOUNDATION_NODES).toContain("verbal");
+    expect(THAI_VIEW.foundation.map((n) => n.id)).toContain("verbal");
+    const en = messagesFor("en");
+    const graph = boardGraphOf(THAI_VIEW, en);
+    expect(graph.nodes).toHaveLength(13);
+    expect(JSON.stringify(graph)).not.toContain("verbal");
+    expect(JSON.stringify(graph)).not.toContain(en.business.node.verbal);
+    expect(Object.keys(BUSINESS_POSITIONS)).not.toContain("verbal");
   });
 });

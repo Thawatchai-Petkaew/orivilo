@@ -11,6 +11,9 @@ import {
 } from "./brand-color";
 import type { StoredBrandDraft } from "./brand-draft";
 import type { StoredColorDraft } from "./color-draft";
+import type { VerbalQuote, VerbalWords } from "./foundation";
+import { verbalBasisNow, verbalDraftMoved, verbalPartsOf, type VerbalPartState } from "./verbal";
+import type { StoredVerbalDraft } from "./verbal-draft";
 import {
   LINEUP_THIN_BELOW,
   type ColorOutcome,
@@ -278,6 +281,29 @@ type FoundationBase = {
  */
 export type FoundationNode = FoundationArm & { standing: Standing };
 
+/** The owner's words an item of the brand words starts from, under the label of their answer. */
+export type VerbalViewQuote = { labelKey: BusinessFieldLabelKey; text: string };
+
+type Sourced<W> = W extends { values: (infer I)[] }
+  ? { values: (Omit<I, "quotes"> & { quotes?: VerbalViewQuote[] })[] }
+  : W extends { messages: (infer I)[] }
+    ? { messages: (Omit<I, "quotes"> & { quotes?: VerbalViewQuote[] })[] }
+    : W;
+
+/** The words of one part as a screen shows them: a quote has no place in the answer. */
+export type VerbalViewWords = Sourced<VerbalWords>;
+
+/** One part of the brand words (ORV-376 tech notes section 7). */
+export type VerbalPartView = {
+  id: VerbalPartState["id"];
+  is: VerbalPartState["is"];
+  by: VerbalPartState["by"];
+  /** Whose the words are, for the person's words only. */
+  label: AnswerBy | null;
+  words: VerbalViewWords | null;
+  drafted: VerbalViewWords | null;
+};
+
 type FoundationArm =
   | (FoundationBase & {
       id: "identity-frame";
@@ -335,6 +361,18 @@ type FoundationArm =
       /** The three ideas of the stored draft of the newest intake, proposals; null with none. */
       options: null | { id: string; modelId: string; items: DraftedIdea[] };
       controls: Array<"draft" | "writeOwn" | "skip" | "pick" | "edit">;
+    })
+  | (FoundationBase & {
+      id: "verbal";
+      /** The draft of the newest intake, a proposal and never a value; null with none. */
+      draft: null | { id: string; modelId: string };
+      /** Always the four, in page order. */
+      parts: VerbalPartView[];
+      /**
+       * `edit` always, so a part can be written with no draft; `pick` with a draft stored; `draft`
+       * with none for what holds now, once the personality and the core idea are known.
+       */
+      controls: Array<"draft" | "pick" | "edit">;
     })
   | (FoundationBase & {
       id: "logo-type";
@@ -457,6 +495,11 @@ export type SavedBusiness = {
    * options as proposals and a statement only from a choice. A draft of another intake is ignored.
    */
   positioning?: { intakeId: string; choice: StoredChoice | null; draft?: StoredDraft | null };
+  /**
+   * The stored verbal draft of the basis that holds now, else the newest one. Absent or of another
+   * intake, none is shown.
+   */
+  verbalDraft?: StoredVerbalDraft | null;
   /** The stored brand draft. Absent or of another intake, none is shown. */
   brandDraft?: StoredBrandDraft | null;
   /**
@@ -712,6 +755,58 @@ function personalityOf(
   };
 }
 
+const quoted = <T extends { quotes?: VerbalQuote[] | undefined }>({ quotes, ...item }: T) => ({
+  ...item,
+  ...(quotes === undefined ? {} : { quotes: quotes.map(quoteOf) }),
+});
+
+function viewWords(words: VerbalWords | null): VerbalViewWords | null {
+  if (words === null) return null;
+  if ("values" in words) return { values: words.values.map(quoted) };
+  if ("messages" in words) return { messages: words.messages.map(quoted) };
+  return words;
+}
+
+/** The words' node: its four parts with their state, and what may be done with them. */
+function verbalNodeOf(
+  state: FoundationState,
+  parts: readonly VerbalPartState[],
+  draft: StoredVerbalDraft | null,
+  /** A stored draft rests on what holds now. */
+  current: boolean,
+  models: Readonly<Record<string, string>>,
+): FoundationArm {
+  const lines = foundationLines(state.results.verbal);
+  return {
+    id: "verbal",
+    ...lines,
+    // A part that holds a draft nobody agreed to waits for the person, whatever the marks say.
+    state: parts.some((part) => part.by === "ai")
+      ? "awaitingChoice"
+      : parts.some((part) => part.by === "person")
+        ? "given"
+        : "empty",
+    waitingFor: [],
+    fields: [],
+    draft: draft === null ? null : { id: draft.id, modelId: draft.modelId },
+    parts: parts.map(({ id, is, by, words, drafted }) => ({
+      id,
+      is,
+      by,
+      label: by === "person" ? byOf(state.newest[`verbal-${id}`]?.payload.draft, models) : null,
+      words: viewWords(words),
+      drafted: viewWords(drafted),
+    })),
+    controls: [
+      // Taken out again by `withOffered` while the personality or the core idea is not known, which
+      // is the door's own rule (`verbal-chain-1`).
+      ...(current ? [] : (["draft"] as const)),
+      ...(draft === null ? [] : (["pick"] as const)),
+      "edit",
+    ],
+  };
+}
+
 function architectureOf(state: FoundationState): FoundationArm {
   const result = state.results.architecture;
   const answer = state.newest.architecture?.payload.subBrands ?? null;
@@ -894,7 +989,7 @@ type ColourDrafts = {
   askable: boolean;
 };
 
-const quoteOf = ({ answer, text }: StoredColorDraft["options"][number]["quote"]) => ({
+const quoteOf = ({ answer, text }: { answer: BusinessAnswerKey; text: string }) => ({
   labelKey: QUOTE_LABEL[answer],
   text,
 });
@@ -1093,8 +1188,11 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
   const colorDraft = colourDraft && colourDraft.intakeId === intakeId ? colourDraft : null;
   // A pick keeps its reason and model whatever the intake of the draft it names.
   const readColorDrafts = [colorDraft, saved.pickedColorDraft ?? null].filter((d) => d !== null);
+  const words = saved.verbalDraft;
+  const verbalDraft = words && words.intakeId === intakeId ? words : null;
   const models = {
     ...saved.draftModels,
+    ...(verbalDraft === null ? {} : { [verbalDraft.id]: verbalDraft.modelId }),
     ...(brandDraft === null ? {} : { [brandDraft.id]: brandDraft.modelId }),
     ...Object.fromEntries(readColorDrafts.map((draft) => [draft.id, draft.modelId])),
   };
@@ -1112,6 +1210,15 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
       ),
     askable: foundation.newest["identity-frame"] !== null || brandDraft !== null,
   };
+  const verbalNow = verbalBasisNow(
+    saved.intake,
+    saved.project.name,
+    positioningText,
+    foundation.newest,
+    brandDraft,
+  );
+  const verbalParts = verbalPartsOf(foundation.newest, verbalDraft, verbalNow);
+  const verbalCurrent = verbalDraft !== null && !verbalDraftMoved(verbalDraft, verbalNow);
   const second = values.state;
   const architecture = architectureOf(foundation);
   const logoType = logoTypeNodeOf(foundation);
@@ -1140,6 +1247,8 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
       newest: foundation.newest,
       brandDraft,
       colorDraft,
+      verbalParts,
+      verbalCurrent,
       nameSaved: foundation.newest.name !== null,
       nameDrafted: values.name !== null,
       architecture: ruleValue(
@@ -1191,6 +1300,7 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
     architecture,
     nameOf(foundation, saved.project.name),
     coreIdeaOf(foundation, brandDraft, models),
+    verbalNodeOf(foundation, verbalParts, verbalDraft, verbalCurrent, models),
     logoType,
     color,
     typography,
@@ -1250,7 +1360,7 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
     now: saved.run?.now ?? 0,
     hasValueAnswer: saved.intake.value !== undefined,
     standings: {
-      // `fromEntries` widens the keys; the eight foundation nodes are every node but positioning.
+      // `fromEntries` widens the keys; the nine foundation nodes are every node but positioning.
       ...(standingIds as Record<Exclude<RunNodeId, "positioning">, Standing["is"]>),
       positioning: standings.positioning.is,
     },

@@ -397,6 +397,7 @@ describe("a failed step (row 7)", () => {
     expect(view.run?.steps.map((s) => `${s.id} ${s.state}`)).toEqual([
       "positioning filled",
       "brand failed",
+      "verbal waiting",
       "color waiting",
       "logo waiting",
     ]);
@@ -615,9 +616,9 @@ describe("a project saved before this card (row 12)", () => {
     const run = toBusinessView(saved({ events: [] })).run;
     expect(run).toMatchObject({ state: "none", next: null });
     expect(run?.offer).toEqual({
-      steps: ["positioning", "brand", "color", "logo"],
-      microUsd: 263_680,
-      cents: 27,
+      steps: ["positioning", "brand", "verbal", "color", "logo"],
+      microUsd: 283_680,
+      cents: 29,
     });
   });
 });
@@ -798,7 +799,8 @@ describe("an answer of the person's own holds nothing back (review R1)", () => {
   it("offers nothing of a settled step", () => {
     const done: Over = { choice: agreedOn("A"), entries: [...fx.FOUNDATION_A, ...fx.VISUAL] };
     // "Suggest colours" stands beside the rules' colour (tech notes section 5).
-    expect(offeredSteps(done)).toEqual(["color", "logo"]);
+    // The words were never drafted, so their draft is offered too (ORV-376).
+    expect(offeredSteps(done)).toEqual(["verbal", "color", "logo"]);
   });
 });
 
@@ -896,19 +898,26 @@ describe("the offer holds only what can fill (review S2)", () => {
 
   it("leaves out the logo with sub-brands", () => {
     const entries = [...answered, fx.ARCHITECTURE(true)];
-    expect(offer({ choice: agreedOn("A"), entries })?.steps).toEqual(["color"]);
+    expect(offer({ choice: agreedOn("A"), entries })?.steps).toEqual(["verbal", "color"]);
     expect(offer({ entries: [fx.ARCHITECTURE(true)] })?.steps).toEqual([
       "positioning",
       "brand",
+      "verbal",
       "color",
     ]);
   });
 
   it("leaves out the logo with a form name past 60 characters and no working name", () => {
-    expect(offer({ name: "n".repeat(61) })?.steps).toEqual(["positioning", "brand", "color"]);
+    expect(offer({ name: "n".repeat(61) })?.steps).toEqual([
+      "positioning",
+      "brand",
+      "verbal",
+      "color",
+    ]);
     expect(offer({ name: "n".repeat(61), entries: [fx.NAME("Short")] })?.steps).toEqual([
       "positioning",
       "brand",
+      "verbal",
       "color",
       "logo",
     ]);

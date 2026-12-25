@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { guidebookOf } from "./guidebook";
-import { FOUNDATION_A, project, VISUAL } from "./guidebook-fixtures";
+import { ARCHITECTURE, FOUNDATION_A, IDEA, NAME, PERSONALITY, project } from "./guidebook-fixtures";
 import { toBusinessView } from "./view";
 import {
   checkEntry,
@@ -304,13 +304,144 @@ describe("the four parts", () => {
 });
 
 // The words are stored from this card on and shown by none of today's screens (tech notes section 12).
-describe("no view holds the brand words yet", () => {
-  it("gives the same view and guidebook with every part saved", () => {
-    const without = toBusinessView(project("agreed", [...FOUNDATION_A, ...VISUAL]));
-    const withWords = toBusinessView(project("agreed", [...FOUNDATION_A, ...VISUAL, ...saved()]));
-    expect(withWords).toEqual(without);
+// Tech notes section 7: what the view gives of the brand words.
+describe("the words' node in the view", () => {
+  const ANSWERS = { ...INTAKE };
+  const project_ = (
+    entries: StoredEntry[] = [...FOUNDATION_A],
+    verbalDraft?: StoredVerbalDraft,
+  ) => ({
+    ...project("agreed", entries, ANSWERS),
+    ...(verbalDraft === undefined ? {} : { verbalDraft }),
+  });
+  const nodeOf = (s: ReturnType<typeof project_>) => {
+    const node = toBusinessView(s).foundation.find((n) => n.id === "verbal");
+    if (node?.id !== "verbal") throw new Error("no verbal node");
+    return node;
+  };
+  /** A stored draft that rests on what the project of `entries` holds now. */
+  const current = async (entries: StoredEntry[] = [...FOUNDATION_A]) => {
+    const s = project_(entries);
+    const on = verbalBasisNow(
+      s.intake,
+      s.project.name,
+      s.positioning?.choice?.kind === "written" ? s.positioning.choice.statement : null,
+      newestByNode(entries),
+      null,
+    );
+    return { ...(await draftOn(on)), intakeId: s.positioning?.intakeId ?? "" };
+  };
+  const basisOf = async () => (await current()).brand.on;
+
+  it("holds four parts with nothing, and offers a draft once both sources are known", () => {
+    const node = nodeOf(project_());
+    expect(node.parts.map((p) => [p.id, p.is, p.by, p.label, p.words])).toEqual(
+      ["vision", "values", "voice", "messages"].map((id) => [id, "none", null, null, null]),
+    );
+    expect(node.state).toBe("empty");
+    expect(node.draft).toBeNull();
+    expect(node.controls).toEqual(["draft", "edit"]);
+    expect(node.standing).toEqual({ is: "none", by: null, again: null, waitsFor: [] });
+  });
+
+  it.each([
+    ["personality", [ARCHITECTURE(false), NAME(), IDEA("written")]],
+    ["core idea", [PERSONALITY(), ARCHITECTURE(false), NAME()]],
+  ])("offers no draft while the %s is not known, and the words can still be written", (_n, has) => {
+    expect(nodeOf(project_(has)).controls).toEqual(["edit"]);
+  });
+
+  it("waits for the gates a person has not agreed", () => {
+    const view = toBusinessView(project("open", [PERSONALITY()], ANSWERS));
+    const node = view.foundation.find((n) => n.id === "verbal");
+    expect(node?.standing.waitsFor).toEqual(["positioning", "core-idea"]);
+  });
+
+  it("shows a draft of what holds now with each quote under the label of its answer", async () => {
+    const node = nodeOf(project_([...FOUNDATION_A], await current()));
+    expect(node.state).toBe("awaitingChoice");
+    expect(node.controls).toEqual(["pick", "edit"]);
+    expect(node.draft).toEqual({ id: DRAFT_ID, modelId: "m" });
+    expect(node.standing).toMatchObject({ is: "draft", by: "ai", again: null });
+    expect(node.parts.map((p) => [p.is, p.by, p.label])).toEqual(
+      Array(4).fill(["draft", "ai", null]),
+    );
+    const values = node.parts[1]?.words ?? null;
+    if (values === null || !("values" in values)) throw new Error("no values");
+    expect(values.values[0]?.quotes).toEqual([
+      { labelKey: "business.field.value", text: "dried in the shade" },
+    ]);
+  });
+
+  it("labels the person's words, and is a draft while one part still is", async () => {
+    const on = await basisOf();
+    const picked = entry("verbal-messages", {
+      messages: [{ text: "Dried in the shade" }, { text: "Leaves from a single farm" }],
+      draft: { id: DRAFT_ID, as: "picked" },
+      on,
+    });
+    const own = entry("verbal-vision", { vision: "Our own vision", on });
+    const node = nodeOf(project_([...FOUNDATION_A, picked, own], await current()));
+    expect(node.parts.map((p) => [p.id, p.is, p.label])).toEqual([
+      ["vision", "person", { label: "business.positioning.by.own" }],
+      ["values", "draft", null],
+      ["voice", "draft", null],
+      ["messages", "person", { label: "business.positioning.by.picked", modelId: "m" }],
+    ]);
+    // The draft's vision beside the person's own, to pick or to leave.
+    expect(node.parts[0]?.drafted).toEqual({
+      vision: ANSWER.vision,
+      mission: ANSWER.mission,
+    });
+    expect(node.state).toBe("awaitingChoice");
+    expect(node.standing).toMatchObject({ is: "draft", by: "ai" });
+  });
+
+  it("is out of date while one part is, whatever the others are", async () => {
+    const old = { ...(await basisOf()), coreIdea: "An idea since replaced" };
+    const own = entry("verbal-vision", { vision: "Our own vision", on: old });
+    const node = nodeOf(project_([...FOUNDATION_A, own], await current()));
+    expect(node.parts.map((p) => p.is)).toEqual(["changed", "draft", "draft", "draft"]);
+    expect(node.standing).toMatchObject({ is: "changed", by: "person", again: null });
+  });
+
+  it("is given by the marks once the person holds any one part", async () => {
+    const own = entry("verbal-vision", { vision: "Our own vision", on: await basisOf() });
+    expect(nodeOf(project_([...FOUNDATION_A, own])).result.status).toBe("given");
+    expect(nodeOf(project_()).result.status).toBe("open");
+  });
+
+  it("is the person's once every part that holds something is theirs", async () => {
+    const node = nodeOf(project_([...FOUNDATION_A, ...saved(await basisOf())]));
+    expect(node.state).toBe("given");
+    expect(node.standing).toMatchObject({ is: "person", by: "person", again: null });
+    expect(node.controls).toEqual(["draft", "edit"]);
+  });
+
+  it("is out of date when what it rested on changed, and asks to be made again", async () => {
+    const old = { ...(await basisOf()), coreIdea: "An idea since replaced" };
+    const node = nodeOf(project_([...FOUNDATION_A, ...saved(old)]));
+    expect(node.parts.map((p) => p.is)).toEqual(Array(4).fill("changed"));
+    expect(node.standing).toMatchObject({ is: "changed", by: "person", again: "verbal" });
+    expect(node.controls).toEqual(["draft", "edit"]);
+    // With the new draft stored nothing is offered again: it is there to pick.
+    const redrafted = nodeOf(project_([...FOUNDATION_A, ...saved(old)], await current()));
+    expect(redrafted.standing).toMatchObject({ is: "changed", again: null });
+    expect(redrafted.controls).toEqual(["pick", "edit"]);
+    expect(redrafted.parts.every((p) => p.drafted !== null)).toBe(true);
+  });
+
+  it("reads no draft of another intake", async () => {
+    const node = nodeOf(project_([...FOUNDATION_A], { ...(await current()), intakeId: "other" }));
+    expect(node.draft).toBeNull();
+    expect(node.parts.map((p) => p.is)).toEqual(Array(4).fill("none"));
+  });
+
+  it("leaves the guidebook as it is, which holds no words yet", () => {
+    const without = toBusinessView(project_());
+    const withWords = toBusinessView(project_([...FOUNDATION_A, ...saved()]));
     expect(guidebookOf(withWords)).toEqual(guidebookOf(without));
-    expect(JSON.stringify(withWords)).not.toContain("Our own vision");
+    expect(JSON.stringify(guidebookOf(withWords))).not.toContain("Our own vision");
   });
 });
 

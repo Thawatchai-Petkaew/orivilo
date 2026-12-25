@@ -737,6 +737,7 @@ export const th = {
       color: "สี",
       typography: "ตัวอักษร",
       logoMark: "สัญลักษณ์โลโก้",
+      verbal: "ถ้อยคำของแบรนด์",
     },
     field: {
       industry: "ประเภทธุรกิจ",

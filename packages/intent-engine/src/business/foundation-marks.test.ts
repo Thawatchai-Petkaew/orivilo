@@ -109,6 +109,7 @@ const ownOf = (
   architecture: "open",
   name: "open",
   "core-idea": "open",
+  verbal: "open",
   "logo-type": "open",
   "logo-mark": "open",
   color: "open",
@@ -117,12 +118,13 @@ const ownOf = (
 });
 
 describe("the lists", () => {
-  it("holds the eight nodes in fill order, their requires in ORV-126 order, and one edge per require", () => {
+  it("holds the nine nodes in fill order, their requires in ORV-126 order, and one edge per require", () => {
     expect(FOUNDATION_NODES).toEqual([
       "identity-frame",
       "architecture",
       "name",
       "core-idea",
+      "verbal",
       "logo-type",
       "logo-mark",
       "color",
@@ -133,6 +135,7 @@ describe("the lists", () => {
       architecture: ["situation", "positioning"],
       name: ["positioning", "architecture"],
       "core-idea": ["positioning", "identity-frame"],
+      verbal: ["identity-frame", "core-idea"],
       "logo-type": ["architecture", "name"],
       "logo-mark": ["core-idea", "logo-type"],
       color: ["competitive-frame", "identity-frame"],
@@ -146,6 +149,8 @@ describe("the lists", () => {
       ["architecture", "name"],
       ["positioning", "core-idea"],
       ["identity-frame", "core-idea"],
+      ["identity-frame", "verbal"],
+      ["core-idea", "verbal"],
       ["architecture", "logo-type"],
       ["name", "logo-type"],
       ["core-idea", "logo-mark"],
@@ -156,9 +161,9 @@ describe("the lists", () => {
     ]);
   });
 
-  it("gives the board thirteen nodes and twenty edges (ORV-298 W2 with ORV-339's logo mark in): ORV-281's five and six, plus these", () => {
-    expect(5 + FOUNDATION_NODES.length).toBe(13);
-    expect(6 + FOUNDATION_EDGES.length).toBe(20);
+  it("holds fourteen nodes and twenty two edges (ORV-298 W2, ORV-339's logo mark, ORV-376's words): ORV-281's five and six, plus these", () => {
+    expect(5 + FOUNDATION_NODES.length).toBe(14);
+    expect(6 + FOUNDATION_EDGES.length).toBe(22);
   });
 
   it("sorts by the ORV-126 node numbers", () => {
@@ -169,6 +174,7 @@ describe("the lists", () => {
       "identity-frame": 7,
       architecture: 8,
       name: 9,
+      verbal: 10,
       "core-idea": 11,
       "logo-type": 13,
       "logo-mark": 14,
@@ -1145,7 +1151,7 @@ describe("foundationState", () => {
     expect(state.results["identity-frame"].unchecked).toEqual(["positioning"]);
   });
 
-  it("holds a result for each of the eight nodes, from the stored answer, name, core idea, logo type and typography", () => {
+  it("holds a result for each of the nine nodes, from the stored answer, name, core idea, logo type and typography", () => {
     const state = foundationState({ state: "given", skipped: false }, [
       answer(false),
       nameEntry(),
@@ -1167,6 +1173,7 @@ describe("foundationState", () => {
       "architecture",
       "name",
       "core-idea",
+      "verbal",
       "logo-type",
       "logo-mark",
       "color",

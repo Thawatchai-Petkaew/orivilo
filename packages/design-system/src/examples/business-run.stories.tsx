@@ -229,7 +229,7 @@ async function startPlay(root: HTMLElement, m: Messages, onStop: unknown) {
   const plane = within(region(root) as HTMLElement);
   await expect(region(root)).toHaveAttribute("data-run-region", "on");
   await expect(plane.getByRole("status")).toHaveTextContent(
-    fill(m.business.run.lineOn, { filled: "0", total: "9" }),
+    fill(m.business.run.lineOn, { filled: "0", total: "10" }),
   );
 
   // Positioning looks started from the first paint, and no next step stands anywhere.

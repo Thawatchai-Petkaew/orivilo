@@ -1,7 +1,7 @@
 /**
  * `draft-values-1`, `logo-carry-1` and `node-standing-1` (ORV-368 tech notes sections 5, 6 and 8;
  * ORV-362 tech notes section 6). The first fills what a person has not answered with stand-ins and
- * reads the same rules a second time; the last says what each of the nine nodes holds. Pure: nothing
+ * reads the same rules a second time; the last says what each of the ten nodes holds. Pure: nothing
  * here is stored, and no stand-in is ever read as an answer.
  */
 
@@ -31,6 +31,7 @@ import type { LogoFrame, LogoFrameReady } from "./logo-image";
 import type { GateState, StoredChoice, StoredDraft } from "./positioning";
 import { BUSINESS_ANSWER_KEYS } from "./reading";
 import { type NodeStanding, RUN_STEPS, type RunGate, type RunNodeId, type RunStepId } from "./run";
+import type { VerbalPartState } from "./verbal";
 import type { BusinessView, LogoMarkPick, StoredLogoPick, StoredLogoRound } from "./view";
 
 export type Standing = {
@@ -39,7 +40,7 @@ export type Standing = {
   /** The gates before the node that are not agreed. A skipped gate is not listed. */
   waitsFor: RunGate[];
   /** The step that makes the node again, when what it rests on has changed. */
-  again: Extract<RunStepId, "brand" | "color" | "logo"> | null;
+  again: Extract<RunStepId, "brand" | "verbal" | "color" | "logo"> | null;
 };
 
 type Gate = { state: GateState; skipped: boolean; stale: boolean };
@@ -168,6 +169,10 @@ export type StandingFacts = {
   brandDraft: StoredBrandDraft | null;
   /** The colour draft at hand of the newest intake. */
   colorDraft: StoredColorDraft | null;
+  /** The four parts of the brand words (`verbalPartsOf`). */
+  verbalParts: ReadonlyArray<Pick<VerbalPartState, "is" | "by">>;
+  /** A verbal draft of what holds now is stored, so a new one would pay for the same answer. */
+  verbalCurrent: boolean;
   nameSaved: boolean;
   nameDrafted: boolean;
   architecture: NodeValue;
@@ -180,7 +185,9 @@ export type StandingFacts = {
 function waitsOf(node: RunNodeId, gate: Gate, newest: NewestByNode): RunGate[] {
   if (node === "positioning") return [];
   const waits: RunGate[] = agreed(gate) || gate.skipped ? [] : ["positioning"];
-  if (node === "logo-mark" && newest["core-idea"] === null) waits.push("core-idea");
+  if ((node === "logo-mark" || node === "verbal") && newest["core-idea"] === null) {
+    waits.push("core-idea");
+  }
   return waits;
 }
 
@@ -294,6 +301,21 @@ function ruleStanding(value: NodeValue, restsOnDraft: boolean): Held {
   return value.answered === true ? held("person", "person") : NONE;
 }
 
+/**
+ * The words' node takes the first of `changed`, `draft`, `person` and `none` that a part has
+ * (ORV-376 tech notes section 7). It is offered again while a part is out of date and no draft for
+ * what holds now is stored.
+ */
+function verbalStanding({ verbalParts, verbalCurrent }: StandingFacts): Held {
+  for (const is of ["changed", "draft", "person"] as const) {
+    const part = verbalParts.find((one) => one.is === is);
+    if (part !== undefined) {
+      return held(is, part.by, is === "changed" && !verbalCurrent ? "verbal" : null);
+    }
+  }
+  return NONE;
+}
+
 /** `node-standing-1` of every node but the logo mark, whose frame rests on these. */
 export function standingsOf(
   facts: StandingFacts,
@@ -310,6 +332,7 @@ export function standingsOf(
         ? held("draft", "form")
         : NONE,
     "core-idea": coreIdea,
+    verbal: verbalStanding(facts),
     "logo-type": ruleStanding(facts.logoType, false),
     color: offeredStanding(facts) ?? ruleStanding(facts.color, false),
     typography: ruleStanding(facts.typography, false),

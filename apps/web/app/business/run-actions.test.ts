@@ -673,7 +673,7 @@ describe("setRun and readRun", () => {
   // Review SEC-2: the offer's steps are consent only while the view still offers the same ones.
   it("adds the offered steps when the view offers the same now, in any order", async () => {
     state.opened = opened();
-    const offered = ["logo", "color", "brand", "positioning"];
+    const offered = ["logo", "color", "verbal", "brand", "positioning"];
     await setRun({ projectId: PROJECT_ID, to: "on", offered });
     expect(state.sets).toEqual([
       { workspaceId: "ws-1", input: { projectId: PROJECT_ID, to: "on", add: offered, seen: 0 } },

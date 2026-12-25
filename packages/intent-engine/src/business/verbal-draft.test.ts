@@ -959,13 +959,17 @@ describe("whether the record fits", () => {
   });
 });
 
-// A lone surrogate stops the whole row in the database; a format character cannot be seen.
+// A lone surrogate stops the whole row in the database; the others are seen by nobody.
 describe("a character that cannot be stored or seen", () => {
   const HIDDEN: [string, string][] = [
     ["a lone surrogate", "\ud800"],
     ["a zero width space", "\u200b"],
     ["a soft hyphen", "\u00ad"],
     ["a tag character", "\u{e0073}"],
+    ["a variation selector", "\ufe0f"],
+    ["a supplementary variation selector", "\u{e0101}"],
+    ["a grapheme joiner", "\u034f"],
+    ["a Hangul filler", "\u3164"],
   ];
 
   it.each(HIDDEN)("drops the message with %s alone", (_name, hidden) => {
@@ -974,14 +978,27 @@ describe("a character that cannot be stored or seen", () => {
     expect(partOf(answer, "messages").messages).toHaveLength(2);
   });
 
-  it.each(HIDDEN)("takes a quote with %s for no quote", (_name, hidden) => {
+  it("keeps the emoji sign straight after a pictograph", () => {
+    const answer = read({ messages: [message("Kept dry \u2600\ufe0f"), ...MESSAGES] });
+    expect(faults(answer.items.messages.dropped)).toEqual({});
+  });
+
+  /** A quote is the owner's own text, stored from their answer: a pasted hidden character stays. */
+  const quoting = (hidden: string) => {
     const quote = { answer: "value", text: `dried in${hidden} the shade` };
-    const answer = readVerbalAnswer(
+    return readVerbalAnswer(
       raw({ messages: [message("Kept dry", [quote]), MESSAGES[1]] }),
       { ...ANSWERS, value: `Every batch is dried in${hidden} the shade` },
       AGREED,
     );
-    expect(faults(answer.items.messages.dropped)).toEqual({ quote: 1 });
+  };
+
+  it.each(HIDDEN.slice(1))("keeps a quote the owner typed with %s", (_name, hidden) => {
+    expect(faults(quoting(hidden).items.messages.dropped)).toEqual({});
+  });
+
+  it("takes a quote with a lone surrogate for no quote", () => {
+    expect(faults(quoting("\ud800").items.messages.dropped)).toEqual({ quote: 1 });
   });
 
   it.each(HIDDEN)("drops the line for a word with %s", (_name, hidden) => {

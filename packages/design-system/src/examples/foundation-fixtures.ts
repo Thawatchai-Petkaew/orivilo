@@ -9,6 +9,7 @@ import {
   PERSONALITY_AXES,
   type PersonalityAxis,
   type StoredEntry,
+  storedEntrySchema,
   type TypographyScripts,
 } from "@orivilo/intent-engine";
 import { fixtures } from "../components/fixtures";
@@ -220,6 +221,27 @@ export function entryOf(request: EntryRequest): StoredEntry {
   if (request.node === "logo-type") return logoTypeEntry(request.payload.appIcon);
   // The server stores the hex in upper case (`own-colour-1`); the stub does the same.
   if (request.node === "color") return ownColorEntry(request.payload.hex);
+  if (
+    request.node === "verbal-vision" ||
+    request.node === "verbal-values" ||
+    request.node === "verbal-voice" ||
+    request.node === "verbal-messages"
+  ) {
+    // The server alone writes the basis and the quotes; the stub holds neither.
+    const { draft, ...words } = request.payload;
+    const on = { positioning: null, personality: null, coreIdea: null, name: null };
+    return storedEntrySchema.parse({
+      id: `entry-${request.node}`,
+      createdAt: SAVED_AT,
+      node: request.node,
+      kind: "given",
+      payload: {
+        ...words,
+        ...(draft === undefined ? {} : { draft: { ...draft, as: "picked" } }),
+        on: { ...on, answers: "00000000" },
+      },
+    });
+  }
   if (request.kind === "skipped") return skippedEntry;
   // The server alone writes `as`, from the stored draft. The stub holds no draft, so it says picked.
   const { draft, ...payload } = request.payload;

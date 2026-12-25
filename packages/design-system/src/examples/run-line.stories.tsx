@@ -106,7 +106,7 @@ export const On: Story = {
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
     await expect(canvas.getByRole("status")).toHaveTextContent("AI กำลังร่าง");
-    await expect(planeOf(canvasElement)).toHaveTextContent("เติมแล้ว 4 จาก 9");
+    await expect(planeOf(canvasElement)).toHaveTextContent("เติมแล้ว 4 จาก 10");
     await expect(canvas.queryByText(th.business.next.title)).toBeNull();
     await userEvent.click(canvas.getByRole("button", { name: th.business.run.stop }));
     await expect(args.onStop).toHaveBeenCalledTimes(1);
@@ -116,7 +116,7 @@ export const On: Story = {
 export const OnEnglish: Story = {
   decorators: [inEnglish],
   play: async ({ canvasElement }) => {
-    await expect(planeOf(canvasElement)).toHaveTextContent("4 of 9 filled");
+    await expect(planeOf(canvasElement)).toHaveTextContent("4 of 10 filled");
   },
 };
 
@@ -251,7 +251,7 @@ export const Offer: Story = {
   args: { moment: "offer", part: "offer" },
   play: async ({ canvasElement, args }) => {
     const canvas = within(canvasElement);
-    await expect(canvasElement).toHaveTextContent("US$0.27");
+    await expect(canvasElement).toHaveTextContent("US$0.29");
     await userEvent.click(canvas.getByRole("button", { name: th.business.run.offer }));
     await expect(args.onGo).toHaveBeenCalledTimes(1);
   },

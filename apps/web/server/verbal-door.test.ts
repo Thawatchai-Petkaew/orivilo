@@ -492,9 +492,9 @@ describe("what stops before the limit and the call", () => {
   });
 });
 
-// Tech notes section 12: in PR 1 nothing calls the door, so a screen or a run of today sees no change.
-// The guard reads for the module's name as a text, so it blocks every form an import takes.
-describe("nothing calls the door yet", () => {
+// Tech notes section 8: only the run's table of doors calls it, after a claim, so no press pays
+// twice. The guard reads for the module's name as a text, so it blocks every form an import takes.
+describe("only the run calls the door", () => {
   const root = join(import.meta.dirname, "..");
   const DOOR = /verbal-door|server\/verbal-draft|\.\/verbal-draft["']/;
   // Walked by hand: a recursive read would go through `node_modules` and the build first.
@@ -517,11 +517,11 @@ describe("nothing calls the door yet", () => {
     expect(sample).toMatch(DOOR);
   });
 
-  it("no source file but the door itself names it or its server module", () => {
+  it("no source file but the run's table and the door itself names it or its server module", () => {
     const files = sources();
     expect(files.length).toBeGreaterThan(20);
     const named = files.filter((file) => DOOR.test(readFileSync(join(root, file), "utf8")));
-    expect(named).toEqual(["server/verbal-door.ts"]);
+    expect(named.sort()).toEqual(["server/run-step.ts", "server/verbal-door.ts"]);
   });
 });
 

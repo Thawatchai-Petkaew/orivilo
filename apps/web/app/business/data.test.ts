@@ -32,6 +32,7 @@ const state = vi.hoisted(() => ({
   /** The stored colour draft at hand and the one a pick names (ORV-363). */
   colorDraft: null as unknown,
   pickedColorDraft: null as unknown,
+  verbalDraft: null as unknown,
   /** Every call that reads or writes beside `open`: a limit, the cap, a save of a choice or a draft. */
   beside: [] as string[],
   foundation: [] as unknown[],
@@ -112,6 +113,8 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
           draftModels: state.draftModels,
           colorDraft: state.colorDraft,
           pickedColorDraft: state.pickedColorDraft,
+          verbalDraft: state.verbalDraft,
+          verbalDraftUnreadable: false,
           foundation: state.foundation,
           logo: state.logo,
         };
@@ -553,6 +556,33 @@ describe("foundation replay", () => {
     });
   });
 
+  it("shows the brand words' draft that was opened on its node (ORV-376)", async () => {
+    state.choice = agreed;
+    state.verbalDraft = {
+      id: "vd-1",
+      intakeId: INTAKE,
+      modelId: "vd/model",
+      options: [{ part: "vision", vision: "A quiet desk" }],
+      brand: {
+        on: {
+          answers: "00000000",
+          name: null,
+          positioning: agreed.statement,
+          personality: null,
+          coreIdea: null,
+        },
+      },
+    };
+    const loaded = await loadProject(PROJECT);
+    state.verbalDraft = null;
+    if (loaded.access !== "ready") throw new Error("not ready");
+    const node = loaded.view.foundation.find((n) => n.id === "verbal");
+    expect(node).toMatchObject({
+      draft: { id: "vd-1", modelId: "vd/model" },
+      parts: [{ id: "vision", words: { vision: "A quiet desk" }, by: "ai" }, {}, {}, {}],
+    });
+  });
+
   it("gives Brand personality both controls once positioning is agreed and no entry exists", async () => {
     state.choice = agreed;
     const loaded = await loadProject(PROJECT);
@@ -623,6 +653,7 @@ describe("foundation replay, all four", () => {
       ["architecture", "derived"],
       ["name", "given"],
       ["core-idea", "agreed"],
+      ["verbal", "empty"],
       ["logo-type", "needsAnswer"],
       // The frame waits for the logo type, so the logo mark node does (`logo-node-1`).
       ["logo-mark", "waiting"],

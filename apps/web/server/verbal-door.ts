@@ -39,10 +39,10 @@ import type { Failed, Outcome } from "../app/directions/actions";
  * (`verbal-chain-1`), then the key, the `ai-read` limit, the spend cap, one call, the usage record
  * and the save. What is sent is read from the database and never taken from the caller. Nothing is
  * stored when the call is stopped. No answer, name, statement, id or key reaches a log line or a
- * refusal. No screen and no run step calls it yet.
+ * refusal. The run's `verbal` step is what calls it, after its claim (`run-step.ts`).
  *
  * No server action (ORV-368 SEC-5): it pays for a model call without the claim that stops paying
- * twice, so no client may reach it (`color-door-reach.test.ts`).
+ * twice, so no client may reach it (`run-doors.test.ts`).
  */
 
 /** The `satisfies` makes a new reason without a code fail `pnpm typecheck`. */

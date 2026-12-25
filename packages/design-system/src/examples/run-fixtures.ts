@@ -12,7 +12,9 @@ import {
   type StoredColorDraft,
   type StoredEntry,
   type StoredLogoRound,
+  type StoredVerbalDraft,
   toBusinessView,
+  verbalBasisNow,
 } from "@orivilo/intent-engine";
 import type { Locale } from "../i18n/locale";
 import {
@@ -106,8 +108,24 @@ function colorDraftOf(locale: Locale, on: StoredColorDraft["brand"]["on"]): Stor
     brand: { on },
   };
 }
+/**
+ * The words the run drafts after the brand step, typed by hand. The board has no card for them yet
+ * (ORV-376 U1), so only the count of the run and its cost read them.
+ */
+function verbalDraftOf(locale: Locale, on: StoredVerbalDraft["brand"]["on"]): StoredVerbalDraft {
+  return {
+    id: "2a3b4c5d-6e7f-4809-9a1b-2c3d4e5f6071",
+    job: "verbal-draft",
+    intakeId: INTAKE_ID,
+    modelId: DRAFT_MODEL_ID,
+    adapter: { id: "verbal-draft", version: "1" },
+    promptVersion: "verbal-prompt-2",
+    options: [{ part: "vision", vision: INTAKES[locale].ownIdea }],
+    brand: { on },
+  };
+}
 const AT = Date.parse(SAVED_AT);
-const RUN_STEPS_AGREED = ["positioning", "brand", "color", "logo"];
+const RUN_STEPS_AGREED = ["positioning", "brand", "verbal", "color", "logo"];
 
 const started: RunEvent = { kind: "started", steps: RUN_STEPS_AGREED, at: AT };
 const stopped: RunEvent = { kind: "stopped", at: AT + 1 };
@@ -211,7 +229,7 @@ type Spec = {
 const FAR_AHEAD = Date.parse("2099-01-01T07:40:00.000Z");
 
 const afterPositioning = [started, ...done("positioning")];
-const afterBrand = [...afterPositioning, ...done("brand"), ...done("color")];
+const afterBrand = [...afterPositioning, ...done("brand"), ...done("verbal"), ...done("color")];
 const finished: Spec = {
   events: [...afterBrand, ...done("logo")],
   positioning: true,
@@ -285,7 +303,7 @@ const MOMENTS: Record<RunMoment, Spec> = {
   },
   // With no "value" answer no positioning can be drafted: the rest fills without it.
   part: {
-    events: [started, ...done("brand"), ...done("color"), ...done("logo")],
+    events: [started, ...done("brand"), ...done("verbal"), ...done("color"), ...done("logo")],
     brand: true,
     logo: true,
     noValue: true,
@@ -453,7 +471,14 @@ const MOMENTS: Record<RunMoment, Spec> = {
   },
   // Stopped with nothing left to make: only positioning waits, for an answer the form did not get.
   stoppedNoValue: {
-    events: [started, ...done("brand"), ...done("color"), ...done("logo"), stopped],
+    events: [
+      started,
+      ...done("brand"),
+      ...done("verbal"),
+      ...done("color"),
+      ...done("logo"),
+      stopped,
+    ],
     brand: true,
     logo: true,
     noValue: true,
@@ -514,12 +539,25 @@ export function runFixture(locale: Locale, moment: RunMoment): BusinessView {
     };
   };
   const colorDraft = hasColor ? colorDraftOf(locale, onColor()) : null;
+  const verbalDraft = spec.events.some((e) => e.kind === "claimed" && e.step === "verbal")
+    ? verbalDraftOf(
+        locale,
+        verbalBasisNow(
+          answers,
+          intake.name,
+          brandDraft?.brand.on.positioning ?? null,
+          newestByNode([]),
+          brandDraft,
+        ),
+      )
+    : null;
   const saved: SavedBusiness = {
     project: { id: "fixture", name: intake.name, createdAt: SAVED_AT },
     intake: { version: INTAKE_VERSION, ...answers },
     positioning: { intakeId: INTAKE_ID, choice, draft: positioningDraft },
     brandDraft,
     colorDraft,
+    verbalDraft,
     draftModels: { [BRAND_DRAFT_ID]: DRAFT_MODEL_ID },
     foundation: spec.entries?.(locale) ?? [],
     run: { events: spec.events, now: AT + 1_000 },

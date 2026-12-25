@@ -68,7 +68,7 @@ const NO_RUN: RunView = {
   state: "none",
   events: 0,
   filled: 0,
-  total: 9,
+  total: 10,
   steps: [],
   next: null,
   asked: null,

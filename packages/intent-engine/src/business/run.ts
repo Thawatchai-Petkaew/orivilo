@@ -7,13 +7,14 @@
 import { AI_IMAGE_PRICES } from "../openrouter";
 import { estimateRound, LOGO_ROUND_REQUESTS } from "./logo-image";
 
-/** The nine nodes the progress line counts. `identity-frame` is Personality. */
+/** The ten nodes the progress line counts. `identity-frame` is Personality, `verbal` the words. */
 export const RUN_NODES = [
   "positioning",
   "identity-frame",
   "architecture",
   "name",
   "core-idea",
+  "verbal",
   "logo-type",
   "logo-mark",
   "color",
@@ -31,7 +32,7 @@ export type NodeStanding = "none" | "draft" | "person" | "changed";
 /** The nodes a person agrees to, which a step can be held for. */
 export type RunGate = "positioning" | "core-idea";
 
-export const RUN_STEP_IDS = ["positioning", "brand", "color", "logo"] as const;
+export const RUN_STEP_IDS = ["positioning", "brand", "verbal", "color", "logo"] as const;
 export type RunStepId = (typeof RUN_STEP_IDS)[number];
 
 export interface RunStep {
@@ -50,6 +51,14 @@ export const RUN_STEPS = {
     id: "brand",
     fills: ["identity-frame", "core-idea"],
     restsOn: ["positioning"],
+    holdFor: [],
+  },
+  verbal: {
+    id: "verbal",
+    fills: ["verbal"],
+    // The door asks for both, given, skipped or drafted (ORV-376 tech notes section 8). No step
+    // and no other node rests on the words, so when it fails colour and logo go on.
+    restsOn: ["identity-frame", "core-idea"],
     holdFor: [],
   },
   color: {
@@ -275,6 +284,8 @@ export const RUN_TEXT_ESTIMATES = {
   brand: { job: "brand-draft", model: "anthropic/claude-sonnet-5.5", microUsd: 15_000 },
   /** ADR 0009, addition of 2026-12-24 (ORV-363), inferred. */
   color: { job: "color-draft", model: "anthropic/claude-sonnet-5.5", microUsd: 15_000 },
+  /** ADR 0009, addition of 2026-12-24 (ORV-376), worked out and not measured. */
+  verbal: { job: "verbal-draft", model: "anthropic/claude-sonnet-5.5", microUsd: 20_000 },
 } as const;
 
 type ImagePrices = Parameters<typeof estimateRound>[2];

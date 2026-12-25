@@ -38,7 +38,7 @@ import type { Failed, Outcome } from "../app/directions/actions";
  * stopped. No answer, statement, id or key reaches a log line or a refusal.
  *
  * No server action (ORV-368 SEC-5): the run calls it after its claim, which stops paying twice, so
- * no client may reach it (`color-door-reach.test.ts`).
+ * no client may reach it (`run-doors.test.ts`).
  */
 
 /** The `satisfies` makes a new reason without a code fail `pnpm typecheck`. */

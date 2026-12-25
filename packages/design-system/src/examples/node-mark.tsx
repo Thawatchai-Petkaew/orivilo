@@ -88,7 +88,7 @@ export function stepsUnderWay(view: BusinessView, held: RunHeld): RunStepId[] {
 
 const foundationOf = (view: BusinessView, id: string) => view.foundation.find((n) => n.id === id);
 
-/** The engine's standing of one of the nine nodes; the four lead nodes have none. */
+/** The engine's standing of a node the run works on; the four lead nodes have none. */
 export function standingOf(view: BusinessView, id: string): Standing | undefined {
   return id === "positioning" ? view.positioning.standing : foundationOf(view, id)?.standing;
 }
@@ -251,6 +251,7 @@ export const NODE_GLYPHS: Record<BusinessNodeId | FoundationNodeId, NodeGlyph> =
   architecture: "network",
   name: "tag",
   "core-idea": "lightbulb",
+  verbal: "quote",
   "logo-type": "shapes",
   "logo-mark": "hexagon",
   color: "droplet",

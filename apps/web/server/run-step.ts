@@ -6,6 +6,7 @@ import { accessDeps } from "./auth";
 import { draftBrand } from "./brand-door";
 import { drawLogoDrafts } from "./logo-door";
 import { draftPositioning } from "./positioning-door";
+import { draftVerbal } from "./verbal-door";
 
 /**
  * The work of a claimed step of the run (ORV-368 tech notes sections 2 and 3), done after the answer:
@@ -21,6 +22,7 @@ type DoorAnswer =
 export const RUN_DOORS = {
   positioning: draftPositioning,
   brand: draftBrand,
+  verbal: draftVerbal,
   color: draftColors,
   logo: drawLogoDrafts,
 } satisfies Record<RunStepId, (input: { projectId: string }) => Promise<DoorAnswer>>;

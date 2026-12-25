@@ -58,6 +58,7 @@ const NODE_KEY = {
   architecture: "architecture",
   name: "name",
   "core-idea": "coreIdea",
+  verbal: "verbal",
   "logo-type": "logoType",
   "logo-mark": "logoMark",
   color: "color",

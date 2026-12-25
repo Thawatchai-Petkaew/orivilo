@@ -742,6 +742,7 @@ export const en: Messages = {
       color: "Colour",
       typography: "Typography",
       logoMark: "Logo mark",
+      verbal: "Brand words",
     },
     field: {
       industry: "Business type",

@@ -16,6 +16,7 @@ describe("linked texts", () => {
       "architecture",
       "name",
       "core-idea",
+      "verbal",
       "logo-type",
       "logo-mark",
       "color",
