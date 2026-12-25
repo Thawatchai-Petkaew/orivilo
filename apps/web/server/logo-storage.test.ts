@@ -56,6 +56,11 @@ vi.mock("@aws-sdk/client-s3", () => {
         super("get", input);
       }
     },
+    DeleteObjectCommand: class extends Command {
+      constructor(input: Record<string, unknown>) {
+        super("remove", input);
+      }
+    },
     S3Client: class {
       constructor(config: Record<string, unknown>) {
         seen.configs.push(config);
@@ -302,6 +307,84 @@ describe("get", () => {
     await expect(storage.logoStorage().get(key, 5)).rejects.toThrow("missing");
     expect(seen.sent).toHaveLength(1);
   });
+});
+
+// ORV-383 tech notes section 3: the second store, for the pictures that people send. It shares the
+// client, the key form and the read above, and it is the only one that can take an object away.
+describe("the store of the pictures that people send", () => {
+  const key = "ws1/11111111-1111-4111-8111-111111111111";
+  /** An error as the S3 client gives it: the storage server's code is its name. */
+  const named = (name: string) => Object.assign(new Error("made up"), { name });
+
+  it("has its own bucket, and a write, a read and a delete of one object: no list", () => {
+    expect(storage.PICTURE_BUCKET).toBe("board-pictures");
+    expect(Object.keys(storage.pictureStorage()).sort()).toEqual(["get", "put", "remove"]);
+  });
+
+  it("gives a picture a key of the workspace id, a slash and a random UUID v4", () => {
+    const made = storage.pictureKeyOf("ws_Abc-123");
+    expect(made).toMatch(new RegExp(`^ws_Abc-123/${UUID_V4}$`));
+    expect(seen.uuids).toEqual([made.slice("ws_Abc-123/".length)]);
+    for (const id of ["ws/evil", "ws.1", "ws 1", "", "a".repeat(65)]) {
+      expect(() => storage.pictureKeyOf(id)).toThrow();
+    }
+  });
+
+  it("writes one object, always as WebP", async () => {
+    const made = storage.pictureKeyOf("ws1");
+    const bytes = new Uint8Array([1, 2, 3]);
+    await storage.pictureStorage().put(made, bytes);
+    expect(seen.sent).toEqual([
+      {
+        name: "put",
+        input: {
+          Bucket: "board-pictures",
+          Key: made,
+          Body: bytes,
+          ContentType: "image/webp",
+          ContentLength: 3,
+        },
+        abortSignal: fired.signal,
+      },
+    ]);
+    expect(timeouts).toEqual([10_000]);
+  });
+
+  it("reads one object and holds its length against the one stored", async () => {
+    seen.answer = () => ({ Body: chunked([new Uint8Array([1, 2]), new Uint8Array([3])]).body });
+    expect(Array.from(await storage.pictureStorage().get(key, 3))).toEqual([1, 2, 3]);
+    expect(seen.sent).toEqual([
+      { name: "get", input: { Bucket: "board-pictures", Key: key }, abortSignal: fired.signal },
+    ]);
+    expect(timeouts).toEqual([10_000]);
+    seen.answer = () => ({ Body: chunked([new Uint8Array(3)]).body });
+    await expect(storage.pictureStorage().get(key, 2)).rejects.toThrow();
+  });
+
+  it("removes one object by its key, with one call and ten seconds", async () => {
+    await expect(storage.pictureStorage().remove(key)).resolves.toBeUndefined();
+    expect(seen.sent).toEqual([
+      { name: "remove", input: { Bucket: "board-pictures", Key: key }, abortSignal: fired.signal },
+    ]);
+    expect(timeouts).toEqual([10_000]);
+  });
+
+  it("counts an object that is not there as removed", async () => {
+    seen.failure = named("NoSuchKey");
+    await expect(storage.pictureStorage().remove(key)).resolves.toBeUndefined();
+    expect(seen.sent).toHaveLength(1);
+  });
+
+  // `NotFound` is a 404 with no code in it, as a wrong address would answer: nothing says that the
+  // object is gone, so it stays a failure and the row that names the object stays too.
+  it.each(["NoSuchBucket", "NotFound", "AccessDenied", "InternalError", "TimeoutError", "Error"])(
+    "throws when the delete fails with %s, and does not try again",
+    async (name) => {
+      seen.failure = named(name);
+      await expect(storage.pictureStorage().remove(key)).rejects.toThrow("made up");
+      expect(seen.sent).toHaveLength(1);
+    },
+  );
 });
 
 // T20, "one module". The closed list of forms the scan finds, each of which holds the text of a
