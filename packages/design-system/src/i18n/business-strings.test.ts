@@ -463,6 +463,15 @@ const STAGE_KEYS = ["told", "strategy", "identity"].map((key) => `business.board
 /** The pointer panel's label and the lead nodes' word (ORV-346 PR 2, ORV-355 rows 6 and 7): the Strings table, PR column 2. */
 const POINTER_KEYS = ["business.next.inView", "business.state.fromAnswers"];
 
+/** The label of the brand's colour in a logo's "Drawn from" (ORV-364 tech notes section 2). */
+const LOGO_COLOUR_KEYS = ["business.logoMark.frame.colour"];
+
+/** The mark of a drafted value under "Drawn from" (ORV-368 tech notes section 6, review R2). */
+const DRAFT_MARK_KEYS = ["business.logoMark.frame.draft"];
+
+/** The reason of the logo type's stand-in (ORV-368 tech notes section 5, R6). */
+const STAND_IN_KEYS = ["business.logoType.because.book"];
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
@@ -474,6 +483,8 @@ describe("business catalog", () => {
           ...SPEC_KEYS,
           ...GUIDEBOOK_KEYS,
           ...LOGO_KEYS,
+          ...DRAFT_MARK_KEYS,
+          ...STAND_IN_KEYS,
           ...PALETTE_KEYS,
           ...OWN_KEYS,
           ...LINEUP_CHANGE_KEYS,
@@ -481,6 +492,7 @@ describe("business catalog", () => {
           ...NEXT_KEYS,
           ...STAGE_KEYS,
           ...POINTER_KEYS,
+          ...LOGO_COLOUR_KEYS,
         ].sort(),
       );
     });

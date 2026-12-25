@@ -514,11 +514,11 @@ describe("ORV-160 slice 5 (ORV-176): client hardening, rows 17 and 26", () => {
 });
 
 describe("image prices beside the pin (ORV-339 T10, logo-estimate-1)", () => {
-  it("holds the one job logo-image, with the pinned model, 30 millionths per token and 1,780 tokens", () => {
+  it("holds the one job logo-image, with the pinned model, 30 millionths per token and 1,864 tokens", () => {
     expect(Object.keys(AI_IMAGE_PRICES)).toEqual(["logo-image"]);
     expect(AI_IMAGE_PRICES["logo-image"].model).toBe(AI_MODELS["logo-image"]);
     expect(AI_IMAGE_PRICES["logo-image"].outputMicroUsdPerToken).toBe(30);
-    expect(AI_IMAGE_PRICES["logo-image"].tokensPerImage).toBe(1_780);
+    expect(AI_IMAGE_PRICES["logo-image"].tokensPerImage).toBe(1_864);
   });
 
   it("labels the tokens per image as measured on one run, not a fact or an inference", () => {

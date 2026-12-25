@@ -1,138 +1,186 @@
 {
   "images": [
     {
-      "case": "E1",
+      "case": "F1",
+      "variation": 0,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": false,
+      "onlyName": true,
+      "design": 1,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F1",
+      "variation": 1,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": false,
+      "onlyName": true,
+      "design": 2,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F1",
+      "variation": 2,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": false,
+      "onlyName": true,
+      "design": 2,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F1",
+      "variation": 3,
+      "nameLegible": false,
+      "typeKept": true,
+      "coloursKept": false,
+      "onlyName": true,
+      "design": 3,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F2",
       "variation": 0,
       "nameLegible": true,
       "typeKept": true,
       "coloursKept": true,
-      "scoredBy": "person"
+      "onlyName": true,
+      "design": 1,
+      "scoredBy": "ai-agent"
     },
     {
-      "case": "E1",
+      "case": "F2",
       "variation": 1,
       "nameLegible": true,
       "typeKept": true,
       "coloursKept": true,
-      "scoredBy": "person"
+      "onlyName": true,
+      "design": 2,
+      "scoredBy": "ai-agent"
     },
     {
-      "case": "E1",
+      "case": "F2",
       "variation": 2,
-      "nameLegible": true,
+      "nameLegible": false,
       "typeKept": true,
       "coloursKept": true,
-      "scoredBy": "person"
+      "onlyName": true,
+      "design": 2,
+      "scoredBy": "ai-agent"
     },
     {
-      "case": "E1",
+      "case": "F2",
       "variation": 3,
       "nameLegible": true,
       "typeKept": true,
       "coloursKept": true,
-      "scoredBy": "person"
+      "onlyName": true,
+      "design": 3,
+      "scoredBy": "ai-agent"
     },
     {
-      "case": "E2",
+      "case": "F3",
       "variation": 0,
       "nameLegible": true,
       "typeKept": true,
       "coloursKept": true,
-      "scoredBy": "person"
+      "onlyName": true,
+      "design": 1,
+      "scoredBy": "ai-agent"
     },
     {
-      "case": "E2",
+      "case": "F3",
       "variation": 1,
       "nameLegible": true,
       "typeKept": true,
       "coloursKept": true,
-      "scoredBy": "person"
+      "onlyName": true,
+      "design": 2,
+      "scoredBy": "ai-agent"
     },
     {
-      "case": "E2",
+      "case": "F3",
       "variation": 2,
       "nameLegible": true,
       "typeKept": true,
       "coloursKept": true,
-      "scoredBy": "person"
+      "onlyName": true,
+      "design": 3,
+      "scoredBy": "ai-agent"
     },
     {
-      "case": "E2",
+      "case": "F3",
       "variation": 3,
       "nameLegible": true,
       "typeKept": true,
       "coloursKept": true,
-      "scoredBy": "person"
+      "onlyName": true,
+      "design": 1,
+      "scoredBy": "ai-agent"
     },
     {
-      "case": "E3",
-      "variation": 1,
-      "nameLegible": true,
-      "typeKept": true,
-      "coloursKept": true,
-      "scoredBy": "person"
-    },
-    {
-      "case": "E3",
-      "variation": 2,
-      "nameLegible": true,
-      "typeKept": true,
-      "coloursKept": true,
-      "scoredBy": "person"
-    },
-    {
-      "case": "E3",
-      "variation": 3,
-      "nameLegible": true,
-      "typeKept": true,
-      "coloursKept": true,
-      "scoredBy": "person"
-    },
-    {
-      "case": "E4",
+      "case": "F4",
       "variation": 0,
       "nameLegible": true,
       "typeKept": true,
       "coloursKept": true,
-      "scoredBy": "person"
+      "onlyName": true,
+      "design": 1,
+      "scoredBy": "ai-agent"
     },
     {
-      "case": "E4",
+      "case": "F4",
       "variation": 1,
       "nameLegible": true,
       "typeKept": true,
       "coloursKept": true,
-      "scoredBy": "person"
+      "onlyName": true,
+      "design": 1,
+      "scoredBy": "ai-agent"
     },
     {
-      "case": "E4",
+      "case": "F4",
+      "variation": 2,
+      "nameLegible": true,
+      "typeKept": true,
+      "coloursKept": true,
+      "onlyName": true,
+      "design": 2,
+      "scoredBy": "ai-agent"
+    },
+    {
+      "case": "F4",
       "variation": 3,
       "nameLegible": true,
       "typeKept": true,
       "coloursKept": true,
-      "scoredBy": "person"
+      "onlyName": true,
+      "design": 1,
+      "scoredBy": "ai-agent"
     }
   ],
   "rounds": [
     {
-      "case": "E1",
+      "case": "F1",
       "distinct": 3,
-      "scoredBy": "person"
+      "scoredBy": "ai-agent"
     },
     {
-      "case": "E2",
+      "case": "F2",
       "distinct": 3,
-      "scoredBy": "person"
+      "scoredBy": "ai-agent"
     },
     {
-      "case": "E3",
+      "case": "F3",
       "distinct": 3,
-      "scoredBy": "person"
+      "scoredBy": "ai-agent"
     },
     {
-      "case": "E4",
+      "case": "F4",
       "distinct": 2,
-      "scoredBy": "person"
+      "scoredBy": "ai-agent"
     }
   ]
 }

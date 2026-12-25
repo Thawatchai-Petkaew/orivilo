@@ -41,6 +41,8 @@ export * from "./business/place";
 export * from "./business/positioning";
 export * from "./business/foundation";
 export * from "./business/expression";
+export * from "./business/run";
+export * from "./business/standing";
 export * from "./business/foundation-marks";
 export * from "./business/view";
 export * from "./business/reading";
@@ -61,3 +63,5 @@ export {
   mediaTypeOf,
 } from "./openrouter-image";
 export * from "./business/logo-image";
+export { logoIdeasOf, type LogoIdea } from "./business/logo-prompt";
+export { linkedTextsSchema, type LinkedText } from "./business/linked-texts";

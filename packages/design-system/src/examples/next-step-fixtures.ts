@@ -20,6 +20,7 @@ import {
   scriptsEntry,
   skippedEntry,
 } from "./foundation-fixtures";
+import { foundationOf } from "./guidebook-fixtures";
 import {
   logoView,
   pickedSkippedView,
@@ -103,10 +104,14 @@ const typographyLeft = (locale: Locale): BusinessView => {
   });
 };
 
-/** Colour is the only step left: the logo was picked on a one-colour round, no lineup yet (N13). */
+/**
+ * Colour is the only step left: the logo was picked on a one-colour round, the personality is given
+ * and there is no lineup yet (N13).
+ */
 const colourLeft = (locale: Locale): BusinessView => {
   const round = roundOf(readyFrameOf(locale, "one-colour"));
-  return logoView(locale, "one-colour", { newest: round, picked: pickOf(round, 1) });
+  const entries = [...foundationOf(locale), scriptsEntry("thai-latin"), logoTypeEntry(false)];
+  return foundationProject(locale, "agreed", entries, { newest: round, picked: pickOf(round, 1) });
 };
 
 /**

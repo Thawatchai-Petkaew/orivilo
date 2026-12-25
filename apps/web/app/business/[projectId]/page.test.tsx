@@ -124,10 +124,10 @@ const written = () => capture.lines.map((line) => expectLineShape(line));
 
 describe("the route", () => {
   // T39 (ORV-292): the draft action takes the setting of the page that calls it, and a 20 s call
-  // with its two transactions needs more than the default. ORV-340: the logo round's 60 s abort and
-  // its writes need 90 s (tech notes section 6.5).
-  it("sets maxDuration to 90", () => {
-    expect(page.maxDuration).toBe(90);
+  // with its two transactions needs more than the default. ORV-364: a round the run starts needs
+  // 95.466 s at its worst (`../time-budget.test.ts` works the sum out).
+  it("sets maxDuration to 110", () => {
+    expect(page.maxDuration).toBe(110);
   });
 
   it("is dynamic", () => {
