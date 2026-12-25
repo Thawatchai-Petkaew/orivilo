@@ -20,6 +20,18 @@ const PNG_DRAWN: ReadonlySet<string> = new Set([
 ]);
 
 /**
+ * The most pixels along a side of a PNG, which is as many as a JPEG can say. The reader's time grows with
+ * the rows and its timer does not stop it: 1 x 49,999,999 in 97 KB held it for up to 19 seconds.
+ */
+const PNG_MAX_SIDE = 65_535;
+
+/** Whether the data of the IHDR chunk at `at` is its 13 bytes, with no side over the bound. */
+const isPngHeader = (file: Buffer, at: number): boolean =>
+  file.readUInt32BE(at) === 13 &&
+  file.readUInt32BE(at + 8) <= PNG_MAX_SIDE &&
+  file.readUInt32BE(at + 12) <= PNG_MAX_SIDE;
+
+/**
  * A PNG of the chunks it is drawn from, each once but for the picture data. Text chunks go: they can be
  * packed, and the reader unpacks each to 50 MB before any limit of ours.
  */
@@ -31,6 +43,7 @@ export function pngParts(file: Buffer): Buffer | null {
     const type = file.toString("latin1", at + 4, at + 8);
     const end = at + 12 + file.readUInt32BE(at);
     if (end > file.length || (at === 8) !== (type === "IHDR")) return null;
+    if (type === "IHDR" && !isPngHeader(file, at)) return null;
     if (PNG_DRAWN.has(type) && (type === "IDAT" || !seen.has(type))) {
       kept.push(file.subarray(at, end));
       seen.add(type);

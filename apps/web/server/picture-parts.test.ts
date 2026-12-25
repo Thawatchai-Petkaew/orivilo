@@ -38,6 +38,9 @@ const colours = (file: Buffer) => sharp(file).toColourspace("srgb").raw().toBuff
 
 const u8 = (...bytes: number[]) => Buffer.from(bytes);
 
+/** The timeout of a test that builds a heavy file: the CI runner is far slower than one file here. */
+const HEAVY_TIMEOUT = 60_000;
+
 describe("a PNG", () => {
   const data = pngChunk("IDAT", u8(1, 2, 3));
   const more = pngChunk("IDAT", u8(4, 5));
@@ -82,6 +85,9 @@ describe("a PNG", () => {
       png(head, data, u8(0, 0, 0, 1), end.subarray(4)),
     ],
     ["is a signature and nothing else", png()],
+    ["has a header of 12 bytes", png(pngChunk("IHDR", Buffer.alloc(12)), data, end)],
+    ["has a header of 14 bytes", png(pngChunk("IHDR", Buffer.alloc(14)), data, end)],
+    ["has an empty header and ends there", png(pngChunk("IHDR"))],
   ])("is refused when it %s", (_name, file) => {
     expect(pngParts(file)).toBeNull();
   });
@@ -356,9 +362,26 @@ describe("the hostile files", () => {
     return chunksOf(await sharp({ create: pixel }).webp({ lossless: true }).toBuffer());
   };
 
-  it("a PNG with packed texts loses them", async () => {
-    const png = await noise().png().toBuffer();
-    expect(pngParts(pngWith(png, ...packedTexts(4)))).toEqual(pngParts(png));
+  it(
+    "a PNG with packed texts loses them",
+    async () => {
+      const png = await noise().png().toBuffer();
+      expect(pngParts(pngWith(png, ...packedTexts(4)))).toEqual(pngParts(png));
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  // The reader's time grows with the rows, and neither the pixel bound nor its timer stops it in time:
+  // 1 x 49,999,999 in 97 KB held it for 12 to 19 seconds. A JPEG cannot say more than 65,535.
+  it.each([
+    ["wide", 65_536, 1],
+    ["high", 1, 65_536],
+  ])("a PNG that is too %s is refused, and one a pixel less is not", (_name, width, height) => {
+    const png = (w: number, h: number) =>
+      Buffer.concat([PNG_SIGNATURE, pngHeader(w, h), pngChunk("IDAT", u8(1)), pngChunk("IEND")]);
+    expect(pngParts(png(width, height))).toBeNull();
+    const within = png(Math.min(width, 65_535), Math.min(height, 65_535));
+    expect(pngParts(within)).toEqual(within);
   });
 
   it("a JPEG with 700 scans is refused", () => {

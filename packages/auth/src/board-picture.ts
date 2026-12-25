@@ -55,6 +55,7 @@ export async function readPictures(tx: Tx, workspaceId: string, projectId: strin
       width: boardPicture.width,
       height: boardPicture.height,
       bytes: boardPicture.byteCount,
+      sha256: boardPicture.sha256,
       // The route that sends a picture ends after 60 seconds, so an older one failed.
       onItsWay: sql<boolean>`state = 'coming' and state_at > clock_timestamp() - interval '2 minutes'`,
     })
@@ -88,6 +89,8 @@ export function boardPictureService(deps: AccessDeps) {
     workspaceId: string,
     { projectId, id }: Where,
     bytes: number,
+    /** The file that is about to be written, once there is one. */
+    sha256?: string,
   ): Promise<
     | ({ state: "stored" } & PictureSize)
     | { state: "full" }
@@ -110,8 +113,10 @@ export function boardPictureService(deps: AccessDeps) {
       const { width, height, bytes } = mine;
       return { state: "stored", width, height, bytes };
     }
-    // Its file is being deleted, or the id is a note's: the page sends the file under a new one.
-    if (mine?.state === "leaving" || items.some((item) => item.id === id)) {
+    // Its file is being deleted, another file is on its way under it, or the id is a note's: the page
+    // sends the file under a new one.
+    const taken = sha256 !== undefined && mine?.onItsWay && mine.sha256 !== sha256;
+    if (mine?.state === "leaving" || taken || items.some((item) => item.id === id)) {
       throw new BusinessError("not-found");
     }
     const onBoard = new Set(items.filter((item) => !item.removedAt).map((item) => item.id));
@@ -131,11 +136,12 @@ export function boardPictureService(deps: AccessDeps) {
 
     /**
      * Writes the row before the file, and answers with the key to write the file under. An id that is
-     * `coming` already keeps its key; its new time keeps the sweep away from it.
+     * `coming` already keeps its key; its new time keeps the sweep away from it. While one file is on
+     * its way under an id, another one is `not-found` there: both would be written to that one key.
      */
     reserve: (headers: Headers, workspaceId: string | null | undefined, made: NewPicture) =>
       withWorkspace(deps, headers, workspaceId, "member", async ({ tx, workspaceId, userId }) => {
-        const found = await look(tx, workspaceId, made, made.bytes);
+        const found = await look(tx, workspaceId, made, made.bytes, made.sha256);
         if (found.state !== "open") return found;
         const { projectId, id, sha256, width, height } = made;
         const measured = { byteCount: made.bytes, sha256, width, height };
@@ -162,17 +168,21 @@ export function boardPictureService(deps: AccessDeps) {
         return { state: "coming", storageKey } as const;
       }),
 
-    /** After the file is written: the row becomes a picture and stands on the board, both or none. */
+    /**
+     * After the file is written: the row becomes a picture and stands on the board, both or none. Only
+     * while the row still has the `sha256` that this upload reserved.
+     */
     confirm: (
       headers: Headers,
       workspaceId: string | null | undefined,
-      { projectId, id, at }: Where & { at: BoardPlace },
+      { projectId, id, at, sha256 }: Where & { at: BoardPlace; sha256: string },
     ): Promise<void> =>
       withWorkspace(deps, headers, workspaceId, "member", async ({ tx, workspaceId, userId }) => {
         await lockProject(tx, workspaceId, projectId);
-        const state = (await readPictures(tx, workspaceId, projectId)).get(id)?.state;
-        if (state === "stored") return;
-        if (state !== "coming") throw new BusinessError("not-found");
+        const mine = (await readPictures(tx, workspaceId, projectId)).get(id);
+        if (mine?.sha256 !== sha256) throw new BusinessError("not-found");
+        if (mine.state === "stored") return;
+        if (mine.state !== "coming") throw new BusinessError("not-found");
         try {
           await tx
             .update(boardPicture)

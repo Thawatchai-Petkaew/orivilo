@@ -213,7 +213,7 @@ export async function PUT(request: Request, context: Context): Promise<Response>
         step("put-failed");
         return ended("UPSTREAM_FAILED", { level: "error", outcome: "failed", reason: "failed" });
       }
-      await pictures.confirm(h, workspaceId, { ...where, at });
+      await pictures.confirm(h, workspaceId, { ...where, at, sha256: made.sha256 });
       step("stored");
       return stored(size);
     } catch (error) {

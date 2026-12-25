@@ -1,5 +1,9 @@
 -- ORV-383: the files of the reference pictures on a project's board, and the kind `picture` among its
 -- items. Rollback: an app from before ORV-383 ignores the table and leaves the pictures off the board.
+-- The table and the new checks of board_item stay: the old checks cannot be put back while a row of the
+-- kind picture stands. That app has no sweep, so the files of removed pictures stay in storage until the
+-- newer app runs again. It also opens the auth library's delete of a workspace again, which would take
+-- the rows and leave the files: delete no workspace while it runs.
 CREATE TABLE "board_picture" (
 	"workspace_id" text NOT NULL,
 	"project_id" text NOT NULL,

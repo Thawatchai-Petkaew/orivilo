@@ -73,7 +73,11 @@ async function make(file: Uint8Array): Promise<MadePicture> {
 
 let last = Promise.resolve();
 
-/** One picture at a time in one server instance: a large one takes about 500 MB while it is drawn. */
+/**
+ * One picture at a time in one server instance: drawing a large one takes the process to about 720 MB.
+ * That is the most measured (on a Mac, from 93 MB, in under 1.5 s) with the pixel bound and the bound on
+ * a PNG's side: a PNG of 65,535 x 762 in 16 bits, interlaced, with a colour profile.
+ */
 export function makePicture(file: Uint8Array): Promise<MadePicture> {
   const made = last.then(() => make(file));
   // The next one starts after this one ends, however it ends, and nothing here holds on to its bytes.

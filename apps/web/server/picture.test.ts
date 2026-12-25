@@ -394,6 +394,28 @@ describe("a small file cannot make the server work for long", () => {
   );
 
   it(
+    "a PNG of 100 KB that is 1 pixel wide and 50 million high: refused, in less than a second",
+    async () => {
+      // 8 bit grey: each row is its filter byte and one pixel.
+      const header = Buffer.alloc(13);
+      header.writeUInt32BE(1, 0);
+      header.writeUInt32BE(49_999_999, 4);
+      header[8] = 8;
+      const file = Buffer.concat([
+        PNG_SIGNATURE,
+        pngChunk("IHDR", header),
+        pngChunk("IDAT", deflateSync(Buffer.alloc(2 * 49_999_999))),
+        pngChunk("IEND"),
+      ]);
+      expect(file.length).toBeLessThan(110_000);
+      const { made, ms } = await measured(file);
+      expect(made).toEqual({ ok: false, reason: "unreadable" });
+      expect(ms).toBeLessThan(1_000);
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  it(
     "a PNG of 1 KB whose colour profile lists 8,000 steps: read without it, in less than a second",
     async () => {
       const wide = await sharp(await flat(9, 9).withIccProfile("p3").png().toBuffer()).metadata();

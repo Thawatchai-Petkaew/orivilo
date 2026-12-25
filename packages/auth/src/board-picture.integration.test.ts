@@ -21,6 +21,7 @@ import { captureLines, expectLineShape } from "./log-testing.ts";
 type Change = BoardSave["changes"][number];
 const at = (x: number, y = 0) => ({ x, y });
 const SHA = "a".repeat(64);
+const OTHER_SHA = "b".repeat(64);
 
 describe.runIf(HAS_TEST_DATABASE)("the reference pictures of a board", () => {
   let t: TestDatabase;
@@ -68,18 +69,18 @@ describe.runIf(HAS_TEST_DATABASE)("the reference pictures of a board", () => {
       .projectId;
   type Who = Awaited<ReturnType<typeof start>>;
 
-  const reserve = (a: Who, id: string, bytes = 1_000) =>
+  const reserve = (a: Who, id: string, bytes = 1_000, sha256 = SHA) =>
     pictures.reserve(a.headers, a.workspaceId, {
       projectId: a.projectId,
       id,
       storageKey: `${a.workspaceId}/${randomUUID()}`,
       bytes,
-      sha256: SHA,
+      sha256,
       width: 640,
       height: 480,
     });
-  const confirm = (a: Who, id: string, place = at(1, 2)) =>
-    pictures.confirm(a.headers, a.workspaceId, { projectId: a.projectId, id, at: place });
+  const confirm = (a: Who, id: string, place = at(1, 2), sha256 = SHA) =>
+    pictures.confirm(a.headers, a.workspaceId, { projectId: a.projectId, id, at: place, sha256 });
   const look = (a: Who, id: string) =>
     pictures.look(a.headers, a.workspaceId, { projectId: a.projectId, id });
   const read = (a: Who, id: string) =>
@@ -255,6 +256,32 @@ describe.runIf(HAS_TEST_DATABASE)("the reference pictures of a board", () => {
       for (const step of [look, reserve, confirm]) {
         expect(await reason(step(a, broken)), step.name).toBe("not-found");
       }
+    });
+
+    // One id has one key, so two files under it would be written over each other outside the lock.
+    it("another file under an id that is on its way is refused, and the first one is kept", async () => {
+      const a = await start();
+      const id = randomUUID();
+      const first = await reserve(a, id);
+      expect(await reason(reserve(a, id, 2_000, OTHER_SHA))).toBe("not-found");
+      expect(await reserve(a, id)).toEqual(first);
+      await confirm(a, id);
+      expect(await pictureRow(a, id)).toMatchObject({ state: "stored", sha256: SHA });
+    });
+
+    it("an upload whose row has since taken another file's fingerprint keeps nothing", async () => {
+      const a = await start();
+      const id = randomUUID();
+      await reserve(a, id);
+      await stateAge(id, "3 minutes");
+      await reserve(a, id, 2_000, OTHER_SHA);
+      expect(await reason(confirm(a, id))).toBe("not-found");
+      expect((await pictureRow(a, id))?.state).toBe("coming");
+      expect(await itemRow(a, id)).toBeUndefined();
+      await confirm(a, id, at(1), OTHER_SHA);
+      expect(await pictureRow(a, id)).toMatchObject({ state: "stored", sha256: OTHER_SHA });
+      // Nor is the earlier one told that its file is the picture.
+      expect(await reason(confirm(a, id))).toBe("not-found");
     });
 
     it("confirming waits for whoever holds the project", async () => {

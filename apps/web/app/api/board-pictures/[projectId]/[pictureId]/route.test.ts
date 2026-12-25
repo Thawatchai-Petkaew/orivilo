@@ -256,7 +256,7 @@ describe("sending a picture", () => {
       expect(state.asked).toEqual([
         ["look", "ws-1", where],
         ["reserve", "ws-1", { ...where, ...size, sha256: sha(file), storageKey: key }],
-        ["confirm", "ws-1", { ...where, at: { x: -19431, y: 240 } }],
+        ["confirm", "ws-1", { ...where, at: { x: -19431, y: 240 }, sha256: sha(file) }],
       ]);
       expect(mediaTypeOf(file)).toBe("image/webp");
       expect(Buffer.from(jpeg).includes(SECRET)).toBe(true);
