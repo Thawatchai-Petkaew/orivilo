@@ -5,11 +5,20 @@ import { LocaleProvider } from "../i18n/LocaleProvider";
 import type { Locale } from "../i18n/locale";
 import { fill, messagesFor } from "../i18n/messages/index";
 import { CardBody } from "./board-card";
+import { type BoardGraphOptions, boardGraphOf } from "./business-graph";
 import { BRAND_DRAFTS, POSITIONING_DRAFTS, SAVED_AT } from "./business-fixtures";
 import { EVERY_CANDIDATE_CROWDED } from "./expression-fixtures";
 import { lineupEntry } from "./foundation-fixtures";
-import { nodeFrameFor, NodeSlot, nodeMarkOf, railMarkOf, type RunHeld } from "./node-mark";
-import type { NodeFrameOptions } from "./node-mark";
+import {
+  MAX_TIMER_MS,
+  nodeFrameFor,
+  type NodeFrameOptions,
+  NodeSlot,
+  nodeMarkOf,
+  railMarkOf,
+  type RunHeld,
+  timerDelay,
+} from "./node-mark";
 import {
   type BusinessNodeId,
   type BusinessView,
@@ -19,6 +28,8 @@ import {
 } from "@orivilo/intent-engine";
 import { blackRoundOf } from "./logo-mark-fixtures";
 import { runFixture, type RunMoment } from "./run-fixtures";
+import type { NodeFrame } from "../components/canvas-board/graph";
+import { heldForMarks } from "./run-frame";
 
 /** ORV-374 rows 2, 3, 7, 8, 10, 11 as pieces (ORV-368 design sections 6 and 7). Sample data. */
 
@@ -55,8 +66,9 @@ const html = (element: ReactElement, locale: Locale = "th") =>
 const bodyHtml = (moment: RunMoment, id: NodeId) =>
   html(createElement(CardBody, { id, view: runFixture("th", moment), held: free }));
 
-const slotHtml = (moment: RunMoment, id: string, locale: Locale = "th", onRun = true) =>
-  html(
+/** The markup and its words: a sentence is split into phrase spans, so the tags are taken out too. */
+const slotHtml = (moment: RunMoment, id: string, locale: Locale = "th", onRun = true) => {
+  const markup = html(
     createElement(NodeSlot, {
       view: runFixture(locale, moment),
       id,
@@ -65,6 +77,8 @@ const slotHtml = (moment: RunMoment, id: string, locale: Locale = "th", onRun = 
     }),
     locale,
   );
+  return markup + markup.replace(/<[^>]*>/g, "");
+};
 
 describe("nodeMarkOf: what a node is while the run is on (row 2)", () => {
   it("marks the step the run is about to start as made from the first paint", () => {
@@ -87,7 +101,11 @@ describe("nodeMarkOf: what a node is while the run is on (row 2)", () => {
     expect(kind("start", "positioning", { halted: null, pending: "stop" })).toBe("plain");
   });
   it("stops every ring with no answer from the server, and starts none after a refusal", () => {
-    expect(kind("brand", "core-idea", { halted: "unreachable", pending: null })).toBe("plain");
+    // D19: the card that said it was being made says the server cannot be reached.
+    expect(kind("brand", "core-idea", { halted: "unreachable", pending: null })).toBe("offline");
+    // D26: after a refusal nothing claims to work, and nothing says the server is away.
+    const marks: RunHeld = { halted: "unreachable", pending: null, refused: true };
+    expect(kind("brand", "core-idea", marks)).toBe("plain");
     expect(kind("start", "positioning", { halted: "refused", pending: null })).toBe("plain");
     expect(kind("brand", "core-idea", { halted: "refused", pending: null })).toBe("making");
   });
@@ -531,4 +549,92 @@ describe("whose turn it is, and what an empty tray says", () => {
       expect([frame.word, frame.action?.label]).toEqual([word, mark.open]);
     },
   );
+});
+
+describe("a retry time past what one timer holds (D32)", () => {
+  it("waits no longer than a timer can, and the whole way where it can", () => {
+    expect(timerDelay(MAX_TIMER_MS + 1_000, 0)).toBe(2_147_483_647);
+    expect(timerDelay(2_147_483_647, 0)).toBe(2_147_483_647);
+    expect(timerDelay(5_000, 2_000)).toBe(3_000);
+  });
+});
+
+// ORV-374 D34: an out of date logo's card says what there is to do.
+describe("an out of date logo's card", () => {
+  const words = th.business.mark;
+  const said = (change: { round?: boolean; held?: boolean }) => {
+    const view = runFixture("th", "logoStale");
+    const changed = {
+      ...view,
+      foundation: view.foundation.map((n) =>
+        n.id !== "logo-mark" || !change.round || n.round === null
+          ? n
+          : {
+              ...n,
+              round: {
+                ...n.round,
+                drafts: n.round.drafts.map((d) => ({ ...d, id: `new-${d.id}` })),
+              },
+            },
+      ),
+      ...(view.run && {
+        run: {
+          ...view.run,
+          steps: view.run.steps.map((s) =>
+            s.id === "logo" ? { ...s, held: change.held === true } : s,
+          ),
+        },
+      }),
+    };
+    const stale = {
+      ...changed,
+      foundation: changed.foundation.map((n) =>
+        n.id === "logo-mark"
+          ? { ...n, standing: { ...n.standing, is: "changed", again: null } }
+          : n,
+      ),
+    } as BusinessView;
+    const frame = nodeFrameFor(th, "th", stale, "logo-mark");
+    return [frame.action?.label, frame.note?.word];
+  };
+  it("asks for a pick, says it waits, or only to look", () => {
+    expect(said({ round: true })).toEqual([words.openPick, undefined]);
+    expect(said({ held: true })).toEqual([words.look, words.before]);
+    expect(said({})).toEqual([words.look, undefined]);
+  });
+});
+
+// The rules of the run on the framed node (ORV-379 design section 5).
+describe("what the run holds back, on the board's cards", () => {
+  const boardFrame = (moment: RunMoment, id: NodeId, options: BoardGraphOptions) =>
+    boardGraphOf(runFixture("th", moment), th, options).nodes.find((n) => n.id === id)?.data
+      .frame as NodeFrame | undefined;
+
+  it("D26: says nothing of a lost server after a refusal", () => {
+    const refused = heldForMarks({ halted: "refused", pending: null });
+    expect(boardFrame("brand", "core-idea", { held: refused })?.word).not.toBe(
+      th.business.run.offline,
+    );
+  });
+
+  it("D33: names no act the step of the turn does not hold", () => {
+    const words = th.business.positioning.writeOwn;
+    const options = { turnWords: words };
+    expect(boardFrame("done", "positioning", { ...options, turn: "positioning" })?.action).toEqual({
+      label: words,
+      turn: true,
+    });
+    expect(boardFrame("done", "core-idea", options)?.action?.label).not.toBe(words);
+  });
+
+  it("D19: keeps the row's own glyph for a node that is only not reached", () => {
+    const lost: RunHeld = { halted: "unreachable", pending: null };
+    const frame = frameOf("brand", "core-idea", "th", { held: lost });
+    expect([frame.state, frame.word]).toEqual(["empty", th.business.run.offline]);
+    expect(railMarkOf(th, frame)).toEqual({
+      Glyph: null,
+      word: th.business.run.offline,
+      ink: "primary",
+    });
+  });
 });

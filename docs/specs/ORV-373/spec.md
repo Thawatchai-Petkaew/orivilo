@@ -42,6 +42,11 @@ Rows 1 to 7 and 9 are rows of `docs/specs/ORV-362/spec.md` with their numbers. R
   - **A draft that stops is kept by its step,** as a failed save is. Who closes the step and comes back reads the line of row 6, and an editor of the person's own shows it too.
   - **Three labels, not two.** "AI ร่าง" before a choice, "AI ร่าง คุณเป็นคนเลือก" / "Drafted by AI, chosen by you" for a draft taken as it was, "AI ร่าง คุณเป็นคนแก้ไข" / "Drafted by AI, edited by you" once a word or a scale of it was changed. The card, the step and the guidebook read `by`, never the words.
 
+- **From the second review and sign-off** (`ORV-373-review-2`, `ORV-373-signoff-2`, 2026-12-25):
+  - **The person's own form opens at its first question** with the focused field in view; the press that opens it ends what the step said before, the stop line too.
+  - **A stored draft ends the stop of every step,** because Personality and Core idea share it.
+  - **No "Next step" while an editor is open in a step,** so Save is not passed by.
+
 ## Rows per PR
 
 - PR 324: rows 1-7, 9, 10
@@ -60,6 +65,7 @@ PR 320 (the panel, ORV-367) and PR 321 (the server side, ORV-362). This branch i
 
 ## Changelog
 
+- v6 (2026-12-25): what the second review and sign-off settled (R13, R14, F11). No row changed.
 - v5 (2026-12-25): the English line of row 7 is one word shorter, so it takes no height at 1024 px (first review R5). The double click and the stop line in an own editor are written down.
 - v4 (2026-12-25): what the first review settled. A third label for a draft the person changed.
 - v3 (2026-12-25): what the first sign-off settled. No row changed.

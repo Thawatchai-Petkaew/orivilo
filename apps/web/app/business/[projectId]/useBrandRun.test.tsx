@@ -29,8 +29,10 @@ function view(
       state: steps[id] ?? (id === next ? "ready" : "waiting"),
       reason: null,
       retryAt: null,
+      held: false,
     })),
     next,
+    asked: null,
     offer: null,
   };
 }
@@ -49,6 +51,14 @@ const REFUSED = {
   error: "forbidden",
   code: "FORBIDDEN",
   requestId: "r1",
+  retryable: false,
+} as const satisfies StepAnswer & SetAnswer;
+/** A refusal a later ask may not meet: one passing database error is enough. */
+const FAILED = {
+  ok: false,
+  error: "failed",
+  code: "INTERNAL_ERROR",
+  requestId: "r2",
   retryable: false,
 } as const satisfies StepAnswer & SetAnswer;
 function deferred<Answer>() {
@@ -82,10 +92,11 @@ function mount(first: RunView, { strict = false } = {}) {
   );
   const refresh = vi.fn();
   /** What `readRun` finds: the number of events, or no answer at all, or a refusal. */
-  const server = { events: 0, answers: "yes" as "yes" | "no" | "refuses" };
+  const server = { events: 0, answers: "yes" as "yes" | "no" | "refuses" | "fails" };
   const readRun = vi.fn(async (input: { projectId: string }) => {
     void input;
     if (server.answers === "no") throw new Error("no answer");
+    if (server.answers === "fails") return FAILED;
     return server.answers === "refuses" ? REFUSED : ({ ok: true, events: server.events } as const);
   });
   let hook!: BrandRun;
@@ -154,8 +165,9 @@ const turns = async (n: number) => {
 
 beforeEach(() => {
   vi.useFakeTimers();
-  // The one name of the browser the renderer reads on a commit.
-  vi.stubGlobal("window", { HTMLIFrameElement: class {} });
+  // The window and the document the hook listens to (D20), with the one name React reads.
+  vi.stubGlobal("window", Object.assign(new EventTarget(), { HTMLIFrameElement: class {} }));
+  vi.stubGlobal("document", Object.assign(new EventTarget(), { visibilityState: "visible" }));
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 });
 afterEach(() => {
@@ -230,8 +242,9 @@ describe("useBrandRun starts the ready step", () => {
     await wait(60_000);
     expect(page.runStep).toHaveBeenCalledTimes(1);
     expect(page.hook().halted).toBe("refused");
-    // Given up: nothing is read either, only the answer's own read.
-    expect(page.refresh).toHaveBeenCalledTimes(1);
+    expect(page.hook().again).toBe("go");
+    // D22: a refused answer was not taken, so the page is not read again.
+    expect(page.refresh).not.toHaveBeenCalled();
     page.goOn();
     expect(page.steps()).toEqual(["positioning", "positioning"]);
     expect(page.hook().halted).toBeNull();
@@ -306,7 +319,7 @@ describe("a running step (rows 2 and 13)", () => {
     expect(page.readRun).toHaveBeenCalledTimes(1);
   });
 
-  it("gives up after three asks with no answer, never reads the page, and go on asks again", async () => {
+  it("gives up after three asks with no answer, never reads the page, and asks again on a press", async () => {
     const page = mount(running());
     page.server.answers = "no";
     await turns(2);
@@ -316,13 +329,17 @@ describe("a running step (rows 2 and 13)", () => {
     await turns(5);
     expect(page.readRun).toHaveBeenCalledTimes(3);
     expect(page.refresh).not.toHaveBeenCalled();
+    expect(page.hook().again).toBe("retry");
     page.server.answers = "yes";
-    page.goOn();
-    expect(page.hook().halted).toBeNull();
-    // The run is on already: going on writes nothing.
-    expect(page.setRun).not.toHaveBeenCalled();
-    await wait(3_000);
+    await act(async () => page.hook().goOn());
     expect(page.readRun).toHaveBeenCalledTimes(4);
+    expect(page.hook().halted).toBeNull();
+    expect(page.hook().again).toBeNull();
+    // It reads, and starts nothing.
+    expect(page.setRun).not.toHaveBeenCalled();
+    expect(page.runStep).not.toHaveBeenCalled();
+    await wait(3_000);
+    expect(page.readRun).toHaveBeenCalledTimes(5);
   });
 
   it("counts asks with no answer in a row only", async () => {
@@ -334,12 +351,55 @@ describe("a running step (rows 2 and 13)", () => {
     expect(page.hook().halted).toBeNull();
   });
 
-  it("stops asking at a refusal and says so", async () => {
+  it("stops asking at signed out, not allowed or not found, and says so", async () => {
     const page = mount(running());
     page.server.answers = "refuses";
     await wait(30_000);
     expect(page.hook().halted).toBe("refused");
+    expect(page.hook().again).toBe("retry");
     expect(page.readRun).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(["none", "stopped", "ended"] as const)(
+    "D19: an ask answered failed counts as one with no answer, also with the run %s",
+    async (state) => {
+      const page = mount(running("logo", state));
+      page.server.answers = "fails";
+      await turns(2);
+      expect(page.hook().halted).toBeNull();
+      await turns(1);
+      expect(page.hook().halted).toBe("unreachable");
+      await turns(3);
+      expect(page.readRun).toHaveBeenCalledTimes(3);
+    },
+  );
+
+  it("D19: the button after a lost ask only looks: it loads, and with no answer nothing changes", async () => {
+    const page = mount(running("brand", "stopped"));
+    page.server.answers = "no";
+    await turns(3);
+    let lose!: () => void;
+    page.readRun.mockImplementationOnce(
+      () => new Promise((_, no) => (lose = () => no(new Error("no answer")))),
+    );
+    page.goOn();
+    expect(page.hook().looking).toBe(true);
+    await act(async () => lose());
+    expect(page.hook().looking).toBe(false);
+    expect(page.hook().halted).toBe("unreachable");
+    // The stop is not lifted.
+    expect(page.setRun).not.toHaveBeenCalled();
+  });
+
+  it("D19: a page that was read again clears it, and the asks go on", async () => {
+    const page = mount(running("logo", "ended"));
+    page.server.answers = "no";
+    await turns(3);
+    page.server.answers = "yes";
+    page.show(running("logo", "ended"));
+    expect(page.hook().halted).toBeNull();
+    await turns(1);
+    expect(page.readRun).toHaveBeenCalledTimes(4);
   });
 
   it("stops asking once the step ends", async () => {
@@ -442,7 +502,8 @@ describe("stop and go on (row 4)", () => {
       await wait(3_000);
     }
     page.stop();
-    await page.losePress(0);
+    await page.answerPress(0);
+    page.show(stopped());
     page.goOn();
     await page.answerPress(1);
     page.show(ready());
@@ -472,45 +533,194 @@ describe("stop and go on (row 4)", () => {
     expect(page.runStep).not.toHaveBeenCalled();
   });
 
+  it("D21: a stop with no answer is sent three times, 3 s apart, and never more", async () => {
+    const page = mount(running());
+    page.stop();
+    for (const i of [0, 1]) {
+      await page.losePress(i);
+      // Still being sent: it reads as stopping, and a second press adds nothing.
+      expect(page.hook()).toMatchObject({ pending: "stop", stopLost: false });
+      page.stop();
+      await wait(2_999);
+      expect(page.setRun).toHaveBeenCalledTimes(i + 1);
+      await wait(1);
+      expect(page.setRun).toHaveBeenCalledTimes(i + 2);
+    }
+    await page.answerPress(2, FAILED);
+    expect(page.hook()).toMatchObject({ stopLost: true, pending: null, halted: null });
+    expect(page.hook().again).toBe("stop");
+    await wait(60_000);
+    expect(page.setRun.mock.calls.map(([input]) => input.to)).toEqual([
+      "stopped",
+      "stopped",
+      "stopped",
+    ]);
+    expect(page.refresh).not.toHaveBeenCalled();
+  });
+
+  it("D21: a refused stop is not sent again, and this page starts no step", async () => {
+    const page = mount(running());
+    page.stop();
+    await page.answerPress(0, REFUSED);
+    expect(page.hook()).toMatchObject({ stopLost: true, pending: null, halted: null });
+    page.show(ready("brand"));
+    await wait(30_000);
+    expect(page.setRun).toHaveBeenCalledTimes(1);
+    expect(page.runStep).not.toHaveBeenCalled();
+    // D22: not taken, so the page is not read again.
+    expect(page.refresh).not.toHaveBeenCalled();
+    // Stop stays the button, and a new press sends again.
+    page.stop();
+    expect(page.setRun).toHaveBeenCalledTimes(2);
+    expect(page.hook()).toMatchObject({ stopLost: false, pending: "stop" });
+  });
+
+  it("D21: a second try that is taken ends it", async () => {
+    const page = mount(running());
+    page.stop();
+    await page.losePress(0);
+    await wait(3_000);
+    await page.answerPress(1);
+    expect(page.refresh).toHaveBeenCalledTimes(1);
+    await wait(30_000);
+    expect(page.setRun).toHaveBeenCalledTimes(2);
+    expect(page.hook().stopLost).toBe(false);
+  });
+
+  it("D21: an unmount between two tries leaves no timer", async () => {
+    const page = mount(ready());
+    page.stop();
+    await page.losePress(0);
+    page.unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("D21: the button after a lost ask never lifts a stop the server did not take", async () => {
+    const page = mount(running());
+    page.stop();
+    await page.answerPress(0, REFUSED);
+    page.server.answers = "no";
+    await turns(3);
+    // The lost stop has the say over the lost ask.
+    expect(page.hook()).toMatchObject({ stopLost: true, halted: null });
+    page.goOn();
+    expect(page.setRun).toHaveBeenCalledTimes(1);
+  });
+
   it.each([
     ["no answer", "unreachable"],
     ["a refusal", "refused"],
-  ] as const)("a stop that gets %s starts nothing and says %s", async (kind, why) => {
+  ] as const)(
+    "a go on that gets %s says %s, reads nothing, and writes on again",
+    async (kind, why) => {
+      const page = mount(stopped());
+      page.goOn();
+      if (kind === "no answer") await page.losePress(0);
+      else await page.answerPress(0, REFUSED);
+      expect(page.hook()).toMatchObject({ halted: why, pending: null });
+      expect(page.hook().again).toBe("go");
+      expect(page.refresh).not.toHaveBeenCalled();
+      page.goOn();
+      expect(page.setRun.mock.calls.map(([input]) => input.to)).toEqual(["on", "on"]);
+    },
+  );
+
+  it("D21: a run that ended has no lost stop to say, and starts nothing if it is on again", async () => {
     const page = mount(running());
     page.stop();
-    if (kind === "no answer") await page.losePress(0);
-    else await page.answerPress(0, REFUSED);
-    expect(page.hook().halted).toBe(why);
-    expect(page.hook().pending).toBeNull();
-    // With no answer the page is not read: that would leave it on the browser's error page.
-    expect(page.refresh).toHaveBeenCalledTimes(kind === "no answer" ? 0 : 1);
-    page.show(ready("brand"));
+    await page.answerPress(0, REFUSED);
+    page.show(view("ended", null));
+    expect(page.hook()).toMatchObject({
+      stopLost: false,
+      halted: null,
+      again: null,
+      pending: null,
+    });
+    page.server.answers = "no";
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    // A look that gets no answer is said again: the lost stop no longer has the say over it.
+    expect(page.hook().halted).toBe("unreachable");
+    page.server.answers = "yes";
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    page.show(ready("logo"));
     await wait(30_000);
+    // The person's stop still holds, and is said again while the run is on.
+    expect(page.hook()).toMatchObject({ stopLost: true, again: "stop" });
     expect(page.runStep).not.toHaveBeenCalled();
-    page.stop();
-    expect(page.setRun).toHaveBeenCalledTimes(2);
   });
 
-  it("after a stop with no answer, go on writes on again, then starts", async () => {
-    const page = mount(running());
-    page.stop();
-    await page.losePress(0);
-    page.show(ready("brand"));
+  it("D19: a go on the server took, with its answer lost, goes on once a view reads on", async () => {
+    const page = mount(stopped());
     page.goOn();
-    expect(page.setRun.mock.calls.map(([input]) => input.to)).toEqual(["stopped", "on"]);
-    expect(page.runStep).not.toHaveBeenCalled();
-    await page.answerPress(1);
-    page.show(ready("brand"));
+    await page.losePress(0);
+    expect(page.hook()).toMatchObject({ halted: "unreachable", again: "go" });
+    page.server.events = 1;
+    await act(async () => void window.dispatchEvent(new Event("online")));
+    expect(page.refresh).toHaveBeenCalledTimes(1);
+    page.show(view("on", "brand", {}, 1));
+    expect(page.hook()).toMatchObject({ halted: null, again: null, pending: null });
     expect(page.steps()).toEqual(["brand"]);
+    expect(page.setRun).toHaveBeenCalledTimes(1);
   });
 
-  it("forgets a stop with no answer once a view shows the run stopped", async () => {
-    const page = mount(running());
-    page.stop();
+  it("D19: a lost go on stays said while the views read stopped", async () => {
+    const page = mount(stopped());
+    page.goOn();
     await page.losePress(0);
     page.show(stopped());
+    expect(page.hook()).toMatchObject({ halted: "unreachable", again: "go" });
+  });
+
+  it("forgets a stop the server did not take once a view shows the run stopped", async () => {
+    const page = mount(running());
+    page.stop();
+    await page.answerPress(0, REFUSED);
+    page.show(stopped());
+    expect(page.hook()).toMatchObject({ stopLost: false, halted: null, pending: null });
+  });
+});
+
+describe("the page asks once when it is looked at again (D20)", () => {
+  const online = () => act(async () => void window.dispatchEvent(new Event("online")));
+  const seen = (state: string) =>
+    act(async () => {
+      Object.assign(document, { visibilityState: state });
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+  it.each(["none", "stopped", "ended"] as const)(
+    "online again and back in view, with the run %s",
+    async (state) => {
+      const page = mount(view(state, null));
+      await online();
+      expect(page.readRun).toHaveBeenCalledTimes(1);
+      expect(page.refresh).not.toHaveBeenCalled();
+      page.server.events = 2;
+      await seen("hidden");
+      expect(page.readRun).toHaveBeenCalledTimes(1);
+      await seen("visible");
+      expect(page.readRun).toHaveBeenCalledTimes(2);
+      expect(page.refresh).toHaveBeenCalledTimes(1);
+    },
+  );
+
+  it("clears a server that could not be reached", async () => {
+    const page = mount(running("logo", "ended"));
+    page.server.answers = "no";
+    await turns(3);
+    page.server.answers = "yes";
+    await online();
     expect(page.hook().halted).toBeNull();
-    expect(page.hook().pending).toBeNull();
+  });
+
+  it("listens to nothing once unmounted", async () => {
+    const page = mount(view("ended", null));
+    page.unmount();
+    await online();
+    await seen("visible");
+    expect(page.readRun).not.toHaveBeenCalled();
   });
 });
 
@@ -534,12 +744,14 @@ describe("a call with no answer", () => {
       await wait(3_000);
     }
     await wait(60_000);
-    page.show(ready());
-    await wait(60_000);
     expect(page.runStep).toHaveBeenCalledTimes(3);
     expect(page.hook().halted).toBe("unreachable");
+    expect(page.hook().again).toBe("retry");
     expect(page.refresh).not.toHaveBeenCalled();
-    page.goOn();
+    // The button only looks; the run, still on, then goes on by itself.
+    await act(async () => page.hook().goOn());
+    expect(page.readRun).toHaveBeenCalledTimes(1);
+    expect(page.setRun).not.toHaveBeenCalled();
     expect(page.runStep).toHaveBeenCalledTimes(4);
     expect(page.hook().halted).toBeNull();
     await page.lose(3);

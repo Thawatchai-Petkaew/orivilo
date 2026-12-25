@@ -218,7 +218,8 @@ function brandStandings(facts: StandingFacts): { identity: Held; coreIdea: Held 
     }
     const on = entry.kind === "given" ? entry.payload.on : undefined;
     return on !== undefined && on.positioning !== positioning
-      ? held("changed", "person", again(positioningMoved))
+      ? // Never drafted again for money: the job takes the person's personality as settled (D28).
+        held("changed", "person")
       : held("person", "person");
   })();
 

@@ -683,17 +683,21 @@ export function axisPointName(m: Messages, axis: PersonalityAxis, point: AxisPoi
 /** Notes, meta: the `FIELD_NOTE` of the brand report. */
 export const FIELD_NOTE = "text-body-sm text-text-secondary";
 
-/** The line `business-read-1` gives for each reason a result has no model reading. */
-export function readReasonLine(m: Messages, reason: BusinessReadReason): string {
+/**
+ * The line `business-read-1` gives for each reason a result has no model reading. On a board a run
+ * drafts on it ends where it stops being true: not only the person's own words are shown there.
+ */
+export function readReasonLine(m: Messages, reason: BusinessReadReason, drafted = false): string {
+  const words = m.business.errors;
   switch (reason) {
     case "ai-not-configured":
-      return m.business.errors.aiNotConfigured;
+      return drafted ? words.aiNotConfiguredRun : words.aiNotConfigured;
     case "ai-failed":
-      return m.business.errors.aiFailed;
+      return drafted ? words.aiFailedRun : words.aiFailed;
     case "ai-rate-limited":
-      return m.business.errors.aiRateLimited;
+      return drafted ? words.aiRateLimitedRun : words.aiRateLimited;
     case "ai-spend-cap":
-      return m.business.errors.aiSpendCap;
+      return drafted ? words.aiSpendCapRun : words.aiSpendCap;
   }
 }
 

@@ -158,6 +158,22 @@ In React Flow: `panOnDrag`, no `selectionOnDrag`, `paneClickDistance` and `nodeC
 | V7  | A save, a draft that lands, a line that comes or goes, a change of theme or language | Nothing moves, but for the run's own frames                                                                                                   |
 | V8  | The window changes size                                                              | A first view is framed again. A view that is the person's stays, and an open card is moved by V1                                              |
 
+**When the board moves by itself, as one rule (ORV-374 D37 with ORV-380).** A frame of the run or of the end comes only while the view is the board's: it is the person's after their own pan, zoom, key or jump, after any view the board did not set, and after a card takes the focus during a glide. It waits, and looks again 2 s later, while a card is in hand. A glide has ended when the board says so, never by the clock, and a hidden tab takes its place with no glide.
+
+**The run on the framed nodes.** ORV-374's table (its design section 11) speaks of parts the old card had. Each has one place now:
+
+| The old card had                             | The framed node carries it                                                                                                                                                            |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| the state line                               | the header's word and mark; who made it and what it waits for in the footer                                                                                                           |
+| "drafting" with the person's own answer kept | header "drafting" and the ring; the tray keeps their words                                                                                                                            |
+| "could not connect" (D19)                    | the header's word; the tray keeps what it held; where it was out of date also that mark, strip and maker. The footer only opens. The row keeps its own glyph, or the out of date mark |
+| "waits for an earlier step" (D31)            | the tray's reason of a failed step, else the footer's second line; the action only opens or checks                                                                                    |
+| "waits for your pick" over new ideas (D28)   | the footer's action, "open to pick", under "out of date"                                                                                                                              |
+| the next tile, and its words (D33)           | the one action in ink; where the step holds no AI act it reads "write your own" (Positioning) or "open to check" (logo)                                                               |
+| the tile in place of a draft (D38)           | nothing: every node has its room, and unsaved words are the footer's second line                                                                                                      |
+| the price of an act                          | not on the card, whose action only opens the step; on the slot's button, the alert and the line                                                                                       |
+| the slot's first line                        | the card's own pill. The pill's mark is the one thing in those lines that turns, also while a pressed button loads (ORV-380 section 4: `mark.making` has no user left)                |
+
 **Newer in ORV-385 (its section 2).** V1, V2, V4 and V5 read the free part with the conversation, a view of many cards reads it as folded, and V9 (a send, the conversation opens or folds, the field grows) moves nothing.
 
 The pane no longer changes size when a panel opens, so the part of `BoardFollows` that held the cards in place goes.

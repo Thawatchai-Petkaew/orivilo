@@ -702,6 +702,11 @@ export const en: Messages = {
       runCost:
         "AI then drafts your whole brand, four logo pictures included. It uses about {amount} of this month's AI budget.",
       pendingRun: "Saving, and AI is reading your answers",
+      lostTitle: "This may already be saved",
+      lostLine:
+        "The connection dropped before an answer came. Look in your businesses first, and send again only if it is not there.",
+      lostList: "Open the list in a new tab",
+      sendAgain: "Send again",
       offerRequired: "Tell us what you sell or offer.",
       nameRequired: "Give the project a name.",
       tooLong: "Use {max} characters or fewer.",
@@ -843,6 +848,8 @@ export const en: Messages = {
       save: "Agree to this core idea",
       statementRequired: "Write your core idea before you agree to it, or cancel.",
       gatePassed: "You agreed to this core idea.",
+      newIdeas:
+        "Drafted again by AI to fit the step that changed. The one you pick replaces yours.",
     },
     decision: {
       rule: "Rule: {rule}",
@@ -1084,6 +1091,7 @@ export const en: Messages = {
       byRule: "Worked out by fixed rules from what you gave. Not decided by\u00a0AI.",
       yourWords: "Your words, placed here by fixed rules. Not read by AI.",
       aiUnavailable: "AI did not read these answers, so only your own words are shown.",
+      aiUnavailableRun: "AI did not read these answers.",
       confidence: "Confidence numbers come from fixed rules, not from a test of accuracy.",
     },
     reading: {
@@ -1139,6 +1147,8 @@ export const en: Messages = {
       keeps: "What you chose stays",
       draftAgain: "Draft again, about {amount}",
       drawAgain: "Draw again, about {amount}",
+      keep: "Keep it as it is",
+      newIdeas: "New ideas from AI are under your answer",
     },
     next: {
       title: "Next step",
@@ -1189,9 +1199,16 @@ export const en: Messages = {
       lineOn: "AI is drafting, {filled} of {total} filled",
       lineStopped: "Stopped at {filled} of {total}",
       offline: "Could not connect",
-      offlineLine: "What is drafted stays. Check your internet, then go on.",
+      offlineLine: "What is drafted stays. Check your internet, then try again.",
       refused: "Could not go on",
-      refusedLine: "What is drafted stays. Load this page again, then go on.",
+      refusedLine: "What is drafted stays. Load this page again, then try again.",
+      notStopped: "Could not stop",
+      notStoppedLine: "AI is still drafting, but this page starts no new step. Press Stop again.",
+      lineNotStopped: "Could not stop, AI is still drafting",
+      notStoppedIdleLine:
+        "This page has started nothing more, and your stop is not saved. Press Stop again.",
+      lineNotStoppedIdle: "Could not stop, this page starts no new step",
+      retryCost: "Try again, about {amount}",
       notDrafted: "Could not draft {nodes}",
       notDrawn: "Could not draw the logos",
       failed: "What is drafted stays. You can try again.",
@@ -1332,6 +1349,10 @@ export const en: Messages = {
         "You have reached the limit for AI readings, so only your own words are shown.",
       aiSpendCap:
         "This workspace has used its AI budget for this month, so only your own words are shown.",
+      aiNotConfiguredRun: "AI is not set up in this environment.",
+      aiFailedRun: "AI could not read your answers.",
+      aiRateLimitedRun: "You have reached the limit for AI readings.",
+      aiSpendCapRun: "This workspace has used its AI budget for this month.",
     },
   },
   /** Strategy steps shared by the nodes that ask for a decision (ORV-126, "Missing strategy"). */

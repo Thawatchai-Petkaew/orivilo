@@ -78,6 +78,8 @@ export interface PositioningControls {
   pending: "saving" | "drafting" | null;
   /** The request is not this section's: every button is inert and none shows `loading`. */
   elsewhere?: boolean | undefined;
+  /** AI is making the options: only the Draft button waits, loading (ORV-374 D27). */
+  making?: boolean | undefined;
   /**
    * What the server found wrong with the statement, shown on the field. Pass a new value for each
    * refusal and leave it out otherwise; a new value moves focus to the field.
@@ -112,6 +114,8 @@ export interface BusinessNodeViewProps {
   heading?: boolean | undefined;
   /** What the saved record says about AI; only `rule-based` adds a line. `none` is slice 1 and 2. */
   reading?: BusinessView["reading"] | undefined;
+  /** A run drafts on this board, so more than the person's own words is shown (ORV-374 D26). */
+  drafted?: boolean | undefined;
   /** The view's positioning gate. Only the `positioning` node uses it; with none, that node has no section. */
   positioning?: PositioningView | undefined;
   /** The controls of the section. Absent, the section shows a statement and no control, and with no statement it is not drawn. */
@@ -356,8 +360,15 @@ function PositioningSection({
     controls?.failure === undefined ? undefined : items.find((i) => i.n === controls.chosen)?.n;
 
   const offers = (control: PositioningView["controls"][number]) => gate.controls.includes(control);
+  // While the options are made, the pressed button stays and loads (ORV-374 D36).
+  const making =
+    controls?.making === true &&
+    controls.onDraft !== undefined &&
+    options === null &&
+    statement === null;
+  const drafts = making || (offers("draft") && controls?.onDraft !== undefined);
   // `primary` only where no engine action and no option is offered (design section 5, "One primary").
-  const ownVariant = offers("draft") || options !== null ? "secondary" : "primary";
+  const ownVariant = drafts || options !== null ? "secondary" : "primary";
   const by =
     statement === null || statement.label === "business.positioning.stale"
       ? null
@@ -376,7 +387,7 @@ function PositioningSection({
     <Button
       variant={ownVariant}
       data-choice="writeOwn"
-      data-next-action={!offers("draft") && !offers("pick") ? "" : undefined}
+      data-next-action={!drafts && !offers("pick") ? "" : undefined}
       aria-disabled={inert}
       onClick={() => openEditor(null)}
     >
@@ -572,7 +583,7 @@ function PositioningSection({
       {controls === undefined || passed ? null : (
         <div className="flex min-w-0 flex-col">
           {editing !== null ? null : editor === null ? (
-            offers("draft") ? (
+            drafts ? (
               <div className="flex flex-col gap-2">
                 <div className="flex flex-wrap items-center gap-2">
                   <Button
@@ -580,7 +591,7 @@ function PositioningSection({
                     data-choice="draft"
                     data-next-action=""
                     aria-disabled={inert}
-                    loading={drafting}
+                    loading={drafting || making}
                     loadingLabel={m.business.positioning.drafting}
                     onClick={draft}
                   >
@@ -635,6 +646,7 @@ export function BusinessNodeView({
   positioning,
   controls,
   stateLine = true,
+  drafted = false,
 }: BusinessNodeViewProps) {
   const m = useMessages();
   const read = node.fields.some((f) => f.readings.length > 0);
@@ -676,7 +688,7 @@ export function BusinessNodeView({
             ) : null}
             {reading?.status === "rule-based" ? (
               <p className={FIELD_NOTE} data-ai-line={reading.reason}>
-                {m.business.label.aiUnavailable}
+                {drafted ? m.business.label.aiUnavailableRun : m.business.label.aiUnavailable}
               </p>
             ) : null}
           </div>

@@ -34,6 +34,7 @@ import {
   nameEntry,
   answeredEntry,
   coreIdeaEntry,
+  entryOf,
   PERSONALITY_ANSWERS,
 } from "./foundation-fixtures";
 import { sourcesOf } from "./logo-mark-fixtures";
@@ -5012,25 +5013,29 @@ function FailingSteps({
   given,
   drafted,
   read = false,
+  locale = "th",
 }: {
   given: boolean;
   drafted: boolean;
   /** AI read the form: the board says so in its header. */
   read?: boolean;
+  locale?: Locale;
 }) {
   const [view] = useState(() => {
     const built = foundationProject(
-      "th",
+      locale,
       "agreed",
       // With the three steps before it answered, the core idea is the next step.
-      given ? [givenEntry(PERSONALITY_ANSWERS.th), answeredEntry(false), nameEntry("Kaew")] : [],
+      given
+        ? [givenEntry(PERSONALITY_ANSWERS[locale]), answeredEntry(false), nameEntry("Kaew")]
+        : [],
       undefined,
-      drafted ? draftOfNow("th") : undefined,
+      drafted ? draftOfNow(locale) : undefined,
     );
     return read ? { ...built, reading: THAI_READ_VIEW.reading } : built;
   });
   const [outcomes, setOutcomes] = useState<BoardFoundationControls["outcomes"]>({});
-  return (
+  const screen = (
     <BusinessBoardScreen
       access="ready"
       signInHref="/account"
@@ -5039,15 +5044,16 @@ function FailingSteps({
       foundation={{
         pending: null,
         outcomes,
-        onDraft: (from) => setOutcomes({ [from]: { failure: RATE_LIMITED.th } }),
+        onDraft: (from) => setOutcomes({ [from]: { failure: RATE_LIMITED[locale] } }),
         onEnter: (entry, from) => {
           entered(entry);
-          setOutcomes({ [from]: { failure: RATE_LIMITED.th } });
+          setOutcomes({ [from]: { failure: RATE_LIMITED[locale] } });
         },
         onDismiss: () => setOutcomes({}),
       }}
     />
   );
+  return locale === "th" ? screen : <LocaleProvider locale="en">{screen}</LocaleProvider>;
 }
 const SIZES = [
   [1280, 800],
@@ -5078,8 +5084,15 @@ const refusedStepPlay =
         await userEvent.click(nodeEl(canvasElement, id));
         const dialog = await openDialog(th, id);
         const button = choiceButton(dialog, "draft");
-        await userEvent.click(button);
+        // Pressed with the page not scrolled, where the body's foot can stand under the window. A
+        // click by the test would first scroll the page, by more or less from run to run. The
+        // panel's own focus on opening comes first.
+        await waitFor(() => expect(dialog.contains(document.activeElement)).toBe(true));
+        window.scrollTo(0, 0);
+        button.focus({ preventScroll: true });
+        button.click();
         await expectBeside(dialog, button, `${id} draft ${width}`);
+        await expect(window.scrollY, "the window stays").toBe(0);
         await closeStep();
       });
     }
@@ -5092,6 +5105,112 @@ export const CoreIdeaDraftRefusedInView: Story = {
   render: () => <FailingSteps given drafted={false} />,
   play: refusedStepPlay("core-idea"),
 };
+
+/**
+ * ORV-373 R13: after a stopped draft the person's own form opens at its first question, with the
+ * focused field in view and the old line gone, by mouse and by key.
+ */
+const ownAfterStop = (id: "identity-frame" | "core-idea", locale: Locale): Story => {
+  const m = locale === "th" ? th : en;
+  return {
+    render: () => <FailingSteps given={id === "core-idea"} drafted={false} locale={locale} />,
+    play: async ({ canvasElement }) => {
+      forgetWidth();
+      await boardReady(canvasElement);
+      for (const [width, height] of SIZES) {
+        await atWindow(width, height, async () => {
+          for (const by of ["mouse", "key"] as const) {
+            const what = `${id} ${by} ${width}`;
+            await userEvent.click(nodeEl(canvasElement, id));
+            const dialog = await openDialog(m, id);
+            await userEvent.click(choiceButton(dialog, "draft"));
+            await waitFor(() => saidLine(dialog)());
+            const opener = choiceButton(dialog, id === "core-idea" ? "writeOwn" : "describe");
+            if (by === "mouse") await userEvent.click(opener);
+            else {
+              opener.focus();
+              await userEvent.keyboard("{Enter}");
+            }
+            const first = () =>
+              dialog.querySelector("[data-editor] textarea") as HTMLTextAreaElement;
+            await waitFor(() => expect(document.activeElement, what).toBe(first()));
+            await expectInBody(dialog, first, `field ${what}`);
+            await expectInBody(dialog, () => first().labels[0] as Element, `question ${what}`);
+            await expect(dialog.querySelectorAll("[data-step-failure]"), what).toHaveLength(0);
+            await userEvent.click(choiceButton(dialog, "cancel"));
+            await closeStep();
+          }
+        });
+      }
+    },
+  };
+};
+export const OwnPersonalityAfterStop: Story = ownAfterStop("identity-frame", "th");
+export const OwnPersonalityAfterStopEnglish: Story = ownAfterStop("identity-frame", "en");
+export const OwnCoreIdeaAfterStop: Story = ownAfterStop("core-idea", "th");
+export const OwnCoreIdeaAfterStopEnglish: Story = ownAfterStop("core-idea", "en");
+
+/** A project whose core idea is drafted; a pick is stored, as the page would build it again. */
+function PickingHost({ locale }: { locale: Locale }) {
+  const [saved, setSaved] = useState<ReturnType<typeof entryOf>[]>([]);
+  const view = foundationProject(
+    locale,
+    "agreed",
+    [givenEntry(PERSONALITY_ANSWERS[locale]), answeredEntry(false), nameEntry("Kaew"), ...saved],
+    undefined,
+    BRAND_DRAFTS[locale],
+  );
+  const screen = (
+    <BusinessBoardScreen
+      access="ready"
+      signInHref="/account"
+      listHref="/business"
+      view={view}
+      foundation={{
+        pending: null,
+        onEnter: (entry) => setSaved([entryOf(entry)]),
+        onDismiss: () => {},
+      }}
+    />
+  );
+  return locale === "th" ? screen : <LocaleProvider locale="en">{screen}</LocaleProvider>;
+}
+
+/**
+ * ORV-373 F11: while an editor is open in a step there is no "Next step" under it, so Save is the
+ * button in view and nothing leaves without saving. Cancel brings the foot back.
+ */
+const editingHasNoFoot = (locale: Locale): Story => {
+  const m = locale === "th" ? th : en;
+  return {
+    render: () => <PickingHost locale={locale} />,
+    play: async ({ canvasElement }) => {
+      forgetWidth();
+      await boardReady(canvasElement);
+      await atWindow(1280, 800, async () => {
+        for (const id of ["core-idea", "identity-frame"] as const) {
+          await userEvent.click(nodeEl(canvasElement, id));
+          const dialog = await openDialog(m, id);
+          const foot = () => dialog.querySelector("[data-next-pointer-open]");
+          if (id === "core-idea") await userEvent.click(choiceButton(dialog, "pick", 1));
+          await waitFor(() => expect(choiceButton(dialog, "change"), id).not.toBeNull());
+          await expect(foot(), `${id}: saved`).not.toBeNull();
+          await userEvent.click(choiceButton(dialog, "change"));
+          await waitFor(() => expect(choiceButton(dialog, "save"), id).not.toBeNull());
+          await expect(foot(), `${id}: editing`).toBeNull();
+          if (id === "core-idea")
+            await expectInBody(dialog, () => choiceButton(dialog, "save"), `${id}: save`);
+          await userEvent.click(choiceButton(dialog, "cancel"));
+          await waitFor(() => expect(foot(), `${id}: cancelled`).not.toBeNull());
+          await expect(foot()).toHaveAttribute("data-variant", "primary");
+          await closeStep();
+        }
+      });
+    },
+  };
+};
+export const EditingHasNoNextStep: Story = editingHasNoFoot("th");
+export const EditingHasNoNextStepEnglish: Story = editingHasNoFoot("en");
 
 export const DraftedStepsFailureInView: Story = {
   render: () => <FailingSteps given drafted />,
@@ -5392,6 +5511,91 @@ async function logoReopened(root: HTMLElement, m: Messages) {
 export const LogoFailureReopened: Story = nextStory("N10", "th", logoReopened);
 export const LogoFailureReopenedEnglish: Story = nextStory("N10", "en", logoReopened);
 
+/**
+ * R10 (design 7): the call still runs when the person comes back by "next step", so the focus is on
+ * the step's action, and fails only then. The scroll to the line takes that button out of view: the
+ * body takes the focus, so no Enter presses it. A dialog is closed to open another card.
+ */
+async function lateFailure(
+  root: HTMLElement,
+  m: Messages,
+  node: "positioning" | "logo-mark",
+  start: (dialog: HTMLElement) => Promise<() => void>,
+  calls: () => number,
+) {
+  forgetWidth();
+  await boardReady(root);
+  for (const [width, height] of [
+    [1280, 800],
+    [360, 640],
+  ] as const) {
+    await atWindow(width, height, async () => {
+      await userEvent.click(controlOf(root));
+      const fail = await start(await openDialog(m, node));
+      if (width === 360) await closeStep();
+      await userEvent.click(nodeEl(root, "situation"));
+      const other = await openDialog(m, "situation");
+      await userEvent.click(other.querySelector("[data-next-pointer-open]") as HTMLElement);
+      const again = await openDialog(m, node);
+      await focusedIs(again.querySelector("[data-next-action]") as HTMLElement);
+      const sent = calls();
+      fail();
+      await waitFor(() => saidAlert(again)());
+      await expectInBody(again, saidAlert(again), `${width}: failure`);
+      await waitFor(() => expect(document.activeElement, `${width}`).toBe(regionIn(again)));
+      await userEvent.keyboard("{Enter}");
+      await expect(calls(), `${width}: Enter sends nothing`).toBe(sent);
+      // An open editor keeps its text past a close, so it is cancelled first.
+      const cancel = again.querySelector<HTMLElement>('[data-choice="cancel"]');
+      if (cancel) await userEvent.click(cancel);
+      await closeStep();
+    });
+  }
+}
+export const PositioningFailureLands: Story = {
+  parameters: { fixtureDrafts: true },
+  render: hosted("th", POSITIONING_VIEWS.th.drafted),
+  play: async ({ canvasElement }) => {
+    stubSaves();
+    await lateFailure(
+      canvasElement,
+      th,
+      "positioning",
+      async (dialog) => {
+        let finish: () => void = () => {};
+        choose.mockImplementationOnce(
+          () =>
+            new Promise<StubResult>(
+              (done) => (finish = () => done({ ok: false, failure: RATE_LIMITED.th })),
+            ),
+        );
+        await userEvent.click(choiceButton(dialog, "writeOwn"));
+        await userEvent.paste(TYPED);
+        await userEvent.click(choiceButton(dialog, "save"));
+        return () => finish();
+      },
+      () => choose.mock.calls.length,
+    );
+  },
+};
+export const LogoFailureLands: Story = nextStory("N10", "th", async (root, m) => {
+  resetNextSpies();
+  await lateFailure(
+    root,
+    m,
+    "logo-mark",
+    async (dialog) => {
+      let finish: () => void = () => {};
+      nextSpies.onDraw.mockImplementationOnce(
+        () => new Promise<LogoDrawAnswer>((done) => (finish = () => done({ kind: "unavailable" }))),
+      );
+      await userEvent.click(choiceButton(dialog, "draw"));
+      return () => finish();
+    },
+    () => nextSpies.onPick.mock.calls.length,
+  );
+});
+
 /** F3: a finished logo mark opened from the list reads the picked one first. */
 export const PickedLogoOpensAtTop: Story = nextStory("D1", "th", (root, m) =>
   atSide(async () => {
@@ -5423,8 +5627,8 @@ export const DrawOpensWhole: Story = nextStory("N9", "th", async (root, m) => {
 
 /** F6: a failure waiting in a step is read whole once the panel has its width (English is longer). */
 const failingEnglish = fn<() => Promise<void>>();
-function FailingEnglishHost() {
-  const [view] = useState(() => nextStepView("N4", "en"));
+function FailingEnglishHost({ id = "N4" }: { id?: NextFixtureId }) {
+  const [view] = useState(() => nextStepView(id, "en"));
   const [outcomes, setOutcomes] = useState<BoardFoundationControls["outcomes"]>({});
   return (
     <BusinessBoardScreen
@@ -5475,6 +5679,84 @@ export const WaitingFailureWhole: Story = {
       await expectInBody(again, saidAlert(again), "waiting");
       await expectInBody(again, () => choiceButton(again, "save"), "waiting button");
       await userEvent.click(choiceButton(again, "cancel"));
+      await closeStep();
+    });
+  },
+};
+
+/** R10: a text field being typed in keeps the focus, even where the scroll takes it partly away. */
+export const FieldKeepsFocusOnFailure: Story = {
+  render: () => <FailingHost />,
+  play: async ({ canvasElement }) => {
+    let finish: () => void = () => {};
+    failing.mockImplementation(() => new Promise<void>((done) => (finish = done)));
+    forgetWidth();
+    await boardReady(canvasElement);
+    await atWindow(360, 400, async () => {
+      await userEvent.click(controlOf(canvasElement));
+      const dialog = await openDialog(th, "identity-frame");
+      await userEvent.click(
+        within(dialog).getByRole("button", { name: th.business.identity.describe }),
+      );
+      for (const axis of PERSONALITY_AXES) {
+        const scale = dialog.querySelector(`[data-scale="${axis}"]`) as HTMLElement;
+        await userEvent.click(scale.querySelectorAll<HTMLElement>('[role="radio"]')[2] as Element);
+      }
+      await userEvent.click(choiceButton(dialog, "save"));
+      await userEvent.click(personField());
+      finish();
+      await waitFor(() => saidAlert(dialog)());
+      await expectInBody(dialog, saidAlert(dialog), "failure");
+      // The clause is only tried where the field is not whole in view.
+      await expect(personField().getBoundingClientRect().top).toBeLessThan(
+        regionIn(dialog).getBoundingClientRect().top - 1,
+      );
+      await expect(document.activeElement).toBe(personField());
+      await userEvent.click(choiceButton(dialog, "cancel"));
+      await closeStep();
+    });
+  },
+};
+
+/**
+ * R11: an own colour that was not saved while the lineup is still to give. The step's action stands
+ * under the message and past the body's foot, so the body takes the focus.
+ */
+export const OwnColorFailureReopened: Story = {
+  decorators: [inEnglish],
+  render: () => <FailingEnglishHost id="N13" />,
+  play: async ({ canvasElement }) => {
+    let finish: () => void = () => {};
+    failingEnglish.mockImplementation(() => new Promise<void>((done) => (finish = done)));
+    forgetWidth();
+    await boardReady(canvasElement);
+    await atWindow(1280, 800, async () => {
+      await userEvent.click(controlOf(canvasElement));
+      const dialog = await openDialog(en, "color");
+      await userEvent.click(choiceButton(dialog, "giveOwn"));
+      await userEvent.paste("#7A22C7");
+      await userEvent.click(choiceButton(dialog, "saveOwn"));
+      await closeStep();
+      finish();
+      await waitFor(() =>
+        expect(
+          nodeEl(canvasElement, "color").querySelector(".ds-node__note[data-strong]"),
+        ).not.toBeNull(),
+      );
+      await userEvent.click(controlOf(canvasElement));
+      const again = await openDialog(en, "color");
+      await waitFor(() => saidAlert(again)());
+      await expectInBody(again, saidAlert(again), "failure");
+      // The action starts under the line: only its lower edge tells that it is not in view.
+      const action = again.querySelector("[data-next-action]") as HTMLElement;
+      await expect(action.getBoundingClientRect().top).toBeGreaterThan(
+        saidAlert(again)().getBoundingClientRect().bottom,
+      );
+      await expect(action.getBoundingClientRect().bottom).toBeGreaterThan(
+        regionIn(again).getBoundingClientRect().bottom + 1,
+      );
+      await waitFor(() => expect(document.activeElement).toBe(regionIn(again)));
+      await userEvent.click(choiceButton(again, "cancelOwn"));
       await closeStep();
     });
   },

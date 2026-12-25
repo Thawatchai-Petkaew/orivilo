@@ -123,13 +123,15 @@ export interface BoardGraphOptions {
   held?: RunHeld | undefined;
   /** The node the next step names. */
   turn?: string | undefined;
+  /** That node's action in words, where its step does not hold the usual act (ORV-374 D33). */
+  turnWords?: string | undefined;
   unsaved?: ((id: string) => boolean) | undefined;
 }
 
 export function boardGraphOf(
   view: BusinessView,
   m: Messages,
-  { locale = DEFAULT_LOCALE, held, turn, unsaved }: BoardGraphOptions = {},
+  { locale = DEFAULT_LOCALE, held, turn, turnWords, unsaved }: BoardGraphOptions = {},
 ): Graph {
   const edgeList = edgesOf(view);
   const nodes: BoardNode[] = [...view.nodes, ...view.foundation].map(({ id }) => ({
@@ -147,6 +149,7 @@ export function boardGraphOf(
       frame: nodeFrameFor(m, locale, view, id, {
         held,
         turn: turn === id,
+        turnWords,
         unsaved: unsaved?.(id) ?? false,
       }),
       ...portsOf(id, edgeList, m),

@@ -46,6 +46,11 @@ export interface BusinessIntakeScreenProps {
   runCents?: number | undefined;
   /** Called with the checked intake: trimmed, the website as kept. */
   onSubmit?: ((intake: Intake) => void) | undefined;
+  /**
+   * The send got no answer, so the form may have been saved (ORV-374 D25): the screen leads to the
+   * list before it offers to send again. The caller takes it back at the next send.
+   */
+  lost?: boolean | undefined;
 }
 
 type Values = Record<IntakeField, string>;
@@ -99,11 +104,17 @@ export function BusinessIntakeScreen({
   failure,
   runCents,
   onSubmit,
+  lost,
 }: BusinessIntakeScreenProps) {
   const m = useMessages();
   const locale = useLocale();
   const costId = useId();
   const formRef = useRef<HTMLFormElement>(null);
+  // The focus goes to the list's link, so a second Enter opens the list and sends nothing.
+  const lostBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (lost) lostBox.current?.querySelector("a")?.focus();
+  }, [lost]);
   const costRef = useRef<HTMLParagraphElement>(null);
   // The cost line's height at the press: the shorter saving words keep it, so nothing below moves.
   const [costHeight, setCostHeight] = useState<number>();
@@ -194,6 +205,27 @@ export function BusinessIntakeScreen({
                 </Field>
               );
             })}
+            {/* A caller that can lose an answer keeps the box on the page, so the alert is said. */}
+            {lost === undefined ? null : (
+              <div ref={lostBox} role="alert" className="contents">
+                {lost ? (
+                  <Alert
+                    variant="warning"
+                    live="off"
+                    title={m.business.intake.lostTitle}
+                    description={<Phrases text={m.business.intake.lostLine} />}
+                    action={
+                      <Button asChild size="sm" variant="secondary">
+                        {/* In a new tab: in this one the eight answers would be gone. */}
+                        <a href={listHref} target="_blank" rel="noopener">
+                          {m.business.intake.lostList}
+                        </a>
+                      </Button>
+                    }
+                  />
+                ) : null}
+              </div>
+            )}
             {/* With a cost, its line stands at the button's end from a 36 rem form. */}
             <div
               className={
@@ -204,13 +236,17 @@ export function BusinessIntakeScreen({
             >
               <Button
                 type="submit"
-                variant="primary"
+                variant={lost ? "secondary" : "primary"}
                 className={runCents === undefined ? undefined : "shrink-0"}
                 loading={pending}
                 disabled={pending}
                 aria-describedby={runCents === undefined ? undefined : costId}
               >
-                {runCents === undefined ? m.business.intake.submit : m.business.intake.submitRun}
+                {lost
+                  ? m.business.intake.sendAgain
+                  : runCents === undefined
+                    ? m.business.intake.submit
+                    : m.business.intake.submitRun}
               </Button>
               <p
                 id={costId}

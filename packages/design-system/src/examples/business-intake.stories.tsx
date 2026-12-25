@@ -731,3 +731,36 @@ export const RecipesAndModes: Story = {
     }
   },
 };
+
+/**
+ * ORV-374 D25: a send with no answer may have been saved. The screen says so over the send row,
+ * gives the list in a new tab before it offers to send again, and keeps what was typed.
+ */
+const lostPlay = async (canvasElement: HTMLElement, m: Messages) => {
+  const canvas = within(canvasElement);
+  const link = canvas.getByRole("link", { name: m.business.intake.lostList });
+  await expect(link).toHaveAttribute("target", "_blank");
+  await waitFor(() => expect(document.activeElement).toBe(link));
+  await expect(textOf(canvasElement)).toContain(m.business.intake.lostTitle);
+  const send = canvas.getByRole("button", { name: m.business.intake.sendAgain });
+  await expect(send).toHaveAttribute("data-variant", "secondary");
+  await expect(send.closest("form")).toContainElement(link);
+  await expect(link.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+    send.getBoundingClientRect().top,
+  );
+};
+
+export const AnswerLost: Story = {
+  args: { lost: true, runCents: 25 },
+  play: async ({ canvasElement }) => {
+    await lostPlay(canvasElement, th);
+  },
+};
+
+export const AnswerLostEnglish: Story = {
+  args: { lost: true, runCents: 25 },
+  decorators: [inEnglish],
+  play: async ({ canvasElement }) => {
+    await lostPlay(canvasElement, en);
+  },
+};

@@ -33,6 +33,16 @@ const FRAMES: Record<RunStepId, { wide: readonly string[]; narrow: string }> = {
   },
 };
 
+/**
+ * What the cards, the rows, the slot and the camera go by, which is not always what the region says:
+ * after the server refused, no card says AI is working (ORV-374 D26); after a stop it did not take,
+ * the step under way keeps its ring and no other gets one (D21).
+ */
+export function heldForMarks(held: RunHeld, stopLost = false): RunHeld {
+  if (stopLost) return { halted: null, pending: "stop" };
+  return held.halted === "refused" ? { halted: "unreachable", pending: null, refused: true } : held;
+}
+
 /** The step under way, else the first one the run could still make, else the end. */
 export function runPhaseOf(view: BusinessView, held: RunHeld): RunStepId {
   const open = view.run?.steps.find(
@@ -65,6 +75,11 @@ export function fillOrder(
       .map((id, i) => ({ id, delay: GLIDE_AFTER_MS + GLIDE_MS + i * FILL_STEP_MS })),
   ];
 }
+
+/** Where the board stands: the pan and the zoom. */
+type View = { x: number; y: number; zoom: number };
+const sameView = (a: View, b: View) =>
+  Math.abs(a.x - b.x) < 0.5 && Math.abs(a.y - b.y) < 0.5 && Math.abs(a.zoom - b.zoom) < 0.001;
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -108,6 +123,8 @@ export function RunFrame({
   const instance = useRef(flow);
   /** What the view on screen was framed for. */
   const framed = useRef<{ size: string; pane: string; aim: string; all: boolean } | null>(null);
+  /** The view the last frame set, and whether its glide has ended. */
+  const left = useRef<{ view: View; ended: boolean } | null>(null);
   const waiting = useRef<{ aim: string; stop: () => void } | null>(null);
   const ids = brand ?? runFrameIds(phase, narrow);
   const latest = useRef({ aim, ids, narrow, cover, mayMove, whole: end || brand !== null });
@@ -135,12 +152,17 @@ export function RunFrame({
     const key = (event: KeyboardEvent) => {
       if (/^(Arrow|\+$|-$|=$|0$)/.test(event.key)) mine();
     };
+    // Tab to a card pans the board and cuts a glide off, which then never ends.
+    const focus = () => {
+      if (left.current?.ended === false) mine();
+    };
     const listening = new AbortController();
     const options = { capture: true, signal: listening.signal };
     dom.addEventListener("wheel", mine, { ...options, passive: true });
     dom.addEventListener("pointerdown", down, options);
     dom.addEventListener("pointermove", move, options);
     dom.addEventListener("keydown", key, options);
+    dom.addEventListener("focusin", focus, options);
     return () => listening.abort();
   }, [dom, theirs]);
 
@@ -161,6 +183,13 @@ export function RunFrame({
     const show = (duration: number) => {
       const now = latest.current;
       if (!now.mayMove || theirs.current) return;
+      // Any other view than the one set here is the person's doing, however they moved it: a key,
+      // the dock, or the pan that follows Tab to a card (ORV-374 D37).
+      const set = left.current;
+      if (set?.ended && !sameView(instance.current.getViewport(), set.view)) {
+        theirs.current = true;
+        return;
+      }
       const found = findView({
         store,
         narrow: now.narrow,
@@ -170,11 +199,18 @@ export function RunFrame({
       });
       if (found === null) return;
       framed.current = { size, pane, aim: now.aim, all: found.all };
-      void instance.current.setViewport(
-        found.view,
-        // Linear: the smooth path zooms out on the way.
-        { duration, interpolate: "linear" },
-      );
+      const to = { view: found.view, ended: false };
+      left.current = to;
+      // Ended when the board says so: in a hidden tab no frame comes while the clock runs on.
+      void instance.current
+        .setViewport(
+          found.view,
+          // Linear: the smooth path zooms out on the way.
+          { duration, interpolate: "linear" },
+        )
+        .then(() => {
+          to.ended = true;
+        });
     };
     // The first view, and a pane of another size, take their place at once. So does a font or a dock
     // of another size, unless a card is in the person's hands.
@@ -196,7 +232,8 @@ export function RunFrame({
     const timer = setTimeout(() => {
       stop = whenHandsFree(dom, GLIDE_AFTER_MS, () => {
         waiting.current = null;
-        show(reduced() ? 0 : GLIDE_MS);
+        // A hidden tab takes its place at once: it draws no frame to glide with.
+        show(reduced() || dom.ownerDocument.hidden ? 0 : GLIDE_MS);
       });
     }, GLIDE_AFTER_MS);
     waiting.current = {

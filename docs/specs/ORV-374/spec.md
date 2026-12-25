@@ -32,7 +32,7 @@ The owner's direction of 2026-12-24: every result after the form comes out as a 
 
 ## Bounds
 
-- Design: `docs/specs/ORV-368/design.md`. Tech: `docs/specs/ORV-368/tech.md` sections 3, 8 and 12 (tasks T5 and T6), and the rows of section 13 that name a screen or a hook.
+- Design: `docs/specs/ORV-368/design.md`, and `design.md` here for what D19 to D39 add. Tech: `docs/specs/ORV-368/tech.md` sections 3, 8 and 12 (tasks T5 and T6), and the rows of section 13 that name a screen or a hook.
 - The page keeps no list of its own: it reads `view.run` and calls the two actions of ORV-368.
 - The run is turned on by the last task only, when the form sends that the cost was shown.
 - Text in Thai and English together, from the string files. No middle dot and no long dash.
@@ -78,7 +78,7 @@ Four readers went through the finished code before its review, and a second one 
 **What a person can do on a node**
 
 - **D27. While AI makes a node, only its AI button waits.** Write, describe, save, cancel and skip work: the server takes the answer, and a saved answer wins (row 6). (PAGE-3, W10, F6)
-- **D28. A paid draft is offered only where its result can be seen and used.** On a core idea the person has answered and that is out of date, the new ideas stand under the answer, each with "ใช้แบบนี้" / "Use this one", once the draft rests on what holds now. A personality the person has answered is never drafted again for money, because the job takes it as settled. (W1, P1, F1; drawn)
+- **D28. A paid draft is offered only where its result can be seen and used.** On a core idea the person has answered and that is out of date, the new ideas stand under the answer, each with "ใช้ข้อนี้" / "Use this one", once the draft rests on what holds now. A personality the person has answered is never drafted again for money, because the job takes it as settled. (W1, P1, F1; drawn)
 - **D29. "Still right" is one free press.** An answer of the person's own that is out of date has a button that keeps it as it is, which stores the same words with what they rest on now. Saving the same words in the editor does the same, and the editor closes. (W4, P2; drawn)
 - **D30. Typed words over an older draft can be saved** when a newer draft has landed meanwhile: the server reads the draft that the entry names, so the label stays "edited by you". (P3)
 
@@ -92,6 +92,8 @@ Four readers went through the finished code before its review, and a second one 
 - **D36. Three lines name only what the screen holds** (W8), and a pressed AI button stays until its step ends, then hands the focus on. (P9)
 - **D37. The camera leaves a person's view alone,** however they moved it: before it glides it compares the view with the one it set. (P10)
 - **D38. No card grows over the next label:** the tile of the next step takes the draft's place on an out of date core idea too, and a draft with unsaved words is cut as an answer is. (F3)
+
+- **D39. One round has one price everywhere:** the logo's body rounds up as the slot, the alert and the offer do. (`design.md`, section 10)
 
 Three of these change code that came with ORV-368. Its pull request is approved and stays as it is, so they are built and reviewed here: the time of a used-up budget (`run.ts`), the pick on an out of date answer (`view.ts`), and the draft read by its id (`packages/auth/src/foundation.ts`).
 
@@ -109,7 +111,7 @@ Any rule, table, action or prompt; the three colours, the logo in the brand's co
 
 ## Changelog
 
-- v6 (2026-12-25): D19 to D38, from the early read of the finished code. No row changed.
+- v6 (2026-12-25): D19 to D39, from the early read of the finished code; words and look in `design.md`. No row changed.
 - v5 (2026-12-25): D16 to D18, and D2 also covers the used-up budget. Merged with the last round of ORV-373. No row changed.
 - v4 (2026-12-25): what the visual sign-off changed, D13 to D15. Row 7 says when the offer to try again comes.
 - v3 (2026-12-24): D9 to D12, taken while building the board. No row changed.

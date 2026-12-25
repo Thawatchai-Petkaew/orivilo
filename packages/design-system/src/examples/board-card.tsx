@@ -123,7 +123,7 @@ function Scales({ view, node, mark }: { view: BusinessView; node: Identity; mark
   const m = useMessages();
   const locale = useLocale();
   const identity = m.business.identity;
-  const loading = mark.kind === "making";
+  const loading = mark.kind === "making" && !mark.keeps;
   const given = node.person !== null || node.never !== null || node.axes !== null;
   const draft = given || !draftReplacesValue(mark) ? null : node.draft;
   if (!loading && !given && draft === null) return <Ask view={view} id={node.id} />;
@@ -216,7 +216,7 @@ function Worked({
 }): ReactNode {
   const m = useMessages();
   const locale = useLocale();
-  const loading = mark.kind === "making";
+  const loading = mark.kind === "making" && !mark.keeps;
   // A draft, and what AI drew that is out of date, is what stands on the node.
   const drafted = draftReplacesValue(mark);
   const ask = <Ask view={view} id={node.id} />;
@@ -326,7 +326,7 @@ function Worked({
 function Positioning({ view, mark }: { view: BusinessView; mark: NodeMark }) {
   const m = useMessages();
   const locale = useLocale();
-  if (mark.kind === "making") return <NodeStatement text="" loading />;
+  if (mark.kind === "making" && !mark.keeps) return <NodeStatement text="" loading />;
   const option = view.positioning.options?.items[0]?.statement;
   const agreed = view.positioning.statement?.text;
   const text = draftReplacesValue(mark) ? (option ?? agreed) : agreed;
