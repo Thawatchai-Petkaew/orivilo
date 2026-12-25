@@ -71,11 +71,13 @@ async function make(file: Uint8Array): Promise<MadePicture> {
   }
 }
 
-let last: Promise<unknown> = Promise.resolve();
+let last = Promise.resolve();
 
 /** One picture at a time in one server instance: a large one takes about 500 MB while it is drawn. */
 export function makePicture(file: Uint8Array): Promise<MadePicture> {
   const made = last.then(() => make(file));
-  last = made.catch(() => undefined);
+  // The next one starts after this one ends, however it ends, and nothing here holds on to its bytes.
+  const done = () => undefined;
+  last = made.then(done, done);
   return made;
 }
