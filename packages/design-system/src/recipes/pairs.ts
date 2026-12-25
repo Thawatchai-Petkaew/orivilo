@@ -1850,42 +1850,31 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     bg: "input.bg",
     floor: UI,
   },
-  // ORV-369: the panel variant draws no ground of its own, and in the step dialog it lies on
-  // `dialog.bg`. In a card it lies on `card.bg`, which reads `surface.card` as `chat.bg` does.
-  { recipe: "chat", slot: "panel text in a dialog", fg: "chat.fg", bg: "dialog.bg", floor: TEXT },
+  // ORV-385: the box's field has no ground of its own, so its placeholder lies on the card, as a
+  // starter's words do. The chip's picture, and on the button that opens a folded chat the number, the
+  // bead of a new answer and the triangle of a failure.
+  { recipe: "chat", slot: "box placeholder", fg: "input.placeholder", bg: "chat.bg", floor: TEXT },
+  { recipe: "chat", slot: "box starter", fg: "button.secondary.fg", bg: "chat.bg", floor: TEXT },
   {
     recipe: "chat",
-    slot: "panel muted in a dialog",
+    slot: "box folded number",
     fg: "chat.muted-fg",
-    bg: "dialog.bg",
+    bg: "button.secondary.bg",
     floor: TEXT,
   },
+  { recipe: "chat", slot: "box chip picture", fg: "chat.muted-fg", bg: "tag.bg", floor: UI },
   {
     recipe: "chat",
-    slot: "panel streaming in a dialog",
-    fg: "chat.streaming-fg",
-    bg: "dialog.bg",
-    floor: TEXT,
-  },
-  {
-    recipe: "chat",
-    slot: "panel failed in a dialog",
-    fg: "chat.failed-fg",
-    bg: "dialog.bg",
-    floor: TEXT,
-  },
-  {
-    recipe: "chat",
-    slot: "panel transcript focus in a dialog",
-    fg: "ds:focus.ring",
-    bg: "dialog.bg",
+    slot: "box new answer bead",
+    fg: "ds:feedback.info.fg",
+    bg: "button.secondary.bg",
     floor: UI,
   },
   {
     recipe: "chat",
-    slot: "panel composer focus in a dialog",
-    fg: "input.border-focus",
-    bg: "dialog.bg",
+    slot: "box failure mark",
+    fg: "chat.failed-fg",
+    bg: "button.secondary.bg",
     floor: UI,
   },
   // Slice C: the gone chip's caution mark. The picker's text pairs are the `menu` ones (it reads
