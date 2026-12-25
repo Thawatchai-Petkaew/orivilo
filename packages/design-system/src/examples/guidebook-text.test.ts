@@ -183,4 +183,24 @@ describe.each(LOCALES)("the colour item in %s", (locale) => {
     expect(own).not.toContain('data-field="signature"');
     expect(own).not.toContain(familyOnly);
   });
+
+  // An own colour with the personality skipped or only drafted: the rules decide nothing.
+  it("asks for no personality under an own colour, and shows no signature field", () => {
+    const view = ownColour(locale);
+    const noDecision = {
+      ...view,
+      foundation: view.foundation.map((n) =>
+        n.id === "color"
+          ? {
+              ...n,
+              needsPersonality: true,
+              decisions: { signature: null, neutral: null, canvas: null },
+            }
+          : n,
+      ),
+    };
+    const own = item(render(noDecision));
+    expect(own).not.toContain('data-field="signature"');
+    expect(own).not.toContain(messagesFor(locale).business.color.needsPersonality);
+  });
 });

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { contrastRatio } from "../measures/page";
 import { AI_MODELS } from "../openrouter";
+import { keptOffers } from "./brand-color";
 import {
   checkColorDraftAgainst,
   COLOR_ANSWER_JSON_SCHEMA,
@@ -107,7 +109,7 @@ describe("the job", () => {
   it("is pinned, named and bounded", () => {
     expect(COLOR_DRAFT_JOB).toBe("color-draft");
     expect(COLOR_DRAFT_MODEL).toBe(AI_MODELS["color-draft"]);
-    expect(COLOR_PROMPT_VERSION).toBe("color-prompt-3");
+    expect(COLOR_PROMPT_VERSION).toBe("color-prompt-4");
     expect(COLOR_DRAFT_ADAPTER).toEqual({ id: "color-draft", version: "1" });
     expect(COLOR_DRAFT_MAX_TOKENS).toBe(4500);
     expect(COLOR_DRAFT_TIMEOUT_MS).toBe(45_000);
@@ -140,7 +142,8 @@ describe("the job", () => {
       "light blue",
       "violet",
       "pink",
-      "3.4 to 1",
+      "3.4 to 3.8 to 1",
+      "at least 4.7 to 1",
       "pastel",
       "`quote`",
       "that colour",
@@ -154,9 +157,11 @@ describe("the job", () => {
     expect(COLOR_SYSTEM_PROMPT).not.toMatch(/[·—]/);
   });
 
-  // The rules of `color-prompt-3` (tech notes section 2), one sentence each.
+  // The rules of `color-prompt-4` (tech notes section 2), one sentence each.
   it.each([
-    "Each colour stands out on a white page: at least 3.4 to 1 against white.",
+    "Each colour stands out on a white page and text can be read on it:",
+    "either clear, 3.4 to 3.8 to 1 against white, or deep, at least 4.7 to 1.",
+    "Never between the two.",
     "Never pale, pastel, black, white or grey.",
     "How vivid and how deep a colour is follows the personality:",
     "a playful or bold brand takes clear, full colours;",
@@ -175,12 +180,24 @@ describe("the job", () => {
     'Never write "these words", and never leave the thing unnamed.',
     "Never give a person, a thing, a place or a service a colour it does not have, and never say that the brand uses or has a colour unless the owner wrote it.",
     "Name no other object, place, feeling or meaning, and say nothing about text or reading.",
-    "When the owner names a colour, one offer is that colour, as deep as standing out on a white page needs.",
+    "When the owner names a colour, one offer is that colour, on the deep side.",
     "`name` is what a customer would call the colour on seeing it, with the everyday colour word in it, as light or as dark as the hex shows.",
     "Never another brand's name, a paint name or an ink code.",
     "Never say what a colour does to people, what it means in a culture, or that it sells. Add no claim the answers do not make.",
   ])("says: %s", (line) => {
     expect(COLOR_SYSTEM_PROMPT).toContain(line);
+  });
+
+  // The two ranges of the prompt are a promise about `colour-offer-1`: a colour inside one is shown.
+  it("asks only for ranges the checks keep, and for none of the colours no ink reads on", () => {
+    const steps = Array.from({ length: 16 }, (_, i) => (i * 17).toString(16).padStart(2, "0"));
+    const grid = steps.flatMap((r) => steps.flatMap((g) => steps.map((b) => `${r}${g}${b}`)));
+    const failed = grid.filter((value) => {
+      const white = contrastRatio("FFFFFF", value);
+      const asked = (white >= 3.4 && white <= 3.8) || white >= 4.7;
+      return asked && keptOffers([{ hex: `#${value.toUpperCase()}` }]).kept.length === 0;
+    });
+    expect(failed).toEqual([]);
   });
 
   it("no longer asks for white text, and shows no hex as an example", () => {
@@ -281,7 +298,7 @@ describe("five in, three out", () => {
       intakeId: "intake-1",
       modelId: MODEL,
       adapter: { id: "color-draft", version: "1" },
-      promptVersion: "color-prompt-3",
+      promptVersion: "color-prompt-4",
       options: ["#2F6B4F", "#A65A3A", "#2E3A87"].map((hex) => ({
         hex,
         name: "leaf green",

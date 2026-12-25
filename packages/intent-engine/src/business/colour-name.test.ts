@@ -224,6 +224,12 @@ describe("the bounds of the words", () => {
     ["#E61AE6", "magenta"], // hue 300, mid, chroma 0.800
     ["#BD4A10", "brown"], // hue 20, lightness 0.40, chroma 0.678
     ["#BE4A10", "orange"], // hue 20, lightness 0.40, chroma 0.682
+    ["#BF6627", "orange"], // hue 24.9, lightness 0.451
+    ["#BE6627", "brown"], // hue 25.0, lightness 0.449
+    ["#C700F0", "purple"], // hue 289.75, mid, vivid
+    ["#C900F0", "magenta"], // hue 290.25, mid, vivid
+    ["#C832B0", "purple"], // hue 309.6, mid
+    ["#C832AE", "magenta"], // hue 310.4, mid
   ])("reads %s as %s", (hex, word) => {
     expect(logoColourNameOf(hex)).toBe(word);
   });

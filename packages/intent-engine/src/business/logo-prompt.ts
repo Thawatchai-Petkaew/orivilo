@@ -30,7 +30,10 @@ function partsOf(hex: string) {
   return { hue, lightness: (max + min) / 510, chroma: delta / 255 };
 }
 
-/** The word with no tone in front of it, for the hues that read the same at every chroma. */
+/**
+ * The word with no tone in front of it. Only between hue 290 and 310 at mid depth does it depend on
+ * the chroma.
+ */
 function baseWordOf(hue: number, depth: Depth, chroma: number): string {
   // A deep crimson reads red from further round the wheel: wine, maroon. From a lightness of 0.45
   // these hues never get here up to 345, since they are pink by then.

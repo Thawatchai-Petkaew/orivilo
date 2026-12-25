@@ -983,7 +983,12 @@ function colorNodeOf(state: FoundationState, drafts: ColourDrafts): FoundationAr
         ? null
         : byOf(draftId === null ? undefined : { id: draftId, as: "picked" }, drafts.models),
     signatureOpen: blocked || another ? null : outcome.signatureOpen,
-    needsPersonality: !blocked && outcome.asks.includes("identity-frame"),
+    // Asked only after an entry, which is a skip: a given colour unblocks the node before the
+    // personality is answered, and a drafted one is not to be described again (ORV-363).
+    needsPersonality:
+      !blocked &&
+      state.newest["identity-frame"] !== null &&
+      outcome.asks.includes("identity-frame"),
     notDecided: outcome.notDecided,
     // No given personality gives no role, no failed check and no gate, so a blocked colour holds none; its checks, not run, are left out.
     gated: !another && outcome.gated,
@@ -1241,6 +1246,9 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
     },
     kept,
     never,
+    byRules: new Set(
+      all.flatMap((n) => (n.id === "color" && n.standing.by === "rules" ? [n.id] : [])),
+    ),
   };
   const shown = withOffered(withNodes, input);
   return saved.run === undefined ? shown : { ...shown, run: runViewOf(input) };
