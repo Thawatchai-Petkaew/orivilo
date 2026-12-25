@@ -184,6 +184,13 @@ export {
   MINIMAP_FROM,
 } from "./canvas-board/CanvasBoard";
 export {
+  placeBoard,
+  type Placed,
+  type PlaceInput,
+  type PlaceNode,
+  type Way,
+} from "./canvas-board/place";
+export {
   type BoardContextValue,
   type BoardTool,
   type JumpOptions,
