@@ -945,7 +945,7 @@ export const en: Messages = {
         weight: "The same weight in both scripts",
         weightNote: "Bold beside bold, regular beside regular.",
         marks: "Room for Thai marks",
-        marksNote: "Line height 1.42 in headings, 1.7 in reading text.",
+        marksNote: "Line height 1.47 in headings, 1.7 in reading text.",
         two: "Two weights",
         twoNote: "Headings bold, reading text regular.",
         lines: "Line height",

@@ -154,6 +154,14 @@ Values the record gained for the screens:
 - **Room:** a large text may run 5.5% past its box (`.big` in `book.css`), so letters a browser draws wider add no line.
 - **Not held** with letters 5% wider than here: on page 19 the ratio touches the sample letters, page 6 can clip a name in the ring, and a numeral of 128 px over a glow reads 4.2.
 
+## After the second review (ORV-361-review-2) and the run on Linux
+
+- **Line heights** follow the fonts' own measures; `design.md` section 8 lists each. `brand-book-lines.test.ts` holds them without a browser, with the hashes of the four Thai font files.
+- **Ring:** `BookRing.labels[].line` is new, the distance between the lines of a label (17, or 26 with a Thai name).
+- **English:** `book-fit-1` counts a large English line at .945 of its box, the row of words too; `.big` runs past its box only in Thai.
+- **The audit** paints a marked `tspan`, and counts a cut from below as said only on a `-webkit-box` with a line clamp.
+- **Not seen on Linux.** Run here with every letter spaced .03 em wider and every mark's ink 1 px taller each way: one finding stays, the numeral "02" of the logo opener on a phone reads 4.31 to 1. This does not show Linux's own hinting or line breaks.
+
 ## Impact
 
 - Version 3: `BookRun.line` and `BookText.high` are new, `BookTypeSize.cut` is gone, `value.nameFits` of `colourRules` is new, `bookCloseOf`, `bookFitsIn`, `bookSetLinesOf` are new exports, and `BOOK_SMALL_WORDS` left the engine index with `thai-keep-1` (no app or package imported it; the new set of 38 is in `thai-phrases.ts`). Sizes and lines of Thai change everywhere, the older book included: page 4.2 of v1 now cuts the tea brand's third text at three lines.

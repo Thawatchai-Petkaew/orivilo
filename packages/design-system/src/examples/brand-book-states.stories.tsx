@@ -5,13 +5,16 @@ import { LocaleProvider } from "../i18n/LocaleProvider";
 import type { Locale } from "../i18n/locale";
 import { atWindow } from "../testing/window";
 import { inVitest } from "../testing/visual-asserts";
-import { expectPagesRead, type Form } from "./brand-book-audit";
+import { expectPagesRead, findingsOf, type Form } from "./brand-book-audit";
 import {
   type BookFixture,
   brandFixture,
   CLINIC,
   LATIN_ALONE,
+  LONG_IDEA_ENGLISH,
   LONG_NAME,
+  MARKED_NAME,
+  NAME_IN_IDEA,
   NIGHT,
   NO_BRIEF,
   NO_SPACES,
@@ -593,3 +596,95 @@ export const SingleMeasures = audit(
     await expect(Math.round(caution.top - bar.top - bar.height)).toBe(8);
   },
 );
+
+/** A name full of Thai marks, on every page that shows it, under a pale main colour. */
+export const MarkedNameFront = audit(
+  MARKED_NAME,
+  ["cover", "contents", "brandOpener", "idea", "name", "market"],
+  "th",
+  "sheet",
+);
+export const MarkedNameBrand = audit(
+  MARKED_NAME,
+  ["positioning", "audience", "personality", "logoOpener", "logoIdea", "primary"],
+  "th",
+  "sheet",
+);
+export const MarkedNameLogo = audit(
+  MARKED_NAME,
+  ["grounds", "doNot", "history", "colourOpener", "colours", "why"],
+  "th",
+  "sheet",
+);
+export const MarkedNameColour = audit(
+  MARKED_NAME,
+  ["reads", "onDark", "colourRules", "typefaces", "typeSizes", "thaiLatin", "notTested"],
+  "th",
+  "sheet",
+);
+export const MarkedNamePhone = audit(MARKED_NAME, ["cover", "colours", "onDark"], "th", "phone");
+
+/** English large text keeps to its box: no last letter is cut at the edge of the page. */
+export const LongIdeaEnglish = audit(LONG_IDEA_ENGLISH, ["idea", "thaiLatin"], "en", "sheet");
+export const NameInIdeaEnglish = audit(NAME_IN_IDEA, ["idea", "thaiLatin"], "en", "sheet");
+/** On a phone the name breaks between its two words and is not cut. */
+export const NameInIdeaPhone = audit(NAME_IN_IDEA, ["typeSizes"], "en", "phone");
+
+/** The audit of one page as it stands after `change`, in a window that holds it. */
+const findingsAfter = async (page: HTMLElement, change: () => void) => {
+  let found: string[] = [];
+  await atWindow(1320, 900, async () => {
+    change();
+    found = await findingsOf(page, "sheet");
+  });
+  return found.join("; ");
+};
+
+/** Two labels of the competitor ring that meet by 2 px are a finding. */
+export const RingLabelsMeeting: Story = {
+  ...audit(TEA, ["market"], "th", "sheet"),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    if (!inVitest) return;
+    const page = sheetIn(canvasElement, "market");
+    const found = await findingsAfter(page, () => {
+      const lines = [...page.querySelectorAll<SVGTSpanElement>("[data-book-label] tspan")];
+      const [a, b] = [held(lines[0]), held(lines[1])];
+      const label = held(a.parentElement) as unknown as SVGTextElement;
+      const scale = held(label.getScreenCTM()).a;
+      // The capitals of Inter are .727 of the size; the second line starts 2 px inside them.
+      const capitals = 0.727 * parseFloat(getComputedStyle(label).fontSize);
+      const top = 40;
+      for (const [line, y, text] of [
+        [a, top, "HHHHHH"],
+        [b, top + capitals - 2 / scale, "EEEEEE"],
+      ] as const) {
+        line.textContent = text;
+        line.setAttribute("x", "-40");
+        line.setAttribute("dy", "0");
+        line.setAttribute("y", String(y));
+        held(line.parentElement).setAttribute("text-anchor", "start");
+      }
+    });
+    await expect(found).toMatch(/"(HHHHHH|EEEEEE)" stands on "(HHHHHH|EEEEEE)"/);
+  },
+};
+
+/** A cut counts as said only where the clamp is at work: another box draws no ellipsis. */
+export const CutWithNoClamp: Story = {
+  ...audit(TEA, ["cover"], "th", "sheet"),
+  play: async ({ canvasElement }) => {
+    await document.fonts.ready;
+    if (!inVitest) return;
+    const page = sheetIn(canvasElement, "cover");
+    const found = await findingsAfter(page, () => {
+      const cut = document.createElement("p");
+      cut.className = "at t18 cut";
+      cut.setAttribute("data-book-cut", "");
+      cut.style.cssText = "--bk-x:51;--bk-y:300;--bk-w:300;--bk-n:1;display:block;height:31px";
+      cut.textContent = "one line of words that runs on to a second line and is then lost";
+      page.append(cut);
+    });
+    await expect(found).toMatch(/"one line of words that runs " is cut with no sign/);
+  },
+};

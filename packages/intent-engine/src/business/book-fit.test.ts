@@ -514,9 +514,9 @@ describe("book-lead-1", () => {
     ["ญาติใคร", 1.22],
     // A tone mark on a vowel: 1.11 up.
     ["ที่นี่", 1.2],
-    ["ที่บ้านคุณ", 1.42],
+    ["ที่บ้านคุณ", 1.47],
     ["น้ำ", 1.2],
-    ["น้ำพุ", 1.42],
+    ["น้ำพุ", 1.47],
   ])("sets %s at %s", (text, lead) => {
     expect(bookLeadOf(text)).toBe(lead);
   });
@@ -905,7 +905,8 @@ describe("the pieces a line may end between", () => {
 
   it("does not count the space after the last word of a line", () => {
     const set = bookSetIn("aaaa aaaa aaaa aaaa", {
-      ...room(widthOf(bookWidthOf("aaaa aaaa", "heading") + 0.05)),
+      // Large English is counted a line shorter than Thai, which `widthOf` allows for.
+      ...room(widthOf((bookWidthOf("aaaa aaaa", "heading") * 0.985) / 0.945 + 0.05)),
       height: 2.5 * 100 * 1.12,
     });
     expect(set.size).toBe(100);
@@ -921,7 +922,8 @@ describe("S2: the size of a row of words", () => {
         for (let c = 2; c <= 11; c += 1) {
           const typed = [a, b, c, 9].map((n) => "i".repeat(n * 2));
           const total = typed.reduce((sum, p) => sum + bookWidthOf(p, "heading"), 0);
-          const size = STEPS.find((step) => (total + 0.5 * 3) * step <= 1178);
+          // A little short of the 1178 of the page, for a system that draws letters wider.
+          const size = STEPS.find((step) => (total + 0.5 * 3) * step <= 1178 * 0.945);
           expect(bookWordRow(typed.join(", "))?.[0]?.size).toBe(size);
         }
       }
@@ -949,9 +951,9 @@ describe("the typed name of the page of don'ts", () => {
     expect(box).toMatchObject({ phoneSteps: [17, 15, 13], phoneHeight: 84, phoneWidth: 124 });
   });
 
-  it("is measured in the reading face, 1.5 apart", () => {
-    expect(box).toMatchObject({ face: "reading", lead: 1.5 });
-    expect(bookSetIn("ชา", box, "ชา").leading).toBe(1.5);
+  it("is measured in the reading face, 1.8 apart", () => {
+    expect(box).toMatchObject({ face: "reading", lead: 1.8 });
+    expect(bookSetIn("ชา", box, "ชา").leading).toBe(1.8);
   });
 });
 
