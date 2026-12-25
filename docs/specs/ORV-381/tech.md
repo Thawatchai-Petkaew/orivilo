@@ -358,7 +358,6 @@ For the review of PR B: point 1 widens to a claim of the run in a round the pers
 ## 17. Documents that change with PR S
 
 - `docs/specs/ORV-285/tech.md`: D4 and lines 28, 109, 247, 415, 463, 506.
-- `docs/specs/ORV-291/tech.md:564` (T39).
 - `docs/specs/ORV-368/tech.md:56` and section 15, "drafting positioning again for the same answers".
 - `docs/specs/ORV-369/tech.md`, section 12, its last point.
 - `docs/context/comfyui-canvas-reference.md:37`, on `claude/project-thread-xjnrtr`.
