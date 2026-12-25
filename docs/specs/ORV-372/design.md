@@ -95,13 +95,15 @@ Each goes into the catalog entry and a story in the same PR. `edit` and `present
 
 ## 7. Where this leaves the prototype, and why
 
-| In the prototype                                              | Here                                                        | Why                                                                                     |
-| ------------------------------------------------------------- | ----------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| A card that cannot take the link is at 32 %, whole            | Its content at 60 %, its ground solid                       | At 32 % nobody can read it, and the lines behind show through                           |
-| Colour lights up                                              | It does not                                                 | Its request already reads everything a link could bring (tech notes, section 2)         |
-| The line being drawn goes under the cards                     | Above them                                                  | Its end is where the person looks                                                       |
-| A cross alone, always at the middle of the line               | The words with it, at the first place that is clear         | Row 3 of the card. At the middle it often lies behind a card, where nobody can reach it |
-| The person's link has dashes of 7 and 5, in its kind's colour | Dashes of 14 and 6, in the colour of a line that stands out | `reference` has 6 and 5 in our catalog, with a meaning of its own                       |
+The live version (since 2026-12-25 08:42) follows version 2 of the spec: colour takes no link, a card that can take one says so, and the person's link carries its words and the cross in one pill. This still differs:
+
+| In the prototype                                                                         | Here                                                        | Why                                                                          |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| A card that cannot take the link is at 32 %, whole                                       | Its content at 60 %, its ground solid                       | At 32 % nobody can read it, and the lines behind show through                |
+| The line being drawn goes under the cards                                                | Above them                                                  | Its end is where the person looks                                            |
+| The pill always stands at the middle of the line                                         | At the first place that is clear (section 2)                | At the middle it often lies behind a card, where nobody can read or reach it |
+| The person's link has dashes of 7 and 5, in its kind's colour                            | Dashes of 14 and 6, in the colour of a line that stands out | `reference` has 6 and 5 in our catalog, with a meaning of its own            |
+| Dropped on the empty board where no node takes the link: the reason of the nearer target | "No node can take a link from {source} yet."                | The person aimed at no node, so a reason that names one would puzzle         |
 
 ## 8. The visual check
 
