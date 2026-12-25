@@ -44,6 +44,32 @@ export function useDockCover(dom: HTMLElement | null, ready: boolean): number {
 }
 
 /**
+ * A person is in the middle of something on a card: a card's menu is open, or a card or a control of
+ * one holds the key focus. The board never moves by itself then (ORV-380).
+ */
+export function cardInHand(dom: HTMLElement): boolean {
+  if (document.querySelector("[data-node-menu]") !== null) return true;
+  const held = document.activeElement;
+  return (
+    held !== null &&
+    dom.contains(held) &&
+    held.closest(".react-flow__node") !== null &&
+    held.matches(":focus-visible")
+  );
+}
+
+/** Runs `move` once no card is in hand, looking again every `wait` ms; the stop is returned. */
+export function whenHandsFree(dom: HTMLElement, wait: number, move: () => void): () => void {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const look = () => {
+    if (cardInHand(dom)) timer = setTimeout(look, wait);
+    else move();
+  };
+  look();
+  return () => clearTimeout(timer);
+}
+
+/**
  * The first view (`firstView` of `board-view.ts`, ORV-379 design section 5), from the boxes as they
  * are measured now, in the pane less its padding and the dock. `all` says that it shows every card.
  */

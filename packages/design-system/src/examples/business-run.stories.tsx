@@ -154,7 +154,8 @@ const seen = (root: ParentNode, id: string) => {
 
 /**
  * No card's title is cut while the run is on (design D1): near, the header's name is no wider than
- * its box; from far, the name over the card shows.
+ * its box; from far, the name over the card shows. A far name may be cut: it ends before the next
+ * column with an ellipsis (ORV-380 design section 3), and the card's own name says it whole.
  */
 async function noCutTitles(root: HTMLElement) {
   const far = root.querySelector(".ds-board")?.hasAttribute("data-far") ?? false;
@@ -286,7 +287,56 @@ async function donePlay(root: HTMLElement, m: Messages) {
     name: fill(m.business.next.open, { node: nodeTitle(m, "positioning") }),
   });
   await expect(open).toBeVisible();
+  // R6: the card's own button holds its card, the seen words first.
+  const action = card(root, "positioning").querySelector<HTMLElement>(".ds-node__act");
+  await expect(action).toHaveAccessibleName(
+    fill(m.node.actionName, {
+      action: textOf(action as HTMLElement),
+      title: nodeTitle(m, "positioning"),
+    }),
+  );
+  await expect(card(root, "positioning")).toHaveAccessibleName(
+    new RegExp(`, ${m.graph.nodeTurnLabel.split(", ").at(-1)}$`),
+  );
 }
+
+/** F1: at the end of a run the card whose turn it is stands whole beside the brand. */
+const endHolds = async (root: HTMLElement) => {
+  for (const [width, height] of [
+    [1440, 900],
+    [1280, 800],
+  ] as const) {
+    await atWindow(width, height, async () => {
+      await waitFor(async () => {
+        for (const id of ["positioning", "core-idea", "logo-mark", "color", "typography"])
+          await expect(seen(root, id), `${id} is whole at ${width}`).toBe(true);
+      });
+    });
+  }
+};
+
+export const DoneHoldsTheTurn: Story = {
+  args: { moment: "done" },
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement);
+    await endHolds(canvasElement);
+  },
+};
+
+/** The same when the run ends while the person watches: the view glides to it. */
+export const LiveRunEndsOnTheTurn: Story = {
+  args: { moment: "logo", then: ["done"] },
+  play: async ({ canvasElement }) => {
+    await atWindow(1440, 900, async () => {
+      await ready(canvasElement);
+      await framed(canvasElement);
+      await advance(canvasElement);
+      await waitFor(() => expect(seen(canvasElement, "positioning")).toBe(true), {
+        timeout: 4_000,
+      });
+    });
+  },
+};
 
 export const Done: Story = {
   args: { moment: "done" },
@@ -567,6 +617,63 @@ export const TheMapsButtonIsNoMove: Story = {
       await advance(canvasElement);
       await waitFor(() => expect(viewport(canvasElement)).not.toBe(first), { timeout: 4_000 });
     });
+  },
+};
+
+// ----- the board never moves by itself under a person's hands (ORV-380 R1) -----
+
+const glided = () => new Promise((done) => setTimeout(done, GLIDE_AFTER_MS + GLIDE_MS + 200));
+
+/** The person takes hold of a card, the next step lands: the view stays until they let go. */
+async function handsPlay(
+  root: HTMLElement,
+  take: (held: HTMLElement) => Promise<void>,
+  letGo: () => Promise<void>,
+) {
+  await atWindow(1280, 800, async () => {
+    await ready(root);
+    await framed(root);
+    const next = root.querySelector<HTMLElement>("[data-advance]") as HTMLElement;
+    await take(card(root, "positioning"));
+    const theirs = viewport(root);
+    // Pressed by script: the run moves on its own and takes neither the menu nor the focus.
+    next.click();
+    await glided();
+    await expect(viewport(root)).toBe(theirs);
+    await letGo();
+    await waitFor(() => expect(viewport(root)).not.toBe(theirs), { timeout: 4_000 });
+  });
+}
+
+export const AnOpenMenuHoldsTheView: Story = {
+  args: { moment: "start", then: ["brand"] },
+  play: async ({ canvasElement }) => {
+    await handsPlay(
+      canvasElement,
+      async (held) => {
+        await userEvent.click(held.querySelector(".ds-node__menu") as HTMLElement);
+        await waitFor(() => expect(document.querySelector("[data-node-menu]")).not.toBeNull());
+      },
+      async () => {
+        await userEvent.keyboard("{Escape}");
+        await waitFor(() => expect(document.querySelector("[data-node-menu]")).toBeNull());
+        (document.activeElement as HTMLElement).blur();
+      },
+    );
+  },
+};
+
+export const AFocusedCardHoldsTheView: Story = {
+  args: { moment: "start", then: ["brand"] },
+  play: async ({ canvasElement }) => {
+    await handsPlay(
+      canvasElement,
+      async (held) => {
+        held.focus({ focusVisible: true } as FocusOptions);
+        await expect(held.matches(":focus-visible")).toBe(true);
+      },
+      async () => (document.activeElement as HTMLElement).blur(),
+    );
   },
 };
 

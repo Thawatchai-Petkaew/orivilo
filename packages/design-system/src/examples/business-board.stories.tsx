@@ -507,7 +507,9 @@ async function expectBoard(
   await expect(nodes.map((n) => n.dataset["id"])).toEqual([...BOARD_NODES]);
   for (const id of BOARD_NODES) {
     const el = nodeEl(canvasElement, id);
-    await expect(el).toHaveAccessibleName(`${nodeNamed(m, id)}, ${headerWord(el)}`);
+    // Positioning is the next step on this board, so its name says it is the person's turn.
+    const turn = id === "positioning" ? `, ${m.graph.nodeTurnLabel.split(", ").at(-1)}` : "";
+    await expect(el).toHaveAccessibleName(`${nodeNamed(m, id)}, ${headerWord(el)}${turn}`);
     await expect(el).toHaveAttribute("aria-haspopup", "dialog");
     await expect(textOf(el.querySelector(".ds-node__name") as HTMLElement)).toBe(nodeTitle(m, id));
     await expect(getComputedStyle(el.querySelector(".ds-node") as Element).cursor).toBe("zoom-in");
@@ -3285,9 +3287,21 @@ async function waitsForPositioning(root: HTMLElement, m: Messages) {
 }
 
 // Rows 1, 2, 8, 9 and 13: the region in the states the plays read, in each language.
+/** ORV-380 F2: every empty tray keeps one inset, the colour and logo mark cards too. */
+async function emptyTraysAlike(root: HTMLElement) {
+  const trays = [...root.querySelectorAll('.ds-node[data-state="empty"] .ds-node__tray')];
+  const insets = trays.map((tray) => {
+    const { paddingInlineStart, paddingBlockStart } = getComputedStyle(tray);
+    return `${tray.closest(".react-flow__node")?.getAttribute("data-id")} ${paddingInlineStart} ${paddingBlockStart}`;
+  });
+  await expect(insets.some((line) => line.startsWith("color "))).toBe(true);
+  await expect(insets.filter((line) => !line.endsWith(" 16px 16px"))).toEqual([]);
+}
+
 export const NextN1: Story = nextStory("N1", "th", async (root, m) => {
   await nextPlay(root, m, "th", "N1");
   await waitsForPositioning(root, m);
+  await emptyTraysAlike(root);
 });
 export const NextN1English: Story = nextStory("N1", "en", async (root, m) => {
   await nextPlay(root, m, "en", "N1");
@@ -3908,6 +3922,11 @@ function namedCut(root: HTMLElement, m: Messages, id: string): string[] {
     within(root).getByRole("region", { name: m.business.board.label }).getBoundingClientRect(),
   );
   const card = cardWithLabel(nodeEl(root, id));
+  const dock = root.querySelector<HTMLElement>(".react-flow__panel.bottom");
+  const bar = dock === null ? null : edgesOf(dock.getBoundingClientRect());
+  const meets = (a: typeof card, b: typeof card) =>
+    Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 &&
+    Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
   const fitsAcross = card.right - card.left <= board.right - board.left - 64;
   const fitsDown = card.bottom - card.top <= board.bottom - board.top - 96;
   return [
@@ -3915,6 +3934,10 @@ function namedCut(root: HTMLElement, m: Messages, id: string): string[] {
     ...(card.top < board.top - 0.5 ? ["starts over the board"] : []),
     ...(fitsAcross && card.right > board.right + 0.5 ? ["ends right of the board"] : []),
     ...(fitsDown && card.bottom > board.bottom + 0.5 ? ["ends under the board"] : []),
+    // Under the zoom bar though it would fit above it (ORV-380 R5).
+    ...(bar !== null && card.bottom - card.top <= bar.top - board.top - 16 && meets(card, bar)
+      ? ["runs under the zoom bar"]
+      : []),
   ];
 }
 
@@ -3959,12 +3982,36 @@ export const FirstViewN1English: Story = firstViewStory("N1", "en");
 export const FirstViewN4: Story = firstViewStory("N4", "th");
 export const FirstViewN9: Story = firstViewStory("N9", "th", true);
 export const FirstViewN9English: Story = firstViewStory("N9", "en", true);
-export const FirstViewD1: Story = firstViewStory("D1", "th", true);
-export const FirstViewD1English: Story = firstViewStory("D1", "en", true);
-export const FirstViewD2: Story = firstViewStory("D2", "th", true);
-export const FirstViewD2English: Story = firstViewStory("D2", "en", true);
-export const FirstViewX1: Story = firstViewStory("X1", "th", true);
-export const FirstViewX1English: Story = firstViewStory("X1", "en", true);
+/**
+ * With no step next the brand is seen as a whole (ORV-380 R2): all six brand cards inside the board
+ * when wide, under 0.7 where they need it; a phone reads Colour.
+ */
+const wholeBrandStory = (id: NextFixtureId, locale: Locale) =>
+  nextStory(id, locale, async (root, m) => {
+    await boardReady(root);
+    for (const [width, height] of [
+      [1440, 900],
+      [1280, 800],
+    ] as const) {
+      await atWindow(width, height, async () => {
+        const cut = () =>
+          ["core-idea", "name", "color", "typography", "logo-type", "logo-mark"].flatMap((node) =>
+            namedCut(root, m, node).map((why) => `${node} ${why}`),
+          );
+        await waitFor(() => expect(cut(), `at ${width}`).toEqual([]));
+        await settled(root);
+        await expect(cut(), `at ${width}`).toEqual([]);
+        await expectCardsApart(root);
+      });
+    }
+    await atWindow(360, 740, () => expectReadView(root, m, "color"));
+  });
+export const FirstViewD1: Story = wholeBrandStory("D1", "th");
+export const FirstViewD1English: Story = wholeBrandStory("D1", "en");
+export const FirstViewD2: Story = wholeBrandStory("D2", "th");
+export const FirstViewD2English: Story = wholeBrandStory("D2", "en");
+export const FirstViewX1: Story = wholeBrandStory("X1", "th");
+export const FirstViewX1English: Story = wholeBrandStory("X1", "en");
 // A phone's N14: Typography alone, at the size it is read at.
 export const FirstViewN14: Story = firstViewStory("N14", "th");
 

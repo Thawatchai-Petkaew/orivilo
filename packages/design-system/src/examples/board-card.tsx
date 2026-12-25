@@ -163,7 +163,7 @@ function Picture({ kind, word }: { kind: "brand" | "symbol" | "name"; word: stri
         width="120"
         height="56"
         aria-hidden="true"
-        className="text-text-secondary"
+        className="text-text-primary"
       >
         {kind === "brand" ? (
           <rect
@@ -287,6 +287,11 @@ function Worked({
     case "color":
       if (loading || (drafted && node.carried !== null))
         return <NodeDraft view={view} id="color" mark={mark} />;
+      // Drafted with both families crowded: greys and a background, but no signature to show. The
+      // card says so, not only that it waits (ORV-380 R3).
+      // With a lineup given, a draft holds no signature for that one reason.
+      if (drafted && node.lineup !== null && node.drafted?.signature === null)
+        return <p className="text-body-sm text-text-secondary">{m.business.color.noSignature}</p>;
       return STRIP_PATHS.some((path) => node.roles[path] !== undefined) ? (
         <Panel aria-hidden="true">
           <Strip roles={node.roles} paths={STRIP_PATHS} mode="light" className="h-20" markFilled />

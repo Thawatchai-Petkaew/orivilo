@@ -589,6 +589,9 @@ const DRAFT_MARK_KEYS = ["business.logoMark.frame.draft", "business.logoMark.fra
 /** The reason of the logo type's stand-in (ORV-368 tech notes section 5, R6). */
 const STAND_IN_KEYS = ["business.logoType.because.book"];
 
+/** The Colour card with a draft and both families crowded (ORV-380 R3). */
+const NODE_CARD_KEYS = ["business.color.noSignature"];
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
@@ -602,6 +605,7 @@ describe("business catalog", () => {
           ...LOGO_LINES.map((row) => row.key),
           ...DRAFT_MARK_KEYS,
           ...STAND_IN_KEYS,
+          ...NODE_CARD_KEYS,
           ...PALETTE_KEYS,
           ...OWN_KEYS,
           ...LINEUP_CHANGE_KEYS,

@@ -1981,8 +1981,10 @@ async function expectStates(root: HTMLElement, words: FramedLang) {
     await expect(badge.scrollWidth).toBeLessThanOrEqual(badge.clientWidth);
     shapes.add((badge.querySelector("svg") as SVGElement).innerHTML);
     const wrapper = el.closest(".react-flow__node") as HTMLElement;
+    // The card whose turn it is says so at the end of its name (ORV-380 R6).
+    const turn = frame.action?.turn ? `, ${words === "th" ? "ถึงตาคุณ" : "your turn"}` : "";
     await expect(wrapper).toHaveAccessibleName(
-      `${t.titles.positioning}, ${words === "th" ? "ทิศทาง" : "direction"}, ${frame.word}`,
+      `${t.titles.positioning}, ${words === "th" ? "ทิศทาง" : "direction"}, ${frame.word}${turn}`,
     );
   }
   await expect(shapes.size).toBe(7);

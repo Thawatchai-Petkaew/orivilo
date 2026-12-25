@@ -5,15 +5,34 @@ import { LocaleProvider } from "../i18n/LocaleProvider";
 import type { Locale } from "../i18n/locale";
 import { fill, messagesFor } from "../i18n/messages/index";
 import { CardBody } from "./board-card";
+import { BRAND_DRAFTS, POSITIONING_DRAFTS, SAVED_AT } from "./business-fixtures";
+import { EVERY_CANDIDATE_CROWDED } from "./expression-fixtures";
+import { lineupEntry } from "./foundation-fixtures";
 import { nodeFrameFor, NodeSlot, nodeMarkOf, railMarkOf, type RunHeld } from "./node-mark";
 import type { NodeFrameOptions } from "./node-mark";
-import type { BusinessNodeId, BusinessView, FoundationNodeId } from "@orivilo/intent-engine";
+import {
+  type BusinessNodeId,
+  type BusinessView,
+  type FoundationNodeId,
+  INTAKE_VERSION,
+  toBusinessView,
+} from "@orivilo/intent-engine";
 import { blackRoundOf } from "./logo-mark-fixtures";
 import { runFixture, type RunMoment } from "./run-fixtures";
 
 /** ORV-374 rows 2, 3, 7, 8, 10, 11 as pieces (ORV-368 design sections 6 and 7). Sample data. */
 
 type NodeId = BusinessNodeId | FoundationNodeId;
+
+/** Sample answers, typed by hand: nobody gave them. */
+const runAnswers = {
+  idea: "a",
+  industry: "b",
+  customers: "c",
+  problem: "d",
+  competitors: "e",
+  value: "f",
+};
 
 const th = messagesFor("th");
 const en = messagesFor("en");
@@ -208,6 +227,40 @@ describe("CardBody: what a node's tray holds", () => {
   });
   it("arrives under data-card-rest, which the run's frame fades in", () => {
     expect(bodyHtml("done", "positioning")).toMatch(/^<div[^>]* data-card-rest=""/);
+  });
+});
+
+describe("the Colour card with both families crowded (ORV-380 R3)", () => {
+  const view = toBusinessView({
+    project: { id: "x", name: "Sample", createdAt: SAVED_AT },
+    intake: { version: INTAKE_VERSION, ...runAnswers },
+    positioning: {
+      intakeId: "i",
+      choice: null,
+      draft: { ...POSITIONING_DRAFTS.th, intakeId: "i" },
+    },
+    brandDraft: {
+      ...BRAND_DRAFTS.th,
+      intakeId: "i",
+      brand: {
+        ...BRAND_DRAFTS.th.brand,
+        on: { positioning: POSITIONING_DRAFTS.th.options[0]?.statement ?? "", personality: null },
+      },
+    },
+    foundation: [lineupEntry(EVERY_CANDIDATE_CROWDED)],
+  });
+
+  it("says that no signature colour is chosen, never only that it waits", () => {
+    const node = view.foundation.find((n) => n.id === "color");
+    expect(node?.id === "color" && node.drafted?.signature).toBeNull();
+    const body = html(createElement(CardBody, { id: "color", view, held: free }));
+    expect(body).toContain(th.business.color.noSignature);
+  });
+});
+
+describe("the drawing of a kind (ORV-380 F5)", () => {
+  it.each(["architecture", "logo-type"] as const)("%s is drawn in full ink", (id) => {
+    expect(bodyHtml("done", id)).toMatch(/<svg[^>]*class="text-text-primary"/);
   });
 });
 
@@ -423,7 +476,13 @@ describe("whose turn it is, and what an empty tray says", () => {
       round: { ...logo.round, drafts: [] },
     });
     const frame = frameFor(view, "logo-mark");
-    expect([frame.word, frame.action?.label]).toEqual([mark.notDrawn, mark.drawAgain]);
+    // One word goes with one mark: "Not drawn" is the failed state, with its reason (F6).
+    expect([frame.state, frame.word, frame.action?.label]).toEqual([
+      "failed",
+      mark.notDrawn,
+      mark.drawAgain,
+    ]);
+    expect(frame.reason).toBe(th.business.logoMark.errors.aiFailed);
   });
 
   it("promises no answer where the question is not asked yet", () => {

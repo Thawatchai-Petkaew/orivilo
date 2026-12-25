@@ -31,6 +31,7 @@ import {
 } from "./business-text";
 import { Strip } from "./color-view";
 import { nextColourLine } from "./logo-mark-text";
+import { logoStopLines } from "./logo-mark-text";
 import { DraftImage } from "./logo-mark-view";
 
 /**
@@ -398,7 +399,12 @@ function workedStands(
     case "awaitingChoice":
       // A round that gave no picture has nothing to pick: it is drawn again.
       if (found?.id === "logo-mark" && (found.round?.drafts.length ?? 0) === 0)
-        return { state: "empty", word: words.notDrawn, action: words.drawAgain };
+        return {
+          state: "failed",
+          word: words.notDrawn,
+          reason: logoStopLines(m, { kind: "failed" }).title,
+          action: words.drawAgain,
+        };
       return { state: "waiting", word: words.choose, action: words.openPick };
     case "notInVersion":
       return empty(m.business.state.notInVersion);

@@ -48,7 +48,8 @@ import {
   type FoundationEditor,
   FoundationNodeView,
 } from "./foundation-view";
-import { findView, useDockCover, useFontCount } from "./frame-view";
+import { findView, useDockCover, useFontCount, whenHandsFree } from "./frame-view";
+import { GLIDE_AFTER_MS } from "./run-frame";
 import { editorDone, savedAnswerOf } from "./foundation-parts";
 import { LOGO_IDLE, type LogoMarkControls } from "./logo-mark-view";
 import {
@@ -73,6 +74,7 @@ import {
   type RunHeld,
   standingOf,
   stepOfNode,
+  stepsUnderWay,
 } from "./node-mark";
 import { RunFrame, runPhaseOf } from "./run-frame";
 import { RunFailures, RunLine, runLineOf, RunOffer, RunRegion } from "./run-line";
@@ -748,6 +750,8 @@ function ReadyBoard({
             {runPhase !== null ? (
               <RunFrame
                 phase={runPhase}
+                step={step}
+                working={stepsUnderWay(view, heldNow).length > 0}
                 marks={marks}
                 theirs={moved}
                 mayMove={framing}
@@ -853,16 +857,29 @@ function FrameWhole({ step, graph }: { step: DraftedNextStep; graph: FrameGraph 
   // `ready` off and on again with the same sizes: the key tells that apart from a change that needs a
   // new first view, so the person's own pan and zoom stay (ORV-355 R-S3).
   const framedFor = useRef("");
+  const paneFor = useRef("");
+  const whole = step.kind !== "next";
   const key = [measured, width, height, narrow, idsKey, stepKey, fonts, cover].join("|");
   useEffect(() => {
     if (!ready || !initialized || !dom || width === 0 || height === 0) return;
     if (framedFor.current === key) return;
-    const frame = requestAnimationFrame(() => {
+    const pane = `${width}x${height}`;
+    const move = () => {
       framedFor.current = key;
-      const found = findView({ store, narrow, cover, ids: latest.current });
+      paneFor.current = pane;
+      const found = findView({ store, narrow, cover, ids: latest.current, end: whole });
       if (found !== null) void instance.current.setViewport(found.view, { duration: 0 });
+    };
+    let stop = () => {};
+    const frame = requestAnimationFrame(() => {
+      // A window of another size is framed at once; anything else waits for a card in hand.
+      if (paneFor.current !== pane) move();
+      else stop = whenHandsFree(dom, GLIDE_AFTER_MS, move);
     });
-    return () => cancelAnimationFrame(frame);
+    return () => {
+      cancelAnimationFrame(frame);
+      stop();
+    };
   }, [
     ready,
     initialized,
@@ -874,6 +891,7 @@ function FrameWhole({ step, graph }: { step: DraftedNextStep; graph: FrameGraph 
     narrow,
     idsKey,
     stepKey,
+    whole,
     fonts,
     cover,
     store,

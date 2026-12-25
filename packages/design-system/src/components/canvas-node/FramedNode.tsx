@@ -364,6 +364,8 @@ export function FramedNode({
                 size="sm"
                 variant={action.turn ? "primary" : "secondary"}
                 tabIndex={-1}
+                // The seen words first, then the card: a list of buttons tells them apart.
+                aria-label={fill(m.node.actionName, { action: action.label, title: data.title })}
                 // No `nopan`: a drag that starts here moves the board.
                 className="ds-node__act nodrag"
                 // A present board opens on the card's own click; an edit board does not.

@@ -188,7 +188,8 @@ export function nodeRuns(content: NodeContent): boolean {
 export function nodeLabel(content: NodeContent, locale: Locale = DEFAULT_LOCALE): string {
   const frame = nodeFrameOf(content);
   if (frame) {
-    return fill(messagesFor(locale).graph.nodeFrameLabel, {
+    const g = messagesFor(locale).graph;
+    return fill(frame.action?.turn ? g.nodeTurnLabel : g.nodeFrameLabel, {
       title: content.title,
       kind: pick(CANVAS_WORDS.node[content.kind], locale),
       state: frame.word,

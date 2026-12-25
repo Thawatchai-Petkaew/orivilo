@@ -3696,7 +3696,9 @@
   border-radius: var(--cmp-node-tray-radius);
   background: var(--cmp-node-tray-bg);
 }
-.ds-node[data-frame][data-pad="media"] .ds-node__tray {
+/* The 8 px inset is for pictures and swatches: a tray of words alone keeps 16 (ORV-380 F2). */
+.ds-node[data-frame][data-pad="media"]:not([data-state="empty"], [data-state="failed"])
+  .ds-node__tray:has(.ds-node__media, img, [data-strip], [data-draft-image], [data-making]) {
   padding: var(--cmp-node-padding-media);
 }
 .ds-node[data-frame][data-state="empty"] .ds-node__tray {
@@ -3986,11 +3988,13 @@
   flex-direction: column;
   gap: var(--ds-space-inline-md);
 }
-/* Lower than the others: the dotted line under the person's words on the last line stays whole. */
+/* Lower than the others: the dotted line under the person's words on the last line stays whole. The
+ * line is 1px, so it ends above the last pixel of its box, where the tips of the hidden next line's
+ * tone marks reach, and the 1px cut takes those alone (ORV-380 F4). */
 .ds-node-statement__text {
   margin-inline: 0;
   margin-block-end: 0;
-  clip-path: inset(calc(-1 * var(--ds-space-inline-sm)) 0 0.5px);
+  clip-path: inset(calc(-1 * var(--ds-space-inline-sm)) 0 1px);
 }
 .ds-node-statement[data-fit="short"] .ds-node-statement__text {
   font-family: var(--ds-type-heading-md-font-family);
@@ -4022,7 +4026,7 @@
   text-decoration-line: underline;
   text-decoration-style: dotted;
   text-decoration-color: var(--cmp-node-statement-underline);
-  text-decoration-thickness: 1.5px;
+  text-decoration-thickness: 1px;
   text-underline-offset: 0.36em;
   text-decoration-skip-ink: none;
 }

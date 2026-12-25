@@ -371,6 +371,20 @@ describe("the framed node", () => {
     expect(nodeLabel(framed.data, "en")).toBe("จุดยืน, direction, รอให้คุณเลือก");
   });
 
+  it("says in its name whose turn it is (ORV-380 R6)", () => {
+    const turn = {
+      ...framed.data,
+      frame: {
+        glyph: "target",
+        state: "waiting",
+        word: "รอให้คุณเลือก",
+        action: { label: "เปิด", turn: true },
+      },
+    } as const;
+    expect(nodeLabel(turn)).toBe("จุดยืน, ทิศทาง, รอให้คุณเลือก, ถึงตาคุณ");
+    expect(nodeLabel(turn, "en")).toBe("จุดยืน, direction, รอให้คุณเลือก, your turn");
+  });
+
   it("runs while its status is running or its frame is drafting", () => {
     const drafting = { glyph: "target", state: "drafting", word: "กำลังร่าง" } as const;
     expect(nodeRuns(framed.data)).toBe(false);

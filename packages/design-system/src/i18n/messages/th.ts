@@ -281,6 +281,7 @@ export const th = {
       summarized: "สรุปแล้ว",
       unlinked: "ยังไม่เชื่อม",
     },
+    actionName: "{action}: {title}",
     menu: {
       label: "เมนูของ {title}",
       open: "เปิดโนดนี้",
@@ -475,6 +476,7 @@ export const th = {
     kindMismatch: "พอร์ต{want}รับได้เฉพาะ{want} แต่สายนี้ส่ง{got}",
     exists: "มีสายนี้อยู่แล้ว",
     nodeFrameLabel: "{title}, {kind}, {state}",
+    nodeTurnLabel: "{title}, {kind}, {state}, ถึงตาคุณ",
   },
   board: {
     empty: "กระดานยังว่าง",
@@ -891,6 +893,8 @@ export const th = {
       waitsForLineup: "สีประจำแบรนด์รอสีของคู่แข่งจากคุณ",
       bothCrowded:
         "กลุ่มสีตัวเลือกทั้งสองของบุคลิกนี้ คือ {first} และ {second} ซ้ำกับสีที่คุณระบุ จึงยังไม่เลือกสีประจำแบรนด์",
+      noSignature:
+        "กลุ่มสีตัวเลือกทั้งสองของบุคลิกนี้ซ้ำกับสีที่คุณระบุ จึงยังไม่เลือกสีประจำแบรนด์",
       needsPersonality: "บอกบุคลิกของแบรนด์ก่อน เพราะกฎสีอ่านค่าจากบุคลิก",
       notDecided: "กฎสีไม่ได้ให้ผลสำหรับข้อมูลนี้",
       hypothesis: "เกณฑ์และกลุ่มสีตัวเลือกเป็นกฎที่ ORIVILO ใช้ทำงาน ยังไม่ใช่วิธีที่ผ่านการทดสอบ",

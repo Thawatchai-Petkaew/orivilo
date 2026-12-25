@@ -302,6 +302,23 @@ export interface FrameGraph {
 const BRAND_NODES = ["core-idea", "name", "color", "typography", "logo-type", "logo-mark"] as const;
 
 /**
+ * The one rule for the end (ORV-380): with the run over, or with no step next, the board shows the
+ * brand as it stands, whole, and the card whose turn it is with it. Narrower it shows one card: the
+ * logo at the end of a run, else Colour. Null while a step is next and no run has just ended.
+ */
+export function brandFrameIds(
+  step: DraftedNextStep,
+  narrow: boolean,
+  over: boolean,
+): string[] | null {
+  if (!over && step.kind === "next") return null;
+  if (narrow) return [over ? "logo-mark" : "color"];
+  const ids: string[] = [...BRAND_NODES];
+  if (step.kind === "next" && !ids.includes(step.node)) ids.push(step.node);
+  return ids;
+}
+
+/**
  * The nodes the first view brings into frame (design 3.4, "What is framed"). Next, wide: the named
  * node and every node with an edge into it; when every one of those sources is in the first stage
  * (Positioning's four answers), that whole stage. Next, narrower: the named node alone. Done or
@@ -309,7 +326,8 @@ const BRAND_NODES = ["core-idea", "name", "color", "typography", "logo-type", "l
  * first screen. The node the step names is always the first id.
  */
 export function frameIdsOf(step: DraftedNextStep, graph: FrameGraph, narrow: boolean): string[] {
-  if (step.kind !== "next") return narrow ? ["color"] : [...BRAND_NODES];
+  const brand = brandFrameIds(step, narrow, false);
+  if (brand !== null || step.kind !== "next") return brand ?? [];
   if (narrow) return [step.node];
   const sources = graph.edges.filter(([, to]) => to === step.node).map(([from]) => from);
   const told = graph.stages.find((stage) => stage.id === "told")?.nodes ?? [];

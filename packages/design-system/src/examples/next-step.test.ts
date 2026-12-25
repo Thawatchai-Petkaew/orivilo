@@ -14,6 +14,8 @@ import {
   centreOn,
   leastPanTo,
   type CardBox,
+  brandFrameIds,
+  type DraftedNextStep,
   frameIdsOf,
   nextStepOf,
   PATH_NODES,
@@ -669,6 +671,38 @@ const FRAMED_WIDE: Record<string, string[]> = {
   N13: ["color", "identity-frame", "competitive-frame"],
   N14: ["typography", "identity-frame"],
 };
+
+describe("brandFrameIds (ORV-380 F1 and R2: the run has ended or no step is next)", () => {
+  const next = { kind: "next", state: "N1", node: "positioning" } as DraftedNextStep;
+  const done = { kind: "done", state: "D1" } as DraftedNextStep;
+  const stopped: DraftedNextStep = {
+    kind: "stopped",
+    state: "X1",
+    node: "architecture",
+    reason: "business.architecture.notInVersion",
+  };
+
+  it("holds the six brand cards and the card whose turn it is", () => {
+    expect([...(brandFrameIds(next, false, true) ?? [])].sort()).toEqual(
+      [...BRAND, "positioning"].sort(),
+    );
+  });
+  it.each([done, stopped])("holds the six brand cards where no step is next ($state)", (step) => {
+    expect([...(brandFrameIds(step, false, false) ?? [])].sort()).toEqual([...BRAND].sort());
+  });
+  it("names a turn that is a brand card once", () => {
+    const step = { kind: "next", state: "N9", node: "color" } as DraftedNextStep;
+    expect(brandFrameIds(step, false, true)).toHaveLength(BRAND.length);
+  });
+  it("holds one card on a phone", () => {
+    expect(brandFrameIds(done, true, false)).toEqual(["color"]);
+    expect(brandFrameIds(next, true, true)).toEqual(["logo-mark"]);
+  });
+  it("has no say while a step is next and no run has just ended", () => {
+    expect(brandFrameIds(next, false, false)).toBeNull();
+    expect(brandFrameIds(next, true, false)).toBeNull();
+  });
+});
 
 describe("frameIdsOf (design 3.4, what is framed)", () => {
   it.each(Object.entries(FRAMED_WIDE))(

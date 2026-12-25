@@ -4,14 +4,16 @@ import { type BusinessView, type RunStepId } from "@orivilo/intent-engine";
 import { useNodesInitialized, useReactFlow, useStore, useStoreApi } from "@xyflow/react";
 import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { BUSINESS_POSITIONS } from "./business-graph";
-import { findView, useDockCover, useFontCount } from "./frame-view";
-import { WHOLE_NARROW_BELOW } from "./next-step";
+import { findView, useDockCover, useFontCount, whenHandsFree } from "./frame-view";
+import { brandFrameIds, type DraftedNextStep, WHOLE_NARROW_BELOW } from "./next-step";
 import { type RunHeld, stepsUnderWay } from "./node-mark";
 
 /**
  * What the board frames while the run has the say, and the order its cards fill in (ORV-374,
  * ORV-368 design sections 3 and 4). The view follows the step under way: once per step, two seconds
- * after the step before it filled, and never after the person moved the board or opened a step.
+ * after the step before it filled, and never after the person moved the board or opened a step, nor
+ * while a card is in their hands. With the run over, or no step next, it shows the brand as a whole
+ * (`brandFrameIds`).
  */
 
 /** 2 s after a fill the view glides for 600 ms; the cards of one fill are 200 ms apart (design 3). */
@@ -71,12 +73,17 @@ const msOf = (value: string) => parseFloat(value) * (value.trim().endsWith("ms")
 
 export function RunFrame({
   phase,
+  step,
+  working,
   marks,
   theirs,
   mayMove,
   end,
 }: {
   phase: RunStepId;
+  step: DraftedNextStep;
+  /** A step of the run is under way: its frame stands, whatever the next step says. */
+  working: boolean;
   /** How each node stands, by id: `making`, `draft:ai`, `draft:rules`, `plain` and so on. */
   marks: Readonly<Record<string, string>>;
   /** True once the person panned or zoomed: the view is theirs until the page is loaded again. */
@@ -93,16 +100,20 @@ export function RunFrame({
   const width = useStore((s) => s.width);
   const height = useStore((s) => s.height);
   const narrow = width < WHOLE_NARROW_BELOW;
+  // A failed step is the run's to show, so a run that ended on one is not over for the frame.
+  const brand = working ? null : brandFrameIds(step, narrow, end);
+  const aim = brand === null ? phase : "whole";
   const fonts = useFontCount();
   const cover = useDockCover(dom, ready);
   const instance = useRef(flow);
   /** What the view on screen was framed for. */
-  const framed = useRef<{ size: string; phase: RunStepId; all: boolean } | null>(null);
-  const waiting = useRef<{ phase: RunStepId; timer: ReturnType<typeof setTimeout> } | null>(null);
-  const latest = useRef({ phase, narrow, cover, mayMove, end });
+  const framed = useRef<{ size: string; pane: string; aim: string; all: boolean } | null>(null);
+  const waiting = useRef<{ aim: string; stop: () => void } | null>(null);
+  const ids = brand ?? runFrameIds(phase, narrow);
+  const latest = useRef({ aim, ids, narrow, cover, mayMove, whole: end || brand !== null });
   useLayoutEffect(() => {
     instance.current = flow;
-    latest.current = { phase, narrow, cover, mayMove, end };
+    latest.current = { aim, ids, narrow, cover, mayMove, whole: end || brand !== null };
   });
 
   useEffect(() => {
@@ -135,7 +146,7 @@ export function RunFrame({
 
   useEffect(
     () => () => {
-      if (waiting.current !== null) clearTimeout(waiting.current.timer);
+      waiting.current?.stop();
       waiting.current = null;
     },
     [],
@@ -143,6 +154,7 @@ export function RunFrame({
 
   const initialized = flow.viewportInitialized;
   const size = [width, height, narrow, fonts, cover].join("|");
+  const pane = `${width}x${height}`;
   useEffect(() => {
     if (!ready || !initialized || !dom || width === 0 || height === 0) return;
     if (!mayMove || theirs.current) return;
@@ -153,33 +165,48 @@ export function RunFrame({
         store,
         narrow: now.narrow,
         cover: now.cover,
-        ids: runFrameIds(now.phase, now.narrow),
-        end: now.end,
+        ids: now.ids,
+        end: now.whole,
       });
       if (found === null) return;
-      framed.current = { size, phase: now.phase, all: found.all };
+      framed.current = { size, pane, aim: now.aim, all: found.all };
       void instance.current.setViewport(
         found.view,
         // Linear: the smooth path zooms out on the way.
         { duration, interpolate: "linear" },
       );
     };
-    // The first view, and a pane, a font or a dock of another size, take their place at once.
+    // The first view, and a pane of another size, take their place at once. So does a font or a dock
+    // of another size, unless a card is in the person's hands.
     if (framed.current === null || framed.current.size !== size) {
-      const frame = requestAnimationFrame(() => show(0));
-      return () => cancelAnimationFrame(frame);
+      const resized = framed.current?.pane !== pane;
+      let stop = () => {};
+      const frame = requestAnimationFrame(() => {
+        if (resized) show(0);
+        else stop = whenHandsFree(dom, GLIDE_AFTER_MS, () => show(0));
+      });
+      return () => {
+        cancelAnimationFrame(frame);
+        stop();
+      };
     }
-    if (framed.current.all || framed.current.phase === phase || waiting.current?.phase === phase)
-      return;
-    if (waiting.current !== null) clearTimeout(waiting.current.timer);
-    waiting.current = {
-      phase,
-      timer: setTimeout(() => {
+    if (framed.current.all || framed.current.aim === aim || waiting.current?.aim === aim) return;
+    waiting.current?.stop();
+    let stop = () => {};
+    const timer = setTimeout(() => {
+      stop = whenHandsFree(dom, GLIDE_AFTER_MS, () => {
         waiting.current = null;
         show(reduced() ? 0 : GLIDE_MS);
-      }, GLIDE_AFTER_MS),
+      });
+    }, GLIDE_AFTER_MS);
+    waiting.current = {
+      aim,
+      stop: () => {
+        clearTimeout(timer);
+        stop();
+      },
     };
-  }, [ready, initialized, dom, width, height, size, phase, mayMove, theirs, store]);
+  }, [ready, initialized, dom, width, height, size, pane, aim, mayMove, theirs, store]);
 
   // A card takes its final size at once; what it holds fades in (design 3, M2 to M6).
   const before = useRef(marks);
@@ -189,7 +216,11 @@ export function RunFrame({
     if (!dom || was === marks || reduced()) return;
     const at = framed.current;
     const glide =
-      latest.current.mayMove && !theirs.current && at !== null && !at.all && at.phase !== phase;
+      latest.current.mayMove &&
+      !theirs.current &&
+      at !== null &&
+      !at.all &&
+      at.aim !== latest.current.aim;
     for (const { id, delay } of fillOrder(was, marks, glide)) {
       const held = dom.querySelector<HTMLElement>(
         `.react-flow__node[data-id="${id}"] [data-card-rest]`,
@@ -204,6 +235,6 @@ export function RunFrame({
         id: "run-fill",
       });
     }
-  }, [dom, marks, phase, theirs]);
+  }, [dom, marks, aim, theirs]);
   return null;
 }

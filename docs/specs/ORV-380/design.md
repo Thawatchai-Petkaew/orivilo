@@ -178,7 +178,7 @@ Checked: with reduced motion on, the only running animation on a board that draf
 
 None of them is a control: they take no focus, have no hover, no disabled and no success state. Their states are default, loading, empty or missing, longest and shortest, each a story in Thai and English. The node says error and success.
 
-Every text of a person or a model stands in `bdi`, wraps anywhere and is never read as markup. A text that is cut ends with an ellipsis on its last line, 2 px above the box, so no top mark of the next Thai line shows (`clip-path: inset(-4px 0 2px)`). The sentence of `NodeStatement` ends 0.5 px above its box instead: 2 px there cuts the dotted line under the person's words on the last line. The whole text is in the panel, one press away.
+Every text of a person or a model stands in `bdi`, wraps anywhere and is never read as markup. A text that is cut ends with an ellipsis on its last line, 2 px above the box, so no top mark of the next Thai line shows (`clip-path: inset(-4px 0 2px)`). The sentence of `NodeStatement` ends 1 px above its box instead, with its underline 1 px thick so that it stands clear of that cut (at 1.5 px its dots shared the last pixel with the tips of the hidden line's tone marks): 2 px there cuts the dotted line under the person's words on the last line. SPECK_RULE The whole text is in the panel, one press away.
 
 ### 6.1 `NodeQuotes`: situation, market, business core, audience
 
@@ -209,7 +209,7 @@ One large sentence in a `p`, the size worked out from its length in graphemes, n
 | over 90  | `type.body.md` at weight 500, 16 / 1.7        | 7, core idea 5; `lines` says so | the rest: Thai up to 151, English up to 243, median 160         |
 
 - **Loading** is three grey lines, the last at three fifths. With nothing to say the node is empty and its tray asks.
-- **Their own words** carry a dotted underline, 1.5 px `text.secondary`, 0.36 em under the line so that it clears the lower marks of Thai. Not a colour, not a fill. A run of 14 characters or less never breaks over two lines.
+- **Their own words** carry a dotted underline, 1 px `text.secondary`, 0.36 em under the line so that it clears the lower marks of Thai. Not a colour, not a fill. A run of 14 characters or less never breaks over two lines.
 - **The legend is its own example:** "จากคำตอบของคุณ", underlined the same way, 8 px under the sentence. No legend when nothing is marked.
 - **Which words.** A pure rule, `ownWordsOf(sentence, answers, locale)`: runs of whole words, by `Intl.Segmenter`, that stand letter for letter in one of the person's answers, at least two words and six letters together. No model and no guess. It reads the answers and not the draft's quotes, because the quotes leave the view once a draft is agreed to and the marks must stay. On 27 recorded Thai positionings half have 80 percent or more of the sentence marked; of 30 recorded core ideas in each language four in Thai and 13 in English have none, and then none is claimed.
 - **For a screen reader** the sentence is followed by a hidden line: "จากคำตอบของคุณ: ริมคลอง, คนทำงาน". `mark` alone is not announced.
@@ -244,7 +244,7 @@ A row is an `li` with hidden text and its picture hidden: `identity.axisLegend`,
 ## 7. The two small nodes, and today's colour, type and logo
 
 - **Architecture and logo type** take `size: "sm"`, 240 wide. A drawing of 120 x 56 in `currentColor` over one word at 14 / 500, both centred. Architecture: a rounded box with one dot and one bar, "แบรนด์เดียว หน่วยเดียว". Logo type: dot and bar, "สัญลักษณ์คู่กับชื่อ", or the bar alone, "ชื่ออย่างเดียว". The drawings are parts of the example view, not a component: two nodes use them.
-- **Colour** (tray padding 8). A draft: one swatch 80 high in its `Panel`, the colour's family, "ยังไม่ได้เทียบกับสีคู่แข่ง" where so. Settled: today's strip of five, 80 high. ORV-363 brings the swatches with codes.
+- **Colour** (tray padding 8). With both candidate families crowded a draft holds no signature, and the tray says so (`color.noSignature`). A draft: one swatch 80 high in its `Panel`, the colour's family, "ยังไม่ได้เทียบกับสีคู่แข่ง" where so. Settled: today's strip of five, 80 high. ORV-363 brings the swatches with codes.
 - **Typography.** The two faces under their field names, 24 and 20 px, as today. ORV-361 brings the samples.
 - **Logo mark** (tray padding 8). The picture that goes on large, the others in a column beside it, 107 to 33; a picked one alone. ORV-364 and ORV-381 bring the picking.
 
@@ -613,4 +613,10 @@ Read against its design of 2026-12-25, 06:16.
 - **A logo round with no picture** is open to draw again. An empty personality or core idea is open to answer.
 - **Who made it:** a picked logo stays AI's when it is out of date; a stale Positioning names nobody; a colour the person gave is theirs.
 - **Colour's room is 320**, and the board is laid out again (section 11).
+- **One word, one mark.** "Not drawn" is state 6 also for a round that came back with no picture, with the reason (`logoMark.errors.aiFailed`) in the tray and "Open to draw again".
+- **The 8 px inset is for pictures and swatches only.** A tray of words alone, empty or failed, keeps 16 on every node.
+- **The drawings** of Brand architecture and Logo type are in `text.primary`, like the word under them.
+- **Buttons name their card.** The main action reads "{action}: {title}" to a screen reader, and the card whose turn it is ends its name with "your turn".
+- **Hands on a card.** The board never moves by itself while a card's menu is open or a card holds the key focus (ORV-379 design section 5).
+- **The end** is ORV-379 design section 5: the brand whole, with the card whose turn it is.
 - **First views** come from `firstView` (ORV-379 design section 5): 0.7 or more, 0.6 for all cards at the end of a run. The whole-or-outside search and its check (`cutCards`) are gone.

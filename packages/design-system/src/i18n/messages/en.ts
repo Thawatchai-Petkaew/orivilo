@@ -273,6 +273,7 @@ export const en: Messages = {
     elapsed: "{time} elapsed",
     byRules: "By rules",
     moreLines: "{count} more lines",
+    actionName: "{action}: {title}",
     menu: {
       label: "Menu of {title}",
       open: "Open this node",
@@ -467,6 +468,7 @@ export const en: Messages = {
   graph: {
     nodeLabel: "{title}, {kind}",
     nodeFrameLabel: "{title}, {kind}, {state}",
+    nodeTurnLabel: "{title}, {kind}, {state}, your turn",
     nodeOpenLabel: "{title}, {count} pages",
     nodeOpenLabelOne: "{title}, 1 page",
     edgeLabel: "{meaning} from {source} to {target}",
@@ -898,6 +900,8 @@ export const en: Messages = {
       waitsForLineup: "The signature colour waits for your competitors' colours.",
       bothCrowded:
         "Both candidate families for this personality, {first} and {second}, are crowded among the colours you gave, so no signature colour is chosen.",
+      noSignature:
+        "Both candidate families for this personality are crowded among the colours you gave, so no signature colour is chosen.",
       needsPersonality:
         "Describe the brand's personality to work out the colours: the colour rules read it.",
       notDecided: "The colour rules gave no result for this input.",
