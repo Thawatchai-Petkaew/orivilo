@@ -1,0 +1,128 @@
+---
+issue: ORV-381
+lane: L
+version: 1.2
+---
+
+# ORV-381: act on the node itself: pick a draft, change one's mind, ask for a new set, and find anything
+
+## Benchmark
+
+In the form of `docs/specs/ORV-229/spec.md`. The outside sources were read on 2026-12-25; a cell says so when it rests on source code or on a search instead of the page. "Ours" was read at `cc2dcc7`. "Add" and "Do not copy" are this spec's choices, and `tech.md` sections 8 to 12 hold them.
+
+### Node toolbar (`NodeToolbar`)
+
+<!-- prettier-ignore -->
+| Item | Detail |
+| --- | --- |
+| Untitled UI | <https://www.untitledui.com/react/components/button-groups>, read as code (`untitleduico/react`, `components/base/button-group/button-group.tsx`). Variants: none; the buttons share one border. Sizes: sm, md (default), lg. States: hover, focus, selected, disabled; one or several items stay selected (React Aria toggle group). Slots: `iconLeading`, `iconTrailing`, a word; the icon alone when there is no word. |
+| shadcn/ui | <https://ui.shadcn.com/docs/components/button-group>. `ButtonGroup`, `ButtonGroupSeparator`, `ButtonGroupText`; `orientation`; the size is each button's own. `role="group"`, and Tab goes from button to button. |
+| Ours | `role="toolbar"` named after the node. Icons alone, the word and its key in a tooltip, and every button a Tab stop. It is kept inside the left and right edge only. Not shown for several nodes, nor on a board that is view only. |
+| Add | The word beside the icon while the bar fits the board, the icon alone when it does not. One Tab stop, then the arrow keys, as the W3C pattern asks from three controls on (<https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/>). The bar goes under the node when there is no room above it. One line that says why an action is not there. The commands and their words come from the host. |
+| Do not copy | The selected state (Untitled UI): these buttons act, none stays pressed. The shared border and the separators: the approved prototype has free buttons 2 px apart. Tab from button to button (shadcn/ui): up to six stops on the way to the next node. |
+
+### Right-click menu (`CanvasContextMenu`)
+
+<!-- prettier-ignore -->
+| Item | Detail |
+| --- | --- |
+| Untitled UI | <https://www.untitledui.com/react/components/context-menus>, read as code (`components/base/dropdown/dropdown.tsx`): the Dropdown, opened by a press, a long press or a right click. Slots of an item: `icon` on the left, `label`, `addon` on the right for a key, `avatarUrl`. Sections with a header, separators, submenus, items that can be checked. 248 px wide. |
+| shadcn/ui | <https://ui.shadcn.com/docs/components/context-menu>. Group, Label, Item (`inset`; `variant` default or destructive), Checkbox, Radio, Sub, Separator, Shortcut, and an example with icons. |
+| Ours | The commands of the registry in groups, each with its label; the key on the right; a destructive one in red. What cannot run is grey. No icon, and nothing says which node the menu is about. |
+| Add | The node's name as the heading. The toolbar's own icon before each word, from one shared map. What the host does not do is left out, not grey (row 3). |
+| Do not copy | Submenus and items that can be checked: no action of this card needs one. The avatar: no item is a person. |
+
+### Search (`CommandMenu`)
+
+<!-- prettier-ignore -->
+| Item | Detail |
+| --- | --- |
+| Untitled UI | <https://www.untitledui.com/react/components/command-menus>, read through a web search only: its code is not in the open repository. `CommandMenu` with List, Section, Item, Footer; `placeholder`, `emptyState`, `items`, `shortcut` ("⌘/" by default), `filter`; the list as a stack or a grid; six forms in Figma. |
+| shadcn/ui | <https://ui.shadcn.com/docs/components/command>, on cmdk. Command, CommandDialog, Input with a search icon, List, Empty, Group with a heading, Item, Separator, Shortcut. |
+| Ours | Two modes: commands (Mod+K) and nodes (Mod+F). A node is found by its name and its kind only. No icon, and no second line. |
+| Add | One list with groups: nodes, pages of the Brand Book, commands. A node is also found by the text on it, and the row shows the line that matched. An icon before the name; the stage or the chapter after it. |
+| Do not copy | The grid (Untitled UI): fewer than twenty nodes and some twenty commands fit a list. The footer with key hints: the shortcut sheet is one key away. cmdk (shadcn/ui): a new dependency for what our list does already. |
+
+### Shortcut sheet (`ShortcutSheet`)
+
+<!-- prettier-ignore -->
+| Item | Detail |
+| --- | --- |
+| Untitled UI | None found by a web search on untitledui.com. |
+| shadcn/ui | None. Its parts: `Kbd`, `KbdGroup`, <https://ui.shadcn.com/docs/components/kbd>. |
+| Ours | A dialog with the whole registry, by scope. A command of a later story is listed as not available yet. |
+| Add | On a board whose host says what it does: those commands and the board's own, and nothing else (row 3). |
+| Do not copy | Nothing to refuse. |
+
+### Option pager (new, a part of a node's body)
+
+<!-- prettier-ignore -->
+| Item | Detail |
+| --- | --- |
+| Untitled UI | <https://www.untitledui.com/react/components/carousels>, read as code (`components/application/carousel/carousel-base.tsx`), on Embla. `role="region"`, arrow keys, "Previous slide" and "Next slide", both disabled at the ends. Indicators: dots or lines, md, lg, framed. |
+| shadcn/ui | <https://ui.shadcn.com/docs/components/carousel>, on Embla too. Content, Item, Previous, Next; `orientation`, `loop`, `setApi`. |
+| Ours | None. The nearest is `Pagination` (ORV-229): `Button` ghost, icon only, with `ChevronLeftIcon` and `ChevronRightIcon`. |
+| Add | `OptionPager`: back, "ตัวเลือก 1 จาก 3" / "Option 1 of 3", on. It goes round at the ends, as in the prototype. It browses and never saves. |
+| Do not copy | Embla: a new dependency, and a swipe on the node would fight with moving the board. A landmark for each carousel: every node with drafts would join the list of landmarks. Dots with no number: they say where you are by a shape alone. |
+
+## Acceptance criteria
+
+Rows 1 to 10 are the card's. Rows 11 and 12 joined on 2026-12-25 (see Why). Words in quotes are proposals until the look is checked beside the prototype.
+
+| #   | Given                                                                                  | When                                                                                         | User sees                                                                                                                                                   | Data effect                                                                                               |
+| --- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 1   | A node holds drafts to choose from: positioning, core idea, colour, logo               | The person looks through them on the node and presses "ใช้ข้อนี้" / "Use this one"           | The pick on the node, with "เลือกแล้ว" / "Picked". An open panel shows it at once, and a pick in the panel shows on the node at once. The other drafts stay | The same saved choice as that press in the panel. Looking through saves nothing                           |
+| 2   | A node that AI can draft                                                               | They ask for a new draft on the node                                                         | First a dialog: the node, what stays, and the cost in the button. When the workspace's spend cap or a limit says no, the dialog says so and stays open      | One draft call after the press and none before it; the cap is checked first (ADR 0018 decision 4)         |
+| 3   | Any node, or the empty board                                                           | They open the toolbar, the right-click menu, the search or the shortcut sheet                | Only actions that work there. One the app does not do yet is left out, not grey                                                                             | None                                                                                                      |
+| 4   | Any node                                                                               | They press "ถาม AI" / "Ask AI"                                                               | The chat box says it is about this node, and the focus is in its field                                                                                      | None                                                                                                      |
+| 5   | The board is open                                                                      | They search by the name of a node, by words that stand on it, or by a page of the Brand Book | The matches, each with the line that matched. Choosing a node moves the board to it and picks it; choosing a page opens the Brand Book there                | None                                                                                                      |
+| 6   | A node that is being drafted, or that waits for another node                           | Its toolbar opens                                                                            | One line that says why an action is not there                                                                                                               | None                                                                                                      |
+| 7   | A keyboard, a screen reader or a touch screen                                          | They do any of the above                                                                     | Everything the toolbar and the menu do is also in the panel or in the command menu                                                                          | As the row it belongs to                                                                                  |
+| 8   | Thai or English, light or dark                                                         | They do any of the above                                                                     | Every word from the string files, both modes complete                                                                                                       | None                                                                                                      |
+| 9   | A node with others after it that rest on it                                            | They ask for a new draft on the node                                                         | Two choices, each with its cost: this node alone, or this node and the nodes after it, named one by one. What they picked stays until they pick again       | The second choice starts the run of ORV-374 with those nodes: the same queue, the same stop, the same cap |
+| 10  | The approved prototype beside the built board, dark first, then light                  | The toolbar over a node, the menu, the search, the sheet, a pick on a node, the new draft    | As good as the prototype, from the components we have                                                                                                       | The pairs of pictures go on the card                                                                      |
+| 11  | A positioning or a core idea that they picked, edited or wrote                         | They pick another draft of the set, or change the text                                       | The new one in use, with no answer of the form touched. What rested on the old one says "ต้องดูใหม่" / "Out of date"                                        | One more saved choice; the earlier ones stay in the database. The same choice again saves nothing         |
+| 12  | A positioning or a core idea, picked or not, or a personality that is still AI's draft | They ask for a new set on the same answers, with its cost shown                              | The new set in place of the old one, and what they picked stays. A try that fails says why, and nothing is lost                                             | One more draft row. The run by itself never pays twice for the same answers                               |
+
+## Why
+
+The owner chose on 2026-12-25 that all of the canvas look and working experience enters the MVP (ORV-110 comment 11527). After round 1 every pick and every redraw still happens in the panel. In the tools the owner compared us with, the work is done on the node.
+
+**Rows 11 and 12.** The approved prototype has "เปลี่ยน" on a picked node and "ร่างใหม่" on every node that AI drafts. The code of round 1 allows neither: an agreed positioning is closed for good, and the same answers never get a second set of text drafts. The buttons of this card would have had nothing behind them. ORV-388 (a change asked for in the chat) meets the second wall too, so the rule is built first, on its own (PR S).
+
+## Bounds
+
+- **Three defaults the owner has not decided.** They stand in section 09 of the Master Plan until the owner answers:
+  - one click picks a node and shows its toolbar; a double click, Enter or "รายละเอียด" / "Details" opens the panel. Today one click opens it;
+  - an agreed positioning can be changed at any time, as the name, the personality and the core idea can since ADR 0029;
+  - a new set of drafts takes the place of the old one on the board. The old one is kept in the database and is not shown.
+- **No new AI job, prompt or table.** PR S changes two rules of the data, in ADR 0031. The card said "no new rule" before this was found.
+- One list of commands runs all four parts: `packages/design-system/catalog/commands/canvas.yaml`. No part and no page adds a second list.
+- The look rule of ORV-110 comment 11542: use the components we have; where the look falls short, the component changes and not the look.
+- A cost is an estimate from the prices of ADR 0009 and is worded "ราว" / "about".
+- Security review in round 0 of PR S and of PR B: both change what a press may pay for (`tech.md` section 16).
+- Thai and English together. No middle dot and no long dash.
+
+## Rows per PR
+
+Three PRs. The builder writes each PR's number here before the qa walk.
+
+- PR S, the rule and the panel: rows 8, 11, 12
+- PR A, the four parts and the text nodes: rows 1-8, 10-12
+- PR B, colour, pictures and the nodes after: rows 1-3, 5, 7-10
+
+In PR S, rows 11 and 12 are seen in the panel. In PR A, row 1 covers positioning and core idea, and row 5 covers nodes. PR B adds colour and logo to row 1, and the pages of the Brand Book to row 5.
+
+## Rows that render nothing
+
+None.
+
+## Out of scope
+
+Dragging, notes and undo (ORV-382); links by hand (ORV-372); comparing two sets of drafts, and going back to an older one (after the MVP); a lock on a node (ORV-384): the prototype has it, and nothing in the MVP locks a node, so row 6 has no locked case. Asking AI for a new personality once the person has given one: they move the scales themselves. Drafting one half of a call: Personality and Core idea come from one call, and the dialog says so.
+
+## Changelog
+
+- v1.2 (2026-12-25): the chat's changes are a card of their own, ORV-388. Tech notes: a row of `business_draft` may hold one option (section 5), the draft an answer names is read by its job (section 2), and the list of nodes that go out of date is `previewOf` of ORV-388 (sections 13 and 14). No row changed.
+- v1.1 (2026-12-25): tech notes, section 11: PR A brings the tool rail, for which ORV-379 keeps the place. No row changed.
+- v1 (2026-12-25): first version, from the card; rows 11 and 12 added.
