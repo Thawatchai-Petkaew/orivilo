@@ -55,6 +55,22 @@ describe("titles", () => {
     // A page that asks keeps its usual name.
     expect(titleOf(en, pairing, shown("thaiLatin", null))).toBe("Thai and Latin");
   });
+
+  it("names no icon with a name alone, and no share card without a website (ORV-371)", () => {
+    const shown = (id: "phones" | "picture", value: unknown) =>
+      ({ pages: [{ id, value }] }) as unknown as BookPages;
+    const phones = { id: "phones", section: "inUse" } as const;
+    const picture = { id: "picture", section: "inUse" } as const;
+    expect(titleOf(en, phones, shown("phones", { nameAlone: true }))).toBe("Phone");
+    expect(titleOf(en, phones, shown("phones", { nameAlone: false }))).toBe("Phone and app icon");
+    expect(titleOf(en, phones, shown("phones", null))).toBe("Phone and app icon");
+    expect(titleOf(en, picture, shown("picture", { site: null }))).toBe("The brand's picture");
+    expect(titleOf(en, picture, shown("picture", { site: "a.example" }))).toBe(
+      "Picture and share card",
+    );
+    expect(titleOf(en, picture, shown("picture", null))).toBe("Picture and share card");
+    expect(titleOf(th, { id: "inUseOpener", section: "inUse" })).toBe("04 ใช้งานจริง");
+  });
 });
 
 describe("the row at the foot", () => {

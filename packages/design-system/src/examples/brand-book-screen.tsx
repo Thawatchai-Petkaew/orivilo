@@ -15,6 +15,7 @@ import { listOfWords } from "./business-text";
 import { BrandBookPage } from "./brand-book-page";
 import type { BookSays } from "./brand-book-says";
 import { type LogoRead, logosRead, useLogoKit } from "./brand-book-logo-kit";
+import { scenesPainted } from "./in-use-scenes";
 import { nodeWord, printTitle, sectionName } from "./brand-book-text";
 
 /**
@@ -37,6 +38,8 @@ export interface BrandBookScreenProps {
   pictures?: BookPictures | undefined;
   /** Kits handed in by a draft's id, so a story draws with no picture to read. */
   kits?: Readonly<Record<string, LogoKit>> | undefined;
+  /** Where the blank scenes of the in-use pages are served; with none their things stay flat. */
+  scenes?: string | undefined;
 }
 
 export type BookPictures = {
@@ -85,6 +88,7 @@ export function BrandBookScreen(props: BrandBookScreenProps) {
       boardHref={props.boardHref}
       pictures={props.pictures ?? { sources: {}, picture: null }}
       kits={props.kits ?? {}}
+      scenes={props.scenes}
     />
   );
 }
@@ -109,12 +113,14 @@ function ReadyBook({
   boardHref,
   pictures,
   kits,
+  scenes,
 }: {
   book: BookPages;
   says: BookSays;
   boardHref: string;
   pictures: BookPictures;
   kits: Readonly<Record<string, LogoKit>>;
+  scenes: string | undefined;
 }) {
   const m = useMessages();
   const locale = useLocale();
@@ -143,6 +149,8 @@ function ReadyBook({
     );
     // The pages draw what the readings gave before the pictures on them are counted.
     await new Promise((done) => setTimeout(done, 0));
+    // Whether a thing is white or in the colour was known with the logo, so its scene is asked now.
+    await scenesPainted(Math.max(0, PICTURE_WAIT_MS - (Date.now() - started)));
     await picturesArrived(
       [...document.querySelectorAll<HTMLImageElement>("[data-book] img")],
       Math.max(0, PICTURE_WAIT_MS - (Date.now() - started)),
@@ -226,6 +234,7 @@ function ReadyBook({
             says={says}
             sources={pictures.sources}
             kits={kits}
+            scenes={scenes}
           />
           <Under page={page} boardHref={boardHref} download={pictures.picture} read={read} />
         </div>

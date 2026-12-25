@@ -6,6 +6,7 @@ import {
   type BookRing,
   type BookText,
 } from "@orivilo/intent-engine";
+import type { ReactNode } from "react";
 import { fill } from "../i18n/messages/index";
 import { familyWord } from "./business-text";
 import {
@@ -29,7 +30,7 @@ import { chapterName, nodeWord, plain, SECTION_NO, titleOf, held } from "./brand
 /** Chapter 01, the brand: its opener and pages 4 to 9 of the book. */
 
 /** The numeral, the chapter's name and its pages; the symbol, very large. */
-export function Opener({ c }: { c: PageContext }) {
+export function Opener({ c, children }: { c: PageContext; children?: ReactNode }) {
   const { sheet, book, m } = c;
   const section = held(sheet.section);
   const pages = held(book.contents.find((column) => column.section === section)).pages;
@@ -43,6 +44,7 @@ export function Opener({ c }: { c: PageContext }) {
       <c.Heading className="at hd t52" style={box(51, 290)}>
         {chapterName(m, section)}
       </c.Heading>
+      {children}
       <ul className="at up list t17" style={box(51, 704, 470)}>
         {pages.map((page) => (
           <li key={page.id} data-empty={page.asks ? "" : undefined}>

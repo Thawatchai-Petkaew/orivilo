@@ -24,6 +24,7 @@ import { langOf, type MeasuredKit, Ours, Piece, piecesOf, symbolPieceOf } from "
 import { BrandPage } from "./brand-book-brand";
 import { ClosingPage } from "./brand-book-closing";
 import { ColourTypePage } from "./brand-book-colour-type";
+import { InUsePage } from "./brand-book-in-use";
 import { type LogoRead, useLogoKit } from "./brand-book-logo-kit";
 import { LogoPage } from "./brand-book-logo";
 import type { BookSays } from "./brand-book-says";
@@ -53,6 +54,8 @@ export interface BrandBookPageProps {
   sources?: Readonly<Record<string, string>> | undefined;
   /** Kits handed in by a draft's id, so a story draws with no picture to read. */
   kits?: Readonly<Record<string, LogoKit>> | undefined;
+  /** Where the blank scenes of the in-use pages are served; with none their things stay flat. */
+  scenes?: string | undefined;
   /** The level of the page's own heading: 2 on the long page, 3 in the viewer. */
   heading?: "h2" | "h3" | undefined;
 }
@@ -68,6 +71,7 @@ export type PageContext = {
   locale: Locale;
   sources: Readonly<Record<string, string>>;
   kits: Readonly<Record<string, LogoKit>>;
+  scenes: string | undefined;
   Heading: "h2" | "h3";
   /** The reading of the book's own logo, and what of it can stand on a page. */
   read: LogoRead;
@@ -510,6 +514,16 @@ function Body({ c }: { c: PageContext }) {
     case "doNot":
     case "history":
       return <LogoPage c={c} value={value} />;
+    case "inUseOpener":
+    case "glance":
+    case "phones":
+    case "poster":
+    case "panel":
+    case "picture":
+    case "cardSign":
+    case "papers":
+    case "badge":
+      return <InUsePage c={c} value={value} />;
     default:
       return <ColourTypePage c={c} value={value} />;
   }
@@ -522,6 +536,7 @@ export function BrandBookPage({
   says,
   sources = {},
   kits = {},
+  scenes,
   heading = "h2",
 }: BrandBookPageProps) {
   const m = useMessages();
@@ -542,6 +557,7 @@ export function BrandBookPage({
     locale,
     sources,
     kits,
+    scenes,
     Heading: heading,
     read,
     kit,

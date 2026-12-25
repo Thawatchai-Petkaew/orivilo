@@ -1,0 +1,390 @@
+/*
+ * The pages of the brand in use (ORV-371 design sections 2 to 9), read after `book.css`: a thing
+ * with the brand on it, drawn once in units of its own canvas and shown through a window. The
+ * numbers come from the mock (`docs/specs/ORV-371/mock/in-use.html`, style blocks 8 and 9). It holds
+ * no colour and no font name, as `book.css` does.
+ */
+
+/* The window: `--bk-v*` on the sheet, `--bk-p*` in the phone form. */
+.iu-pic {
+  container-type: inline-size;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.iu-canvas {
+  --u: calc(100cqw / var(--bk-vw));
+  position: absolute;
+  left: calc(var(--u) * var(--bk-vx) * -1);
+  top: calc(var(--u) * var(--bk-vy) * -1);
+  width: calc(var(--u) * var(--bk-cw));
+  height: calc(var(--u) * var(--bk-ch));
+}
+.iu-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+/* The least shade that reads under words of the book; the component gives it its place. */
+.iu-shade {
+  position: absolute;
+  inset: 0;
+}
+/* A box on a canvas or on a face, in its units. It stays a box in the phone form. */
+.iu-put {
+  position: absolute;
+  left: calc(var(--u) * var(--bk-x));
+  top: calc(var(--u) * var(--bk-y));
+  width: calc(var(--u) * var(--bk-w));
+  height: calc(var(--u) * var(--bk-h));
+}
+.iu-put.up {
+  top: auto;
+  bottom: calc(var(--u) * var(--bk-y));
+  height: auto;
+}
+.iu-middle {
+  display: grid;
+  align-content: center;
+}
+
+/* The face of a thing: a flat field until its scene is painted, then only the shade its ink needs. */
+.iu-face {
+  overflow: hidden;
+  border-radius: calc(var(--u) * var(--bk-round, 0));
+  background: var(--bk-flat);
+}
+[data-scene="painted"] .iu-face:not(.display) {
+  background: color-mix(in srgb, var(--bk-over) calc(var(--bk-wash) * 1%), transparent);
+}
+.iu-face.laid {
+  transform-origin: 0 0;
+}
+/* A logo that could not be cut lies on a white thing as it was drawn: its white takes the light of
+   the scene, so no box shows. */
+[data-scene="painted"] .iu-face.as-drawn {
+  mix-blend-mode: multiply;
+}
+/* A flat thing has no shadow to part it from a ground that is alike; the photograph brings its own. */
+.iu-face.lined-always::after,
+.iu-pic:not([data-scene="painted"]) .iu-face.lined-flat::after,
+.iu-paper.lined::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 max(1px, calc(var(--u) * 1)) var(--bk-line);
+  content: "";
+}
+.iu-phone {
+  border-radius: calc(var(--u) * var(--bk-round));
+  background: var(--bk-black);
+}
+[data-scene="painted"] .iu-phone {
+  display: none;
+}
+
+/* The logo and the brand's own words on a thing. */
+.iu-mark {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: currentcolor;
+  object-fit: contain;
+}
+.iu-drawn {
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+.iu-drawn[data-place^="xMin"] {
+  justify-items: start;
+}
+.iu-drawn[data-place^="xMax"] {
+  justify-items: end;
+}
+.iu-drawn[data-place$="YMin"] {
+  align-items: start;
+}
+/* The rim of a drawn picture is a shade darker than its white, so it is left out. */
+.iu-drawn > img {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  clip-path: inset(2%);
+}
+.iu-quiet {
+  position: absolute;
+  left: calc(var(--u) * var(--bk-x));
+  top: calc(var(--u) * var(--bk-y));
+  width: auto;
+  height: calc(var(--u) * var(--bk-h));
+  fill: var(--bk-quiet);
+  fill-opacity: var(--bk-quiet-share);
+}
+.iu-icon {
+  overflow: hidden;
+  border-radius: calc(var(--u) * 19.5);
+}
+.iu-line {
+  font-family: var(--ds-font-display);
+  font-size: calc(var(--u) * var(--bk-s));
+  font-weight: 600;
+  line-height: var(--bk-lh);
+  text-wrap: balance;
+}
+.iu-line:lang(en) {
+  letter-spacing: -0.015em;
+}
+/* The lines of Thai are the record's, on the phone too: a thing is one picture at every size. */
+.iu-line:lang(th) {
+  text-wrap: wrap;
+}
+/* Some systems draw letters a little wider than the font files say. */
+.iu-line:not(.middle, .small) {
+  margin-inline-end: -5.5%;
+}
+.iu-line.small {
+  font-family: var(--ds-font-body);
+  font-weight: 500;
+}
+
+/* A field with units of its own, so what is in it keeps its places at any width. */
+.iu-field {
+  container-type: inline-size;
+  overflow: hidden;
+}
+.iu-field > div {
+  --u: calc(100cqw / var(--bk-fw));
+  position: absolute;
+  inset: 0;
+}
+
+/* The caption on a photograph: near-white, every word, and no grey. */
+.over-photo,
+.over-photo .g-deep {
+  --bk-m: var(--bk-on-dark);
+}
+/* 35 the opener's list has names that are longer than those of the other chapters */
+.bk-page[data-book-page="inUseOpener"] .list {
+  width: calc(var(--u) * 500);
+}
+/* 36 the sheet, also the one of the node on the board */
+.iu-tiles {
+  container-type: inline-size;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1178 / 540;
+}
+.iu-tile {
+  position: absolute;
+  left: calc(var(--bk-x) / 1178 * 100%);
+  top: calc(var(--bk-y) / 540 * 100%);
+  width: calc(var(--bk-w) / 1178 * 100%);
+  height: calc(var(--bk-h) / 540 * 100%);
+  overflow: hidden;
+}
+.iu-row {
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 14);
+}
+/* 45 the share card */
+.iu-share {
+  display: flex;
+  flex-direction: column;
+}
+.iu-top {
+  position: relative;
+  flex: none;
+  height: calc(var(--u) * 334);
+}
+.iu-under {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--u) * 4);
+  padding: 0 calc(var(--u) * 32);
+}
+/* The line of the card's edge lies over the dark part too. */
+.iu-share.box::after {
+  position: absolute;
+  inset: 0;
+  box-shadow: inset 0 0 0 calc(var(--u) * 1) var(--bk-line);
+  content: "";
+}
+/* 46 two halves */
+.iu-halves {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.iu-half {
+  position: relative;
+  overflow: hidden;
+}
+.iu-half.seam::after {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--u) * 1);
+  background: var(--bk-line);
+  content: "";
+}
+/* 47 the papers: flat, for a soft shadow prints as a grey box */
+.iu-table {
+  background-image: radial-gradient(50% 60% at 50% 46%, var(--bk-low) 0%, var(--bk-deep) 70%);
+}
+.iu-paper {
+  overflow: hidden;
+}
+.iu-foot {
+  position: absolute;
+  left: calc(var(--u) * var(--bk-in));
+  right: calc(var(--u) * var(--bk-in));
+  bottom: calc(var(--u) * var(--bk-low));
+}
+.iu-foot,
+.iu-bill {
+  font-size: calc(var(--u) * 16);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.iu-bill {
+  position: absolute;
+  left: calc(var(--u) * 18);
+  top: calc(var(--u) * 82);
+}
+.iu-lines {
+  position: absolute;
+  inset: calc(var(--u) * 116) calc(var(--u) * 18) calc(var(--u) * 24);
+  display: grid;
+  grid-template-columns: 1fr calc(var(--u) * 58);
+  grid-auto-rows: 1fr;
+}
+.iu-lines > i {
+  border-bottom: calc(var(--u) * 1) solid var(--bk-hair);
+}
+.iu-lines > i:nth-child(even) {
+  border-left: calc(var(--u) * 1) solid var(--bk-hair);
+}
+.iu-pic.only-phone {
+  display: none;
+}
+
+@media screen {
+  @container room (width < 720px) {
+    /* A scene is a block as wide as the page, cut closer to its thing. */
+    .iu-pic {
+      position: relative;
+      inset: auto;
+      flex: none;
+      width: 100%;
+      aspect-ratio: var(--bk-pw) / var(--bk-ph);
+    }
+    .iu-tile > .iu-pic {
+      position: absolute;
+      inset: 0;
+      aspect-ratio: auto;
+    }
+    .iu-pic.on-sheet {
+      display: none;
+    }
+    .iu-pic.only-phone {
+      display: block;
+    }
+    .iu-canvas {
+      --bk-vw: var(--bk-pw);
+      --bk-vx: var(--bk-px);
+      --bk-vy: var(--bk-py);
+    }
+    /* No word of the book lies on a photograph here, so none needs a shade. */
+    .iu-shade,
+    .iu-line.not-on-phone {
+      display: none;
+    }
+    /* The lines of the thing are those of the sheet: it is the same picture, smaller. */
+    .iu-canvas [data-line="sheet"]::before {
+      content: "\A";
+    }
+    .iu-canvas [data-line="phone"]::before {
+      content: none;
+    }
+    .bk-page .iu-pic + .iu-cap {
+      margin: 16px 20px 0;
+    }
+    .bk-page > .iu-cap + .iu-pic {
+      margin-top: 16px;
+    }
+    .bk-page[data-book-page="inUseOpener"] .list {
+      width: auto;
+    }
+    .iu-tiles {
+      display: grid;
+      grid-template:
+        "panel panel" auto
+        "poster phones" auto
+        "poster badge" auto
+        "card card" auto
+        "symbol sign" auto / 170fr 110fr;
+      gap: 8px;
+      aspect-ratio: auto;
+    }
+    .iu-tile {
+      position: relative;
+      left: auto;
+      top: auto;
+      width: auto;
+      height: auto;
+      aspect-ratio: var(--bk-w) / var(--bk-h);
+    }
+    .iu-tile:is([data-tile="symbol"], [data-tile="poster"]) {
+      aspect-ratio: auto;
+    }
+    .bk-page > .iu-row {
+      display: block;
+      margin-top: 20px;
+    }
+    .bk-page > .iu-frame {
+      aspect-ratio: var(--bk-w) / var(--bk-h);
+    }
+    .bk-page > .iu-frame + .iu-cap,
+    .bk-page > .iu-share + .iu-cap {
+      margin: 12px 20px 0;
+    }
+    .bk-page > .iu-share {
+      margin: 28px 20px 0;
+    }
+    .iu-top {
+      height: auto;
+      aspect-ratio: 639 / 334;
+    }
+    .iu-under {
+      gap: 2px;
+      padding: 14px 16px;
+    }
+    /* The card is type of the page here, so it breaks where the narrow line needs it. */
+    .iu-under [data-line]::before {
+      content: none;
+    }
+    .iu-halves {
+      position: relative;
+      inset: auto;
+      display: block;
+    }
+    .iu-half > .iu-cap {
+      padding-bottom: 20px;
+    }
+    .iu-half.seam::after {
+      inset: 0 0 auto;
+      width: auto;
+      height: 1px;
+    }
+    .iu-foot,
+    .iu-bill {
+      font-size: max(calc(var(--u) * 16), 13px);
+    }
+  }
+}

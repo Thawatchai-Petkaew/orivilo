@@ -491,21 +491,44 @@ const BOOK_ROWS = (() => {
     })
     .filter((row) => !/^(face\.|$)/.test(row.key));
 })();
+/**
+ * The words of the pages of the brand in use (ORV-371 design section 13), read from the design in
+ * the same way. The node's own words and those of a mood board picture come with their tasks.
+ */
+const IN_USE_ROWS = (() => {
+  const design = readFileSync(
+    path.join(import.meta.dirname, "../../../../docs/specs/ORV-371/design.md"),
+    "utf8",
+  );
+  const table = design.slice(design.indexOf("\n## 13. Words"), design.indexOf("\n## 14."));
+  return table
+    .split("\n")
+    .filter((line) => /^\| (?:Names|On and beside a thing|Heard, not seen) \|/.test(line))
+    .flatMap((line) => (line.slice(2, -2).split(" | ")[1] ?? "").split(/;\s*(?=`)/))
+    .map((entry) => {
+      const [, key = "", words = ""] = /^`([^`]+)`(?:,[^:]*:)?\s+(.*)$/.exec(entry.trim()) ?? [];
+      const [th = "", en = ""] = words.split(" / ").map((text) => text.replaceAll("~", "\u200B"));
+      return { key, th, en };
+    })
+    .filter((row) => row.key !== "use.fromMood");
+})();
 /** Page 6's words for the names a label counts: design section 7, row 6, not in its words table. */
 const BOOK_MORE = { th: "และอีก {n}", en: "and {n} more" };
 const BOOK_KEYS = [
   ...BOOK_ROWS.map((row) => `business.book.${row.key}`),
+  ...IN_USE_ROWS.map((row) => `business.book.${row.key}`),
   "business.book.market.more",
 ];
 
 describe("Brand Book, strings", () => {
   it("reads the entries of the design's words table", () => {
     expect(BOOK_ROWS.length).toBeGreaterThan(220);
+    expect(IN_USE_ROWS).toHaveLength(32);
   });
 
   it.each(LOCALES)("%s: holds every line word for word", (locale) => {
     const catalog = messagesFor(locale).business.book;
-    for (const row of BOOK_ROWS) {
+    for (const row of [...BOOK_ROWS, ...IN_USE_ROWS]) {
       expect(at(catalog, row.key), row.key).toBe(row[locale]);
     }
     expect(at(catalog, "market.more")).toBe(BOOK_MORE[locale]);

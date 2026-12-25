@@ -3043,9 +3043,13 @@ describe("the viewer's focus mark is scoped to its own region (ORV-325 R3-I.5)",
  * not read from a property, a `font` shorthand other than `inherit`, a radius other than the circle
  * of a ring (`50%`), a text shadow, a `box-shadow` that is not inset lines, and a `var()` that names
  * neither a declared token nor a property of the page (`--bk-*`, `--u`).
+ *
+ * ORV-371: `book-in-use.css` draws the things the logo stands on, under the same rules. A screen, a
+ * badge and an app icon are round as the real thing is, so there a radius may also be a number of
+ * the page's unit, or that of the thing it lies in.
  */
-describe("book.css (ORV-361)", () => {
-  const bare = readFileSync(path.join(here, "book.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+describe.each(["book.css", "book-in-use.css"])("%s (ORV-361, ORV-371)", (file) => {
+  const bare = readFileSync(path.join(here, file), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
   const values = (property: RegExp) => [...bare.matchAll(property)].map((m) => (m[1] ?? "").trim());
 
   it("reads only declared tokens and the page's own properties", () => {
@@ -3083,7 +3087,12 @@ describe("book.css (ORV-361)", () => {
         "colour property",
         of(
           /(?<![\w-])(?:background|background-color|color|border-color|fill|stroke):([^;]+);/g,
-        ).some((value) => !/^(?:var\(|url\(|transparent|currentColor|inherit|none)/i.test(value)),
+        ).some(
+          (value) =>
+            !/^(?:var\(|color-mix\(in srgb, var\(--bk-|url\(|transparent|currentColor|inherit|none)/i.test(
+              value,
+            ),
+        ),
       ],
       // A border is drawn in a property's colour, or not at all.
       [
@@ -3094,7 +3103,14 @@ describe("book.css (ORV-361)", () => {
       ],
       ["font family", of(/(?<![\w-])font-family:([^;]+);/g).some((v) => !v.startsWith("var("))],
       ["font shorthand", of(/(?<![\w-])font:([^;]+);/g).some((v) => v !== "inherit")],
-      ["radius", of(/(?<![\w-])border-radius:([^;]+);/g).some((v) => v !== "50%")],
+      [
+        "radius",
+        of(/(?<![\w-])border-radius:([^;]+);/g).some(
+          (v) =>
+            v !== "50%" &&
+            !(file === "book-in-use.css" && /^(?:inherit$|calc\(var\(--u\) \* )/.test(v)),
+        ),
+      ],
       ["text shadow", /text-shadow/.test(css)],
       ["box shadow", of(/(?<![\w-])box-shadow:([^;]+);/g).some(notInset)],
       ["shadow colour", of(/(?<![\w-])box-shadow:([^;]+);/g).some(ownColour)],
@@ -3103,7 +3119,7 @@ describe("book.css (ORV-361)", () => {
   };
 
   it("holds no colour, font name, radius or shadow of its own", () => {
-    expect(values(/(?<![\w-])(?:background|color):([^;]+);/g).length).toBeGreaterThan(5);
+    expect(values(/(?<![\w-])(?:background|color):([^;]+);/g).length).toBeGreaterThan(3);
     expect(offences(bare)).toEqual([]);
   });
 
@@ -3117,6 +3133,7 @@ describe("book.css (ORV-361)", () => {
     ["border colour", ".a { border-top: 1px solid black; }"],
     ["shadow colour", ".a { box-shadow: inset 1px 0 0 black; }"],
     ["colour property", ".a { color: red; }"],
+    ["colour property", ".a { background: color-mix(in srgb, red 5%, transparent); }"],
     ["font family", ".a { font-family: Inter; }"],
     ["font shorthand", ".a { font: 12px serif; }"],
     ["radius", ".a { border-radius: 8px; }"],
@@ -3128,7 +3145,10 @@ describe("book.css (ORV-361)", () => {
 
   it("is imported once, after the recipes", () => {
     const entry = readFileSync(path.join(here, "../tokens/orivilo.css"), "utf8");
-    expect(entry.match(/@import "\.\.\/recipes\/book\.css";/g)).toHaveLength(1);
-    expect(entry.indexOf("recipes/book.css")).toBeGreaterThan(entry.indexOf("recipes/recipes.css"));
+    expect(entry.split(`@import "../recipes/${file}";`)).toHaveLength(2);
+    expect(entry.indexOf(`recipes/${file}`)).toBeGreaterThan(entry.indexOf("recipes/recipes.css"));
+    expect(entry.indexOf("recipes/book-in-use.css")).toBeGreaterThan(
+      entry.indexOf("recipes/book.css"),
+    );
   });
 });

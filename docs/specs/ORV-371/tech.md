@@ -78,3 +78,25 @@ For B2:
 - Page 47 rests on the name only for a name over 24 letters, since the record cannot tell how small the cut's letters stand. The screen may still set the name in type from `set.name`.
 
 Impact: `BookSection` gains `inUse`, `BookSheetId` nine ids, `BookGround` `photo` and `table`, `BookSheetValue` nine arms, `BookColumn` no longer has a column with a null section. `@orivilo/design-system` does not typecheck until B2 gives the new section and pages their words and screens. No schema, database, route or token changes.
+
+# Task B2: the pictures and the pages
+
+In `packages/design-system/src/examples/`, not exported from the package beyond the Brand Book itself.
+
+| File                      | What it holds                                                                                                                                                                                                        |
+| ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `in-use-paint.ts`         | `paintScene(rgba, image, ask)`: the painted bytes and the shade of each place of words. Pure                                                                                                                         |
+| `in-use-scenes.worker.ts` | Reads the file, paints it and answers with a JPEG (.96) or with nothing                                                                                                                                              |
+| `in-use-scenes.ts`        | `sceneQueue(paint)`: one at a time, the nearest to the screen first, kept by scene and colour. `useScene(ask, ref)` asks once a picture is within a screen of the window. `scenesPainted(wait)` paints all for paper |
+| `in-use-art.ts`           | Which arrangement of the logo stands in a box, and the logo as a picture for a slanted face                                                                                                                          |
+| `in-use-picture.tsx`      | `Picture` (a scene with its thing through a window), `InUseSheet` (the six pictures and the symbol, also for the node of B3), `Canvas`                                                                               |
+| `brand-book-in-use.tsx`   | `InUsePage`: the nine pages                                                                                                                                                                                          |
+| `recipes/book-in-use.css` | Their stylesheet, under the guard of `book.css` in `recipes.test.ts`                                                                                                                                                 |
+
+- `BrandBookPage` and `BrandBookScreen` take `scenes`, the address of the folder of the six blank scenes. Without it every thing stays flat. The app passes it in B4.
+- What a window does not show is not drawn: a phone or a paper out of the window would still be read out and searched.
+- The JPEG is .96 and not less: at .92 three near-black pixels by the strap of the badge passed the bar of "no violet of ours" on an orange brand.
+- The lit rim of a phone stands a pixel outside its hole in `scenePlacesOf`, and gave the backdrop of page 41 a heavy shade. `in-use-picture.tsx` widens the holes by 4 units.
+- Not here: the node and the viewer (B3), the scene files of the app and ADR 0018 (B4), the mood board picture (ORV-370) and the key messages (ORV-376).
+
+Impact: `BrandBookPage` and `BrandBookScreen` gain one optional prop. The book has 34 pages. No schema, token or migration changes.

@@ -62,7 +62,7 @@ async function openBook(page: Page, mode: "light" | "dark", story = "long-page")
   await page.goto(
     `${origin}/iframe.html?id=examples-application-brand-book--${story}&viewMode=story&globals=mode:${mode};locale:th`,
   );
-  await expect(page.locator("[data-book-page]")).toHaveCount(25);
+  await expect(page.locator("[data-book-page]")).toHaveCount(34);
   await page.evaluate(async () => {
     await document.fonts.ready;
     await Promise.all([...document.images].map((image) => image.decode()));
@@ -102,7 +102,7 @@ for (const [name, width, mode] of [
     await page.setViewportSize({ width, height: 844 });
     await page.emulateMedia({ colorScheme: mode });
     const count = await openBook(page, mode);
-    expect(count).toBe(25);
+    expect(count).toBe(34);
     await expectSheets(page, count);
 
     // What prints: the pages alone, in colour, with no band behind them.
@@ -120,7 +120,7 @@ for (const [name, width, mode] of [
 test("a page that asks is left out of the PDF", async ({ page }) => {
   const count = await openBook(page, "light", "print-leaves-out");
   expect(count).toBeGreaterThan(1);
-  expect(count).toBeLessThan(25);
+  expect(count).toBeLessThan(34);
   await expectSheets(page, count);
 });
 

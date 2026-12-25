@@ -20,6 +20,7 @@ export const SECTION_NO: Record<BookSection, string> = {
   brand: "01",
   logo: "02",
   colourType: "03",
+  inUse: "04",
 };
 
 export const chapterName = (m: Messages, section: BookSection | null): string =>
@@ -38,7 +39,7 @@ export const titleOf = (
 ): string => {
   if (isOpener(sheet.id)) return sectionName(m, sheet.section);
   const { page, pairing } = m.business.book;
-  // Two pages have a second form, and their name follows it.
+  // Some pages have a second form, and their name follows it.
   const shown = book?.pages.find((found) => found.id === sheet.id)?.value;
   if (sheet.id === "grounds" && shown && "grounds" in shown && shown.grounds.length === 2) {
     return page.groundsTwo;
@@ -46,12 +47,17 @@ export const titleOf = (
   if (sheet.id === "thaiLatin" && shown && "script" in shown && shown.script !== "thai-latin") {
     return pairing[shown.script === "thai" ? "thai" : "latin"];
   }
+  // With no symbol there is no icon, and with no website no share card.
+  if (sheet.id === "phones" && shown && "nameAlone" in shown && shown.nameAlone) return page.phone;
+  if (sheet.id === "picture" && shown && "site" in shown && shown.site === null) {
+    return page.pictureAlone;
+  }
   return page[sheet.id as Exclude<BookSheetId, OpenerId>];
 };
 
-type OpenerId = "brandOpener" | "logoOpener" | "colourOpener";
+type OpenerId = "brandOpener" | "logoOpener" | "colourOpener" | "inUseOpener";
 export const isOpener = (id: BookSheetId): id is OpenerId =>
-  id === "brandOpener" || id === "logoOpener" || id === "colourOpener";
+  id === "brandOpener" || id === "logoOpener" || id === "colourOpener" || id === "inUseOpener";
 
 /** A catalog line without the places set by hand where it may break. */
 export const plain = (text: string): string => text.replaceAll("\u200B", "");
