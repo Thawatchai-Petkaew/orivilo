@@ -30,7 +30,7 @@ On 2026-12-25 at 06:34 a subagent ran `pkill -f "cat"` to end a command of its o
 
 ## Honest limits
 
-A guard rail for agents that follow the rules, not a boundary. It does not see: an interpreter or a script that ends processes itself (`node -e "process.kill(...)"`, `python3 -c`, a script file a session wrote), an alias or a function, a command the shell builds (`$K x`), an encoded command, a process number looked up in an earlier call, and apps closed through the screen. An agent uses none of them to get round it.
+A guard rail for agents that follow the rules, not a boundary. It does not see: an interpreter or a script that ends processes itself (`node -e "process.kill(...)"`, `python3 -c`, a script file a session wrote), an alias or a function, a command the shell builds (`$K x`), an encoded command, a process number looked up in an earlier call, and apps closed through the screen. Nor does it see `-c` text that holds an expansion or a second shell inside it, a program that runs another one (`find -exec`, `ssh`), AppleScript from a file, a pipe or an unquoted here-document, or a script in another language (`osascript -l JavaScript`). An agent uses none of them to get round it.
 
 ## Out of scope
 
@@ -38,7 +38,7 @@ Other ways to disturb the owner's machine, and a list of the owner's programs.
 
 ## Rows per PR
 
-One PR: rows 1 to 8. The builder writes its number here before the review.
+- PR 338: rows 1-8
 
 ## Rows that render nothing
 

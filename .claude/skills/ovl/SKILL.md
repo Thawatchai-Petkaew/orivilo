@@ -317,6 +317,20 @@ Do not set `model`, `isolation` or `run_in_background` on the call. `cwd`, if gi
   option before `exec`), after which the command is not judged; state from before the call (an
   exported `GIT_DIR` or `GIT_WORK_TREE`, `core.worktree`, `CDPATH`). A subagent's switch is not judged.
   Close a stuck envelope (section 4) to switch.
+- **Never end programs by a name or a pattern (ORV-390).** Stop your own process by its id, or let
+  its time limit end it. The `worktree-guard` hook (rule stop-1) refuses a Bash call, from the main
+  session and from a subagent, that holds `pkill` or `killall`; a `kill` in a call that also runs
+  `pgrep`, `pidof`, `ps`, `lsof` or `fuser`; a `kill` handed to `xargs`; `fuser -k`; a `kill` of
+  process `-1` or `0`; an app closed by its name through `osascript`; or one of these as the literal
+  text after `-c` of `sh`, `bash` or `zsh`, one level deep. It judges command words as
+  `scripts/ovl/shell-words.mjs` reads them, so a search, a commit message or an `echo` that only
+  names them passes. It is a guard rail, not a boundary, and it does not see: an interpreter or a
+  script that ends processes itself (`node -e`, `python3 -c`, `eval`, a script file), an alias or a
+  function, a command the shell builds (`$K x`), an encoded command, `-c` text that holds an
+  expansion or a second shell inside it, a program that runs another one (`find -exec`, `ssh`), a
+  process number looked up in an earlier call, AppleScript from a file, a pipe or an unquoted
+  here-document, a script in another language (`osascript -l JavaScript`), apps closed through the
+  screen, and any call the reader cannot read. An agent uses none of them to get round it.
 - **At most one open unbound envelope per role.** `SubagentStart` binds a subagent only when exactly one
   open unbound envelope of its role exists; with two (the same role on two issues dispatched at once,
   say) neither binds and neither report is recorded. The envelope guard blocks the second one (see
