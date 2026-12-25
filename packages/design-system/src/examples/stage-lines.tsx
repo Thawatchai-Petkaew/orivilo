@@ -16,8 +16,13 @@ const OVER = 84;
 /** The name's place inside the line's top corner, and its least size on the screen. */
 const NAME_AT = { x: 32, y: 24 } as const;
 const NAME_SIZE = { board: 20, screen: 13 } as const;
-/** What floats over the board: a part's name that runs under one, or over the window's edge, is not drawn. */
-const FLOATING = '.ds-card[data-variant="float"], .ds-controls, .react-flow__minimap';
+/** What floats over the board; a line's card with no words takes no place. */
+export const FLOATING =
+  '.ds-card[data-variant="float"]:not([data-line-empty]), .ds-controls, .react-flow__minimap';
+/** A part's name this near a floating part, or nearer, is not drawn, nor one over the window's edge. */
+const CLEAR = 12;
+/** The least room over the cards on the screen, for a name on a small board. */
+const OVER_SCREEN = 48;
 
 /** The portal of the board whose store this is, as `orivilo-canvas.tsx` takes it: a nested live board has its own. */
 const ownPortal = (domNode: HTMLDivElement | null) =>
@@ -26,7 +31,10 @@ const ownPortal = (domNode: HTMLDivElement | null) =>
   ) ?? null;
 
 const meets = (a: DOMRect, b: DOMRect) =>
-  a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+  a.left < b.right + CLEAR &&
+  b.left - CLEAR < a.right &&
+  a.top < b.bottom + CLEAR &&
+  b.top - CLEAR < a.bottom;
 
 /** Whether a name is whole inside the board and under no floating part. */
 function showsWhole(name: HTMLElement, pane: HTMLElement): boolean {
@@ -72,19 +80,20 @@ export function StageLayer() {
   );
   const [names, setNames] = useState<HTMLElement | null>(null);
   // A floating part that comes or goes moves no card, so the names are read again after a render and
-  // when the screen's parts change.
+  // when anything is added to the screen or leaves it: a list that opens too.
   useLayoutEffect(() => {
     if (!names || !dom) return;
     const read = () => {
       for (const name of names.querySelectorAll<HTMLElement>("[data-stage-name]"))
         name.style.visibility = showsWhole(name, dom) ? "" : "hidden";
     };
-    const frame = requestAnimationFrame(read);
+    let frame = requestAnimationFrame(read);
+    const watch = new MutationObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(read);
+    });
     const screen = dom.closest("[data-board-frame]");
-    const watch = new MutationObserver(() => requestAnimationFrame(read));
-    if (screen)
-      for (const part of screen.querySelectorAll(":scope > *:not(:has(.react-flow))"))
-        watch.observe(part, { childList: true, subtree: true });
+    if (screen) watch.observe(screen, { childList: true, subtree: true });
     return () => {
       cancelAnimationFrame(frame);
       watch.disconnect();
@@ -97,7 +106,7 @@ export function StageLayer() {
         const own = boxes.filter((b) => stage.nodes.includes(b.id as never) && b.w > 0);
         if (own.length === 0) return null;
         const left = Math.min(...own.map((b) => b.x)) - ROUND;
-        const top = Math.min(...own.map((b) => b.y)) - label - OVER;
+        const top = Math.min(...own.map((b) => b.y)) - label - Math.max(OVER, OVER_SCREEN / zoom);
         const right = Math.max(...own.map((b) => b.x + b.w)) + ROUND;
         const bottom = Math.max(...own.map((b) => b.y + b.h)) + ROUND;
         return (
@@ -121,10 +130,12 @@ export function StageLayer() {
             />
             <p
               data-stage-name=""
-              className="pointer-events-none absolute -z-1 flex items-center gap-2 text-heading-sm whitespace-nowrap text-text-primary"
+              className="pointer-events-none absolute -z-1 flex items-center text-heading-sm whitespace-nowrap text-text-primary"
               style={{
                 left: left + NAME_AT.x,
                 top: top + NAME_AT.y,
+                // In the letters' own measure, so the number keeps off the name on a small board.
+                gap: "0.4em",
                 fontSize: Math.max(NAME_SIZE.board, NAME_SIZE.screen / zoom),
               }}
             >

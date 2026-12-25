@@ -8,7 +8,15 @@ import type {
   RunStepId,
 } from "@orivilo/intent-engine";
 import { useNodesInitialized, useReactFlow, useStore, useStoreApi } from "@xyflow/react";
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { RUN_STEPS } from "@orivilo/intent-engine";
 import {
   type BoardNode,
@@ -84,7 +92,14 @@ import {
   useMayRetry,
 } from "./node-mark";
 import { heldForMarks, RunFrame, runPhaseOf } from "./run-frame";
-import { BoardLine, boardLineOf, runLineOf, SecondLine, useSecondLine } from "./run-line";
+import {
+  BoardLine,
+  boardLineOf,
+  OfferLine,
+  runLineOf,
+  SecondLine,
+  useSecondLine,
+} from "./run-line";
 import {
   revealFailure,
   standsInView,
@@ -96,7 +111,22 @@ import {
 } from "./step-panel";
 import { TrueHandles } from "./true-handles";
 import { CardBody } from "./board-card";
-import { PortNamesInside, StageLayer } from "./stage-lines";
+import { FLOATING, PortNamesInside, StageLayer } from "./stage-lines";
+
+/** The zoom bar under a finger, whose buttons are 44 px themselves (design section 3). */
+const fingerBar = (mapButton: boolean) => ({ w: mapButton ? 232 : 188, h: 46 });
+const COARSE = "(pointer: coarse)";
+const onPointer = (changed: () => void) => {
+  const query = window.matchMedia(COARSE);
+  query.addEventListener("change", changed);
+  return () => query.removeEventListener("change", changed);
+};
+const useFinger = () =>
+  useSyncExternalStore(
+    onPointer,
+    () => window.matchMedia(COARSE).matches,
+    () => false,
+  );
 
 /** From this screen width the list of steps is open at first and stands beside an open node. */
 const LIST_OPEN_FROM = 1240;
@@ -450,6 +480,7 @@ function ReadyBoard({
   }, []);
   const side = width >= SIDE_FROM;
   const onePress = useOnePress();
+  const finger = useFinger();
   // What the person chose of the list, kept in this browser and read before the cards are drawn.
   const [listChoice, setListChoice] = useState<boolean | null>(null);
   useLayoutEffect(() => {
@@ -570,12 +601,16 @@ function ReadyBoard({
     if (!canvas || !card) return;
     const box = card.getBoundingClientRect();
     const view = canvas.getBoundingClientRect();
-    const seen =
-      movingToCard.current ||
-      (box.right > view.left &&
-        box.left < view.right &&
-        box.bottom > view.top &&
-        box.top < view.bottom);
+    // What of the card is in the window, and whether one floating part lies over all of it.
+    const left = Math.max(box.left, view.left);
+    const right = Math.min(box.right, view.right);
+    const top = Math.max(box.top, view.top);
+    const bottom = Math.min(box.bottom, view.bottom);
+    const under = [...(grid.current?.querySelectorAll(FLOATING) ?? [])].some((part) => {
+      const over = part.getBoundingClientRect();
+      return over.left <= left && over.right >= right && over.top <= top && over.bottom >= bottom;
+    });
+    const seen = movingToCard.current || (left < right && top < bottom && !under);
     quietFocus.current = true;
     (seen ? card : canvas).focus({ preventScroll: true });
     quietFocus.current = false;
@@ -688,6 +723,14 @@ function ReadyBoard({
         region ??
         grid.current?.querySelector<HTMLElement>("[data-next-step-open], [data-run-action]")
       )?.focus();
+    });
+  // An offer whose press failed moves over the line, and back: its button keeps the focus.
+  const handOverSecond = () =>
+    requestAnimationFrame(() => {
+      if (document.activeElement !== document.body) return;
+      const offer = grid.current?.querySelector<HTMLElement>("[data-run-offer] button");
+      if (offer) offer.focus();
+      else handOver();
     });
   // The open step changed under the person: a button that left takes its focus nowhere (D36).
   const openRunStep = stepRecord(openId === undefined ? undefined : stepOfNode(openId));
@@ -930,6 +973,7 @@ function ReadyBoard({
       {...onePress}
     >
       <BoardFrame
+        bar={finger ? fingerBar : undefined}
         brand={
           <BoardBrand
             name={view.projectName}
@@ -956,6 +1000,12 @@ function ReadyBoard({
         }
         book={guidebookHref === undefined ? undefined : <BoardBook href={guidebookHref} />}
         lines={[
+          // A failure stands over the run's line, the offer under the next step's (design 6).
+          {
+            key: "failure",
+            quiet: second === null || second.tone === "offer",
+            node: <SecondLine said={second} onFocusLost={handOverSecond} />,
+          },
           {
             key: "first",
             quiet: first === null,
@@ -971,9 +1021,9 @@ function ReadyBoard({
             ),
           },
           {
-            key: "second",
-            quiet: second === null,
-            node: <SecondLine said={second} onFocusLost={handOver} />,
+            key: "offer",
+            quiet: second?.tone !== "offer",
+            node: <OfferLine said={second} onFocusLost={handOverSecond} />,
           },
         ]}
         list={side && listShown ? <BoardListCard {...listProps} onClose={closeList} /> : undefined}

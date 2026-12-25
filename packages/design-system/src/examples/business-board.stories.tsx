@@ -66,6 +66,7 @@ import {
   BRAND_DRAFTS,
 } from "./business-fixtures";
 import { BUSINESS_POSITIONS, BUSINESS_STAGES, NODE_BOXES } from "./business-graph";
+import { FLOATING } from "./stage-lines";
 import { frameIdsOf, nextStepOf } from "./next-step";
 import { GLIDE_AFTER_MS } from "./run-frame";
 import {
@@ -507,7 +508,6 @@ async function expectBoard(
   const region = canvas.getByRole("region", { name: m.business.board.label });
   await expect(region.getAttribute("data-variant")).toBe("present");
   await expect(region.getAttribute("data-ground")).toBe("window");
-  await expect(canvasElement.querySelector("[data-board-book]") ?? document.body).toBeTruthy();
   const nodes = [...canvasElement.querySelectorAll<HTMLElement>(".react-flow__node")];
   await expect(nodes.map((n) => n.dataset["id"])).toEqual([...BOARD_NODES]);
   for (const id of BOARD_NODES) {
@@ -4179,9 +4179,30 @@ async function pointerDPlay(root: HTMLElement, m: Messages, state: "D1" | "X1") 
     }
     await expect(within(pointer).queryAllByRole("button")).toHaveLength(0);
     await expectPointerInView(dialog);
-    await closeViewer(root, id);
+    await userEvent.keyboard("{Escape}");
+    await noDialog();
+    await focusBackInSight(root, id);
   }
 }
+/**
+ * Design section 12: focus goes back to the card, or to the canvas where the card lies wholly under
+ * a floating part, as on a phone where the next step's line comes back over it.
+ */
+const focusBackInSight = (root: HTMLElement, id: string) =>
+  waitFor(() => {
+    const card = nodeEl(root, id);
+    const at = card.getBoundingClientRect();
+    const hidden = [...root.querySelectorAll(FLOATING)].some((part) => {
+      const over = part.getBoundingClientRect();
+      return (
+        over.left <= Math.max(0, at.left) &&
+        over.right >= Math.min(window.innerWidth, at.right) &&
+        over.top <= at.top &&
+        over.bottom >= at.bottom
+      );
+    });
+    expect(document.activeElement).toBe(hidden ? root.querySelector(".ds-board") : card);
+  });
 const pointerDStory = (id: "D1" | "X1", locale: Locale) =>
   nextStory(id, locale, (root, m) => atBothSizes(() => pointerDPlay(root, m, id)));
 export const PointerD1: Story = pointerDStory("D1", "th");

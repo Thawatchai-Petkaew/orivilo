@@ -1,7 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { DesignProfileBoundary } from "../boundary/DesignProfileBoundary";
+import { LocaleProvider } from "../i18n/LocaleProvider";
+import type { Locale } from "../i18n/locale";
+import { inVitest } from "../testing/visual-asserts";
 import { atWindow } from "../testing/window";
 import { BusinessBoardScreen } from "./business-board";
 import { THAI_VIEW } from "./business-fixtures";
@@ -19,10 +22,27 @@ const LONG_BRAND = "บริษัทพัฒนาซอฟต์แวร์
   .repeat(2)
   .slice(0, 120);
 
-function Host({ long = false, moment }: { long?: boolean; moment?: RunMoment }) {
+/** A play sends this to make the server stop taking the run's calls. */
+const REFUSE = "orv-story-refuse";
+
+function Host({
+  long = false,
+  moment,
+  locale = "th",
+}: {
+  long?: boolean;
+  moment?: RunMoment;
+  locale?: Locale;
+}) {
   const [mode, setMode] = useState<"dark" | "light">("dark");
-  const view = moment ? runFixture("th", moment) : nextStepView("N4", "th");
-  return (
+  const [halted, setHalted] = useState<"refused" | null>(null);
+  useEffect(() => {
+    const abort = new AbortController();
+    window.addEventListener(REFUSE, () => setHalted("refused"), { signal: abort.signal });
+    return () => abort.abort();
+  }, []);
+  const view = moment ? runFixture(locale, moment) : nextStepView("N4", locale);
+  const screen = (
     <DesignProfileBoundary mode={mode} profile="neutral">
       <div data-page="" className="bg-surface-canvas font-body text-text-primary">
         <BusinessBoardScreen
@@ -38,7 +58,7 @@ function Host({ long = false, moment }: { long?: boolean; moment?: RunMoment }) 
             moment === undefined
               ? undefined
               : {
-                  held: { halted: null, pending: null },
+                  held: { halted, pending: null },
                   onStop: () => {},
                   onGo: () => {},
                   onOffer: () => {},
@@ -49,6 +69,7 @@ function Host({ long = false, moment }: { long?: boolean; moment?: RunMoment }) 
       </div>
     </DesignProfileBoundary>
   );
+  return <LocaleProvider locale={locale}>{screen}</LocaleProvider>;
 }
 
 const meta = {
@@ -104,7 +125,7 @@ const PARTS = [
   "[data-board-parts]",
   "[data-board-theme]",
   "[data-board-book]",
-  "[data-board-line] .ds-card",
+  "[data-board-line] .ds-card:not([data-line-empty])",
   "[data-board-list]",
   "[data-step-panel]",
   ".ds-controls",
@@ -220,7 +241,9 @@ const linesStory = (moment: RunMoment): Story => ({
     await ready(canvasElement);
     await apartAt(canvasElement, SIZES, async () => {
       await waitFor(() =>
-        expect(canvasElement.querySelector("[data-board-line] .ds-card")).not.toBeNull(),
+        expect(
+          canvasElement.querySelector("[data-board-line] .ds-card:not([data-line-empty])"),
+        ).not.toBeNull(),
       );
     });
   },
@@ -372,8 +395,16 @@ export const APartsNameIsWholeOrNotDrawn: Story = {
   play: async ({ canvasElement }) => {
     await ready(canvasElement);
     await atWindow(1280, 800, async () => {
+      // A part's name is first brought to where the list will stand: the list opening reads it again.
+      const second = () => one(canvasElement, '[data-stage="strategy"] [data-stage-name]');
+      const from = second().getBoundingClientRect();
+      scroll(canvasElement, 150 - from.x, 300 - from.y);
+      await waitFor(() => expect(second().getBoundingClientRect().x).toBeLessThan(200));
+      await rest(canvasElement);
+      await expect(second().style.visibility).toBe("");
       await userEvent.click(listButton(canvasElement));
       await rest(canvasElement);
+      await waitFor(() => expect(second().style.visibility).toBe("hidden"));
       await waitFor(() => {
         const screen = one(canvasElement, "[data-board-screen]").getBoundingClientRect();
         const floating = PARTS.flatMap((s) => [...canvasElement.querySelectorAll(s)]).map((el) =>
@@ -422,6 +453,288 @@ export const APortsNameStaysInTheWindow: Story = {
         expect(names.length).toBeGreaterThan(0);
         for (const name of names)
           expect(name.getBoundingClientRect().left, textOf(name)).toBeGreaterThanOrEqual(-0.5);
+      });
+    });
+  },
+};
+
+const scroll = (root: ParentNode, x: number, y: number) =>
+  one(root, ".react-flow__pane").dispatchEvent(
+    // A scroll pans by half its delta.
+    new WheelEvent("wheel", { deltaX: -2 * x, deltaY: -2 * y, bubbles: true, cancelable: true }),
+  );
+
+async function openFromCard(root: HTMLElement, id: string) {
+  await userEvent.click(card(root, id));
+  await waitFor(() => expect(panel(root)).not.toBeNull());
+  await rest(root);
+}
+
+/** V3 and V4: the list that closes and the panel made narrower leave the view where it was. */
+export const ClosingAndNarrowingMoveNothing: Story = {
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement);
+    await atWindow(1280, 800, async () => {
+      await userEvent.click(listButton(canvasElement));
+      await openFromCard(canvasElement, "positioning");
+      const handle = one(canvasElement, '[role="separator"]');
+      handle.focus();
+      // Wider first, so that there is something to make narrower.
+      await userEvent.keyboard("{ArrowLeft}{ArrowLeft}{ArrowLeft}{ArrowLeft}");
+      await rest(canvasElement);
+      const at = view(canvasElement);
+      scroll(canvasElement, -600, 0);
+      await waitFor(() => expect(view(canvasElement)).not.toBe(at));
+      await rest(canvasElement);
+      const away = view(canvasElement);
+      await userEvent.click(
+        within(one(canvasElement, "[data-board-list]")).getByRole("button", {
+          name: th.business.frame.closeSteps,
+        }),
+      );
+      await rest(canvasElement);
+      await expect(view(canvasElement)).toBe(away);
+      handle.focus();
+      const width = () => panel(canvasElement)?.offsetWidth ?? 0;
+      const wide = width();
+      await userEvent.keyboard("{ArrowRight}{ArrowRight}");
+      await waitFor(() => expect(width()).toBeLessThan(wide));
+      await rest(canvasElement);
+      await expect(view(canvasElement)).toBe(away);
+    });
+  },
+};
+
+/** Section 12: the live status is one element, in the page before it has words. */
+export const TheStatusIsThereBeforeItsWords: Story = {
+  args: { moment: "done" },
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement);
+    await atWindow(1280, 800, async () => {
+      await openFromCard(canvasElement, "positioning");
+      const status = () => canvasElement.querySelector('[data-board-line] [role="status"]');
+      const before = status();
+      await expect(before).not.toBeNull();
+      await expect(textOf(before as HTMLElement)).toBe("");
+      window.dispatchEvent(new Event(REFUSE));
+      await waitFor(() => expect(textOf(before as HTMLElement)).toContain(th.business.run.refused));
+      await expect(status()).toBe(before);
+    });
+  },
+};
+
+/** A card wholly under the open list is out of sight: closing its node puts focus on the canvas. */
+export const ACardUnderTheListTakesNoFocus: Story = {
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement);
+    await atWindow(1280, 800, async () => {
+      await userEvent.click(listButton(canvasElement));
+      await openFromCard(canvasElement, "positioning");
+      const node = card(canvasElement, "positioning");
+      const list = one(canvasElement, "[data-board-list]").getBoundingClientRect();
+      const box = node.getBoundingClientRect();
+      await expect(box.width).toBeLessThan(list.width);
+      scroll(canvasElement, list.x + (list.width - box.width) / 2 - box.x, list.y + 8 - box.y);
+      await waitFor(() =>
+        expect(node.getBoundingClientRect().right).toBeLessThanOrEqual(list.right),
+      );
+      await rest(canvasElement);
+      await userEvent.click(
+        one(canvasElement, `[data-step-panel] [aria-label="${th.business.panel.back}"]`),
+      );
+      await waitFor(() => expect(panel(canvasElement)).toBeNull());
+      await waitFor(() =>
+        expect(document.activeElement).toBe(one(canvasElement, "[data-board-box] .ds-board")),
+      );
+    });
+  },
+};
+
+/** V5 and the move to an opened card: a wheel that cuts the move ends it, so the card is read again. */
+export const AWheelCutsTheMoveToACard: Story = {
+  args: { moment: "done" },
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement);
+    await atWindow(1280, 800, async () => {
+      await userEvent.click(listButton(canvasElement));
+      await rest(canvasElement);
+      const before = view(canvasElement);
+      await userEvent.click(one(canvasElement, '[data-path-node="logo-mark"]'));
+      // The first frame of the glide, then the person's own wheel.
+      await new Promise<void>((done) => {
+        const look = () => (view(canvasElement) === before ? requestAnimationFrame(look) : done());
+        requestAnimationFrame(look);
+      });
+      scroll(canvasElement, -3000, -3000);
+      await rest(canvasElement);
+      await userEvent.click(
+        one(canvasElement, `[data-step-panel] [aria-label="${th.business.panel.back}"]`),
+      );
+      await waitFor(() =>
+        expect(document.activeElement).toBe(one(canvasElement, "[data-board-box] .ds-board")),
+      );
+    });
+  },
+};
+
+/** V8: a window that only gets lower moves the open card back into the free part. */
+export const ALowerWindowKeepsTheOpenCard: Story = {
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement);
+    // One `atWindow` only: its lock is not taken twice. The window goes lower inside it.
+    await atWindow(1280, 900, async () => {
+      await openFromCard(canvasElement, "positioning");
+      const node = card(canvasElement, "positioning");
+      // To the foot of the free part, where a lower window cannot hold it.
+      const foot = () => one(canvasElement, '[data-board-place="chat"]').getBoundingClientRect().y;
+      scroll(canvasElement, 0, foot() - 12 - node.getBoundingClientRect().bottom);
+      await rest(canvasElement);
+      if (!inVitest) return;
+      const { page } = await import("vitest/browser");
+      await page.viewport(1280, 640);
+      await waitFor(() =>
+        expect(node.getBoundingClientRect().bottom).toBeLessThanOrEqual(foot() - 11),
+      );
+    });
+  },
+};
+
+/** Design section 3: under a finger the sums take the zoom bar as large as it is drawn then. */
+export const TheSumsKnowTheFingersBar: Story = {
+  play: async ({ canvasElement }) => {
+    if (!inVitest) return;
+    await ready(canvasElement);
+    const { cdp } = await import("vitest/browser");
+    const finger = (enabled: boolean) =>
+      cdp().send("Emulation.setTouchEmulationEnabled", { enabled, maxTouchPoints: 1 });
+    await atWindow(360, 640, async () => {
+      await finger(true);
+      try {
+        await waitFor(() => {
+          const chat = one(canvasElement, '[data-board-place="chat"]').getBoundingClientRect();
+          const bar = one(canvasElement, ".ds-controls").getBoundingClientRect();
+          expect(Math.round(bar.height)).toBe(46);
+          expect(Math.round(bar.y - chat.bottom)).toBe(8);
+        });
+      } finally {
+        await finger(false);
+      }
+    });
+  },
+};
+
+/** Design section 6: a failure stands over the run's line, also in the page's order. */
+export const AFailureStandsOverTheLine: Story = {
+  args: { moment: "limit" },
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement);
+    await atWindow(1280, 800, async () => {
+      await waitFor(() => {
+        const failure = one(canvasElement, "[data-run-second]");
+        const first = one(canvasElement, "[data-board-line] [data-run-float]");
+        expect(failure.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+          first.getBoundingClientRect().top,
+        );
+        expect(failure.compareDocumentPosition(first)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      });
+    });
+  },
+};
+
+/** A part's name keeps 12 px from every floating part, and its number 0.4 of a letter from it. */
+export const APartsNameKeepsItsDistance: Story = {
+  args: { moment: "brand" },
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement);
+    await atWindow(1280, 800, async () => {
+      await userEvent.click(listButton(canvasElement));
+      await rest(canvasElement);
+      await waitFor(() => {
+        const floating = PARTS.flatMap((s) => [...canvasElement.querySelectorAll(s)]).map((el) =>
+          el.getBoundingClientRect(),
+        );
+        for (const name of canvasElement.querySelectorAll<HTMLElement>("[data-stage-name]")) {
+          if (getComputedStyle(name).visibility === "hidden") continue;
+          const a = name.getBoundingClientRect();
+          const near = floating.filter(
+            (b) =>
+              a.left < b.right + 11.5 &&
+              b.left < a.right + 11.5 &&
+              a.top < b.bottom + 11.5 &&
+              b.top < a.bottom + 11.5,
+          );
+          expect(near, textOf(name)).toEqual([]);
+          const style = getComputedStyle(name);
+          expect(parseFloat(style.columnGap)).toBeCloseTo(0.4 * parseFloat(style.fontSize), 1);
+        }
+      });
+    });
+  },
+};
+
+/** F1: every glyph of the list, the turning one too, is as large as its place. */
+export const EveryGlyphFillsItsPlace: Story = {
+  args: { moment: "brand" },
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement);
+    await atWindow(1280, 800, async () => {
+      await userEvent.click(listButton(canvasElement));
+      await waitFor(() => {
+        const places = [...canvasElement.querySelectorAll("[data-board-list] .ds-row__lead > *")];
+        expect(places).toHaveLength(13);
+        expect(canvasElement.querySelector("[data-board-list] .ds-spin")).not.toBeNull();
+        for (const place of places) {
+          const at = place.getBoundingClientRect();
+          // By its style, not its drawn box: a turning ring's box is wider than the ring.
+          const ring = getComputedStyle(place.querySelector("svg") as SVGSVGElement);
+          expect([ring.width, ring.height]).toEqual([`${at.width}px`, `${at.height}px`]);
+        }
+      });
+    });
+  },
+};
+
+/** F2: on a phone no line's words are squeezed by its button. */
+async function phonePlay(canvasElement: HTMLElement) {
+  await ready(canvasElement);
+  await atWindow(360, 640, async () => {
+    await waitFor(() => {
+      const words = [...canvasElement.querySelectorAll("[data-board-line] [data-line-words]")];
+      expect(words.length).toBeGreaterThan(0);
+      for (const el of words)
+        expect(
+          (el.parentElement as HTMLElement).getBoundingClientRect().width,
+          textOf(el as HTMLElement),
+        ).toBeGreaterThanOrEqual(144);
+    });
+  });
+}
+const phone = (locale: Locale, moment?: RunMoment): Story => ({
+  args: { locale, ...(moment ? { moment } : {}) },
+  play: ({ canvasElement }) => phonePlay(canvasElement),
+});
+export const PhoneWordsFailed: Story = phone("en", "failed");
+export const PhoneWordsLimit: Story = phone("th", "limit");
+export const PhoneWordsDone: Story = phone("en", "done");
+export const PhoneWordsStopped: Story = phone("en", "stopped");
+export const PhoneWordsOn: Story = phone("en", "brand");
+export const PhoneWordsOffer: Story = phone("en", "offer");
+export const PhoneWordsNextStep: Story = phone("en");
+
+/** F3: in English no row of the list breaks a word, so the rows are one height. */
+export const TheEnglishRowsAreOneHeight: Story = {
+  args: { moment: "brand", locale: "en" },
+  play: async ({ canvasElement }) => {
+    await ready(canvasElement);
+    await atWindow(1280, 800, async () => {
+      await userEvent.click(listButton(canvasElement));
+      await waitFor(() => {
+        const rows = [...canvasElement.querySelectorAll<HTMLElement>("[data-path-node]")];
+        expect(rows).toHaveLength(13);
+        const first = rows[0]?.offsetHeight;
+        expect(rows.map((r) => `${r.dataset["pathNode"]} ${r.offsetHeight}`)).toEqual(
+          rows.map((r) => `${r.dataset["pathNode"]} ${first}`),
+        );
       });
     });
   },

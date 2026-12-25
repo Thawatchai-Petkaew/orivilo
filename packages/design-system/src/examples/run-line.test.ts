@@ -210,12 +210,14 @@ describe("the line beside an open step", () => {
     expect(line("brand", refused)).not.toContain("ds-spin");
   });
   it("leaves out a failure the open step's slot shows, and says no next step", () => {
-    const empty = '<div><div role="alert" class="contents"></div></div>';
-    expect(line("failed", free, "core-idea")).toBe(empty);
-    expect(line("failed", free, "positioning")).not.toBe(empty);
-    expect(line("done")).toBe(empty);
-    expect(line("offer")).toBe(empty);
-    expect(line("chosen")).toBe(empty);
+    // Both boxes that speak stay, empty: the next words arrive inside them.
+    const empty =
+      /^<div><div role="alert" class="contents"><\/div><div[^>]*data-line-empty=""[^>]*><div role="status"[^>]*><\/div><\/div><\/div>$/;
+    expect(line("failed", free, "core-idea")).toMatch(empty);
+    expect(line("failed", free, "positioning")).not.toMatch(empty);
+    expect(line("done")).toMatch(empty);
+    expect(line("offer")).toMatch(empty);
+    expect(line("chosen")).toMatch(empty);
   });
 });
 
@@ -228,6 +230,16 @@ describe("the second line: the offer on an old board (row 12)", () => {
     expect(out).toContain("US$0.24");
     expect(out).toContain("data-run-offer");
     expect(buttons(out).at(-1)).toBe(`secondary:${th.business.run.offer}`);
+  });
+  it("stands outside the box that interrupts, under the next step (design 12)", () => {
+    const out = offer("offer");
+    expect(out).toContain('<div role="alert" class="contents"></div>');
+    expect(out.indexOf("data-run-offer")).toBeGreaterThan(out.indexOf('role="status"'));
+  });
+  it("is a failure, over the line, once its press did not get through", () => {
+    const out = offer("offer", lost);
+    expect(out.indexOf('role="alert"')).toBeLessThan(out.indexOf("data-run-offer"));
+    expect(out.indexOf("data-run-offer")).toBeLessThan(out.indexOf('role="status"'));
   });
   it("says so when the press got no answer", () => {
     expect(offer("offer", lost)).toContain(th.business.run.offline);

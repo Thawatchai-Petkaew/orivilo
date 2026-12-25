@@ -3,7 +3,7 @@ import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import type { BusinessView } from "@orivilo/intent-engine";
 import type { DraftedNextStep } from "./next-step";
 import type { RunHeld } from "./node-mark";
-import { BoardLine, boardLineOf, SecondLine, useSecondLine } from "./run-line";
+import { BoardLine, boardLineOf, OfferLine, SecondLine, useSecondLine } from "./run-line";
 
 /**
  * The two lines as the board puts them together (ORV-379 design section 6), for the tests that read
@@ -29,7 +29,8 @@ export function RunLines({
   return createElement(
     "div",
     null,
-    createElement(BoardLine, { ...props, onStop: nothing, onGo: nothing, onOpen: nothing }),
     createElement(SecondLine, { said: second }),
+    createElement(BoardLine, { ...props, onStop: nothing, onGo: nothing, onOpen: nothing }),
+    createElement(OfferLine, { said: second }),
   );
 }

@@ -9,7 +9,7 @@ import { en, expectFitsAt360, FixtureNote, inEnglish, th } from "./business-stor
 import { nextStepOf } from "./next-step";
 import type { RunHeld } from "./node-mark";
 import { runFixture, type RunMoment } from "./run-fixtures";
-import { BoardLine, boardLineOf, SecondLine, useSecondLine } from "./run-line";
+import { BoardLine, boardLineOf, OfferLine, SecondLine, useSecondLine } from "./run-line";
 
 interface SampleProps {
   moment: RunMoment;
@@ -74,10 +74,11 @@ function Sample({
     <div className="flex min-w-0 flex-col gap-4 p-4">
       <FixtureNote drafts />
       <div className="@container flex w-full min-w-0 flex-col items-center gap-2">
+        {part !== undefined ? <SecondLine said={second} onFocusLost={onFocusLost} /> : null}
         {part === "region" || part === "line" ? (
           <BoardLine {...props} onStop={stop} onGo={go} onOpen={onOpen} onFocusLost={onFocusLost} />
         ) : null}
-        {part !== undefined ? <SecondLine said={second} onFocusLost={onFocusLost} /> : null}
+        {part !== undefined ? <OfferLine said={second} onFocusLost={onFocusLost} /> : null}
       </div>
     </div>
   );
