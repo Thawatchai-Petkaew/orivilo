@@ -336,4 +336,4 @@ Confirmation: not confirmed yet; follow-up: PR 1 of ORV-363, where `openrouter.t
 - **`color-draft` into `logo-image`.** What goes in is the six hex digits of the offer that stands as a draft, and a plain colour word that code works out from them. The offer's name, its reason and its quote never go in. The conditions of the list hold: the draft is stored, read and checked on the server, and the round's frame records that its colour was a draft.
 - ADR 0018, addition of 2026-12-24 (ORV-364), asks for this line. The job `color-draft` itself comes with ORV-363.
 
-Confirmation: `packages/intent-engine/src/business/logo-image.test.ts` fails when any other text of an offer reaches a prompt.
+Confirmation: not confirmed yet; follow-up: ORV-363, where a test puts text in the name, reason and quote of an offer and `packages/intent-engine/src/business/logo-image.test.ts` finds none of it in the four prompts.

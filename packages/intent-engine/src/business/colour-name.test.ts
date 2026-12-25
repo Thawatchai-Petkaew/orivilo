@@ -107,7 +107,7 @@ const NAMED: ReadonlyArray<readonly [string, string, string]> = [
   ["olivedrab", "#6B8E23", "dark yellow green"],
   ["orange", "#FFA500", "orange"],
   ["orangered", "#FF4500", "orange"],
-  ["orchid", "#DA70D6", "magenta"],
+  ["orchid", "#DA70D6", "purple"],
   ["palegoldenrod", "#EEE8AA", "light yellow"],
   ["palegreen", "#98FB98", "light green"],
   ["paleturquoise", "#AFEEEE", "light teal"],
@@ -181,6 +181,31 @@ describe("the word of a named colour", () => {
   });
 });
 
+// Common brand colours that read as another colour before (review 2, R1-1).
+describe("the word of a common brand colour", () => {
+  it.each([
+    ["#D4600F", "orange"],
+    ["#C8561A", "orange"],
+    ["#D35400", "orange"],
+    ["#D97706", "orange"],
+    ["#FF5722", "orange"],
+    ["#5D4037", "brown"],
+    ["#4E342E", "brown"],
+    ["#351C15", "brown"],
+    ["#9C27B0", "purple"],
+    ["#AB47BC", "purple"],
+    ["#993399", "purple"],
+    ["#8C1D40", "dark red"],
+    ["#881337", "dark red"],
+    ["#9F1239", "dark red"],
+    ["#7F1734", "dark red"],
+    ["#5F021F", "dark red"],
+    ["#C70039", "red"],
+  ])("reads %s as %s", (hex, word) => {
+    expect(logoColourNameOf(hex)).toBe(word);
+  });
+});
+
 // The two sides of the bounds that no named colour sits on.
 describe("the bounds of the words", () => {
   it.each([
@@ -189,6 +214,16 @@ describe("the bounds of the words", () => {
     ["#FF0040", "pink"], // hue 344.9
     ["#FF003F", "red"], // hue 345.2
     ["#A08C60", "brown"], // a muted gold
+    ["#FF2A00", "red"], // hue 9.9
+    ["#FF2B00", "orange"], // hue 10.1
+    ["#C80049", "red"], // hue 338.1, lightness 0.39
+    ["#C8004A", "magenta"], // hue 337.8, lightness 0.39
+    ["#E5004C", "red"], // hue 340.1, lightness 0.449
+    ["#E6004D", "pink"], // hue 339.9, lightness 0.451
+    ["#E51AE5", "purple"], // hue 300, mid, chroma 0.796
+    ["#E61AE6", "magenta"], // hue 300, mid, chroma 0.800
+    ["#BD4A10", "brown"], // hue 20, lightness 0.40, chroma 0.678
+    ["#BE4A10", "orange"], // hue 20, lightness 0.40, chroma 0.682
   ])("reads %s as %s", (hex, word) => {
     expect(logoColourNameOf(hex)).toBe(word);
   });
