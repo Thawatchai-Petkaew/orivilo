@@ -214,7 +214,11 @@ export const brandDraftSchema = z
 export type BrandDraft = z.infer<typeof brandDraftSchema>;
 
 /** A draft read back with its row id, which a picked or edited answer names. */
-export type StoredBrandDraft = BrandDraft & { id: string };
+export type StoredBrandDraft = BrandDraft & {
+  id: string;
+  /** ISO time it was saved; absent where the caller did not say. */
+  createdAt?: string;
+};
 
 /** Whether every quote of every idea is at its place in the saved answers. */
 export function checkBrandDraftAgainst(draft: BrandDraft, intake: IntakeAnswers): boolean {

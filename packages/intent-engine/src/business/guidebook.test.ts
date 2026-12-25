@@ -280,7 +280,9 @@ describe("the guidebook and the board agree", () => {
       const item = itemOf(g, "positioning");
       expect(item.state).toBe(positioning?.state);
       if (item.status === "done" && item.value.id === "positioning") {
-        expect(item.value.statement).toEqual(view.positioning.statement);
+        // Where a statement came from is for the board's edit alone (ORV-381).
+        const { text, label, modelId } = view.positioning.statement ?? {};
+        expect(item.value.statement).toEqual({ text, label, modelId });
       }
       for (const l of g.lead) {
         expect(l.state).toBe(view.nodes.find((n) => n.id === l.id)?.state);

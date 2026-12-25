@@ -149,6 +149,7 @@ export function carriedLogoOf(
     modelId: round.modelId,
     promptVersion: round.promptVersion,
     frame: round.frame,
+    against: null,
   };
 }
 
@@ -363,8 +364,23 @@ function drawnDiffers(drawn: LogoFrameReady, now: LogoFrameReady): boolean {
 }
 
 /**
+ * `keep-1` (ORV-381, ADR 0031): the frame of now that a pick is stored with, without what the
+ * picture was drawn without and so is not held against it. Each comparison of `drawnDiffers` has its
+ * line here: a kept picture never differs from the frame it was kept against.
+ */
+export function keptFrameOf(drawn: LogoFrameReady, now: LogoFrameReady): LogoFrameReady {
+  const { colour, ...frame } = now;
+  return {
+    ...frame,
+    displayStyle: drawn.displayStyle === null ? null : now.displayStyle,
+    ...(drawn.colour === undefined || colour === undefined ? {} : { colour }),
+  };
+}
+
+/**
  * The logo mark: the pick, or the carried picture, is compared with the frame of now. A waiting frame
- * compares nothing, so a logo already drawn stays.
+ * compares nothing, so a logo already drawn stays. A pick made over another frame than its picture's
+ * is compared with that one (`keep-1`).
  */
 export function logoStandingOf(
   frame: LogoFrame,
@@ -376,7 +392,7 @@ export function logoStandingOf(
   const shown = logo.picked ?? carriedLogoOf(logo.newest, null);
   if (shown === null) return { ...NONE, waitsFor };
   const by = logo.picked === null ? "ai" : "person";
-  if (frame.status === "ready" && drawnDiffers(shown.frame, frame)) {
+  if (frame.status === "ready" && drawnDiffers(shown.against ?? shown.frame, frame)) {
     // Drawn again already: the way on is to pick one of those drafts (review R4).
     const drawn = logo.newest;
     const redrawn = drawn !== null && drawn.drafts.length > 0 && !drawnDiffers(drawn.frame, frame);
@@ -386,16 +402,16 @@ export function logoStandingOf(
 }
 
 /**
- * Whether the view offers to pay for the step now: the `draft` or `draw` control of a node it fills,
- * or its `again`. What a person's press may claim is exactly this (review R1, SEC-1).
+ * Whether the view offers to pay for the step now: the `draft`, `draftAgain` or `draw` control of a
+ * node it fills, or its `again`. What a person's press may claim is exactly this (review R1, SEC-1).
  */
 export function stepOffered(view: BusinessView, step: RunStepId): boolean {
-  const control = step === "logo" ? "draw" : "draft";
+  const paid: readonly string[] = step === "logo" ? ["draw"] : ["draft", "draftAgain"];
   return RUN_STEPS[step].fills.some((id) => {
     const node = id === "positioning" ? view.positioning : view.foundation.find((n) => n.id === id);
     return (
       node !== undefined &&
-      (node.standing.again === step || (node.controls as readonly string[]).includes(control))
+      (node.standing.again === step || node.controls.some((control) => paid.includes(control)))
     );
   });
 }

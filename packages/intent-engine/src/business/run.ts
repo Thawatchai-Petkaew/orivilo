@@ -118,6 +118,8 @@ export interface RunInput {
    * not finished trying (`standingForRun`). Colour alone (ORV-363 row 8).
    */
   byRules?: ReadonlySet<RunNodeId>;
+  /** When what a node holds was saved, the person's answer or a draft, whichever is newer. */
+  savedAt?: Partial<Record<RunNodeId, number>>;
 }
 
 /** A claim with no end counts as working while it is younger than this, past the page's `maxDuration`. */
@@ -159,6 +161,24 @@ const endsOf = (events: readonly RunEvent[]): Ends => {
 
 const isLive = (ends: Ends, now: number, claim: Claim) =>
   !ends.has(claim.id) && now - claim.at < RUN_CLAIM_LIVE_MS;
+
+/**
+ * `draft-again-1` (ORV-381, ADR 0031): whether a door may pay for what is stored already. True only
+ * while the newest claim of the step is live and a person's, so the run never pays twice.
+ */
+export function paysAgain(
+  step: RunStepId,
+  run: { events: readonly RunEvent[]; now: number },
+): boolean {
+  const newest = claimsOf(run.events)
+    .filter((claim) => claim.step === step)
+    .at(-1);
+  return newest?.by === "person" && isLive(endsOf(run.events), run.now, newest);
+}
+
+/** Whether a node of the step holds an answer or a draft saved after the claim. */
+const savedSince = (step: RunStep, input: RunInput, claim: Claim): boolean =>
+  step.fills.some((node) => (input.savedAt?.[node] ?? -Infinity) > claim.at);
 
 const needsValueAnswer = (step: RunStep, input: RunInput) =>
   step.id === "positioning" && !input.hasValueAnswer;
@@ -244,7 +264,8 @@ function failureOf(ends: Ends, claim: Claim | undefined, now: number) {
 /**
  * The state of one step, first match wins: running, filled, failed, waiting, ready. A filled step
  * carries why its newest claim failed while a node of it is a draft, out of date or made by rules,
- * and always when that claim was the person's own press (ORV-363 row 6).
+ * and always when that claim was the person's own press (ORV-363 row 6), until an answer or a draft
+ * newer than the press stands (ORV-381).
  */
 export function runStepStateOf(step: RunStep, input: RunInput): RunStepView {
   const view = (
@@ -261,14 +282,16 @@ export function runStepStateOf(step: RunStep, input: RunInput): RunStepView {
   const claims = claimsOf(input.events).filter((c) => c.step === step.id);
   const ends = endsOf(input.events);
   if (claims.some((c) => isLive(ends, input.now, c))) return view("running");
-  const failure = failureOf(ends, claims.at(-1), input.now);
+  const newest = claims.at(-1);
+  const failure = failureOf(ends, newest, input.now);
   if (step.fills.every((node) => standingForRun(input, node) !== "none")) {
-    const theirs =
-      claims.at(-1)?.by !== "person" &&
-      step.fills.every(
-        (node) => input.standings[node] === "person" && input.byRules?.has(node) !== true,
-      );
-    return view("filled", theirs ? null : failure);
+    const settled =
+      newest?.by === "person"
+        ? savedSince(step, input, newest)
+        : step.fills.every(
+            (node) => input.standings[node] === "person" && input.byRules?.has(node) !== true,
+          );
+    return view("filled", settled ? null : failure);
   }
   if (failure !== null) return view("failed", failure);
   return view(isWaiting(step, input) ? "waiting" : "ready");

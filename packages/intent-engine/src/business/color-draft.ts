@@ -184,7 +184,11 @@ export const colorDraftSchema = z
 export type ColorDraft = z.infer<typeof colorDraftSchema>;
 
 /** A draft read back with its row id, which a picked colour names. */
-export type StoredColorDraft = ColorDraft & { id: string };
+export type StoredColorDraft = ColorDraft & {
+  id: string;
+  /** ISO time it was saved; absent where the caller did not say. */
+  createdAt?: string;
+};
 
 /** Whether every offer's quote is at its place in the saved answers. */
 export function checkColorDraftAgainst(draft: ColorDraft, intake: IntakeAnswers): boolean {

@@ -271,7 +271,11 @@ export const verbalDraftSchema = z
 export type VerbalDraft = z.infer<typeof verbalDraftSchema>;
 
 /** A draft read back with its row id, which an agreed or edited part names. */
-export type StoredVerbalDraft = VerbalDraft & { id: string };
+export type StoredVerbalDraft = VerbalDraft & {
+  id: string;
+  /** ISO time it was saved; absent where the caller did not say. */
+  createdAt?: string;
+};
 
 const quotesOf = (part: VerbalPart): VerbalQuote[] =>
   part.part === "values"

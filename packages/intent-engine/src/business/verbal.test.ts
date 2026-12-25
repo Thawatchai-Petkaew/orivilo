@@ -360,7 +360,7 @@ describe("the words' node in the view", () => {
   it("shows a draft of what holds now with each quote under the label of its answer", async () => {
     const node = nodeOf(project_([...FOUNDATION_A], await current()));
     expect(node.state).toBe("awaitingChoice");
-    expect(node.controls).toEqual(["pick", "edit"]);
+    expect(node.controls).toEqual(["draftAgain", "pick", "edit"]);
     expect(node.draft).toEqual({ id: DRAFT_ID, modelId: "m" });
     expect(node.standing).toMatchObject({ is: "draft", by: "ai", again: null });
     expect(node.parts.map((p) => [p.is, p.by, p.label])).toEqual(
@@ -427,7 +427,7 @@ describe("the words' node in the view", () => {
     // With the new draft stored nothing is offered again: it is there to pick.
     const redrafted = nodeOf(project_([...FOUNDATION_A, ...saved(old)], await current()));
     expect(redrafted.standing).toMatchObject({ is: "changed", again: null });
-    expect(redrafted.controls).toEqual(["pick", "edit"]);
+    expect(redrafted.controls).toEqual(["draftAgain", "pick", "edit"]);
     expect(redrafted.parts.every((p) => p.drafted !== null)).toBe(true);
   });
 
@@ -466,6 +466,7 @@ describe("the entry to store", () => {
     if (!checked.ok) throw new Error(JSON.stringify(checked.problems));
     return storedPayloadOf(checked.entry, {
       draft: null,
+      named: null,
       positioning: null,
       personality: null,
       newest: newestByNode(entries),
@@ -498,6 +499,7 @@ describe("the entry to store", () => {
     expect(
       storedPayloadOf(checked.entry, {
         draft: null,
+        named: null,
         positioning: null,
         personality: null,
         newest: newestByNode([]),

@@ -11,7 +11,7 @@ import {
 } from "./brand-color";
 import type { StoredBrandDraft } from "./brand-draft";
 import type { StoredColorDraft } from "./color-draft";
-import type { VerbalQuote, VerbalWords } from "./foundation";
+import { type NewestByNode, VERBAL_NODES, type VerbalQuote, type VerbalWords } from "./foundation";
 import { verbalBasisNow, verbalDraftMoved, verbalPartsOf, type VerbalPartState } from "./verbal";
 import type { StoredVerbalDraft } from "./verbal-draft";
 import {
@@ -66,6 +66,7 @@ import {
   type RunEvent,
   type RunInput,
   type RunNodeId,
+  type RunStepId,
   runStepHeld,
   runStepStateOf,
   type RunView,
@@ -157,11 +158,16 @@ export type PositioningView = {
       | "business.positioning.by.edited"
       | "business.positioning.by.own"
       | "business.positioning.stale";
-    /** The draft's saved model id for `by.picked` and `by.edited`; null for the other labels. */
+    /** The model of the draft the choice names, for `by.picked` and `by.edited`; else null. */
     modelId: string | null;
+    /**
+     * The draft and option a picked or edited statement came from, whatever answers it was made on.
+     * An edit sends it back, so the text never turns into the person's own words (ORV-381).
+     */
+    from: null | { draftId: string; option: 1 | 2 | 3 };
   };
   /**
-   * The draft of the newest intake, while the gate is not `given` or `confirmed`. Start and end of a
+   * The newest draft of the newest intake, also after an agreement (ADR 0031). Start and end of a
    * quote stay on the server: the screen needs the words and the label of their answer.
    */
   options: null | {
@@ -169,7 +175,9 @@ export type PositioningView = {
     modelId: string;
     items: DraftedIdea[];
   };
-  controls: Array<"draft" | "writeOwn" | "skip" | "pick" | "edit">;
+  /** The option that is the answer now; null with none, after an edit and after a new set. */
+  inUse: 1 | 2 | 3 | null;
+  controls: Array<"draft" | "draftAgain" | "writeOwn" | "skip" | "pick" | "edit" | "keep">;
   /** The value answer is empty and the gate is not passed: no options can be drafted. */
   needsValue: boolean;
   /** What the node holds, by `node-standing-1`. */
@@ -208,7 +216,13 @@ export type StoredLogoPick = {
   mediaType: ImageMediaType;
   modelId: string;
   promptVersion: string;
+  /** The frame the picture was drawn from. */
   frame: LogoFrameReady;
+  /**
+   * The frame of the board when it was picked (`keptFrameOf`), which `logoStandingOf` alone reads;
+   * null for a pick made before ORV-381 and while the frame waited.
+   */
+  against: LogoFrameReady | null;
 };
 
 /** What the logo mark node shows of a round: the stored round without its time and its estimate. */
@@ -323,9 +337,10 @@ type FoundationArm =
       };
       /**
        * Before an answer: `draft` with no stored draft, `pick` and `edit` with one. With an answer:
-       * `edit` alone (ADR 0029).
+       * `edit` (ADR 0029). `draftAgain` beside a draft nobody answered yet; `keep` while the answer
+       * is out of date (ORV-381).
        */
-      controls: Array<"draft" | "describe" | "skip" | "pick" | "edit">;
+      controls: Array<"draft" | "draftAgain" | "describe" | "skip" | "pick" | "edit" | "keep">;
     })
   | (FoundationBase & {
       id: "architecture";
@@ -360,7 +375,9 @@ type FoundationArm =
       remember: string | null;
       /** The three ideas of the stored draft of the newest intake, proposals; null with none. */
       options: null | { id: string; modelId: string; items: DraftedIdea[] };
-      controls: Array<"draft" | "writeOwn" | "skip" | "pick" | "edit">;
+      /** The idea that is the answer now; null with none, after an edit and after a new set. */
+      inUse: 1 | 2 | 3 | null;
+      controls: Array<"draft" | "draftAgain" | "writeOwn" | "skip" | "pick" | "edit" | "keep">;
     })
   | (FoundationBase & {
       id: "verbal";
@@ -370,9 +387,10 @@ type FoundationArm =
       parts: VerbalPartView[];
       /**
        * `edit` always, so a part can be written with no draft; `pick` with a draft stored; `draft`
-       * with none for what holds now, once the personality and the core idea are known.
+       * with none for what holds now, once the personality and the core idea are known, and
+       * `draftAgain` with one.
        */
-      controls: Array<"draft" | "pick" | "edit">;
+      controls: Array<"draft" | "draftAgain" | "pick" | "edit">;
     })
   | (FoundationBase & {
       id: "logo-type";
@@ -396,8 +414,11 @@ type FoundationArm =
       pick: LogoMarkPick | null;
       /** `logo-carry-1`: the picture that goes on with no pick; null with a pick or no picture. */
       drafted: LogoMarkPick | null;
-      /** `draw`: the frame is ready. `pick`: the newest round holds a draft to pick. */
-      controls: Array<"draw" | "pick">;
+      /**
+       * `draw`: the frame is ready. `pick`: the newest round holds a draft to pick. `keep`: the pick
+       * is out of date.
+       */
+      controls: Array<"draw" | "pick" | "keep">;
     })
   | (FoundationBase & {
       id: "color";
@@ -440,9 +461,12 @@ type FoundationArm =
        * `give`: no lineup stored. `change`: a lineup stored (`lineup-change-1`), in every state.
        * `giveOwn`: `own.give`, in a decided or partly state with no own colour.
        * `draft`: no stored draft holds what holds now, and there is a personality, given, skipped or
-       * drafted. `pick`: a draft is stored. `own`: the person's colour, in every state.
+       * drafted. `draftAgain`: one does. `pick`: a draft is stored. `own`: the person's colour, in
+       * every state. `keep`: a picked colour is out of date and its offer can be read.
        */
-      controls: Array<"give" | "change" | "giveOwn" | "draft" | "pick" | "own">;
+      controls: Array<
+        "give" | "change" | "giveOwn" | "draft" | "draftAgain" | "pick" | "own" | "keep"
+      >;
     })
   | (FoundationBase & {
       id: "typography";
@@ -509,7 +533,10 @@ export type SavedBusiness = {
   colorDraft?: StoredColorDraft | null;
   /** The draft the person's picked colour names, when it is another one: its reason and model. */
   pickedColorDraft?: StoredColorDraft | null;
-  /** The model id of each stored draft a saved answer names, by draft id, whatever its intake. */
+  /**
+   * The model id of each stored draft a saved answer or the positioning choice names, by draft id,
+   * whatever its intake.
+   */
   draftModels?: Readonly<Record<string, string>>;
   /** The project's foundation entries, in any order. Absent, no entry is stored. */
   foundation?: StoredEntry[];
@@ -576,7 +603,10 @@ const BY_KIND = {
   written: "business.positioning.by.own",
 } as const;
 
-function positioningOf(saved: SavedBusiness): Omit<PositioningView, "standing"> {
+function positioningOf(
+  saved: SavedBusiness,
+  models: Readonly<Record<string, string>>,
+): Omit<PositioningView, "standing"> {
   const choice = saved.positioning?.choice ?? null;
   const stored = saved.positioning?.draft;
   const draft = stored && stored.intakeId === saved.positioning?.intakeId ? stored : null;
@@ -586,18 +616,23 @@ function positioningOf(saved: SavedBusiness): Omit<PositioningView, "standing"> 
     draftOfNewest: draft !== null,
   });
   const agreed = gate.state === "given" || gate.state === "confirmed";
+  const from =
+    choice?.kind === "picked" || choice?.kind === "edited"
+      ? // The stored row holds 1, 2 or 3 (`storedChoiceSchema`).
+        { draftId: choice.draftId, option: choice.option as 1 | 2 | 3 }
+      : null;
   const statement =
     choice === null || choice.kind === "skipped"
       ? null
       : {
           text: choice.statement,
           label: gate.stale ? ("business.positioning.stale" as const) : BY_KIND[choice.kind],
-          // Only the draft the choice names, which the table's key makes a draft of the choice's own
-          // intake: a stale choice never names the draft of the newest one.
-          modelId: draft !== null && draft.id === choice.draftId ? draft.modelId : null,
+          // The draft the choice names, which after a new set is not the one shown.
+          modelId: gate.stale || from === null ? null : (models[from.draftId] ?? null),
+          from,
         };
   const options =
-    draft !== null && !agreed
+    draft !== null
       ? {
           draftId: draft.id,
           modelId: draft.modelId,
@@ -605,20 +640,28 @@ function positioningOf(saved: SavedBusiness): Omit<PositioningView, "standing"> 
         }
       : null;
   const valueGiven = saved.intake.value !== undefined; // as `nodeStates`: a stored answer is never empty
-  const controls: PositioningView["controls"] = agreed
-    ? []
-    : [
-        ...(options === null && valueGiven ? (["draft"] as const) : []),
-        "writeOwn",
-        ...(gate.skipped ? [] : (["skip"] as const)),
-        ...(options !== null ? (["pick", "edit"] as const) : []),
-      ];
+  const set = options !== null;
+  const answered = agreed || gate.stale;
+  const controls: PositioningView["controls"] = [
+    // `draft` is the button of a node with nothing for the answers of now, `draftAgain` of the rest.
+    ...(!agreed && !set && valueGiven ? (["draft"] as const) : []),
+    ...(answered ? [] : (["writeOwn"] as const)),
+    ...(agreed || gate.skipped ? [] : (["skip"] as const)),
+    ...(set ? (["pick"] as const) : []),
+    ...(set || answered ? (["edit"] as const) : []),
+    ...(agreed || set ? (["draftAgain"] as const) : []),
+    ...(gate.stale ? (["keep"] as const) : []),
+  ];
   return {
     gate: gate.state,
     skipped: gate.skipped,
     stale: gate.stale,
     statement,
     options,
+    inUse:
+      choice?.kind === "picked" && draft?.id === choice.draftId && from !== null
+        ? from.option
+        : null,
     controls,
     needsValue: !agreed && !valueGiven,
   };
@@ -676,19 +719,25 @@ function byOf(
 }
 
 /**
- * The controls of a step a draft can fill: `edit` alone once it holds an answer; before one, the
- * person's own writing, with `draft` while none is stored and `pick` and `edit` once one is.
+ * The controls of a step a draft can fill (ORV-381 tech notes section 4). Before an answer: the
+ * person's own writing, with `draft` while none is stored, and `pick`, `edit` and `draftAgain` once
+ * one is. With an answer: `edit`, and where another one can be picked over it (`again`), `pick` with
+ * a draft stored, and `draftAgain`.
  */
 function draftControls<W extends "describe" | "writeOwn">(
   write: W,
-  may: { answered: boolean; write: boolean; skip: boolean; drafted: boolean },
-): Array<"draft" | W | "skip" | "pick" | "edit"> {
-  if (may.answered) return may.write ? ["edit"] : [];
+  may: { answered: boolean; write: boolean; skip: boolean; drafted: boolean; again: boolean },
+): Array<"draft" | "draftAgain" | W | "skip" | "pick" | "edit"> {
+  if (may.answered) {
+    if (!may.write) return [];
+    if (!may.again) return ["edit"];
+    return ["edit", ...(may.drafted ? (["pick"] as const) : []), "draftAgain"];
+  }
   return [
     ...(may.write && !may.drafted ? (["draft"] as const) : []),
     ...(may.write ? [write] : []),
     ...(may.skip ? (["skip"] as const) : []),
-    ...(may.write && may.drafted ? (["pick", "edit"] as const) : []),
+    ...(may.write && may.drafted ? (["pick", "edit", "draftAgain"] as const) : []),
   ];
 }
 
@@ -751,6 +800,8 @@ function personalityOf(
       write: allowed("given"),
       skip: allowed("skipped"),
       drafted: draft !== null,
+      // A given personality is sent to the model as settled, so no new set would change it.
+      again: false,
     }),
   };
 }
@@ -800,7 +851,7 @@ function verbalNodeOf(
     controls: [
       // Taken out again by `withOffered` while the personality or the core idea is not known, which
       // is the door's own rule (`verbal-chain-1`).
-      ...(current ? [] : (["draft"] as const)),
+      ...(current ? (["draftAgain"] as const) : (["draft"] as const)),
       ...(draft === null ? [] : (["pick"] as const)),
       "edit",
     ],
@@ -847,6 +898,7 @@ function coreIdeaOf(
   const written = state.newest["core-idea"]?.kind === "written" ? state.newest["core-idea"] : null;
   const gate = coreIdeaGate(result);
   const allowed = (kind: "written" | "skipped") => entryAllowed({ node: "core-idea", kind }, state);
+  const from = written?.payload.draft;
   return {
     id: "core-idea",
     ...foundationLines(result),
@@ -864,11 +916,13 @@ function coreIdeaOf(
       draft === null
         ? null
         : { id: draft.id, modelId: draft.modelId, items: draft.options.map(ideaOf) },
+    inUse: from?.as === "picked" && from.id === draft?.id ? from.option : null,
     controls: draftControls("writeOwn", {
       answered: written !== null,
       write: allowed("written"),
       skip: allowed("skipped"),
       drafted: draft !== null,
+      again: true,
     }),
   };
 }
@@ -927,6 +981,7 @@ function logoMarkOf(
           modelId: pick.modelId,
           promptVersion: pick.promptVersion,
           frame: pick.frame,
+          against: pick.against,
         };
   const state: FoundationStateKey =
     picked !== null
@@ -976,8 +1031,6 @@ function logoMarkOf(
 }
 
 type ColourDrafts = {
-  /** The newest intake; a pick of a draft of another is not offered to be kept again. */
-  intakeId: string | undefined;
   /** The draft at hand, of the newest intake. */
   atHand: StoredColorDraft | null;
   /** Every draft read, for the offer a pick names. */
@@ -996,8 +1049,8 @@ const quoteOf = ({ answer, text }: { answer: BusinessAnswerKey; text: string }) 
 
 /**
  * The offer the person's colour was picked from. Its reason and words are there only while that
- * draft is read, and `draft` only when the server would take it again: a draft of this intake that
- * holds the hex at that option.
+ * draft is read, and `draft` only when the server would take it again: a draft that holds the hex at
+ * that option, whatever answers it was made on (`keep-1`).
  */
 function pickedOf(state: FoundationState, drafts: ColourDrafts): PickedOffer | null {
   const payload = state.newest.color?.payload;
@@ -1011,7 +1064,7 @@ function pickedOf(state: FoundationState, drafts: ColourDrafts): PickedOffer | n
     reason: offer?.reason ?? null,
     modelId: drafts.models[id] ?? null,
     quote: offer === undefined ? null : quoteOf(offer.quote),
-    draft: offer !== undefined && draft?.intakeId === drafts.intakeId ? { id, option } : null,
+    draft: offer === undefined ? null : { id, option },
   };
 }
 
@@ -1110,7 +1163,7 @@ function colorNodeOf(state: FoundationState, drafts: ColourDrafts): FoundationAr
         ? [lineup !== null ? ("change" as const) : ("give" as const)]
         : []),
       ...(giveOwnOffered(state) ? (["giveOwn"] as const) : []),
-      ...(!drafts.current && drafts.askable ? (["draft"] as const) : []),
+      ...(drafts.askable ? [drafts.current ? ("draftAgain" as const) : ("draft" as const)] : []),
       ...(drafts.atHand !== null ? (["pick"] as const) : []),
       ...(entryAllowed({ node: "color", kind: "own" }, state) ? (["own"] as const) : []),
     ],
@@ -1154,15 +1207,29 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
   const placed = placeIntake(saved.intake);
   const states = nodeStates(saved.intake);
   const readings = readingsOf(saved.reading);
-  const positioning = positioningOf(saved);
-  const agreed = positioning.gate === "given" || positioning.gate === "confirmed";
-  const gate = { state: positioning.gate, skipped: positioning.skipped, stale: positioning.stale };
   const intakeId = saved.positioning?.intakeId;
   const choice = saved.positioning?.choice ?? null;
   const stored = saved.positioning?.draft;
   const positioningDraft = stored && stored.intakeId === intakeId ? stored : null;
   const brand = saved.brandDraft;
   const brandDraft = brand && brand.intakeId === intakeId ? brand : null;
+  const colourDraft = saved.colorDraft;
+  const colorDraft = colourDraft && colourDraft.intakeId === intakeId ? colourDraft : null;
+  // A pick keeps its reason and model whatever the intake of the draft it names.
+  const readColorDrafts = [colorDraft, saved.pickedColorDraft ?? null].filter((d) => d !== null);
+  const words = saved.verbalDraft;
+  const verbalDraft = words && words.intakeId === intakeId ? words : null;
+  const models = {
+    ...saved.draftModels,
+    ...Object.fromEntries(
+      [positioningDraft, verbalDraft, brandDraft, ...readColorDrafts].flatMap((draft) =>
+        draft === null ? [] : [[draft.id, draft.modelId]],
+      ),
+    ),
+  };
+  const positioning = positioningOf(saved, models);
+  const agreed = positioning.gate === "given" || positioning.gate === "confirmed";
+  const gate = { state: positioning.gate, skipped: positioning.skipped, stale: positioning.stale };
   const entries = saved.foundation ?? [];
   const foundation = foundationState(gate, entries, brandDraft);
   // The same rules once more with a stand-in in every empty slot (`draft-values-1`).
@@ -1184,21 +1251,8 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
         : positioning.gate === "awaiting-choice"
           ? "awaitingChoice"
           : own;
-  const colourDraft = saved.colorDraft;
-  const colorDraft = colourDraft && colourDraft.intakeId === intakeId ? colourDraft : null;
-  // A pick keeps its reason and model whatever the intake of the draft it names.
-  const readColorDrafts = [colorDraft, saved.pickedColorDraft ?? null].filter((d) => d !== null);
-  const words = saved.verbalDraft;
-  const verbalDraft = words && words.intakeId === intakeId ? words : null;
-  const models = {
-    ...saved.draftModels,
-    ...(verbalDraft === null ? {} : { [verbalDraft.id]: verbalDraft.modelId }),
-    ...(brandDraft === null ? {} : { [brandDraft.id]: brandDraft.modelId }),
-    ...Object.fromEntries(readColorDrafts.map((draft) => [draft.id, draft.modelId])),
-  };
   const positioningText = positioningNow(gate, choice, positioningDraft);
   const colourDrafts: ColourDrafts = {
-    intakeId,
     atHand: colorDraft,
     read: readColorDrafts,
     models,
@@ -1262,6 +1316,12 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
     choice !== null && choice.intakeId === intakeId,
   );
 
+  // `keep-1`: a person's answer that is out of date can be saved again as it is, once what is before
+  // it stands. Kept over a positioning that is out of date itself, it would be marked again by the
+  // press that keeps that one.
+  const keep = ({ is, by }: Standing): "keep"[] =>
+    is === "changed" && by === "person" && !positioning.stale ? ["keep"] : [];
+
   const withDrafts = (node: FoundationArm): FoundationNode => {
     // The logo mark is not one of these: it is added below, after its frame.
     const standing = standings[node.id as Exclude<FoundationArm["id"], "logo-mark">];
@@ -1277,20 +1337,16 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
           colorDrafted.drafted !== null && colorSecond.id === "color"
             ? colorSecond.decisions
             : null;
-        return { ...node, standing, drafted, carried };
+        const controls =
+          node.carried?.draft == null ? node.controls : [...node.controls, ...keep(standing)];
+        return { ...node, standing, drafted, carried, controls };
       }
       case "typography":
         return { ...node, standing, drafted: typographyValue.drafted };
+      case "identity-frame":
+        return { ...node, standing, controls: [...node.controls, ...keep(standing)] };
       case "core-idea":
-        // A new idea may replace an out of date answer of the person's own, once the stored draft
-        // rests on what holds now, which is what no `again` says (ORV-374 D28).
-        return standing.is === "changed" &&
-          standing.by === "person" &&
-          standing.again === null &&
-          node.options !== null &&
-          node.controls.includes("edit")
-          ? { ...node, standing, controls: [...node.controls, "pick"] }
-          : { ...node, standing };
+        return { ...node, standing, controls: [...node.controls, ...keep(standing)] };
       default:
         return { ...node, standing };
     }
@@ -1334,10 +1390,12 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
     if (n.id === "logo-type") return n.decision === null ? ["logo-type"] : [];
     return [];
   });
-  const logoMark: FoundationNode = {
-    ...logoMarkOf(frame, unanswered, saved.logo),
-    standing: logoStandingOf(frame, logo, gate, foundation.newest),
-  };
+  const logoStanding = logoStandingOf(frame, logo, gate, foundation.newest);
+  const drawnMark = logoMarkOf(frame, unanswered, saved.logo);
+  const logoMark: FoundationNode =
+    drawnMark.id === "logo-mark" && logoStanding.is === "changed" && logoStanding.by === "person"
+      ? { ...drawnMark, standing: logoStanding, controls: [...drawnMark.controls, "keep"] }
+      : { ...drawnMark, standing: logoStanding };
   const all = foundationNodes.flatMap((n) => (n.id === "logo-type" ? [n, logoMark] : [n]));
   const withNodes = { ...view, foundation: all };
   const standingIds = Object.fromEntries(all.map((n) => [n.id, n.standing.is]));
@@ -1369,11 +1427,37 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
     byRules: new Set(
       all.flatMap((n) => (n.id === "color" && n.standing.by === "rules" ? [n.id] : [])),
     ),
+    savedAt: savedAtOf(saved, foundation.newest, {
+      positioning: positioningDraft,
+      brand: brandDraft,
+      verbal: verbalDraft,
+      color: colorDraft,
+    }),
   };
   const shown = withOffered(withNodes, input);
   return saved.run === undefined
     ? shown
     : { ...shown, run: withPickedRound(runViewOf(input), input, logo.picked) };
+}
+
+/** When what each node of a paid step holds was saved: its newest answer or its newest draft. */
+function savedAtOf(
+  saved: SavedBusiness,
+  newest: NewestByNode,
+  drafts: Record<Exclude<RunStepId, "logo">, { createdAt?: string } | null>,
+): NonNullable<RunInput["savedAt"]> {
+  const latest = (...rows: Array<{ createdAt?: string } | null | undefined>) =>
+    Math.max(
+      ...rows.map((row) => (row?.createdAt == null ? -Infinity : Date.parse(row.createdAt))),
+    );
+  return {
+    positioning: latest(saved.positioning?.choice, drafts.positioning),
+    "identity-frame": latest(newest["identity-frame"], drafts.brand),
+    "core-idea": latest(newest["core-idea"], drafts.brand),
+    verbal: latest(...VERBAL_NODES.map((node) => newest[node]), drafts.verbal),
+    color: latest(newest.color, drafts.color),
+    "logo-mark": latest(saved.logo?.picked, saved.logo?.newest),
+  };
 }
 
 /**
@@ -1402,7 +1486,7 @@ function withPickedRound(run: RunView, input: RunInput, picked: StoredLogoPick |
 }
 
 /**
- * The view's `draft`, `draw` and `again` are exactly the ones a press can claim: none of a step that
+ * The view's `draft`, `draftAgain`, `draw` and `again` are exactly the ones a press can claim: none of a step that
  * is held (`runStepHeld`, review R1), and a `draft` or `draw` on each empty node of a step that
  * failed and is not held (review R6), also where the marks alone would block the node.
  */
@@ -1420,7 +1504,7 @@ function withOffered(view: BusinessView, input: RunInput): BusinessView {
     if (runStepHeld(RUN_STEPS[step], input)) {
       return {
         ...node,
-        controls: controls.filter((c) => c !== control),
+        controls: controls.filter((c) => c !== control && c !== "draftAgain"),
         standing: { ...node.standing, again: null },
       };
     }

@@ -226,7 +226,11 @@ export const positioningDraftSchema = z
 export type PositioningDraft = z.infer<typeof positioningDraftSchema>;
 
 /** A draft read back with its row id, which a `picked` or `edited` choice names. */
-export type StoredDraft = PositioningDraft & { id: string };
+export type StoredDraft = PositioningDraft & {
+  id: string;
+  /** ISO time it was saved; absent where the caller did not say. */
+  createdAt?: string;
+};
 
 /**
  * Whether every quote of every option is at its place in the saved answers. The service runs it

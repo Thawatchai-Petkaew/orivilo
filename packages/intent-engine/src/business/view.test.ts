@@ -320,18 +320,19 @@ describe("positioning in the view", () => {
       "proposed false open draft,writeOwn,skip",
       "skipped false open writeOwn,skip",
       "skipped false open draft,writeOwn",
-      "agreed true given -",
+      "agreed true given edit,draftAgain",
     ]);
     expect(rows[3]?.positioning.statement).toEqual({
       text: "คั่วสดส่งถึงบ้าน",
       label: "business.positioning.by.own",
       modelId: null,
+      from: null,
     });
     expect(rows[2]?.positioning.skipped).toBe(true);
     expect(rows[2]?.positioning.statement).toBeNull();
   });
 
-  it("labels a picked or edited statement and shows it with no control once confirmed", () => {
+  it("labels a picked or edited statement and can be edited and drafted again once confirmed (ORV-381)", () => {
     for (const [kind, label] of [
       ["picked", "business.positioning.by.picked"],
       ["edited", "business.positioning.by.edited"],
@@ -339,7 +340,7 @@ describe("positioning in the view", () => {
       const view = toBusinessView(withChoice(GIVEN, choice(kind, NEWEST)));
       expect(view.positioning.gate).toBe("confirmed");
       expect(view.positioning.statement?.label).toBe(label);
-      expect(view.positioning.controls).toEqual([]);
+      expect(view.positioning.controls).toEqual(["edit", "draftAgain"]);
       expect(positioningNode(view)?.state).toBe("agreed");
       expect(positioningNode(view)?.gatePassed).toBe(true);
     }
@@ -372,6 +373,7 @@ describe("positioning in the view", () => {
       standing: { is: "none", by: null, waitsFor: [], again: null },
       statement: null,
       options: null,
+      inUse: null,
       controls: ["draft", "writeOwn", "skip"],
       needsValue: false,
     });
@@ -403,11 +405,12 @@ describe("positioning in the view", () => {
         text: "คั่วสดส่งถึงบ้าน",
         label: "business.positioning.stale",
         modelId: null,
+        from: kind === "written" ? null : { draftId: "d1", option: 1 },
       });
       expect(positioningNode(view)?.state).toBe("proposed");
       expect(positioningNode(view)?.gatePassed).toBe(false);
       expect(JSON.stringify(view.positioning)).not.toContain("business.positioning.by.");
-      expect(view.positioning.controls).toEqual(["draft", "writeOwn", "skip"]);
+      expect(view.positioning.controls).toEqual(["draft", "skip", "edit", "keep"]);
     }
   });
 
@@ -1943,7 +1946,8 @@ describe("foundation in the view", () => {
         expect(node.gatePassed).toBe(true);
         expect(node.waitingFor).toEqual([]);
         expect(node.restsOn).toEqual([]);
-        expect(node.controls).toEqual(["edit"]);
+        // A new set is offered only where the brand step is not held.
+        expect(node.controls.filter((c) => c !== "draftAgain")).toEqual(["edit"]);
       }
     });
 
@@ -2049,7 +2053,7 @@ describe("foundation in the view", () => {
         "given",
         false,
         true,
-        "edit",
+        "edit,draftAgain",
       ]);
     });
 
@@ -2456,7 +2460,8 @@ describe("options in the view", () => {
         },
       ],
     });
-    expect(v.positioning.controls).toEqual(["writeOwn", "skip", "pick", "edit"]);
+    expect(v.positioning.controls).toEqual(["writeOwn", "skip", "pick", "edit", "draftAgain"]);
+    expect(v.positioning.inUse).toBeNull();
     expect(v.positioning.needsValue).toBe(false);
   });
 
@@ -2495,22 +2500,22 @@ describe("options in the view", () => {
     expect(JSON.stringify(options)).not.toContain('"end"');
   });
 
-  it("a picked choice copies the statement, shows no options and no control, and names the draft's model (row 18)", () => {
+  it("a picked choice copies the statement, keeps the options and says which is in use, and names the draft's model (row 18, ORV-381)", () => {
     const v = view(choice("picked", NEWEST, 2));
     expect(v.positioning.gate).toBe("confirmed");
-    expect(v.positioning.options).toBeNull();
-    expect(v.positioning.controls).toEqual([]);
+    expect(v.positioning.options?.items.map((i) => i.statement)).toEqual(["หนึ่ง", "สอง", "สาม"]);
+    expect(v.positioning.inUse).toBe(2);
+    expect(v.positioning.controls).toEqual(["pick", "edit", "draftAgain"]);
     expect(v.positioning.needsValue).toBe(false);
     expect(v.positioning.statement).toEqual({
       text: "สอง",
       label: "business.positioning.by.picked",
       modelId: "anthropic/claude-sonnet-5.5",
+      from: { draftId: "d1", option: 2 },
     });
     expect(node(v)?.state).toBe("agreed");
     // The draft itself is unchanged by the pick: options 1 and 3 are still in the stored draft, never a value.
     expect(draft.options).toHaveLength(3);
-    expect(JSON.stringify(v.positioning)).not.toContain("หนึ่ง");
-    expect(JSON.stringify(v.positioning)).not.toContain("สาม");
   });
 
   it("an edited choice shows its own text with the edited label and the draft's model", () => {
@@ -2524,15 +2529,17 @@ describe("options in the view", () => {
       option: 1,
     };
     const v = view(edited);
-    expect(v.positioning.options).toBeNull();
+    expect(v.positioning.options?.items).toHaveLength(3);
+    expect(v.positioning.inUse).toBeNull();
     expect(v.positioning.statement).toEqual({
       text: "แก้แล้ว",
       label: "business.positioning.by.edited",
       modelId: "anthropic/claude-sonnet-5.5",
+      from: { draftId: "d1", option: 1 },
     });
   });
 
-  it("a picked choice that names another draft than the stored one carries no model id", () => {
+  it("a pick of an earlier set is no option of this one, and takes its model from `draftModels` alone", () => {
     const named: StoredChoice = {
       id: "c",
       intakeId: NEWEST,
@@ -2542,17 +2549,27 @@ describe("options in the view", () => {
       draftId: "another",
       option: 1,
     };
-    expect(view(named).positioning.statement?.modelId).toBeNull();
+    const v = view(named).positioning;
+    expect(v.statement).toMatchObject({ modelId: null, from: { draftId: "another", option: 1 } });
+    expect(v.inUse).toBeNull();
+    expect(v.controls).toEqual(["pick", "edit", "draftAgain"]);
+    const read = toBusinessView({
+      ...saved(FIELDS, { positioning: { intakeId: NEWEST, choice: named, draft } }),
+      draftModels: { another: "stand-in/older" },
+    });
+    expect(read.positioning.statement?.modelId).toBe("stand-in/older");
   });
 
-  it("a written choice beside a stored draft shows no options and no AI label or model", () => {
+  it("a written choice beside a stored draft keeps the options, none in use, and no AI label or model", () => {
     const v = view(choice("written"));
     expect(v.positioning.gate).toBe("given");
-    expect(v.positioning.options).toBeNull();
+    expect(v.positioning.options?.items).toHaveLength(3);
+    expect(v.positioning.inUse).toBeNull();
     expect(v.positioning.statement).toEqual({
       text: "ของฉัน",
       label: "business.positioning.by.own",
       modelId: null,
+      from: null,
     });
   });
 
@@ -2563,9 +2580,7 @@ describe("options in the view", () => {
     expect(node(v)?.state).toBe("skipped");
     expect(v.positioning.statement).toBeNull();
     expect(v.positioning.options?.items).toHaveLength(3);
-    expect(v.positioning.controls).toEqual(["writeOwn", "pick", "edit"]);
-    // Then a pick: the options go.
-    expect(view(choice("picked", NEWEST, 1)).positioning.options).toBeNull();
+    expect(v.positioning.controls).toEqual(["writeOwn", "pick", "edit", "draftAgain"]);
   });
 
   it("two options are two items, numbered from 1", () => {
@@ -2588,7 +2603,7 @@ describe("options in the view", () => {
     expect(v.positioning.stale).toBe(true);
     expect(v.positioning.options?.items).toHaveLength(3);
     expect(v.positioning.statement?.label).toBe("business.positioning.stale");
-    expect(v.positioning.controls).toEqual(["writeOwn", "skip", "pick", "edit"]);
+    expect(v.positioning.controls).toEqual(["skip", "pick", "edit", "draftAgain", "keep"]);
   });
 
   it("offers the draft control only while no draft is shown and the value answer is given", () => {
@@ -2602,7 +2617,7 @@ describe("options in the view", () => {
     // Agreed: neither the control nor the line, with or without the value.
     const agreed = view(choice("written"), null, noValue);
     expect(agreed.positioning.needsValue).toBe(false);
-    expect(agreed.positioning.controls).toEqual([]);
+    expect(agreed.positioning.controls).toEqual(["edit"]);
   });
 });
 
@@ -2836,7 +2851,16 @@ describe("the logo mark node", () => {
       ["drafts", "frame", "id", "modelId", "promptVersion", "requested", "returned"].sort(),
     );
     expect(Object.keys(node.pick ?? {}).sort()).toEqual(
-      ["draftId", "frame", "mediaType", "modelId", "promptVersion", "roundId", "variation"].sort(),
+      [
+        "against",
+        "draftId",
+        "frame",
+        "mediaType",
+        "modelId",
+        "promptVersion",
+        "roundId",
+        "variation",
+      ].sort(),
     );
     const text = JSON.stringify(view);
     for (const word of ["estimate", "createdAt", "http", "/api/", "storage", "bytes"]) {
@@ -2945,7 +2969,7 @@ describe("the brand draft and saved answers in the view (ORV-362)", () => {
 
   it("row 3: a stored draft gives the words, the points and three ideas with their quoted words, and `pick` and `edit`", () => {
     const first = nodeOf(viewOf("written", [], brandDraft), "identity-frame");
-    expect(first.controls).toEqual(["describe", "skip", "pick", "edit"]);
+    expect(first.controls).toEqual(["describe", "skip", "pick", "edit", "draftAgain"]);
     // A waiting draft is no value: the state line stays empty.
     expect(first.state).toBe("empty");
     expect(first.draft).toEqual({
@@ -2962,7 +2986,7 @@ describe("the brand draft and saved answers in the view (ORV-362)", () => {
       ],
     });
     const idea = nodeOf(viewOf("written", [PERSONAL], brandDraft), "core-idea");
-    expect(idea.controls).toEqual(["writeOwn", "skip", "pick", "edit"]);
+    expect(idea.controls).toEqual(["writeOwn", "skip", "pick", "edit", "draftAgain"]);
     expect(idea.state).toBe("empty");
     expect(idea.options).toEqual({
       id: DID,
@@ -2981,13 +3005,14 @@ describe("the brand draft and saved answers in the view (ORV-362)", () => {
       "skip",
       "pick",
       "edit",
+      "draftAgain",
     ]);
     const other = viewOf("written", [], { ...brandDraft, intakeId: "intake-a" });
     expect(nodeOf(other, "identity-frame").draft).toBeNull();
     expect(nodeOf(other, "core-idea").options).toBeNull();
   });
 
-  it("D28: an out of date core idea of the person's own takes a new idea only once the stored draft rests on what holds now", () => {
+  it("an answered core idea takes another idea of the set, out of date or not (ORV-374 D28, ORV-381)", () => {
     const written = (positioning: string) =>
       row("core-idea", "written", {
         statement: "mine",
@@ -3002,13 +3027,32 @@ describe("the brand draft and saved answers in the view (ORV-362)", () => {
     const stale = [PERSONAL, written("before")];
     const fresh = ideaOf(stale, draftOn("agreed"));
     expect(fresh.standing).toMatchObject({ is: "changed", by: "person", again: null });
-    expect(fresh.controls).toEqual(["edit", "pick"]);
+    expect(fresh.controls).toEqual(["edit", "pick", "draftAgain", "keep"]);
     expect(fresh.options?.items).toHaveLength(3);
-    // The stored ideas are the old ones, or there are none: nothing to pick.
-    expect(ideaOf(stale, draftOn("before")).controls).toEqual(["edit"]);
-    expect(ideaOf(stale, null).controls).toEqual(["edit"]);
-    // An answer that is not out of date keeps `edit` alone.
-    expect(ideaOf([PERSONAL, written("agreed")], draftOn("agreed")).controls).toEqual(["edit"]);
+    // With no set there is nothing to pick, and a set can be asked for.
+    expect(ideaOf(stale, null).controls).toEqual(["edit", "draftAgain", "keep"]);
+    // An answer that is not out of date has nothing to keep.
+    expect(ideaOf([PERSONAL, written("agreed")], draftOn("agreed")).controls).toEqual([
+      "edit",
+      "pick",
+      "draftAgain",
+    ]);
+  });
+
+  it("says which idea of the set is in use, and none after an edit or a new set (ORV-381)", () => {
+    const inUse = (draft: object | undefined) => {
+      const answer = row("core-idea", "written", {
+        statement: "two",
+        ...(draft === undefined ? {} : { draft }),
+      });
+      return nodeOf(viewOf("written", [PERSONAL, answer], brandDraft), "core-idea").inUse;
+    };
+    expect(inUse({ id: DID, option: 2, as: "picked" })).toBe(2);
+    expect(inUse({ id: DID, option: 2, as: "edited" })).toBeNull();
+    expect(
+      inUse({ id: "7a1c2b3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d", option: 2, as: "picked" }),
+    ).toBeNull();
+    expect(inUse(undefined)).toBeNull();
   });
 
   it("D31: a failed step that is not held is one a press of it would be taken for", () => {
@@ -3074,6 +3118,7 @@ describe("the brand draft and saved answers in the view (ORV-362)", () => {
       modelId: "m",
       promptVersion: "p",
       frame: { provisionalOn: [], uncheckedAgainst: [] } as never,
+      against: null,
     });
     const logoStep = (pickAt: number, more: "none" | "running" = "none") =>
       toBusinessView({
@@ -3104,7 +3149,7 @@ describe("the brand draft and saved answers in the view (ORV-362)", () => {
     });
   });
 
-  it("offers `edit` alone once a step holds an answer", () => {
+  it("offers `edit` alone once a step holds an answer, and another idea for the core idea (ORV-381)", () => {
     const view = viewOf(
       "written",
       [
@@ -3114,9 +3159,10 @@ describe("the brand draft and saved answers in the view (ORV-362)", () => {
       ],
       brandDraft,
     );
-    for (const id of ["identity-frame", "name", "core-idea"] as const) {
+    for (const id of ["identity-frame", "name"] as const) {
       expect(nodeOf(view, id).controls, id).toEqual(["edit"]);
     }
+    expect(nodeOf(view, "core-idea").controls).toEqual(["edit", "pick", "draftAgain"]);
   });
 
   it("labels an answer by where it came from, with the draft's model id", () => {
@@ -3254,10 +3300,13 @@ describe("the colour node with offers (ORV-363)", () => {
     });
   });
 
-  it("holds the words and no draft to keep for a pick of an earlier intake", () => {
+  it("holds the words and the draft to keep for a pick of an earlier intake too (ORV-381)", () => {
     const earlier = { ...draft, intakeId: fx.OLDER };
     const found = node({ ...withEntry(picked("#2E3A87", 2)), pickedColorDraft: earlier });
-    expect(found.carried).toMatchObject({ draft: null, quote: { text: "v" } });
+    expect(found.carried).toMatchObject({
+      draft: { id: draft.id, option: 2 },
+      quote: { text: "v" },
+    });
   });
 
   it("holds neither for a pick whose draft holds another hex at that option", () => {

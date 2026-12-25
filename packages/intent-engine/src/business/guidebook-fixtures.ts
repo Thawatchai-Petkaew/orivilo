@@ -213,6 +213,7 @@ export const logoPick = (
     modelId: round.modelId,
     promptVersion: round.promptVersion,
     frame: round.frame,
+    against: null,
   };
 };
 

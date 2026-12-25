@@ -10,6 +10,7 @@ import {
   RUN_TEXT_ESTIMATES,
   type RunEvent,
   centsRoundedUp,
+  paysAgain,
   runEstimate,
   type RunInput,
   type RunNodeId,
@@ -36,6 +37,7 @@ const input = (
     hasValueAnswer?: boolean;
     now?: number;
     byRules?: RunNodeId[];
+    savedAt?: RunInput["savedAt"];
   } = {},
 ): RunInput => ({
   events: over.events ?? [],
@@ -43,6 +45,7 @@ const input = (
   hasValueAnswer: over.hasValueAnswer ?? true,
   now: over.now ?? NOW,
   ...(over.byRules === undefined ? {} : { byRules: new Set(over.byRules) }),
+  ...(over.savedAt === undefined ? {} : { savedAt: over.savedAt }),
 });
 
 const started = (steps: string[] = [...RUN_STEP_IDS]): RunEvent => ({
@@ -981,6 +984,69 @@ describe("a failed press on a brand that has a colour", () => {
   it("says nothing of a done press, or of the run's own claim over the person's colour", () => {
     expect(after("person", "done")).toMatchObject({ reason: null });
     expect(after("run", "ai-failed")).toMatchObject({ reason: null });
+  });
+});
+
+// ORV-381: the reason of a person's press stands only until something newer than the press does.
+describe("a failed press and what was saved since (ORV-381)", () => {
+  const nodes: Standings = { ...AFTER_BRAND, "identity-frame": "person", "core-idea": "person" };
+  const reasonOf = (savedAt: RunInput["savedAt"], by: "run" | "person" = "person", some = nodes) =>
+    stateOf(
+      input({
+        events: [claimed("brand", { by, at: 100 }), ended("brand", "ai-failed")],
+        nodes: some,
+        ...(savedAt === undefined ? {} : { savedAt }),
+      }),
+      "brand",
+    )?.reason;
+
+  it("shows no reason once an answer or a draft newer than the press stands, on any node of the step", () => {
+    expect(reasonOf({ "identity-frame": 101 })).toBeNull();
+    expect(reasonOf({ "identity-frame": 50, "core-idea": 101 })).toBeNull();
+    expect(reasonOf({ "core-idea": 101 }, "person", AFTER_BRAND)).toBeNull();
+  });
+
+  it("keeps the reason of a press made after the answer, and beside another step's answer", () => {
+    expect(reasonOf({ "identity-frame": 50, "core-idea": 100 })).toBe("ai-failed");
+    expect(reasonOf({ positioning: 101, color: 101 })).toBe("ai-failed");
+    expect(reasonOf(undefined)).toBe("ai-failed");
+  });
+
+  it("leaves the rule of the run's own claim as it was", () => {
+    expect(reasonOf({ "core-idea": 101 }, "run", AFTER_BRAND)).toBe("ai-failed");
+    expect(reasonOf({ "core-idea": 50 }, "run")).toBeNull();
+  });
+
+  it("keeps the step failed while a node of it is empty, whatever was saved", () => {
+    const some: Standings = { ...AFTER_POSITIONING, "identity-frame": "person" };
+    expect(reasonOf({ "identity-frame": 101 }, "person", some)).toBe("ai-failed");
+  });
+});
+
+describe("paysAgain, `draft-again-1` (ORV-381)", () => {
+  const pays = (events: RunEvent[], now = NOW) => paysAgain("brand", { events, now });
+
+  it("is true for the person's live claim alone", () => {
+    expect(pays([claimed("brand", { by: "person" })])).toBe(true);
+    expect(pays([claimed("brand", { by: "run" })])).toBe(false);
+    expect(pays([])).toBe(false);
+    expect(pays([claimed("color", { by: "person" })])).toBe(false);
+  });
+
+  it("is over with the claim's end, whatever it was, and once its time has passed", () => {
+    for (const outcome of RUN_OUTCOMES) {
+      expect(pays([claimed("brand", { by: "person" }), ended("brand", outcome)])).toBe(false);
+    }
+    const at = NOW - RUN_CLAIM_LIVE_MS;
+    expect(pays([claimed("brand", { by: "person", at })])).toBe(false);
+    expect(pays([claimed("brand", { by: "person", at: at + 1 })])).toBe(true);
+  });
+
+  it("reads the newest claim of the step", () => {
+    const own = claimed("brand", { id: "a", by: "person" });
+    const run = claimed("brand", { id: "b", by: "run" });
+    expect(pays([own, run])).toBe(false);
+    expect(pays([run, ended("brand", "done", { claimId: "b" }), own])).toBe(true);
   });
 });
 

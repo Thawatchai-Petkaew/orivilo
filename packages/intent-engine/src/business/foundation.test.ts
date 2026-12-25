@@ -9,6 +9,7 @@ import {
   checkEntry,
   CORE_IDEA_MAX,
   coreIdeaNow,
+  namedOfBrandDraft,
   newestByNode,
   personalityNow,
   storedEntrySchema,
@@ -1754,6 +1755,7 @@ describe("an entry from a draft (ORV-362)", () => {
     return checked.entry;
   };
   const sources = {
+    named: null,
     draft,
     positioning: "Fresh beans for the office",
     personality: { axes: AXES_STORED(), person: "calm" },
@@ -1839,6 +1841,42 @@ describe("an entry from a draft (ORV-362)", () => {
           on: { positioning: "Fresh beans for the office" },
         });
       }
+    });
+
+    // ORV-381: an entry may name an older set of the same answers than the one on the board.
+    it("copies from the draft the client names when it is not the one at hand", () => {
+      const OLDER_ID = "7a1c2b3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d";
+      const older = {
+        ...draft,
+        id: OLDER_ID,
+        options: draft.options.map((o, at) => ({ ...o, statement: `older ${at + 1}` })),
+      };
+      const read = { ...sources, named: namedOfBrandDraft(older) };
+      const picked = entryOf(idea({ statement: " older 2 ", draft: { id: OLDER_ID, option: 2 } }));
+      expect(storedPayloadOf(picked, read)).toMatchObject({
+        statement: "older 2",
+        draft: { id: OLDER_ID, option: 2, as: "picked" },
+      });
+      expect(storedPayloadOf(picked, sources)).toBeNull();
+      // The one at hand is still found beside it.
+      const now = entryOf(
+        idea({ statement: draft.options[0]?.statement, draft: { id: DID, option: 1 } }),
+      );
+      expect(storedPayloadOf(now, read)).toMatchObject({ draft: { id: DID, as: "picked" } });
+      const { axes: own, person, never } = namedOfBrandDraft(older).personality ?? {};
+      expect(
+        storedPayloadOf(
+          entryOf(given({ axes: own, person, never, draft: { id: OLDER_ID } })),
+          read,
+        ),
+      ).toMatchObject({ never, draft: { id: OLDER_ID, as: "picked" } });
+      // A named draft with no personality says nothing about one.
+      expect(
+        storedPayloadOf(entryOf(given({ axes: own, draft: { id: OLDER_ID } })), {
+          ...sources,
+          named: { ...namedOfBrandDraft(older), personality: null },
+        }),
+      ).toBeNull();
     });
 
     it("copies the picked option's statement, keeps an edited one, and records both sources", () => {
@@ -2176,6 +2214,7 @@ describe("the colour entry, picked or own (ORV-363)", () => {
     return check.entry;
   };
   const sources = {
+    named: null,
     draft: null,
     positioning: "A",
     personality: null,
@@ -2206,6 +2245,34 @@ describe("the colour entry, picked or own (ORV-363)", () => {
     expect(storedPayloadOf(entryOfOwn({ hex: "#7A22C7" }), sources)).toEqual({ hex: "#7A22C7" });
     const without = { ...sources, color: undefined } as unknown as typeof sources;
     expect(storedPayloadOf(entryOfOwn({ hex: "#2F6B4F" }), without)).toEqual({ hex: "#2F6B4F" });
+  });
+
+  // ORV-381 `keep-1`: the draft the saved pick names, also of older answers.
+  it("keeps a pick whose draft is neither named nor at hand, with its name and what holds now", () => {
+    const saved = storedEntrySchema.parse({
+      id: "e",
+      createdAt: "2026-12-24T00:00:00.000Z",
+      node: "color",
+      kind: "own",
+      payload: {
+        ...stored(2, "#2E3A87"),
+        on: { positioning: "old", personality: null, coreIdea: null },
+      },
+    });
+    const kept = {
+      ...sources,
+      newest: newestByNode([saved]),
+      color: { atHand: null, saved: COLOUR_DRAFT, coreIdea: "idea" },
+    };
+    const named = entryOfOwn({ hex: "#2E3A87", draft: ref });
+    expect(storedPayloadOf(named, kept)).toEqual(stored(2, "#2E3A87"));
+    // The same hex sent with no draft is the same pick; another hex is the person's own.
+    expect(storedPayloadOf(entryOfOwn({ hex: "#2E3A87" }), kept)).toEqual(stored(2, "#2E3A87"));
+    expect(storedPayloadOf(entryOfOwn({ hex: "#7A22C7" }), kept)).toEqual({ hex: "#7A22C7" });
+    // Not read, a named pick is refused and an unnamed one is the person's own, as before.
+    const unread = { ...kept, color: { atHand: null, saved: null, coreIdea: "idea" } };
+    expect(storedPayloadOf(named, unread)).toBeNull();
+    expect(storedPayloadOf(entryOfOwn({ hex: "#2E3A87" }), unread)).toEqual({ hex: "#2E3A87" });
   });
 
   it.each([

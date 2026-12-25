@@ -689,10 +689,27 @@ export function coreIdeaNow(newest: NewestByNode, draft: StoredBrandDraft | null
   return entry.kind === "written" ? entry.payload.statement : null;
 }
 
+/** What a saved answer needs of a stored draft it names, whatever job made the draft. */
+export type NamedDraft = {
+  id: string;
+  /** The core ideas in their order: option n is index n - 1. */
+  ideas: readonly string[];
+  /** The personality in the form an answer holds it, or null when the draft has none. */
+  personality: PersonalityOn | null;
+};
+
+export const namedOfBrandDraft = (draft: StoredBrandDraft): NamedDraft => ({
+  id: draft.id,
+  ideas: draft.options.map((idea) => idea.statement),
+  personality: draftedPersonality(draft),
+});
+
 /** What the server knows when it saves an answer. None of it is taken from the client. */
 export type AnswerSources = {
   /** The stored brand draft of the newest intake. */
   draft: StoredBrandDraft | null;
+  /** The draft the client names, read by its id when it is not `draft`; null when none was read. */
+  named: NamedDraft | null;
   /** The positioning now (`positioningNow`). */
   positioning: string | null;
   /** The personality now (`personalityNow`). */
@@ -705,6 +722,8 @@ export type AnswerSources = {
     atHand: StoredColorDraft | null;
     /** The draft the client names, read by its id; absent or null when it was not read. */
     named?: StoredColorDraft | null;
+    /** The draft the saved pick names, whatever answers it was made on; so a pick can be kept. */
+    saved?: StoredColorDraft | null;
     /** The core idea now (`coreIdeaNow`). */
     coreIdea: string | null;
   };
@@ -771,17 +790,20 @@ export function brandDraftRestsOn(
  * from the draft the client names, else from the newest intake's when the words are equal to one of
  * its own (ORV-362 comment 11502), else from the one the saved answer names. A draft that cannot be
  * read is compared by the words of the saved answer that names it. Every other entry is stored as
- * sent. Null when the named draft is neither the one at hand nor the saved answer's.
+ * sent. Null when the named draft is neither one that was read nor the saved answer's.
  *
  * A colour (ORV-363 tech notes section 6) that names a draft, or whose hex equals an offer of the
- * draft at hand, is stored as picked: hex and name from the draft, with `on`. Null when the named
- * draft was not read or its option has another hex. Any other typed hex is the person's own.
+ * draft at hand or the one the saved pick names, is stored as picked: hex and name from the draft,
+ * with `on`. Null when the named draft was not read or its option has another hex. Any other typed
+ * hex is the person's own.
  */
 export function storedPayloadOf(
   entry: EntryInput,
   sources: AnswerSources,
 ): StoredEntry["payload"] | null {
-  const { draft, positioning, personality, newest } = sources;
+  const { draft, named: older, positioning, personality, newest } = sources;
+  const read = (id: string) =>
+    [older, draft === null ? null : namedOfBrandDraft(draft)].find((one) => one?.id === id);
   if (entry.node === "identity-frame" && entry.kind === "given") {
     const { draft: named, ...own } = entry.payload;
     const on = { positioning };
@@ -793,8 +815,8 @@ export function storedPayloadOf(
         ? { id: draft.id }
         : last?.draft);
     if (from === undefined) return { ...own, on };
-    if (draft?.id === from.id) {
-      const drafted = draftedPersonality(draft);
+    const drafted = read(from.id)?.personality ?? null;
+    if (drafted !== null) {
       return samePersonality(own, drafted)
         ? { ...drafted, draft: { id: from.id, as: "picked" }, on }
         : { ...own, draft: { id: from.id, as: "edited" }, on };
@@ -815,10 +837,10 @@ export function storedPayloadOf(
       (draft !== null && at >= 0 ? { id: draft.id, option: (at + 1) as 1 | 2 | 3 } : last?.draft);
     if (from === undefined) return { ...own, on };
     const ref = { id: from.id, option: from.option };
-    const idea = draft?.id === from.id ? draft.options[from.option - 1] : undefined;
+    const idea = read(from.id)?.ideas[from.option - 1];
     if (idea !== undefined) {
-      return sameWords(own.statement, idea.statement)
-        ? { ...own, statement: idea.statement, draft: { ...ref, as: "picked" }, on }
+      return sameWords(own.statement, idea)
+        ? { ...own, statement: idea, draft: { ...ref, as: "picked" }, on }
         : { ...own, draft: { ...ref, as: "edited" }, on };
     }
     // Only the option the saved answer holds has words left to compare with.
@@ -946,16 +968,22 @@ function verbalPayloadOf(
 
 function colourPayloadOf(
   { hex, draft: named }: Extract<EntryInput, { node: "color" }>["payload"],
-  { color, positioning, personality }: AnswerSources,
+  { color, positioning, personality, newest }: AnswerSources,
 ): StoredEntry["payload"] | null {
   const atHand = color?.atHand ?? null;
   const at = atHand?.options.findIndex((offer) => offer.hex === hex) ?? -1;
+  const last = newest.color?.payload;
   // `at` is 0, 1 or 2: a draft holds at most three offers.
   const from =
     named ??
-    (atHand !== null && at >= 0 ? { id: atHand.id, option: (at + 1) as 1 | 2 | 3 } : undefined);
+    (atHand !== null && at >= 0
+      ? { id: atHand.id, option: (at + 1) as 1 | 2 | 3 }
+      : // The hex in use, sent again with no draft named, is the pick it was.
+        color?.saved != null && last?.hex === hex && "draft" in last
+        ? last.draft
+        : undefined);
   if (from === undefined) return { hex };
-  const draft = [color?.named, atHand].find((read) => read?.id === from.id);
+  const draft = [color?.named, atHand, color?.saved].find((read) => read?.id === from.id);
   const offer = draft?.options[from.option - 1];
   if (color === undefined || offer?.hex !== hex) return null;
   return {

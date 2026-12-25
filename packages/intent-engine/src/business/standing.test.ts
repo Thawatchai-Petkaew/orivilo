@@ -12,7 +12,7 @@ import { guidebookOf } from "./guidebook";
 import { logoFrameOf, type LogoFrameReady } from "./logo-image";
 import type { StoredChoice, StoredDraft } from "./positioning";
 import { RUN_STEP_IDS, type RunEvent, type RunNodeId, type RunStepId } from "./run";
-import { colourMoved, scriptsDraftOf, stepOffered } from "./standing";
+import { colourMoved, keptFrameOf, scriptsDraftOf, stepOffered } from "./standing";
 import {
   toBusinessView,
   type BusinessView,
@@ -761,7 +761,8 @@ describe("an answer of the person's own holds nothing back (review R1)", () => {
     const logo = nodeOf(toBusinessView(saved(stale)), "logo-mark");
     expect(logo.controls).not.toContain("draw");
     expect(logo.standing.again).toBeNull();
-    expect(offeredSteps(stale)).toEqual(["brand"]);
+    // The agreed positioning may be drafted again by the person's own press (ORV-381).
+    expect(offeredSteps(stale)).toEqual(["positioning", "brand"]);
   });
 
   it("holds the logo there after a round too", () => {
@@ -781,7 +782,7 @@ describe("an answer of the person's own holds nothing back (review R1)", () => {
       { kind: "claimed", id: "c", step: "brand", by: "person", at: NOW - 1 },
     ];
     const running: Over = { ...DRAFTED, choice: agreedOn("B"), events };
-    expect(offeredSteps(running)).toEqual([]);
+    expect(offeredSteps(running)).toEqual(["positioning"]);
     const view = toBusinessView(saved(running));
     expect(standingOf(view, "identity-frame").again).toBeNull();
     expect(standingOf(view, "core-idea").again).toBeNull();
@@ -796,11 +797,11 @@ describe("an answer of the person's own holds nothing back (review R1)", () => {
     expect(offeredSteps(over)).toEqual(["positioning"]);
   });
 
-  it("offers nothing of a settled step", () => {
+  it("offers a new set of a settled text step too, by the person's press alone (ORV-381)", () => {
     const done: Over = { choice: agreedOn("A"), entries: [...fx.FOUNDATION_A, ...fx.VISUAL] };
     // "Suggest colours" stands beside the rules' colour (tech notes section 5).
     // The words were never drafted, so their draft is offered too (ORV-376).
-    expect(offeredSteps(done)).toEqual(["verbal", "color", "logo"]);
+    expect(offeredSteps(done)).toEqual(["positioning", "brand", "verbal", "color", "logo"]);
   });
 });
 
@@ -873,6 +874,152 @@ describe("a logo already drawn again (review R4)", () => {
     expect(logo(old).standing).toMatchObject({ is: "changed", again: "logo" });
     expect(logo(fresh).standing).toMatchObject({ is: "changed", again: null });
     expect(logo({ ...fresh, drafts: [] }).standing.again).toBe("logo");
+  });
+});
+
+// ORV-381: what stands is dated, so a press that failed before it is over.
+describe("a failed press and the answer or draft saved after it (ORV-381)", () => {
+  const T = Date.parse(fx.at);
+  const dated = { createdAt: fx.at };
+  const words = fx.entry({
+    id: "v",
+    node: "verbal-vision",
+    kind: "given",
+    payload: {
+      vision: "Ours",
+      on: { positioning: "A", personality: null, coreIdea: null, answers: "0123abcd", name: null },
+    },
+    createdAt: fx.at,
+  });
+  const colour = fx.entry({
+    id: "k",
+    node: "color",
+    kind: "own",
+    payload: { hex: "#7A22C7" },
+    createdAt: fx.at,
+  });
+  const round = roundOf(readyFrame(DRAFTED));
+  // The only thing dated on each board is what the row names; the drafts beside it say no time.
+  const BOARDS: Array<[string, RunStepId, SavedBusiness]> = [
+    ["the choice", "positioning", saved({ ...DRAFTED, choice: agreedOn("A") })],
+    [
+      "a positioning draft",
+      "positioning",
+      {
+        ...saved(DRAFTED),
+        positioning: {
+          intakeId: fx.NEWEST,
+          choice: null,
+          draft: { ...positioningDraft, ...dated },
+        },
+      },
+    ],
+    [
+      "the personality",
+      "brand",
+      saved({ ...DRAFTED, entries: [{ ...fx.PERSONALITY(), createdAt: fx.at }] }),
+    ],
+    [
+      "the core idea",
+      "brand",
+      saved({ ...DRAFTED, entries: [idea("Mine", { positioning: "A", personality: null })] }),
+    ],
+    ["a brand draft", "brand", saved({ ...DRAFTED, brand: { ...brandDraft(), ...dated } })],
+    ["the words", "verbal", saved({ ...DRAFTED, entries: [words] })],
+    ["a colour", "color", saved({ ...DRAFTED, entries: [colour] })],
+    ["a round", "logo", saved({ ...DRAFTED, logo: { newest: round, picked: null } })],
+    [
+      "a pick",
+      "logo",
+      saved({
+        ...DRAFTED,
+        logo: {
+          newest: { ...round, createdAt: new Date(0).toISOString() },
+          picked: fx.logoPick(round, 1),
+        },
+      }),
+    ],
+  ];
+
+  it.each(BOARDS)("%s ends the reason of an older press, and not of a newer one", (_n, id, on) => {
+    const reasonAt = (at: number) =>
+      toBusinessView({
+        ...on,
+        run: {
+          now: T + 10,
+          events: [
+            { kind: "claimed", id: "c", step: id, by: "person", at },
+            { kind: "ended", claimId: "c", outcome: "ai-failed", retryAt: null, at: at + 1 },
+          ],
+        },
+      }).run?.steps.find((step) => step.id === id);
+    expect(reasonAt(T - 5)).toMatchObject({ state: "filled", reason: null });
+    expect(reasonAt(T + 5)).toMatchObject({ state: "filled", reason: "ai-failed" });
+  });
+});
+
+// ORV-381 `keep-1`: a pick is compared with the frame it was made against.
+describe("a logo that was kept (ORV-381)", () => {
+  const DONE: Over = { choice: agreedOn("A"), entries: [...fx.FOUNDATION_A, ...fx.VISUAL] };
+  const now = readyFrame(DONE);
+  const without = (frame: LogoFrameReady): LogoFrameReady => {
+    const rest = { ...frame };
+    delete rest.colour;
+    return rest;
+  };
+  const FRAMES: LogoFrameReady[] = [
+    now,
+    without(now),
+    { ...now, displayStyle: null },
+    { ...without(now), displayStyle: null },
+    { ...now, colour: "#000000" },
+    { ...now, displayStyle: "looped" },
+    { ...now, name: "Other", logoType: "symbol-plus-name" },
+    { ...now, coreIdea: { skipped: true } },
+    { ...now, coreIdea: { skipped: false, statement: "other" } },
+  ];
+  const standingAfter = (drawn: LogoFrameReady, against: LogoFrameReady | null, over = DONE) => {
+    const round = roundOf(drawn);
+    const picked = { ...fx.logoPick(round, 1), against };
+    return standingOf(
+      toBusinessView(saved({ ...over, logo: { newest: round, picked } })),
+      "logo-mark",
+    );
+  };
+
+  it("is never out of date against the frame it was kept against, whatever it was drawn from", () => {
+    for (const drawn of FRAMES) {
+      expect(standingAfter(drawn, keptFrameOf(drawn, now)).is, JSON.stringify(drawn)).toBe(
+        "person",
+      );
+    }
+  });
+
+  it("is marked by the next change, and by none once that one is taken back", () => {
+    const old = { ...now, name: "Other" };
+    expect(standingAfter(old, null).is).toBe("changed");
+    const kept = keptFrameOf(old, now);
+    const renamed: Over = { ...DONE, entries: [...(DONE.entries ?? []), renaming()] };
+    expect(standingAfter(old, kept, renamed)).toMatchObject({ is: "changed", by: "person" });
+    expect(standingAfter(old, kept).is).toBe("person");
+  });
+  const renaming = () =>
+    fx.entry({
+      id: "z-renamed",
+      node: "name",
+      kind: "given",
+      payload: { name: "Third" },
+      createdAt: "2027-01-01T00:00:00.000Z",
+    });
+
+  it("holds no colour and no letter style the picture was drawn without", () => {
+    expect(keptFrameOf(without(now), now)).toEqual(without(now));
+    expect(keptFrameOf({ ...now, displayStyle: null }, now)).toEqual({
+      ...now,
+      displayStyle: null,
+    });
+    expect(keptFrameOf(now, without(now))).toEqual(without(now));
+    expect(keptFrameOf(now, now)).toEqual(now);
   });
 });
 
