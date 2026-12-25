@@ -1,7 +1,7 @@
 ---
 issue: ORV-370
 lane: L
-version: 1
+version: 2
 ---
 
 # ORV-370: a mood board node, three pictures and the look in a few words
@@ -45,7 +45,15 @@ A colour and a logo judged without the feeling behind them are judged by taste. 
 
 ## Rows per PR
 
-Two PRs: the server side with its evaluation set (rows 1, 5, 6 and 7 as data), then the node, the panel and the words (all rows). The pages are ORV-377.
+- PR 336: rows 1, 5-7
+
+PR 336 is the server side with its evaluation set: these rows as data, nothing on a screen. The node, the panel and the words come with the next pull request, which shows all nine. The pages are ORV-377.
+
+## Rows that render nothing
+
+- Rows: 1, 5-7
+
+For PR 336 only: the next pull request takes this section out.
 
 ## Out of scope
 
@@ -53,4 +61,5 @@ The person's own pictures, a picture library, more than three pictures, choosing
 
 ## Changelog
 
+- v2 (2026-12-25): which rows PR 336 holds. No row changed.
 - v1 (2026-12-25): first version, from the card.
