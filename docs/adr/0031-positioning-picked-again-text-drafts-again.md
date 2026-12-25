@@ -38,4 +38,4 @@ They do not hold for `node-change` (ORV-388), whose proposals are rows of the sa
 - The number of draft rows on one set of answers is held by the `ai-read` limit and no longer by the database, so the read takes the 20 newest at most.
 - An older set of drafts stays in the database and is not shown. Comparing sets comes after the MVP.
 
-Confirmation: not confirmed yet; follow-up: the tests named in `docs/specs/ORV-381/tech.md` section 15 for rows 11 and 12, and the `security` review of the PR that brings the migration.
+Confirmation: not confirmed yet; follow-up: the tests named in `docs/specs/ORV-381/tech.md` section 15 for rows 11, 12 and 13, and the `security` review of the PR that brings the migration.
