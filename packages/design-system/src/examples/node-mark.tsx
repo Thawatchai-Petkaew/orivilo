@@ -805,7 +805,12 @@ export function retryLabel(m: Messages, locale: Locale, step: RunStepId): string
  * the node's state line, and for a node out of date or not made, why and the button that does it.
  */
 /** A button of the slot that was pressed: it stays, with its words, until its step ends (D36). */
-export type SlotPress = { step: RunStepId; label: string };
+export type SlotPress = {
+  step: RunStepId;
+  label: string;
+  /** It stood under the words on a narrow screen, so it stays there while its step runs. */
+  under?: boolean;
+};
 
 export function NodeSlot({
   view,
@@ -862,6 +867,12 @@ export function NodeSlot({
     (id === "identity-frame" || id === "core-idea");
   const newIdeas = own && node?.id === "core-idea" && node.controls.includes("pick");
   const picked = node?.id === "logo-mark" && node.pick !== null;
+  // A try that gave nothing over a node that holds something leaves its reason (spec row 7), only
+  // where the line names what the screen holds: a draft, an out of date node or a picked logo (D36).
+  const drafts = (mark.kind === "draft" || mark.kind === "changed") && draftedFor(view, id);
+  // Over a picked logo the node reads as settled: what the run does there is said under the check.
+  const overPick = picked && mark.kind === "settled" ? tried : undefined;
+  const over = reason !== null && stepId !== undefined && (drafts || overPick !== undefined);
   const lines: { text: string; danger?: boolean }[] = [];
   let action: { step: RunStepId; label: string } | null = null;
   if (mark.kind === "changed" || (mark.kind === "making" && mark.keeps)) {
@@ -870,7 +881,8 @@ export function NodeSlot({
     lines.push({
       text: by === "ai" ? m.business.panel.draftChanged : m.business.panel.sourceChanged,
     });
-    if (by === "person")
+    // With a try that gave nothing, its reason already says what is safe.
+    if (by === "person" && !over)
       lines.push({ text: newIdeas ? m.business.panel.newIdeas : m.business.panel.keeps });
     const again = mark.kind === "changed" ? mark.again : null;
     if (again !== null && can) {
@@ -893,8 +905,6 @@ export function NodeSlot({
   } else if (mark.kind === "offline") {
     lines.push({ text: m.business.run.offlineLine });
   }
-  // Over a picked logo the node reads as settled: what the run does there is said under the check.
-  const overPick = picked && mark.kind === "settled" ? tried : undefined;
   const lost = overPick !== undefined && slotSaysLost(view, id, held);
   // After a lost or a refused look nothing says AI is at work (D26).
   const drawing = overPick?.state === "running" && held.halted === null;
@@ -902,16 +912,15 @@ export function NodeSlot({
     lines.push({ text: m.business.run.offline, danger: true });
     lines.push({ text: m.business.run.offlineLine });
   }
-  // A try that gave nothing over a node that holds something leaves its reason (spec row 7), only
-  // where the line names what the screen holds: a draft, an out of date node or a picked logo (D36).
-  const drafts = (mark.kind === "draft" || mark.kind === "changed") && draftedFor(view, id);
-  if (reason !== null && stepId !== undefined && (drafts || overPick)) {
+  if (over) {
     lines.push({ text: failureTitle(m, locale, view, stepId), danger: true });
     lines.push({ text: failureReason(m, locale, reason, tried?.retryAt ?? null) });
   }
   const made = tried?.state === "running" && !held.refused;
   const waiting = pressed !== null && (busy === pressed.step || made);
   if (waiting && pressed.step === stepId) action = pressed;
+  // Beside the words of a try that gave nothing, its priced button leaves them a few words a line.
+  const under = over || mark.kind === "failed" || (waiting && pressed.under === true);
   const offline = mark.kind === "offline" || lost;
   const keep =
     own && onKeep !== undefined ? (
@@ -925,14 +934,17 @@ export function NodeSlot({
         size="sm"
         loading={waiting || busy === action.step}
         data-slot-action=""
-        onClick={() => action && onRun(action)}
+        onClick={() => action && onRun({ ...action, under })}
       >
         {action.label}
       </Button>
     );
   return (
     <div className="flex min-w-0 shrink-0 flex-wrap items-start gap-3" data-node-slot="">
-      <div role="status" className="flex min-w-0 flex-1 flex-col gap-1">
+      <div
+        role="status"
+        className={`flex min-w-0 flex-1 flex-col gap-1${under ? " max-sm:basis-full" : ""}`}
+      >
         {/* The card's own pill, its spinner with it. The line keeps its height in every state, so
             the body under it stands still. */}
         <div

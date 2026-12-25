@@ -498,6 +498,8 @@ const RUN_KEYS = [
   "business.run.stoppingLine",
   "business.run.kept",
   "business.run.go",
+  "business.run.goRest",
+  "business.run.restStopped",
   "business.run.doneTitle",
   "business.run.partTitle",
   "business.run.doneLine",
@@ -594,6 +596,7 @@ const RUN_KEYS = [
     "line",
     "closeSteps",
   ].map((key) => `business.frame.${key}`),
+  "business.next.rail.notDrawn",
   "business.next.checkPersonality",
   "business.next.confirmName",
 ];
