@@ -3035,3 +3035,76 @@ describe("the viewer's focus mark is scoped to its own region (ORV-325 R3-I.5)",
     );
   });
 });
+
+/**
+ * ORV-361: `book.css` is the stylesheet of the customer's Brand Book page. Its sizes are numbers of
+ * the page's own unit, and it holds no colour and no font name. The forms refused: a hex or `rgb(` /
+ * `hsl(` / `oklch(` / `oklab(` literal, a colour property not set from a property, a `font-family`
+ * not read from a property, a `font` shorthand other than `inherit`, a radius other than the circle
+ * of a ring (`50%`), a text shadow, a `box-shadow` that is not inset lines, and a `var()` that names
+ * neither a declared token nor a property of the page (`--bk-*`, `--u`).
+ */
+describe("book.css (ORV-361)", () => {
+  const bare = readFileSync(path.join(here, "book.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const values = (property: RegExp) => [...bare.matchAll(property)].map((m) => (m[1] ?? "").trim());
+
+  it("reads only declared tokens and the page's own properties", () => {
+    const used = values(/var\((--[a-z0-9-]+)/g);
+    const unknown = [...new Set(used)].filter(
+      (name) => name !== "--u" && !name.startsWith("--bk-") && !declared.has(name),
+    );
+    expect(unknown).toEqual([]);
+    expect(used.filter((name) => name.startsWith("--op-"))).toEqual([]);
+  });
+
+  /** Every form the guard refuses that a stylesheet holds, by name. */
+  const offences = (css: string): string[] => {
+    const of = (property: RegExp) => [...css.matchAll(property)].map((m) => (m[1] ?? "").trim());
+    const notInset = (value: string) =>
+      // The arguments of functions hold commas of their own.
+      value
+        .replace(/\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)/g, "")
+        .split(",")
+        .some((part) => !part.trim().startsWith("inset "));
+    const found: Array<[string, boolean]> = [
+      ["hex colour", /#[0-9a-f]{3,8}\b/i.test(css)],
+      ["colour function", /\b(?:rgb|hsl|oklch|oklab)\(/i.test(css)],
+      [
+        "colour property",
+        of(/(?<![\w-])(?:background|background-color|color|border-color):([^;]+);/g).some(
+          (value) => !/^(?:var\(|transparent|currentColor|inherit)/.test(value),
+        ),
+      ],
+      ["font family", of(/(?<![\w-])font-family:([^;]+);/g).some((v) => !v.startsWith("var("))],
+      ["font shorthand", of(/(?<![\w-])font:([^;]+);/g).some((v) => v !== "inherit")],
+      ["radius", of(/(?<![\w-])border-radius:([^;]+);/g).some((v) => v !== "50%")],
+      ["text shadow", /text-shadow/.test(css)],
+      ["box shadow", of(/(?<![\w-])box-shadow:([^;]+);/g).some(notInset)],
+    ];
+    return found.flatMap(([name, held]) => (held ? [name] : []));
+  };
+
+  it("holds no colour, font name, radius or shadow of its own", () => {
+    expect(values(/(?<![\w-])(?:background|color):([^;]+);/g).length).toBeGreaterThan(5);
+    expect(offences(bare)).toEqual([]);
+  });
+
+  it.each([
+    ["hex colour", ".a { fill: #fff; }"],
+    ["colour function", ".a { fill: rgb(0 0 0 / 0.1); }"],
+    ["colour property", ".a { color: red; }"],
+    ["font family", ".a { font-family: Inter; }"],
+    ["font shorthand", ".a { font: 12px serif; }"],
+    ["radius", ".a { border-radius: 8px; }"],
+    ["text shadow", ".a { text-shadow: 0 0 1px; }"],
+    ["box shadow", ".a { box-shadow: inset 0 0 0 1px var(--bk-line), 0 1px 2px var(--bk-line); }"],
+  ])("refuses a %s", (name, sample) => {
+    expect(offences(sample)).toEqual([name]);
+  });
+
+  it("is imported once, after the recipes", () => {
+    const entry = readFileSync(path.join(here, "../tokens/orivilo.css"), "utf8");
+    expect(entry.match(/@import "\.\.\/recipes\/book\.css";/g)).toHaveLength(1);
+    expect(entry.indexOf("recipes/book.css")).toBeGreaterThan(entry.indexOf("recipes/recipes.css"));
+  });
+});

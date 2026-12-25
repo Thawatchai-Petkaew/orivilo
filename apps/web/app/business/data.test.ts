@@ -29,6 +29,9 @@ const state = vi.hoisted(() => ({
   /** The stored brand draft of the newest intake (ORV-362). */
   brandDraft: null as unknown,
   draftModels: {} as Record<string, string>,
+  /** The stored colour draft at hand and the one a pick names (ORV-363). */
+  colorDraft: null as unknown,
+  pickedColorDraft: null as unknown,
   /** Every call that reads or writes beside `open`: a limit, the cap, a save of a choice or a draft. */
   beside: [] as string[],
   foundation: [] as unknown[],
@@ -98,6 +101,8 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
           brandDraft: state.brandDraft,
           brandDraftUnreadable: false,
           draftModels: state.draftModels,
+          colorDraft: state.colorDraft,
+          pickedColorDraft: state.pickedColorDraft,
           foundation: state.foundation,
           logo: state.logo,
         };
@@ -118,7 +123,7 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
   };
 });
 
-const { loadProject, logoDraftSrc, logoImagesOf } = await import("./data");
+const { loadProject, logoDraftSrc, logoFileName, logoImagesOf } = await import("./data");
 
 const record = async () => {
   const { items } = await readBusiness(
@@ -492,6 +497,50 @@ describe("foundation replay", () => {
     });
   });
 
+  // ORV-363 row 1: the stored colour draft reaches the page, and the draft a pick names gives its
+  // reason once another one is at hand.
+  it("gives the stored colour draft and the picked one's reason to the Colour node", async () => {
+    const offer = (hex: string, name: string, reason: string) => ({
+      hex,
+      name,
+      reason,
+      quote: { answer: "idea", start: 0, end: 7, text: "Roasted" },
+    });
+    const draftOf = (id: string, first: ReturnType<typeof offer>) => ({
+      id,
+      intakeId: INTAKE,
+      modelId: `${id}/model`,
+      options: [first, offer("#A65A3A", "Clay orange", "Second.")],
+      brand: { on: { positioning: agreed.statement, personality: null, coreIdea: null } },
+    });
+    state.choice = agreed;
+    state.colorDraft = draftOf("co-new", offer("#2E3A87", "Night blue", "At hand."));
+    state.pickedColorDraft = draftOf("co-old", offer("#2F6B4F", "Tea green", "Picked earlier."));
+    state.foundation = [
+      {
+        id: "e-1",
+        createdAt: "2026-11-18T05:00:00.000Z",
+        node: "color",
+        kind: "own",
+        payload: {
+          hex: "#2F6B4F",
+          name: "Tea green",
+          draft: { id: "co-old", option: 1, as: "picked" },
+          on: { positioning: agreed.statement, personality: null, coreIdea: null },
+        },
+      },
+    ];
+    const loaded = await loadProject(PROJECT);
+    state.colorDraft = null;
+    state.pickedColorDraft = null;
+    state.foundation = [];
+    if (loaded.access !== "ready") throw new Error("not ready");
+    expect(loaded.view.foundation.find((n) => n.id === "color")).toMatchObject({
+      offers: { draftId: "co-new", items: [{ hex: "#2E3A87" }, { hex: "#A65A3A" }] },
+      carried: { from: "picked", reason: "Picked earlier.", modelId: "co-old/model" },
+    });
+  });
+
   it("gives Brand personality both controls once positioning is agreed and no entry exists", async () => {
     state.choice = agreed;
     const loaded = await loadProject(PROJECT);
@@ -663,7 +712,7 @@ describe("expression replay", () => {
       id: "color",
       lineup,
       // A stored lineup can be changed (`lineup-change-1`), and the owner's colour can be given.
-      controls: ["change", "giveOwn"],
+      controls: ["change", "giveOwn", "draft", "own"],
       needsPersonality: false,
       decisions: { neutral: expect.anything(), canvas: expect.anything() },
     });
@@ -715,7 +764,7 @@ describe("expression replay", () => {
       id: "color",
       lineup: six,
       lineupThin: null,
-      controls: ["change", "giveOwn"],
+      controls: ["change", "giveOwn", "draft", "own"],
     });
     const text = JSON.stringify(colour);
     for (const gone of ["stand-in-b", "stand-in-c", "#6E4AE8", "#7B5CF0"]) {
@@ -885,7 +934,7 @@ describe("expression replay", () => {
     if (loaded.access !== "ready") throw new Error("not ready");
     expect(loaded.view.foundation.find((node) => node.id === "color")).toMatchObject({
       lineup: null,
-      controls: ["give", "giveOwn"],
+      controls: ["give", "giveOwn", "draft", "own"],
     });
   });
 });
@@ -932,17 +981,39 @@ describe("the logo images", () => {
   const logoOf = (newest: unknown, picked: unknown) =>
     ({ newest, picked }) as Parameters<typeof logoImagesOf>[0];
 
+  it("opens a stored logo-image-1 round with its family and no key added", async () => {
+    const old = { ...round("r-old"), frame: { ...FRAME, signature: "lime", madeWithout: [] } };
+    state.logo = { newest: old, picked: null };
+    const loaded = await loadProject(PROJECT);
+    if (loaded.access !== "ready") throw new Error("not ready");
+    const node = loaded.view.foundation.find((n) => n.id === "logo-mark");
+    expect(node).toMatchObject({ round: { promptVersion: "logo-image-1", frame: old.frame } });
+  });
+
   it("builds the path of a draft from its id, encoded, in the one function", () => {
     expect(logoDraftSrc("round-1-draft-0")).toBe("/api/logo-drafts/round-1-draft-0");
     expect(logoDraftSrc("a/b c?d")).toBe("/api/logo-drafts/a%2Fb%20c%3Fd");
   });
 
-  it("gives no path and no pick for a project with no round", () => {
-    expect(logoImagesOf(undefined)).toEqual({ sources: {}, picked: null });
-    expect(logoImagesOf(logoOf(null, null))).toEqual({ sources: {}, picked: null });
+  const FILE = "logo-ai-draft-google-gemini-nano-banana-2.1.png";
+
+  // `logo-export-1` (ORV-360 spec, example X6): the prefix, the model id and the stored type.
+  it("names a downloaded picture by the model id and the stored media type", () => {
+    expect(logoFileName("google/gemini-nano-banana-2.1", "image/jpeg")).toBe(
+      "logo-ai-draft-google-gemini-nano-banana-2.1.jpg",
+    );
+    expect(logoFileName("Vendor//A Model:v2", "image/webp")).toBe(
+      "logo-ai-draft-vendor-a-model-v2.webp",
+    );
+    expect(logoFileName("x/y", "image/png")).toBe("logo-ai-draft-x-y.png");
   });
 
-  it("holds exactly the newest round's drafts, each at its path, and no pick with none", () => {
+  it("gives no path and no picture for a project with no round", () => {
+    expect(logoImagesOf(undefined)).toEqual({ sources: {}, picture: null });
+    expect(logoImagesOf(logoOf(null, null))).toEqual({ sources: {}, picture: null });
+  });
+
+  it("holds exactly the newest round's drafts, each at its path, and carries the first with no pick", () => {
     const images = logoImagesOf(logoOf(round("r-2"), null));
     expect(images.sources).toEqual({
       "r-2-draft-0": "/api/logo-drafts/r-2-draft-0",
@@ -950,20 +1021,37 @@ describe("the logo images", () => {
       "r-2-draft-2": "/api/logo-drafts/r-2-draft-2",
       "r-2-draft-3": "/api/logo-drafts/r-2-draft-3",
     });
-    expect(images.picked).toBeNull();
+    // `logo-carry-1`: the lowest variation of the newest round stands in until one is picked.
+    expect(images.picture).toEqual({
+      src: "/api/logo-drafts/r-2-draft-0",
+      draftNumber: 1,
+      fileName: FILE,
+    });
   });
 
   it("numbers a pick by its place among the newest round's drafts when that round holds it", () => {
     const full = logoImagesOf(logoOf(round("r-2"), pick("r-2", 1)));
-    expect(full.picked).toEqual({ src: "/api/logo-drafts/r-2-draft-1", draftNumber: 2 });
+    expect(full.picture).toEqual({
+      src: "/api/logo-drafts/r-2-draft-1",
+      draftNumber: 2,
+      fileName: FILE,
+    });
     // A round that returned variations 0 and 2: variation 2 is Draft 2, not Draft 3.
     const partial = logoImagesOf(logoOf(round("r-2", [0, 2]), pick("r-2", 2)));
-    expect(partial.picked).toEqual({ src: "/api/logo-drafts/r-2-draft-2", draftNumber: 2 });
+    expect(partial.picture).toEqual({
+      src: "/api/logo-drafts/r-2-draft-2",
+      draftNumber: 2,
+      fileName: FILE,
+    });
   });
 
   it("numbers a pick of an older round by its variation plus 1, and holds its path beside the newest round's", () => {
     const images = logoImagesOf(logoOf(round("r-2"), pick("r-1", 2)));
-    expect(images.picked).toEqual({ src: "/api/logo-drafts/r-1-draft-2", draftNumber: 3 });
+    expect(images.picture).toEqual({
+      src: "/api/logo-drafts/r-1-draft-2",
+      draftNumber: 3,
+      fileName: FILE,
+    });
     expect(Object.keys(images.sources).sort()).toEqual([
       "r-1-draft-2",
       "r-2-draft-0",
@@ -984,8 +1072,12 @@ describe("the logo images", () => {
       pick: { draftId: "r-1-draft-0", roundId: "r-1" },
     });
     expect(loaded.logo).toEqual(logoImagesOf(state.logo as Parameters<typeof logoImagesOf>[0]));
-    expect(loaded.logo.picked).toEqual({ src: "/api/logo-drafts/r-1-draft-0", draftNumber: 1 });
-    // No key, hash, byte count or Storage URL: a path and a number, nothing else.
+    expect(loaded.logo.picture).toEqual({
+      src: "/api/logo-drafts/r-1-draft-0",
+      draftNumber: 1,
+      fileName: FILE,
+    });
+    // No key, hash, byte count or Storage URL: a path, a number and a file name, nothing else.
     expect(JSON.stringify(loaded.logo)).not.toMatch(/https?:|storage|sha256|bytes/i);
   });
 
@@ -998,7 +1090,7 @@ describe("the logo images", () => {
     const second = await loadProject(PROJECT);
     expect(second).toEqual(first);
     if (first.access !== "ready") throw new Error("not ready");
-    expect(first.logo.picked?.draftNumber).toBe(4);
+    expect(first.logo.picture?.draftNumber).toBe(4);
     expect(state.writes).toEqual([]);
     expect(state.beside).toEqual([]);
     expect(state.limitsConsumed).toBe(0);

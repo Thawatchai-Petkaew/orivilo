@@ -367,6 +367,7 @@ export function colorOf(newest: NewestByNode): ColorOutcome {
   return own === undefined ? outcome : { ...outcome, own: ownColourOf(own, outcome) };
 }
 
+/** The colour a brand goes on with before the person settles one (`colour-carry-1`). */
 /** One row of the lineup editor, as the person typed it. */
 export type LineupRow = { name: string; hex: string };
 
@@ -613,7 +614,7 @@ export const isLongName = (name: string): boolean => nameLength(name) > LONG_NAM
 export type LogoTypeOutcome = {
   type: "wordmark" | "symbol-plus-name";
   /** The reasons that hold, in the order of `logo-type-1`. */
-  reasons: Array<"longName" | "appIcon" | "wordmark">;
+  reasons: Array<"longName" | "appIcon" | "book" | "wordmark">;
   rule: "logo-type-1";
   /** The working name as stored, quoted in the name length line. */
   name: string;
@@ -626,14 +627,20 @@ export type LogoTypeOutcome = {
  * `logo-type-1`: emphasise the name by default, and a symbol needs a reason. No name gives no
  * decision (the marks block the node then). One or both of a long name and the answer yes give a
  * symbol plus name with each reason that holds; neither, with the answer no, gives a wordmark;
- * neither with no answer gives null and the node asks. Nothing is stored.
+ * neither with no answer gives null and the node asks. Nothing is stored. `"book"` is no answer of a
+ * person's: it is the stand-in of `draft-values-1`, a symbol because the Brand Book and an app icon
+ * use one.
  */
-export function logoTypeOf(name: string | null, appIcon: boolean | null): LogoTypeOutcome | null {
+export function logoTypeOf(
+  name: string | null,
+  appIcon: boolean | "book" | null,
+): LogoTypeOutcome | null {
   if (name === null) return null;
   const length = nameLength(name);
   const reasons: LogoTypeOutcome["reasons"] = [];
   if (length > LONG_NAME_OVER) reasons.push("longName");
   if (appIcon === true) reasons.push("appIcon");
+  if (appIcon === "book") reasons.push("book");
   const quoted = { rule: "logo-type-1", name, length, max: LONG_NAME_OVER } as const;
   if (reasons.length > 0) return { type: "symbol-plus-name", reasons, ...quoted };
   if (appIcon === false) return { type: "wordmark", reasons: ["wordmark"], ...quoted };

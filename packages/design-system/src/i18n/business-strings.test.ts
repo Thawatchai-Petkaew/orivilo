@@ -463,6 +463,63 @@ const STAGE_KEYS = ["told", "strategy", "identity"].map((key) => `business.board
 /** The pointer panel's label and the lead nodes' word (ORV-346 PR 2, ORV-355 rows 6 and 7): the Strings table, PR column 2. */
 const POINTER_KEYS = ["business.next.inView", "business.state.fromAnswers"];
 
+/**
+ * The words of the Brand Book (ORV-361 design section 8): every entry of its table, read from the
+ * design so the catalog is held to it word for word. `~` is a place set by hand where a line may
+ * break. The typeface names are specimens (`BOOK_SPECIMENS`), since the English catalog takes no
+ * Thai, and `print.check` and `print.empty` stand as `printCheck` and `printEmpty`, beside `print`.
+ */
+const BOOK_ROWS = (() => {
+  const design = readFileSync(
+    path.join(import.meta.dirname, "../../../../docs/specs/ORV-361/design.md"),
+    "utf8",
+  );
+  const table = design.slice(design.indexOf("\n## 8. Words"), design.indexOf("\n## 9."));
+  return table
+    .split("\n")
+    .filter((line) => line.startsWith("| ") && line.includes("` "))
+    .flatMap((line) => (line.slice(2, -2).split(" | ")[1] ?? "").split(/;\s*(?=`)/))
+    .map((entry) => {
+      const [, key = "", words = ""] = /^`([^`]+)`\s+(.*?);?$/.exec(entry.trim()) ?? [];
+      const [th = "", en = th] = words.split(" / ");
+      const held = (text: string) => text.replaceAll("~", "\u200B");
+      return {
+        key: key.replace(/^print\.(\w)/, (_, c: string) => `print${c.toUpperCase()}`),
+        th: held(th),
+        en: held(en),
+      };
+    })
+    .filter((row) => !/^(face\.|$)/.test(row.key));
+})();
+/** Page 6's words for the names a label counts: design section 7, row 6, not in its words table. */
+const BOOK_MORE = { th: "และอีก {n}", en: "and {n} more" };
+const BOOK_KEYS = [
+  ...BOOK_ROWS.map((row) => `business.book.${row.key}`),
+  "business.book.market.more",
+];
+
+describe("Brand Book, strings", () => {
+  it("reads the entries of the design's words table", () => {
+    expect(BOOK_ROWS.length).toBeGreaterThan(220);
+  });
+
+  it.each(LOCALES)("%s: holds every line word for word", (locale) => {
+    const catalog = messagesFor(locale).business.book;
+    for (const row of BOOK_ROWS) {
+      expect(at(catalog, row.key), row.key).toBe(row[locale]);
+    }
+    expect(at(catalog, "market.more")).toBe(BOOK_MORE[locale]);
+  });
+});
+/** The label of the brand's colour in a logo's "Drawn from" (ORV-364 tech notes section 2). */
+const LOGO_COLOUR_KEYS = ["business.logoMark.frame.colour"];
+
+/** The mark of a drafted value under "Drawn from" (ORV-368 tech notes section 6, review R2). */
+const DRAFT_MARK_KEYS = ["business.logoMark.frame.draft"];
+
+/** The reason of the logo type's stand-in (ORV-368 tech notes section 5, R6). */
+const STAND_IN_KEYS = ["business.logoType.because.book"];
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
@@ -472,8 +529,11 @@ describe("business catalog", () => {
       expect([...keys].sort()).toEqual(
         [
           ...SPEC_KEYS,
+          ...BOOK_KEYS,
           ...GUIDEBOOK_KEYS,
           ...LOGO_KEYS,
+          ...DRAFT_MARK_KEYS,
+          ...STAND_IN_KEYS,
           ...PALETTE_KEYS,
           ...OWN_KEYS,
           ...LINEUP_CHANGE_KEYS,
@@ -481,6 +541,7 @@ describe("business catalog", () => {
           ...NEXT_KEYS,
           ...STAGE_KEYS,
           ...POINTER_KEYS,
+          ...LOGO_COLOUR_KEYS,
         ].sort(),
       );
     });
@@ -1377,6 +1438,15 @@ describe("the palette on the board, strings", () => {
  * culture flags, the two inks) each have their line in both catalogs and the catalog holds no
  * other, so a new member without its line fails here and in the view's stories (C4).
  */
+/**
+ * ORV-363 (tech notes section 8) rewords one row: an own colour is the brand's signature from that
+ * card on, so the line no longer says the rules' result stands beside it.
+ */
+const OWN_LABEL = {
+  th: "สีนี้คุณเลือกเอง ใช้เป็นสีของแบรนด์ ไม่ได้มาจากกฎ",
+  en: "Your own choice, and your brand's colour. The rules did not pick it.",
+};
+
 describe("the owner's colour on the board, strings", () => {
   const spec = readFileSync(
     path.join(import.meta.dirname, "../../../../docs/specs/ORV-314/spec.md"),
@@ -1394,7 +1464,8 @@ describe("the owner's colour on the board, strings", () => {
       th: th ?? "",
       en: en ?? "",
     }))
-    .filter((row) => inSlice3(row.key.slice("business.color.".length)));
+    .filter((row) => inSlice3(row.key.slice("business.color.".length)))
+    .map((row) => (row.key === "business.color.own.label" ? { ...row, ...OWN_LABEL } : row));
 
   it("reads the eighteen slice 3 rows of the parent's Copy table", () => {
     expect(rows).toHaveLength(18);

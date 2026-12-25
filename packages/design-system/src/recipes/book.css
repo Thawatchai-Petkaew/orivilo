@@ -1,0 +1,1783 @@
+/*
+ * The customer's Brand Book (ORV-361 design sections 2 to 10): the page's own unit, its grounds, its
+ * type, its phone form and its print. A page is 1280 by 800 units of its own, not a screen of ours,
+ * and `--u` is one unit. The rules come from the mock (`docs/specs/ORV-361/mock/book.html`), scoped
+ * to `.bk-page`. It holds no colour and no font name: the brand's values arrive as `--bk-*`
+ * properties the component sets from the record, everything else reads `--ds-*`.
+ */
+
+.bk-room {
+  container: room / inline-size;
+  min-width: 0;
+}
+.bk {
+  container: bk / inline-size;
+  width: 100%;
+  min-width: 0;
+}
+/* A page is 1280 by 800 units; --u is one unit, so a page is right at any width with no script. */
+.bk-page {
+  --u: calc(100cqw / 1280);
+  position: relative;
+  isolation: isolate;
+  width: calc(var(--u) * 1280);
+  height: calc(var(--u) * 800);
+  overflow: hidden;
+  background: var(--bk-g);
+  color: var(--bk-i);
+  font-family: var(--ds-font-body);
+  font-size: calc(var(--u) * 18);
+  font-weight: 400;
+  line-height: 1.7;
+  text-align: start;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.bk-page :where(*) {
+  box-sizing: border-box;
+}
+.bk-page :where(p, h2, h3, ul, ol, dl, dt, dd, figure) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: inherit;
+}
+.bk-page svg {
+  display: block;
+}
+/* A box: --bk-x --bk-y --bk-w --bk-h are units of the page. `up` hangs it by its lower edge. */
+:where(.bk-page) .at {
+  --bk-x: 51;
+  --bk-y: 0;
+  --bk-w: initial;
+  --bk-h: initial;
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--u) * var(--bk-x));
+  top: calc(var(--u) * var(--bk-y));
+  width: calc(var(--u) * var(--bk-w));
+  height: calc(var(--u) * var(--bk-h));
+}
+:where(.bk-page) .at.up {
+  top: auto;
+  bottom: calc(var(--u) * (800 - var(--bk-y)));
+  height: auto;
+}
+/* The grounds. Each says its ink, its quiet ink, its lines, and what numerals and large words take. */
+:where(.bk-page) .g-canvas,
+.g-canvas:where(.bk-page),
+:where(.bk-page) .g-white,
+.g-white:where(.bk-page) {
+  --bk-g: var(--bk-canvas);
+  --bk-i: var(--bk-ink);
+  --bk-m: var(--bk-grey);
+  --bk-r: var(--bk-hair);
+  --bk-a: var(--bk-accent);
+}
+:where(.bk-page) .g-white,
+.g-white:where(.bk-page) {
+  --bk-g: var(--bk-white);
+}
+:where(.bk-page) .g-dark,
+.g-dark:where(.bk-page),
+:where(.bk-page) .g-deep,
+.g-deep:where(.bk-page) {
+  --bk-g: var(--bk-dark);
+  --bk-i: var(--bk-on-dark);
+  --bk-m: var(--bk-grey-on-dark);
+  --bk-r: var(--bk-hair-on-dark);
+  --bk-a: var(--bk-signature-dark);
+}
+:where(.bk-page) .g-deep,
+.g-deep:where(.bk-page) {
+  --bk-g: var(--bk-deep);
+}
+:where(.bk-page) .g-signature,
+.g-signature:where(.bk-page) {
+  --bk-g: var(--bk-signature);
+  --bk-i: var(--bk-on-signature);
+  --bk-m: var(--bk-on-signature);
+  --bk-r: var(--bk-signature-rule);
+  --bk-a: var(--bk-on-signature);
+}
+:where(.bk-page) .g-signature-dark,
+.g-signature-dark:where(.bk-page) {
+  --bk-g: var(--bk-signature-dark);
+  --bk-i: var(--bk-on-signature-dark);
+  --bk-m: var(--bk-on-signature-dark);
+  --bk-r: var(--bk-signature-dark-rule);
+  --bk-a: var(--bk-on-signature-dark);
+}
+/* A field is a part of the page painted in a ground. */
+:where(.bk-page) .f,
+.f:where(.bk-page) {
+  background: var(--bk-g);
+  color: var(--bk-i);
+}
+:where(.bk-page) .on {
+  color: var(--bk-i);
+}
+:where(.bk-page) .mute {
+  color: var(--bk-m);
+}
+:where(.bk-page) .acc {
+  color: var(--bk-a);
+}
+:where(.bk-page) .rule {
+  border-top: calc(var(--u) * 1) solid var(--bk-r);
+}
+/* Two fields that touch under 1.5 to 1 get a line between them. */
+:where(.bk-page) .edge {
+  box-shadow: inset calc(var(--u) * 1) 0 0 var(--bk-line);
+}
+:where(.bk-page) .edge-top {
+  box-shadow: inset 0 calc(var(--u) * 1) 0 var(--bk-line);
+}
+:where(.bk-page) .edge.edge-top {
+  box-shadow:
+    inset calc(var(--u) * 1) 0 0 var(--bk-line),
+    inset 0 calc(var(--u) * 1) 0 var(--bk-line);
+}
+:where(.bk-page) .box {
+  box-shadow: inset 0 0 0 calc(var(--u) * 1) var(--bk-line);
+}
+:where(.bk-page) .hairline {
+  box-shadow: inset calc(var(--u) * 1) 0 0 var(--bk-r);
+}
+/* The background shown on itself: its edge is seen, not drawn as a frame. */
+:where(.bk-page) .box.soft {
+  box-shadow: inset 0 0 0 calc(var(--u) * 1) color-mix(in srgb, var(--bk-line) 45%, transparent);
+}
+/* The glows, by the names the prototype gives its grounds (design section 3). */
+:where(.bk-page) .ground-cover,
+.ground-cover:where(.bk-page) {
+  background-image: radial-gradient(
+    72% 104% at 79% 42%,
+    var(--bk-cover-lit, var(--bk-lit)) 0%,
+    var(--bk-signature) 48%,
+    var(--bk-shade) 100%
+  );
+}
+:where(.bk-page) .ground-cover.no-light,
+.ground-cover:where(.bk-page).no-light {
+  --bk-cover-lit: var(--bk-signature);
+}
+:where(.bk-page) .ground-open,
+.ground-open:where(.bk-page) {
+  background-image: radial-gradient(
+    58% 80% at 74% 48%,
+    var(--bk-open) 0%,
+    var(--bk-low) 54%,
+    var(--bk-deep) 100%
+  );
+}
+:where(.bk-page) .ground-open-1,
+.ground-open-1:where(.bk-page) {
+  background-image: radial-gradient(
+    62% 84% at 72% 28%,
+    var(--bk-open-1) 0%,
+    var(--bk-low) 56%,
+    var(--bk-deep) 100%
+  );
+}
+:where(.bk-page) .ground-open-2,
+.ground-open-2:where(.bk-page) {
+  background-image: radial-gradient(
+    66% 74% at 70% 78%,
+    var(--bk-open) 0%,
+    var(--bk-low) 54%,
+    var(--bk-deep) 100%
+  );
+}
+:where(.bk-page) .ground-ink,
+.ground-ink:where(.bk-page) {
+  background-image: radial-gradient(70% 90% at 88% 6%, var(--bk-faint) 0%, var(--bk-dark) 60%);
+}
+:where(.bk-page) .ground-board,
+.ground-board:where(.bk-page) {
+  background-color: var(--bk-deep);
+  background-image: radial-gradient(
+    circle,
+    var(--bk-hair-on-dark) calc(var(--u) * 1),
+    transparent calc(var(--u) * 1.5)
+  );
+  background-position: 0 0;
+  background-size: calc(var(--u) * 24) calc(var(--u) * 24);
+}
+/* On a glow, grey type stands only on its dark side; the end of the foot takes the light ink. */
+:where(.bk-page) :is(.ground-open, .ground-open-1, .ground-open-2) .fe.g-deep,
+:where(.bk-page):is(.ground-open, .ground-open-1, .ground-open-2) .fe.g-deep {
+  --bk-m: var(--bk-on-dark);
+}
+/* Type: six steps of the book's own voice, and one class for the brand's words. */
+:where(.bk-page) .hd {
+  font-family: var(--ds-font-display);
+  font-weight: 600;
+}
+:where(.bk-page) .b {
+  font-weight: 600;
+}
+:where(.bk-page) .t16 {
+  font-size: calc(var(--u) * 16);
+  line-height: 1.6;
+}
+:where(.bk-page) .t17 {
+  font-size: calc(var(--u) * 17);
+  line-height: calc(var(--u) * 27);
+}
+:where(.bk-page) .t18 {
+  font-size: calc(var(--u) * 18);
+  line-height: 1.65;
+}
+:where(.bk-page) .t21 {
+  font-size: calc(var(--u) * 21);
+  line-height: 1.5;
+}
+:where(.bk-page) .t27 {
+  font-size: calc(var(--u) * 27);
+  line-height: 1.3;
+}
+:where(.bk-page) .t33 {
+  font-size: calc(var(--u) * 33);
+  line-height: 1.2;
+}
+:where(.bk-page) .t40 {
+  font-size: calc(var(--u) * 40);
+  line-height: 1.15;
+}
+:where(.bk-page) .t52 {
+  font-size: calc(var(--u) * 52);
+  line-height: 1.12;
+}
+:where(.bk-page) .t56 {
+  font-family: var(--ds-font-display);
+  font-size: calc(var(--u) * 56);
+  font-weight: 500;
+  line-height: 1.12;
+}
+:where(.bk-page) :is(.t27, .t33, .t40, .t52):lang(th) {
+  line-height: 1.42;
+}
+:where(.bk-page) :is(.t21, .t27, .t33, .t40).hd {
+  text-wrap-style: balance;
+}
+:where(.bk-page) .big {
+  font-family: var(--ds-font-display);
+  font-size: calc(var(--u) * var(--bk-s));
+  font-weight: 600;
+  line-height: var(--bk-lh);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+:where(.bk-page) .big:lang(en) {
+  letter-spacing: -0.015em;
+}
+/* Large letters hang out a little, so they stand on the text edge and not their empty side. */
+:where(.bk-page) .at > .big,
+:where(.bk-page) .at > h2.big {
+  margin-inline-start: -0.05em;
+}
+:where(.bk-page) .ans {
+  font-size: calc(var(--u) * var(--bk-s));
+  line-height: 1.65;
+  text-wrap: pretty;
+}
+:where(.bk-page) .ans.hd {
+  line-height: var(--bk-lh);
+}
+:where(.bk-page) .num {
+  font-family: var(--ds-font-display);
+  font-size: calc(var(--u) * var(--bk-s));
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+:where(.bk-page) .num,
+:where(.bk-page) .fig {
+  font-variant-numeric: tabular-nums;
+}
+:where(.bk-page) .nb {
+  white-space: nowrap;
+}
+/* A phrase stays on one line as long as it is shorter than the line. */
+:where(.bk-page) .ph {
+  display: inline-block;
+  max-width: 100%;
+  text-wrap: balance;
+}
+/* A text too long for its place ends with an ellipsis; the phone form shows it whole. */
+:where(.bk-page) .cut {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--bk-n);
+  overflow: hidden;
+  padding-top: 0.2em;
+  margin-top: -0.2em;
+}
+:where(.bk-page) .cut > bdi {
+  display: inline;
+}
+/* Clipped sideways only: a Thai mark above or below its line is never cut. */
+:where(.bk-page) .one {
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(.bk-page) .gap8 {
+  margin-top: calc(var(--u) * 8);
+}
+:where(.bk-page) .gap20 {
+  margin-top: calc(var(--u) * 20);
+}
+:where(.bk-page) .middle {
+  text-align: center;
+}
+:where(.bk-page) .from-end {
+  left: auto;
+  right: calc(var(--u) * 51);
+}
+:where(.bk-page) .sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+/* The frame: one row at the head, two short rows at the foot. A corner takes its own ground's ink. */
+:where(.bk-page) .head,
+:where(.bk-page) .foot {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  justify-content: space-between;
+  font-size: calc(var(--u) * 16);
+}
+:where(.bk-page) .head {
+  inset: calc(var(--u) * 38) calc(var(--u) * 51) auto;
+  font-weight: 500;
+  line-height: calc(var(--u) * 27);
+}
+:where(.bk-page) .hs {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 10);
+}
+:where(.bk-page) .hs bdi {
+  max-width: calc(var(--u) * 150);
+  overflow-x: clip;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(.bk-page) .hs svg {
+  width: auto;
+  height: calc(var(--u) * 26);
+  fill: currentcolor;
+}
+:where(.bk-page) .foot {
+  inset: auto calc(var(--u) * 51) calc(var(--u) * 27);
+  align-items: flex-end;
+  gap: calc(var(--u) * 24);
+  line-height: calc(var(--u) * 25);
+}
+:where(.bk-page) .foot p {
+  overflow-x: clip;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:where(.bk-page) .why {
+  margin-inline-start: calc(var(--u) * 5);
+}
+:where(.bk-page) .whose {
+  display: flex;
+  gap: 0.3em;
+}
+:where(.bk-page) .whose bdi {
+  min-width: 0;
+  overflow-x: clip;
+  text-overflow: ellipsis;
+}
+:where(.bk-page) .whose span {
+  flex: none;
+}
+:where(.bk-page) .fs {
+  min-width: 0;
+  max-width: calc(var(--u) * var(--bk-fw, 900));
+}
+:where(.bk-page) .fe {
+  flex: none;
+  max-width: calc(var(--u) * var(--bk-ew, 560));
+  text-align: end;
+}
+/* Where a logo came from: on every page that shows it, never loud. */
+:where(.bk-page) .foot .made-by {
+  font-size: calc(var(--u) * 14);
+  line-height: calc(var(--u) * 21);
+  text-wrap: balance;
+  white-space: normal;
+}
+/* The big shape: the symbol run off the page, or the whole name and never a part of it. */
+:where(.bk-page) .shape {
+  position: absolute;
+  left: calc(var(--u) * var(--bk-x));
+  top: calc(var(--u) * var(--bk-y));
+  width: auto;
+  height: calc(var(--u) * var(--bk-h));
+  fill: var(--bk-shape);
+  fill-opacity: var(--bk-shape-share);
+}
+:where(.bk-page) .shape.wordmark {
+  width: calc(var(--u) * var(--bk-w));
+  height: auto;
+}
+:where(.bk-page) .ground-cover > .shape,
+.ground-cover:where(.bk-page) > .shape {
+  fill: var(--bk-shape-on-signature);
+  fill-opacity: var(--bk-shape-on-signature-share);
+}
+/* A logo keeps its own proportions inside the box it is given. */
+:where(.bk-page) .logo {
+  width: 100%;
+  height: 100%;
+  fill: currentcolor;
+}
+/* 1 cover */
+:where(.bk-page) .draft-word {
+  margin-inline-end: calc(var(--u) * 14);
+}
+:where(.bk-page) .draft-word:lang(en) {
+  text-transform: capitalize;
+}
+/* 2 contents */
+:where(.bk-page) .cols {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+:where(.bk-page) .col {
+  position: relative;
+}
+:where(.bk-page) .rows li,
+:where(.bk-page) .list li {
+  display: flex;
+  gap: calc(var(--u) * 10);
+  white-space: nowrap;
+}
+:where(.bk-page) .rows .fig,
+:where(.bk-page) .list .fig {
+  flex: none;
+  width: calc(var(--u) * 24);
+}
+:where(.bk-page) .endlogo {
+  color: var(--bk-logo);
+}
+/* 3, 14, 26 openers */
+:where(.bk-page) .list {
+  columns: 2;
+  column-gap: calc(var(--u) * 24);
+}
+:where(.bk-page) .list li {
+  break-inside: avoid;
+}
+/* 4 and 16: a note under a line */
+:where(.bk-page) .note {
+  padding-top: calc(var(--u) * 12);
+}
+/* 5 and 32: three tall fields */
+:where(.bk-page) .panels {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 508fr 366fr 406fr;
+}
+:where(.bk-page) .panel {
+  position: relative;
+  overflow: hidden;
+}
+:where(.bk-page) .lab {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--u) * var(--bk-in, 51));
+  top: calc(var(--u) * 116);
+  width: calc(var(--u) * 312);
+}
+:where(.bk-page) .panel .lab .t27 {
+  margin: calc(var(--u) * 2) 0 calc(var(--u) * 6);
+}
+:where(.bk-page) .run {
+  position: absolute;
+  left: calc(var(--u) * var(--bk-from));
+  bottom: calc(var(--u) * 92);
+  width: calc(var(--u) * 1178);
+  margin-inline-start: -0.05em;
+}
+/* 6 the market */
+:where(.bk-page) .fam {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 172) 1fr;
+  gap: calc(var(--u) * 12);
+  padding: calc(var(--u) * 8) 0;
+}
+:where(.bk-page) .fam-foot {
+  padding-top: calc(var(--u) * 10);
+}
+:where(.bk-page) .bk-ring text {
+  font-family: var(--ds-font-body);
+  font-size: 14.4px;
+}
+/* The same colours as words: what a screen reader reads, and what the phone form shows. */
+:where(.bk-page) .colour-list {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* 7 positioning */
+:where(.bk-page) .claim {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 12);
+  padding: calc(var(--u) * 36) calc(var(--u) * 51) 0 calc(var(--u) * 36);
+}
+/* 8 the customer in two steps */
+:where(.bk-page) .step {
+  display: flex;
+  flex-direction: column;
+  gap: calc(var(--u) * 14);
+  padding: calc(var(--u) * 28) calc(var(--u) * 32);
+}
+/* 11 personality */
+:where(.bk-page) .traits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5em;
+  align-items: baseline;
+}
+:where(.bk-page) .traits > .big {
+  margin-inline-end: calc(var(--u) * 44);
+}
+:where(.bk-page) .bars {
+  position: absolute;
+  inset: calc(var(--u) * 314) 0 auto;
+  display: grid;
+  gap: calc(var(--u) * 7);
+}
+:where(.bk-page) .bar {
+  position: relative;
+  display: flex;
+  height: calc(var(--u) * 72);
+}
+:where(.bk-page) .bar > .lo,
+:where(.bk-page) .bar > .hi {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 calc(var(--u) * 51);
+}
+:where(.bk-page) .bar > .lo {
+  width: calc(var(--bk-p) * 1%);
+}
+:where(.bk-page) .bar > .hi {
+  flex: 1;
+  justify-content: flex-end;
+  text-align: end;
+}
+:where(.bk-page) .bar .leans,
+:where(.bk-page) .bar .even {
+  font-family: var(--ds-font-display);
+  font-size: calc(var(--u) * 28);
+  font-weight: 600;
+  line-height: 1.3;
+}
+:where(.bk-page) .bar .even {
+  font-size: calc(var(--u) * 24);
+}
+:where(.bk-page) .bar .rest {
+  background: var(--bk-hair);
+  color: var(--bk-grey);
+}
+/* 15 the brief of the logo */
+:where(.bk-page) .sum {
+  position: absolute;
+  inset: calc(var(--u) * 330) calc(var(--u) * 51) auto;
+  display: grid;
+  grid-template-columns: 1fr calc(var(--u) * 80) 1fr calc(var(--u) * 80) 1fr;
+  height: calc(var(--u) * 344);
+}
+:where(.bk-page) .sum figure {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  justify-items: center;
+  min-width: 0;
+  text-align: center;
+}
+:where(.bk-page) .sum figure > :first-child {
+  align-self: center;
+}
+:where(.bk-page) .sum .op {
+  align-self: center;
+  justify-self: center;
+  padding-bottom: calc(var(--u) * 26);
+  font-size: calc(var(--u) * 60);
+  line-height: 1;
+}
+:where(.bk-page) .sum .art {
+  width: calc(var(--u) * 300);
+  height: calc(var(--u) * 250);
+}
+/* 16 the logo as it was drawn: on a light ground its white lets the ground through */
+:where(.bk-page) .art {
+  mix-blend-mode: multiply;
+}
+:where(.bk-page) .sum .art {
+  mix-blend-mode: normal;
+}
+:where(.bk-page) .drawn {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+/* 18 three grounds */
+:where(.bk-page) .thirds {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+:where(.bk-page) .third {
+  position: relative;
+}
+:where(.bk-page) .third .mid {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--u) * 394);
+  width: calc(var(--u) * 258);
+  height: calc(var(--u) * 230);
+  transform: translate(-50%, -50%);
+}
+:where(.bk-page) .third .cap {
+  position: absolute;
+  left: calc(var(--u) * var(--bk-in));
+  bottom: calc(var(--u) * var(--bk-foot));
+}
+/* When the cut found nothing: the picture on a white square of its own, on every ground. */
+:where(.bk-page) .own-white {
+  display: block;
+  height: 100%;
+  aspect-ratio: 1;
+  margin-inline: auto;
+  padding: calc(var(--u) * 18);
+  background: var(--bk-white);
+  color: var(--bk-black);
+}
+:where(.bk-page) .draft .own-white {
+  margin-inline: 0;
+}
+/* 22 do not */
+:where(.bk-page) .nine {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  gap: calc(var(--u) * 1);
+  background: var(--bk-hair);
+}
+:where(.bk-page) .cell {
+  position: relative;
+  overflow: hidden;
+}
+:where(.bk-page) .cell .mid {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--u) * 116);
+  width: calc(var(--u) * 210);
+  height: calc(var(--u) * 126);
+  transform: translate(-50%, -50%);
+}
+:where(.bk-page) .cell .cap {
+  position: absolute;
+  left: calc(var(--u) * 28);
+  right: calc(var(--u) * 16);
+  bottom: calc(var(--u) * 16);
+  display: flex;
+  gap: calc(var(--u) * 9);
+}
+:where(.bk-page) .cell:nth-child(3n + 1) .cap {
+  left: calc(var(--u) * 51);
+}
+:where(.bk-page) .cell:nth-child(n + 7) .cap {
+  top: calc(var(--u) * 14);
+  bottom: auto;
+}
+:where(.bk-page) .cell:nth-child(n + 7) .mid {
+  top: calc(var(--u) * 106);
+  height: calc(var(--u) * 100);
+}
+:where(.bk-page) .only-words {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(var(--u) * 6);
+  padding: 0 calc(var(--u) * 20) 0 calc(var(--u) * 28);
+}
+:where(.bk-page) .only-words:nth-child(3n + 1) {
+  padding-inline-start: calc(var(--u) * 51);
+}
+:where(.bk-page) .only-words .t16 {
+  display: flex;
+  gap: calc(var(--u) * 9);
+}
+:where(.bk-page) .cross {
+  flex: none;
+  width: calc(var(--u) * 15);
+  height: calc(var(--u) * 15);
+  margin-top: calc(var(--u) * 5);
+}
+:where(.bk-page) .cast {
+  position: absolute;
+  inset: 0;
+  opacity: 0.55;
+  filter: blur(calc(var(--u) * 9));
+  transform: translate(3%, 7%);
+}
+/* The wrong way is set in the reading letters, so it can never pass for the drawn name. */
+:where(.bk-page) .typed {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-size: calc(var(--u) * var(--bk-s));
+  line-height: 1.5;
+  text-align: center;
+  text-wrap: balance;
+}
+:where(.bk-page) .defs {
+  position: absolute;
+}
+/* 23 the drafts */
+:where(.bk-page) .drafts {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+:where(.bk-page) .draft {
+  --bk-in: 28;
+  position: relative;
+}
+:where(.bk-page) .draft:first-child {
+  --bk-in: 51;
+}
+:where(.bk-page) .draft .pic {
+  position: absolute;
+  left: calc(var(--u) * var(--bk-in));
+  top: calc(var(--u) * 226);
+  width: calc(var(--u) * var(--bk-w));
+  height: calc(var(--u) * 180);
+}
+:where(.bk-page) .draft .told {
+  position: absolute;
+  left: calc(var(--u) * var(--bk-in));
+  right: calc(var(--u) * 16);
+  top: calc(var(--u) * 436);
+  max-width: calc(var(--u) * 420);
+}
+:where(.bk-page) .p-history .foot p,
+.p-history:where(.bk-page) .foot p {
+  white-space: normal;
+}
+/* 27 the values side by side: the prototype's widths for 60, 30 and 10, and a stack */
+:where(.bk-page) .strip {
+  display: grid;
+  grid-template-columns: var(--bk-cols);
+}
+:where(.bk-page) .fld {
+  position: relative;
+  min-width: 0;
+  padding: calc(var(--u) * 22) calc(var(--u) * 18);
+}
+:where(.bk-page) .strip > .fld:nth-child(3) {
+  padding-inline: calc(var(--u) * 13);
+}
+:where(.bk-page) .stack {
+  display: grid;
+  grid-template-rows: 3fr 2fr;
+}
+:where(.bk-page) .stack > :only-child {
+  grid-row: 1 / 3;
+}
+:where(.bk-page) .stack .fld {
+  padding-inline: calc(var(--u) * 14);
+}
+:where(.bk-page) .fld .n {
+  position: absolute;
+  left: calc(var(--u) * 17);
+  bottom: calc(var(--u) * 100);
+  font-size: calc(var(--u) * 68);
+}
+:where(.bk-page) .strip > .fld:nth-child(3) .n {
+  left: calc(var(--u) * 10);
+}
+:where(.bk-page) .role {
+  position: absolute;
+  left: calc(var(--u) * 18);
+  right: calc(var(--u) * 10);
+  top: calc(100% - var(--u) * 92);
+}
+/* 28 why */
+:where(.bk-page) .why-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--bk-m);
+  stroke-width: 1.2;
+}
+:where(.bk-page) .reason {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 48) 1fr;
+  padding-top: calc(var(--u) * 14);
+}
+:where(.bk-page) .reason .big {
+  margin-inline-start: 0;
+}
+:where(.bk-page) .band {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: calc(var(--u) * 15) calc(var(--u) * 22);
+}
+:where(.bk-page) .greys {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+/* 29 what reads */
+:where(.bk-page) .six {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: repeat(2, 1fr) / repeat(3, 1fr);
+}
+:where(.bk-page) .pair {
+  position: relative;
+}
+:where(.bk-page) .pair .lab {
+  left: calc(var(--u) * 28);
+  right: calc(var(--u) * 20);
+  top: calc(var(--u) * 98);
+  width: auto;
+}
+:where(.bk-page) .pair.low .lab {
+  top: calc(var(--u) * 32);
+}
+:where(.bk-page) .pair .ratio {
+  position: absolute;
+  left: calc(var(--u) * 26);
+  bottom: calc(var(--u) * 34);
+}
+:where(.bk-page) .pair .num {
+  font-size: calc(var(--u) * 68);
+}
+:where(.bk-page) .pair .aa {
+  position: absolute;
+  right: calc(var(--u) * 24);
+  bottom: calc(var(--u) * 22);
+  font-size: calc(var(--u) * 100);
+  line-height: 1.1;
+}
+:where(.bk-page) .pair.first .lab {
+  left: calc(var(--u) * 51);
+}
+:where(.bk-page) .pair.first .ratio {
+  left: calc(var(--u) * 48);
+}
+:where(.bk-page) .pair.tall {
+  grid-row: 1 / 3;
+}
+:where(.bk-page) :is(.pair.low, .pair.tall) .ratio {
+  bottom: calc(var(--u) * 102);
+}
+:where(.bk-page) :is(.pair.low, .pair.tall) .aa {
+  bottom: calc(var(--u) * 90);
+}
+/* 30 on dark */
+:where(.bk-page) .scene {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--bk-dark);
+  box-shadow: inset 0 0 0 calc(var(--u) * 1) var(--bk-hair-on-dark);
+}
+:where(.bk-page) .scene .top {
+  padding: calc(var(--u) * 38) calc(var(--u) * 42);
+}
+:where(.bk-page) .scene .parts {
+  margin: 0 calc(var(--u) * 42) calc(var(--u) * 34);
+}
+:where(.bk-page) .plate {
+  display: flex;
+  align-items: center;
+  height: calc(var(--u) * 96);
+  padding: 0 calc(var(--u) * 42);
+}
+:where(.bk-page) .values {
+  display: grid;
+  grid-auto-rows: 1fr;
+}
+:where(.bk-page) .values > li {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 46) 1fr auto;
+  align-items: center;
+  gap: calc(var(--u) * 16);
+}
+:where(.bk-page) .values i {
+  width: calc(var(--u) * 46);
+  height: calc(var(--u) * 46);
+}
+/* 31 colour rules */
+:where(.bk-page) .quarters {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: 1fr 1fr / 723fr 557fr;
+}
+:where(.bk-page) .quarter {
+  padding: calc(var(--u) * 102) calc(var(--u) * 36) 0 calc(var(--u) * 44);
+}
+:where(.bk-page) .quarter:nth-child(odd) {
+  padding-inline-start: calc(var(--u) * 51);
+}
+:where(.bk-page) .quarter:nth-child(n + 3) {
+  padding-top: calc(var(--u) * 36);
+}
+:where(.bk-page) .quarter .t33 {
+  max-width: calc(var(--u) * 460);
+  margin-top: calc(var(--u) * 4);
+}
+:where(.bk-page) .spec {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 16);
+  width: calc(var(--u) * 436);
+  height: calc(var(--u) * 80);
+  margin-top: calc(var(--u) * 18);
+  padding: 0 calc(var(--u) * 22);
+}
+/* With a caution under it the bar is lower, so the two stay inside the top half of the page. */
+:where(.bk-page) .quarter:has([data-book-caution]) .spec {
+  height: calc(var(--u) * 46);
+}
+:where(.bk-page) .quarter:has([data-book-caution]) [data-book-caution] {
+  margin-top: calc(var(--u) * 4);
+}
+:where(.bk-page) .spec svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* 32 typefaces */
+:where(.bk-page) .show {
+  position: absolute;
+  left: calc(var(--u) * var(--bk-in));
+  bottom: calc(var(--u) * 92);
+  white-space: nowrap;
+}
+:where(.bk-page) .letters {
+  margin-inline-start: -0.045em;
+  font-size: calc(var(--u) * 236);
+  line-height: 1;
+}
+:where(.bk-page) .show .letters {
+  position: relative;
+  top: calc(var(--u) * var(--bk-drop) * -1);
+}
+:where(.bk-page) .sample {
+  font-size: calc(var(--u) * 24);
+  line-height: 1.5;
+}
+:where(.bk-page) .panel.alone {
+  position: absolute;
+  inset: 0;
+}
+:where(.bk-page) .giant {
+  position: absolute;
+  right: calc(var(--u) * 51);
+  bottom: calc(var(--u) * 78);
+  font-size: calc(var(--u) * 640);
+  font-weight: 600;
+  line-height: 0.86;
+  letter-spacing: -0.03em;
+}
+:where(.bk-page) .alone .sample {
+  position: absolute;
+  left: calc(var(--u) * 51);
+  bottom: calc(var(--u) * 100);
+}
+/* 33 sizes */
+:where(.bk-page) .sizes > div {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 148) calc(var(--u) * 92) minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: calc(var(--u) * 12);
+}
+/* 34 Thai and Latin */
+:where(.bk-page) .para {
+  padding-top: calc(var(--u) * 14);
+}
+:where(.bk-page) .rules2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: calc(var(--u) * 28);
+}
+:where(.bk-page) .rules2 > div {
+  min-height: calc(var(--u) * 84);
+  padding: calc(var(--u) * 10) 0;
+}
+/* 51 not tested */
+:where(.bk-page) .rings {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  column-gap: calc(var(--u) * 28);
+}
+:where(.bk-page) .rings i {
+  --bk-s: 32;
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 132);
+  height: calc(var(--u) * 132);
+  margin-bottom: calc(var(--u) * 12);
+  border: calc(var(--u) * 13) solid var(--bk-hair);
+  border-radius: 50%;
+  font-style: normal;
+}
+:where(.bk-page) .made {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 274) 1fr;
+  column-gap: calc(var(--u) * 28);
+  padding-top: calc(var(--u) * 14);
+}
+:where(.bk-page) .who {
+  display: grid;
+  gap: calc(var(--u) * 3);
+}
+:where(.bk-page) .ids {
+  overflow-wrap: anywhere;
+}
+@container room (width < 720px) {
+  .bk {
+    max-width: 480px;
+    margin-inline: auto;
+  }
+  .bk-page {
+    --u: 1px;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: auto;
+    min-height: 480px;
+    font-size: 16px;
+  }
+  :where(.bk-page) .at,
+  :where(.bk-page) .at.up {
+    position: relative;
+    inset: auto;
+    width: auto;
+    height: auto;
+  }
+  .bk-page > .at {
+    margin: 0 20px;
+  }
+  :where(.bk-page) .t16 {
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  :where(.bk-page) .t17,
+  :where(.bk-page) .t18 {
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  :where(.bk-page) .t21 {
+    font-size: 17px;
+    line-height: 1.6;
+  }
+  :where(.bk-page) .t27 {
+    font-size: 21px;
+  }
+  :where(.bk-page) .t33 {
+    font-size: 25px;
+  }
+  :where(.bk-page) .t40 {
+    font-size: 28px;
+  }
+  :where(.bk-page) .t52 {
+    font-size: 36px;
+  }
+  :where(.bk-page) .t56 {
+    font-size: 32px;
+  }
+  :where(.bk-page) .big {
+    font-size: calc(var(--bk-sp) * 1px);
+  }
+  :where(.bk-page) .ans {
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  :where(.bk-page) .cut {
+    display: block;
+    overflow: visible;
+    padding-top: 0;
+    margin-top: 0;
+  }
+  :where(.bk-page) .one {
+    white-space: normal;
+  }
+  /* The frame: one strip at the head and one at the foot, in the ink of the field beside it. */
+  :where(.bk-page) .head,
+  :where(.bk-page) .foot {
+    position: relative;
+    inset: auto;
+    background: var(--bk-g);
+    color: var(--bk-i);
+    font-size: 14px;
+  }
+  :where(.bk-page) .head {
+    padding: 16px 20px;
+  }
+  :where(.bk-page) .head .he,
+  :where(.bk-page) .foot .fe {
+    color: inherit;
+  }
+  :where(.bk-page) .foot {
+    order: 9;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 16px;
+    margin-top: auto;
+    padding: 28px 20px 20px;
+    line-height: 1.7;
+  }
+  :where(.bk-page) .foot p {
+    white-space: normal;
+  }
+  :where(.bk-page) .foot .mute {
+    color: var(--bk-m);
+  }
+  :where(.bk-page) .foot .fe {
+    --bk-i: inherit !important;
+    --bk-m: inherit !important;
+    display: contents;
+  }
+  /* Under a glow the whole foot takes the light ink. */
+  :where(.bk-page) :is(.ground-open, .ground-open-1, .ground-open-2) > .foot.end-deep,
+  :where(.bk-page):is(.ground-open, .ground-open-1, .ground-open-2) > .foot.end-deep {
+    --bk-m: var(--bk-on-dark);
+  }
+  /* The foot stands under the last field, so it takes that field's ground. */
+  :where(.bk-page) .end-canvas,
+  .end-canvas:where(.bk-page),
+  :where(.bk-page) .end-white,
+  .end-white:where(.bk-page) {
+    --bk-g: var(--bk-canvas);
+    --bk-i: var(--bk-ink);
+    --bk-m: var(--bk-grey);
+  }
+  :where(.bk-page) .end-white,
+  .end-white:where(.bk-page) {
+    --bk-g: var(--bk-white);
+  }
+  :where(.bk-page) .end-dark,
+  .end-dark:where(.bk-page) {
+    --bk-g: var(--bk-dark);
+    --bk-i: var(--bk-on-dark);
+    --bk-m: var(--bk-grey-on-dark);
+  }
+  :where(.bk-page) .end-signature,
+  .end-signature:where(.bk-page) {
+    --bk-g: var(--bk-signature);
+    --bk-i: var(--bk-on-signature);
+    --bk-m: var(--bk-on-signature);
+  }
+  :where(.bk-page) .end-signature-dark,
+  .end-signature-dark:where(.bk-page) {
+    --bk-g: var(--bk-signature-dark);
+    --bk-i: var(--bk-on-signature-dark);
+    --bk-m: var(--bk-on-signature-dark);
+  }
+  :where(.bk-page) .foot .fe .made-by {
+    grid-column: 1;
+    grid-row: auto;
+    text-align: start;
+  }
+  :where(.bk-page) .foot .fe .fig {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    align-self: end;
+  }
+  :where(.bk-page) .foot .made-by {
+    font-size: 13px;
+  }
+  :where(.bk-page)
+    :is(.ground-cover, .ground-open, .ground-open-1, .ground-open-2, .ground-ink, .ground-board)
+    > :is(.head, .foot:not(.end-signature-dark)),
+  :where(.bk-page):is(
+      .ground-cover,
+      .ground-open,
+      .ground-open-1,
+      .ground-open-2,
+      .ground-ink,
+      .ground-board
+    )
+    > :is(.head, .foot:not(.end-signature-dark)) {
+    background: transparent;
+  }
+  /* The light of the cover stays over the type. */
+  :where(.bk-page) .ground-cover,
+  .ground-cover:where(.bk-page) {
+    background-image: radial-gradient(
+      420px 340px at 88% 190px,
+      var(--bk-cover-lit, var(--bk-lit)) 0%,
+      var(--bk-signature) 56%,
+      var(--bk-shade) 100%
+    );
+  }
+  /* The big shape: at the end, low, still run off the page; the whole name stays whole. */
+  :where(.bk-page) .shape {
+    top: auto;
+    right: -110px;
+    bottom: -30px;
+    left: auto;
+    height: 340px;
+  }
+  /* No place in one column is free of words, so a whole name is not drawn behind them. */
+  :where(.bk-page) .shape.wordmark {
+    display: none;
+  }
+  :where(.bk-page) .p-cover,
+  .p-cover:where(.bk-page) {
+    min-height: 600px;
+  }
+  /* The light and the symbol keep to the first 380 px; every word stands under them. */
+  :where(.bk-page) .p-cover .small,
+  .p-cover:where(.bk-page) .small {
+    width: 180px;
+    height: 104px;
+    margin: 24px 20px 252px;
+  }
+  :where(.bk-page) .p-cover .shape,
+  .p-cover:where(.bk-page) .shape {
+    top: 60px;
+    right: -120px;
+    bottom: auto;
+    height: 316px;
+  }
+  :where(.bk-page) .p-cover .hero,
+  .p-cover:where(.bk-page) .hero {
+    height: 160px;
+    margin: 180px 20px 60px;
+  }
+  :where(.bk-page) .p-cover .name,
+  .p-cover:where(.bk-page) .name {
+    margin-bottom: 8px;
+  }
+  :where(.bk-page) .p-cover > .name:first-child,
+  .p-cover:where(.bk-page) > .name:first-child {
+    margin-top: 200px;
+  }
+  :where(.bk-page) .p-cover .foot,
+  .p-cover:where(.bk-page) .foot {
+    margin-top: auto;
+  }
+  :where(.bk-page) .p-opener .num,
+  .p-opener:where(.bk-page) .num {
+    margin: 4px 16px 0;
+    font-size: 128px;
+  }
+  :where(.bk-page) .list {
+    columns: 1;
+    margin-top: 24px !important;
+  }
+  :where(.bk-page) .p-idea .shape,
+  .p-idea:where(.bk-page) .shape,
+  :where(.bk-page) .p-positioning .shape,
+  .p-positioning:where(.bk-page) .shape {
+    top: 40px;
+    bottom: auto;
+  }
+  :where(.bk-page) .notes {
+    display: grid;
+    gap: 18px;
+    margin: 40px 20px 0;
+  }
+  /* Fields one under the other. */
+  :where(.bk-page) .cols,
+  :where(.bk-page) .panels,
+  :where(.bk-page) .thirds,
+  :where(.bk-page) .six,
+  :where(.bk-page) .quarters {
+    position: relative;
+    display: block;
+  }
+  :where(.bk-page) .col {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    padding: 22px 20px;
+  }
+  :where(.bk-page) .col > * {
+    grid-column: 1;
+  }
+  :where(.bk-page) .rows {
+    margin-top: 10px;
+  }
+  :where(.bk-page) .rows li,
+  :where(.bk-page) .list li {
+    white-space: normal;
+  }
+  :where(.bk-page) .col > .num,
+  :where(.bk-page) .col > .endlogo {
+    grid-column: 2;
+    grid-row: 1 / 4;
+    align-self: end;
+    font-size: 84px;
+  }
+  :where(.bk-page) .col > .endlogo {
+    width: 88px;
+    height: 88px;
+  }
+  :where(.bk-page) .panel {
+    padding: 22px 20px 26px;
+  }
+  :where(.bk-page) .lab,
+  :where(.bk-page) .run,
+  :where(.bk-page) .show {
+    position: relative;
+    inset: auto;
+    width: auto;
+  }
+  :where(.bk-page) .run {
+    margin-top: 18px;
+    margin-inline-start: 0;
+  }
+  :where(.bk-page) .show {
+    margin-top: 16px;
+    white-space: normal;
+  }
+  :where(.bk-page) .letters {
+    font-size: 128px;
+    line-height: 1.1;
+  }
+  :where(.bk-page) .sample {
+    font-size: 19px;
+  }
+  :where(.bk-page) .panel.alone {
+    position: relative;
+    padding-top: 0;
+  }
+  :where(.bk-page) .giant,
+  :where(.bk-page) .alone .sample {
+    position: static;
+    font-size: 220px;
+  }
+  :where(.bk-page) .alone .sample {
+    margin-top: 16px;
+    font-size: 21px;
+  }
+  /* The ring stays as a picture; its words stand in the list under it. */
+  .bk-page .bk-ring {
+    width: auto;
+    margin-top: 20px;
+  }
+  :where(.bk-page) .bk-ring text {
+    display: none;
+  }
+  :where(.bk-page) .colour-list {
+    position: static;
+    display: grid;
+    gap: 10px;
+    width: auto;
+    height: auto;
+    margin: 20px 20px 0;
+    clip-path: none;
+  }
+  :where(.bk-page) .colour-list li {
+    display: grid;
+    grid-template-columns: 24px 1fr auto;
+    gap: 12px;
+    align-items: center;
+  }
+  :where(.bk-page) .colour-list i {
+    width: 24px;
+    height: 24px;
+    box-shadow: inset 0 0 0 1px var(--bk-m);
+  }
+  :where(.bk-page) .p-market .at.up,
+  .p-market:where(.bk-page) .at.up {
+    margin-top: 28px;
+  }
+  :where(.bk-page) .fam {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .bk-page > .claim {
+    margin: 32px 0 0;
+    padding: 24px 20px 32px;
+  }
+  :where(.bk-page) .p-positioning .foot,
+  .p-positioning:where(.bk-page) .foot {
+    margin-top: 0;
+  }
+  .bk-page > .step {
+    margin: 0;
+    padding: 22px 20px 28px;
+  }
+  :where(.bk-page) .p-audience h2 + .at,
+  .p-audience:where(.bk-page) h2 + .at {
+    margin-block: 12px 20px;
+  }
+  :where(.bk-page) .traits {
+    gap: 0 20px;
+  }
+  :where(.bk-page) .traits > .big {
+    margin-inline-end: 0;
+  }
+  :where(.bk-page) .from-end {
+    order: 5;
+    font-size: 14px;
+  }
+  :where(.bk-page) .bars {
+    position: relative;
+    inset: auto;
+    margin: 20px 0;
+  }
+  :where(.bk-page) .bar {
+    height: auto;
+    min-height: 66px;
+  }
+  :where(.bk-page) .bar > .lo,
+  :where(.bk-page) .bar > .hi {
+    padding: 8px 20px;
+  }
+  :where(.bk-page) .bar .leans {
+    font-size: 17px;
+  }
+  :where(.bk-page) .bar .even,
+  :where(.bk-page) .bar .rest {
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  :where(.bk-page) .sum {
+    position: relative;
+    inset: auto;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    height: auto;
+    margin: 28px 20px 0;
+  }
+  :where(.bk-page) .sum .op {
+    padding: 0;
+    font-size: 32px;
+  }
+  :where(.bk-page) .sum .art {
+    width: 220px;
+    height: 170px;
+    margin-bottom: 10px;
+  }
+  :where(.bk-page) .p-primary .art,
+  .p-primary:where(.bk-page) .art {
+    height: 230px;
+    margin-block: 16px 20px;
+  }
+  :where(.bk-page) .note {
+    margin-top: 16px !important;
+  }
+  :where(.bk-page) .notes .note {
+    margin-top: 0 !important;
+  }
+  :where(.bk-page) .third {
+    height: 260px;
+  }
+  :where(.bk-page) .third .mid {
+    top: 104px;
+    width: 190px;
+    height: 150px;
+  }
+  :where(.bk-page) .third .cap {
+    left: 20px;
+    bottom: 16px;
+  }
+  :where(.bk-page) .nine {
+    position: relative;
+    grid-template: auto / 1fr 1fr;
+  }
+  :where(.bk-page) .cell {
+    min-height: 196px;
+    padding: 128px 8px 16px 14px;
+  }
+  :where(.bk-page) .cell:first-child {
+    grid-column: 1 / 3;
+    min-height: 0;
+    padding: 0 20px 24px;
+  }
+  :where(.bk-page) .cell .mid,
+  :where(.bk-page) .cell:nth-child(n + 7) .mid {
+    top: 72px;
+    width: 124px;
+    height: 84px;
+  }
+  :where(.bk-page) .cell .cap {
+    position: static;
+    line-height: 1.6;
+  }
+  :where(.bk-page) .typed {
+    font-size: 17px;
+  }
+  :where(.bk-page) .drafts {
+    position: relative;
+    grid-auto-flow: row;
+    order: 2;
+    margin-top: 16px;
+  }
+  :where(.bk-page) .draft,
+  :where(.bk-page) .draft:first-child {
+    display: grid;
+    grid-template-columns: 110px 1fr;
+    gap: 20px;
+    padding: 20px;
+  }
+  :where(.bk-page) .draft .pic {
+    position: relative;
+    inset: auto;
+    width: 110px;
+    height: 96px;
+  }
+  :where(.bk-page) .draft .told {
+    position: relative;
+    inset: auto;
+  }
+  :where(.bk-page) .p-history > :is(.head, h2, .foot, .at.up),
+  .p-history:where(.bk-page) > :is(.head, h2, .foot, .at.up) {
+    --bk-g: var(--bk-dark);
+    --bk-i: var(--bk-on-dark);
+    --bk-m: var(--bk-grey-on-dark);
+    color: var(--bk-i);
+  }
+  :where(.bk-page) .p-history > .at.up,
+  .p-history:where(.bk-page) > .at.up {
+    order: 3;
+    margin-top: 20px;
+    color: var(--bk-m);
+  }
+  .bk-page > .strip {
+    grid-template: 330px 190px 210px / 1fr 1fr;
+    margin: 0;
+  }
+  :where(.bk-page) .strip > .fld:nth-child(-n + 2) {
+    grid-column: 1 / 3;
+  }
+  :where(.bk-page) .strip .fld,
+  :where(.bk-page) .strip > .fld:nth-child(3) {
+    padding: 18px 20px;
+  }
+  :where(.bk-page) .strip .fld {
+    display: flex;
+    flex-direction: column;
+  }
+  :where(.bk-page) .strip .n,
+  :where(.bk-page) .strip > .fld:nth-child(3) .n {
+    position: static;
+    margin-top: auto;
+    font-size: 52px;
+  }
+  :where(.bk-page) .role {
+    position: static;
+  }
+  .bk-page .why-lines {
+    display: none;
+  }
+  :where(.bk-page) .reason {
+    grid-template-columns: 32px 1fr;
+    margin-top: 16px !important;
+    padding-bottom: 8px;
+  }
+  .bk-page > .band {
+    gap: 40px;
+    margin: 0;
+    padding: 18px 20px;
+  }
+  .bk-page > .band .num {
+    font-size: 48px;
+  }
+  :where(.bk-page) .p-why > .g-signature,
+  .p-why:where(.bk-page) > .g-signature {
+    margin-top: 20px;
+  }
+  .bk-page > .greys {
+    margin: 0;
+  }
+  :where(.bk-page) .greys .band {
+    gap: 12px;
+    padding: 14px 12px;
+  }
+  :where(.bk-page) .pair,
+  :where(.bk-page) .pair.tall {
+    height: 200px;
+  }
+  :where(.bk-page) .pair .lab,
+  :where(.bk-page) .pair.low .lab,
+  :where(.bk-page) .pair.first .lab {
+    position: absolute;
+    top: 18px;
+    right: 20px;
+    left: 20px;
+  }
+  :where(.bk-page) .pair .ratio,
+  :where(.bk-page) .pair.low .ratio,
+  :where(.bk-page) .pair.first .ratio,
+  :where(.bk-page) .pair.tall .ratio {
+    bottom: 14px;
+    left: 20px;
+  }
+  :where(.bk-page) .pair .num {
+    font-size: 46px;
+  }
+  :where(.bk-page) .pair .aa,
+  :where(.bk-page) .pair.low .aa,
+  :where(.bk-page) .pair.tall .aa {
+    right: 20px;
+    bottom: 8px;
+    font-size: 60px;
+  }
+  :where(.bk-page) .hairline {
+    box-shadow: inset 0 1px 0 var(--bk-r);
+  }
+  :where(.bk-page) .edge {
+    box-shadow: inset 0 1px 0 var(--bk-line);
+  }
+  .bk-page > .scene {
+    gap: 28px;
+    margin-top: 20px;
+  }
+  :where(.bk-page) .scene .top {
+    padding: 24px 20px;
+  }
+  :where(.bk-page) .scene .parts {
+    margin: 0 20px 20px;
+  }
+  :where(.bk-page) .plate {
+    height: auto;
+    min-height: 64px;
+    padding: 12px 20px;
+  }
+  :where(.bk-page) .values {
+    margin-top: 24px !important;
+  }
+  :where(.bk-page) .values > li {
+    grid-template-columns: 32px 1fr auto;
+    padding: 10px 0;
+  }
+  :where(.bk-page) .values i {
+    width: 32px;
+    height: 32px;
+  }
+  :where(.bk-page) .quarter,
+  :where(.bk-page) .quarter:nth-child(n) {
+    padding: 24px 20px 28px;
+  }
+  :where(.bk-page) .p-colourRules .quarter:first-child,
+  .p-colourRules:where(.bk-page) .quarter:first-child {
+    padding-top: 8px;
+  }
+  :where(.bk-page) .spec {
+    width: 100%;
+    height: auto;
+    min-height: 68px;
+    padding-block: 12px;
+  }
+  :where(.bk-page) .sizes > div {
+    grid-template-columns: 1fr auto;
+    padding: 10px 0;
+  }
+  :where(.bk-page) .sizes .one {
+    grid-column: 1 / 3;
+    font-size: calc(var(--bk-times) * 15px) !important;
+  }
+  :where(.bk-page) .p-typeSizes .at.up,
+  .p-typeSizes:where(.bk-page) .at.up,
+  :where(.bk-page) .p-notTested .at.up,
+  .p-notTested:where(.bk-page) .at.up {
+    margin-top: 20px;
+  }
+  :where(.bk-page) .rules2 {
+    grid-template-columns: 1fr;
+    margin-top: 20px !important;
+  }
+  :where(.bk-page) .rules2 > div {
+    min-height: 0;
+  }
+  :where(.bk-page) .para {
+    margin-top: 28px !important;
+  }
+  :where(.bk-page) .rings {
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-top: 24px !important;
+  }
+  :where(.bk-page) .rings i {
+    --bk-s: 24;
+    width: 96px;
+    height: 96px;
+    border-width: 10px;
+  }
+  :where(.bk-page) .made {
+    grid-template-columns: 1fr;
+    row-gap: 16px;
+    margin-top: 24px !important;
+    padding-top: 16px;
+  }
+}
+/* Print: every page on its own sheet of 16 to 10. */
+@page orivilo-book {
+  size: 1280px 800px;
+  margin: 0;
+}
+@media print {
+  /* The paper is named on the whole document that holds a book, so no other screen of the app
+     prints as a book, and nothing after the last sheet asks for a page of its own. */
+  :root:has([data-book]) {
+    page: orivilo-book;
+  }
+  /* The page's own ground turns transparent, so dark mode prints no band beside a page. */
+  [data-page]:has([data-book]) {
+    min-height: 0;
+    background: transparent;
+  }
+  :root:has([data-book]) body {
+    background: transparent;
+  }
+  :where(.bk-page) .on-screen-only {
+    display: none !important;
+  }
+  /* A page that is still empty stays out of the paper, its line out of the lists, and a chapter
+     with nothing in it leaves out its opener. */
+  [data-book-unprinted],
+  :where(.bk-page) [data-empty] {
+    display: none !important;
+  }
+  .bk-page {
+    /* Half a unit short, so a rounding never pushes out an empty sheet. */
+    height: calc(var(--u) * 799.5);
+    break-after: page;
+    break-inside: avoid;
+  }
+  .bk-last .bk-page {
+    break-after: auto;
+  }
+}

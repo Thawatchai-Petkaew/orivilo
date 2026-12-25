@@ -27,6 +27,31 @@ describe("no image request in the exports", () => {
   });
 });
 
+// ORV-363: the colour job, its rules and the texts from other nodes.
+describe("the color-draft exports", () => {
+  it.each([
+    "draftColors",
+    "readColorAnswer",
+    "colorDraftSchema",
+    "checkColorDraftAgainst",
+    "colorDraftFits",
+    "ColorDraftRefused",
+    "keptOffers",
+    "cautionsOf",
+    "brandPaletteOf",
+    "linkedTextsSchema",
+    "colourCarryOf",
+    "coreIdeaNow",
+    "colourMoved",
+    "colourBasisNow",
+    "giveOwnOffered",
+    "colorOnSchema",
+    "swatchInkOf",
+  ])("exports %s", (name) => {
+    expect(Object.keys(engine)).toContain(name);
+  });
+});
+
 // ORV-362: the app's door calls the job through the engine's index.
 describe("the brand-draft exports", () => {
   it.each(["draftBrand", "brandDraftSchema", "checkBrandDraftAgainst", "BrandDraftRefused"])(
@@ -35,4 +60,59 @@ describe("the brand-draft exports", () => {
       expect(Object.keys(engine)).toContain(name);
     },
   );
+});
+
+// ORV-364: the idea names of a round and the shape of the texts from other nodes.
+describe("the logo prompt in the exports", () => {
+  it.each(["logoIdeasOf", "linkedTextsSchema"])("exports %s", (name) => {
+    expect(Object.keys(engine)).toContain(name);
+  });
+});
+
+// ORV-368 (`run-steps-1`): the app reads the run through the index.
+describe("the run in the exports", () => {
+  it.each([
+    "RUN_STEPS",
+    "runStepStateOf",
+    "runViewOf",
+    "runEstimate",
+    "draftValuesOf",
+    "standingsOf",
+    "carriedLogoOf",
+    "colourCarryOf",
+    "stepOffered",
+    "runStepHeld",
+    "brandDraftRestsOn",
+  ])("exports %s", (name) => {
+    expect(Object.keys(engine)).toContain(name);
+  });
+});
+
+// ORV-361: the two pages make the record on the server, and the screens size a fixed question.
+describe("the Brand Book in the exports", () => {
+  it.each([
+    "brandBookOf",
+    "bookPaintOf",
+    "bookSet",
+    "bookName",
+    "BOOK_PAGE_IDS",
+    "bookPagesOf",
+    "BOOK_PAGES",
+    "BOOK_PAGE_BOXES",
+    "bookSetIn",
+    "bookThemeOf",
+    "bookFieldsOf",
+    "bookGlowInkOf",
+    "bookLargeOn",
+    "bookInkOf",
+    "bookFieldsIn",
+    "bookRingOf",
+    "bookLeadOf",
+    "bookNote",
+    "bookWordRow",
+    "BOOK_PAGE_SHAPES",
+    "BOOK_PAGE_FOOT",
+  ])("exports %s", (name) => {
+    expect(Object.keys(engine)).toContain(name);
+  });
 });
