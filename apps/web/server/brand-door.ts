@@ -19,6 +19,7 @@ import {
   type BrandDraftPositioning,
   givenAnswers,
   newestByNode,
+  paysAgain,
   personalityNow,
   positioningGate,
   positioningNow,
@@ -152,16 +153,9 @@ export async function draftBrand(input: unknown): Promise<Drafting> {
         throw error;
       }
 
-      // 5. Preconditions (`draft-chain-1`, `draft-chain-2`). One brand draft per basis (ORV-368):
-      // a stored one that rests on what is now is answered again, and another basis makes a new one.
-      // One of this basis that cannot be read is not none: it holds the unique key, so a new draft
-      // would be paid for and never saved. No limit is counted for any of them.
-      if (opened.brandDraftUnreadable) {
-        return {
-          value: fail("failed"),
-          ending: { level: "error", outcome: "failed", reason: "failed" },
-        };
-      }
+      // 5. Preconditions (`draft-chain-1`, `draft-chain-2`). The run pays once for a basis
+      // (ORV-368): a stored draft that rests on what is now is answered again, unless a person asked
+      // for a new one (`draft-again-1`, ADR 0031). No limit is counted for any of them.
       // What is sent is read from the database and never taken from the caller: the agreed statement,
       // else option 1 of the stored positioning draft marked `draft`, or nothing after a skip. With
       // none of the three the positioning step is still open, unless there is no `value` answer:
@@ -180,7 +174,9 @@ export async function draftBrand(input: unknown): Promise<Drafting> {
       // While the step is open no new draft can be made, so a stored one is answered.
       if (
         opened.brandDraft &&
-        (stillOpen || brandDraftRestsOn(opened.brandDraft, { positioning: statement, personality }))
+        (stillOpen ||
+          (!paysAgain("brand", opened.run) &&
+            brandDraftRestsOn(opened.brandDraft, { positioning: statement, personality })))
       ) {
         return answered(opened.brandDraft.id);
       }
@@ -235,9 +231,7 @@ export async function draftBrand(input: unknown): Promise<Drafting> {
         };
       }
 
-      // 9. The save is a second transaction: step 4 committed before the call began. A save that
-      // fails reads the project again: a second request that won the unique has stored its draft,
-      // which is the one answered; with none there the save failed.
+      // 9. The save is a second transaction: step 4 committed before the call began.
       try {
         const { draftId } = await brandDraftService(accessDeps()).save(
           h,
@@ -247,19 +241,6 @@ export async function draftBrand(input: unknown): Promise<Drafting> {
         line("drafted");
         return answered(draftId);
       } catch {
-        try {
-          const again = await service.open(h, workspaceId, request.data.projectId);
-          // Only a draft of this basis: the one of an older basis is not what was just paid for.
-          if (
-            again.brandDraft &&
-            brandDraftRestsOn(again.brandDraft, { positioning: statement, personality })
-          ) {
-            line("drafted");
-            return answered(again.brandDraft.id);
-          }
-        } catch {
-          // Reading it again failed too: the save failed.
-        }
         line("save-failed");
         return {
           value: fail("failed"),

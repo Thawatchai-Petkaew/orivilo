@@ -44,7 +44,6 @@ const state = vi.hoisted(() => ({
   /** What `businessService.open` answers for the draft door, or throws. */
   opened: null as unknown,
   /** Answers the next calls of `open` in order, before `opened`. */
-  openSeq: [] as unknown[],
   openThrows: null as unknown,
   saveDraftThrows: null as unknown,
   /** The records `saveDraft` accepted, in order. */
@@ -131,7 +130,7 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
       async open() {
         state.order.push("open");
         if (state.openThrows !== null) throw state.openThrows;
-        return state.openSeq.length > 0 ? state.openSeq.shift() : state.opened;
+        return state.opened;
       },
     }),
     positioningService: () => ({
@@ -155,8 +154,8 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
         state.order.push("save");
         if (state.throws !== null) throw state.throws;
         if (!state.known.includes(choice.projectId)) throw new real.BusinessError("not-found");
-        // As the service: an agreed choice on the intake refuses.
-        if (state.saved.some((s) => s.choice.kind !== "skipped")) {
+        // As the service: a skip after an agreed choice on the intake refuses.
+        if (choice.kind === "skipped" && state.saved.some((s) => s.choice.kind !== "skipped")) {
           throw new real.BusinessError("gate-passed");
         }
         if (choice.kind === "picked" || choice.kind === "edited") {
@@ -264,6 +263,7 @@ function openedProject(
     savedAt: SAVED_AT,
     reading: null,
     positioning: { intakeId: INTAKE_ID, choice, draft },
+    run: { events: [] as object[], count: 0, now: 0 },
   };
 }
 const draftStep = () => written().filter((l) => l["step"] === "positioning-draft");
@@ -289,7 +289,6 @@ beforeEach(() => {
   state.throws = null;
   state.drafts = [];
   state.opened = openedProject();
-  state.openSeq = [];
   state.openThrows = null;
   state.saveDraftThrows = null;
   state.draftsSaved = [];
@@ -485,18 +484,34 @@ describe("choice door", () => {
   });
 });
 
-// T14, D4.
-describe("agreed stays agreed", () => {
-  it("after a written, a skipped and a second written answer invalid-input and save nothing more", async () => {
+// `pick-again-1` (ORV-381, ADR 0031).
+describe("a choice after an agreement", () => {
+  it("takes a second written statement, and answers invalid-input for a skip", async () => {
     expect(await choosePositioning(write)).toMatchObject({ ok: true });
+    const again = await choosePositioning({ ...write, statement: "another statement" });
+    expect(again).toEqual({ ok: true, value: { kind: "written" } });
     const afterSkip = await choosePositioning(skip);
-    const afterWrite = await choosePositioning({ ...write, statement: "another statement" });
-    for (const outcome of [afterSkip, afterWrite]) {
-      expect(outcome).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
-    }
-    expect(state.saved.map((s) => s.choice.kind)).toEqual(["written"]);
-    expect(everything(afterWrite)).not.toContain("another statement");
+    expect(afterSkip).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
+    expect(state.saved.map((s) => s.choice.statement)).toEqual([STATEMENT, "another statement"]);
+    expect(everything(again)).not.toContain("another statement");
     expect(written().at(-1)).toMatchObject({ outcome: "refused", reason: "invalid-input" });
+  });
+
+  it("takes another pick and an edit of the same set", async () => {
+    state.drafts = [knownDraft()];
+    const ref = { projectId: PROJECT_ID, draftId: DRAFT_ID };
+    for (const choice of [
+      { kind: "picked", ...ref, option: 1 },
+      { kind: "picked", ...ref, option: 2 },
+      { kind: "edited", ...ref, option: 2, statement: "S2 in my words" },
+    ]) {
+      expect(await choosePositioning(choice)).toEqual({ ok: true, value: { kind: choice.kind } });
+    }
+    expect(state.saved.map((s) => s.choice.statement)).toEqual([
+      "S1 first",
+      "S2 second",
+      "S2 in my words",
+    ]);
   });
 });
 
@@ -694,16 +709,14 @@ describe("U+0000 in a statement", () => {
   });
 });
 
-// Row 30, the action half: a choice after an agreed one is `gate-passed` at the service and
+// Row 30, the action half: a skip after an agreed choice is `gate-passed` at the service and
 // `invalid-input` here, never `failed`, whatever the order of the two calls was.
-describe("agreed stays agreed, as the service answers it under a race", () => {
-  it("answers gate-passed as invalid-input with no error line, for a skip and for a second write", async () => {
+describe("a skip that lost to an agreement", () => {
+  it("answers gate-passed as invalid-input with no error line", async () => {
     state.throws = new BusinessError("gate-passed");
-    for (const input of [skip, write]) {
-      const outcome = await choosePositioning(input);
-      expect(outcome).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
-      expect(JSON.stringify(outcome)).not.toContain("INTERNAL_ERROR");
-    }
+    const outcome = await choosePositioning(skip);
+    expect(outcome).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
+    expect(JSON.stringify(outcome)).not.toContain("INTERNAL_ERROR");
     expect(written().filter((l) => l["level"] === "error")).toEqual([]);
   });
 });
@@ -750,6 +763,41 @@ describe("draft door", () => {
     expect(written()).toMatchObject([
       { route: "business/draftPositioning", outcome: "ok", level: "info" },
     ]);
+  });
+
+  // ORV-381 row 12 (`draft-again-1`): only a person's live claim of the step pays again.
+  it.each([
+    ["a stored draft", { draft: DRAFT }],
+    ["an agreed positioning", { choice: GIVEN, draft: DRAFT }],
+    ["an agreed positioning with no set", { choice: GIVEN }],
+  ])("a person's claim over %s makes one call and saves a new set", async (_name, over) => {
+    const claimed = { kind: "claimed", id: "c", step: "positioning", by: "person", at: 0 };
+    state.opened = { ...openedProject(over), run: { events: [claimed], count: 1, now: 1000 } };
+    expect(await draftPositioning(ask)).toEqual({ ok: true, value: { draftId: SAVED_DRAFT_ID } });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(state.draftsSaved).toHaveLength(1);
+    expect(state.consumed).toEqual(["ai-read:u:P"]);
+  });
+
+  it("the run's claim over a stored draft or an agreement calls nothing", async () => {
+    const claimed = { kind: "claimed", id: "c", step: "positioning", by: "run", at: 0 };
+    const run = { events: [claimed], count: 1, now: 1000 };
+    state.opened = { ...openedProject({ draft: DRAFT }), run };
+    expect(await draftPositioning(ask)).toEqual({ ok: true, value: { draftId: DRAFT.id } });
+    state.opened = { ...openedProject({ choice: GIVEN, draft: DRAFT }), run };
+    expect(await draftPositioning(ask)).toMatchObject({ ok: false, error: "invalid-input" });
+    expect(fetchSpy).not.toHaveBeenCalled();
+    expect(state.consumed).toEqual([]);
+  });
+
+  it("a person's claim with no value answer is still refused, with no call", async () => {
+    const claimed = { kind: "claimed", id: "c", step: "positioning", by: "person", at: 0 };
+    state.opened = {
+      ...openedProject({ value: undefined, choice: GIVEN }),
+      run: { events: [claimed], count: 1, now: 1000 },
+    };
+    expect(await draftPositioning(ask)).toMatchObject({ ok: false, error: "invalid-input" });
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it("another workspace's project and an unknown id give one not-found body, with no limit consumed", async () => {
@@ -1011,21 +1059,12 @@ describe("draft stopped", () => {
     expect(written().map((l) => l["step"])).toContain("ai-usage");
   });
 
-  it("a save that fails answers the draft a second request stored (the project read again holds one)", async () => {
-    state.saveDraftThrows = new BusinessError("not-saved");
-    // The first read (step 4) finds no draft; the read after the failed save finds the other request's.
-    state.openSeq = [openedProject(), openedProject({ draft: DRAFT })];
-    const outcome = await draftPositioning(ask);
-    expect(outcome).toEqual({ ok: true, value: { draftId: DRAFT.id } });
-    expect(state.draftsSaved).toEqual([]);
-    expect(draftStep()).toMatchObject([{ outcome: "drafted" }]);
-  });
-
-  it("a save that fails with no other draft there answers failed, with its own word and no option in a line", async () => {
+  it("a save that fails answers failed, with no second read, with its own word and no option in a line", async () => {
     state.saveDraftThrows = new BusinessError("not-saved");
     const outcome = await draftPositioning(ask);
     expect(outcome).toMatchObject({ ok: false, error: "failed", code: "INTERNAL_ERROR" });
     expect(draftStep()).toMatchObject([{ outcome: "save-failed" }]);
+    expect(state.order.filter((step) => step === "open")).toHaveLength(1);
     expect(written().at(-1)).toMatchObject({ outcome: "failed", reason: "failed" });
     for (const secret of [...secrets, TYPED.options[0]?.statement ?? ""]) {
       expect(everything(outcome)).not.toContain(secret);

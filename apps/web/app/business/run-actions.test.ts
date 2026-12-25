@@ -176,7 +176,6 @@ const opened = (over: Over = {}) => ({
   reading: null,
   positioning: { intakeId: INTAKE_ID, choice: over.choice ?? null, draft: null },
   brandDraft: over.brandDraft ?? null,
-  brandDraftUnreadable: false,
   colorDraft: over.colorDraft ?? null,
   draftModels: {},
   foundation: over.foundation ?? [],
@@ -368,9 +367,18 @@ describe("runStep: which step may be claimed", () => {
     expect(state.sets).toEqual([]);
   });
 
-  // Review SEC-1: a press claims only what the view offers, so a settled step takes no claim.
-  it("claims nothing for a settled step, which offers no draft", async () => {
-    state.opened = opened({ choice: written("Ours") });
+  // Review SEC-1: a press claims only what the view offers. A settled step offers the person a new
+  // set (`draft-again-1`), where one can be drafted, and never the run.
+  it("claims a settled step for a person who asks for a new set, and never for the run", async () => {
+    state.opened = opened({ events: [started], choice: written("Ours") });
+    await refusedState(auto("positioning"));
+    state.order = [];
+    expect(await press("positioning")).toEqual(STARTED);
+    expect(state.claims).toMatchObject([{ input: { step: "positioning", by: "person" } }]);
+  });
+
+  it("claims nothing for a settled step that offers no draft, with no value answer", async () => {
+    state.opened = opened({ choice: written("Ours"), noValue: true });
     await refusedState(press("positioning"));
   });
 

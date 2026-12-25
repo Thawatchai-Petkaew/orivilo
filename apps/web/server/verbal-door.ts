@@ -22,6 +22,7 @@ import {
   verbalNameNow,
   type VerbalOn,
   type VerbalSources,
+  paysAgain,
 } from "@orivilo/intent-engine";
 import { headers } from "next/headers";
 import { z } from "zod";
@@ -171,19 +172,12 @@ export async function draftVerbal(input: unknown): Promise<Drafting> {
         throw error;
       }
 
-      // 5. Preconditions (`verbal-chain-1`). One verbal draft per basis: a stored one that rests on
-      // what is now is answered again, and another basis makes a new one. One that cannot be read is
-      // not none: it holds the unique key, so a new draft would be paid for and never saved. A
-      // missing name or positioning never stops it. No limit is counted for any of these.
-      if (opened.verbalDraftUnreadable) {
-        return {
-          value: fail("failed"),
-          ending: { level: "error", outcome: "failed", reason: "failed" },
-        };
-      }
+      // 5. Preconditions (`verbal-chain-1`). The run pays once for a basis: a stored draft that
+      // rests on what is now is answered again, unless a person asked for a new one (`draft-again-1`,
+      // ADR 0031). A missing name or positioning never stops it. No limit is counted for any.
       const { basis, sources, askable } = nowOf(opened);
       const stored = currentDraft(opened.verbalDraft, basis);
-      if (stored) return answered(stored.id);
+      if (stored && !paysAgain("verbal", opened.run)) return answered(stored.id);
       if (!askable) return refused("invalid-input");
       // What the record would hold is measured before the call, so none is paid for and then refused.
       if (!verbalDraftFits(sources)) return refused("invalid-input");
@@ -231,9 +225,7 @@ export async function draftVerbal(input: unknown): Promise<Drafting> {
         };
       }
 
-      // 9. The save is a second transaction: step 4 committed before the call began. A save that
-      // fails reads the project again: a second request that won the unique has stored its draft,
-      // which is the one answered; with none there the save failed.
+      // 9. The save is a second transaction: step 4 committed before the call began.
       try {
         const { draftId } = await verbalDraftService(accessDeps()).save(
           h,
@@ -243,17 +235,6 @@ export async function draftVerbal(input: unknown): Promise<Drafting> {
         line("drafted");
         return answered(draftId);
       } catch {
-        try {
-          const again = await service.open(h, workspaceId, request.data.projectId);
-          // Only a draft of this basis: the one of an older basis is not what was just paid for.
-          const won = currentDraft(again.verbalDraft, basis);
-          if (won) {
-            line("drafted");
-            return answered(won.id);
-          }
-        } catch {
-          // Reading it again failed too: the save failed.
-        }
         line("save-failed");
         return {
           value: fail("failed"),

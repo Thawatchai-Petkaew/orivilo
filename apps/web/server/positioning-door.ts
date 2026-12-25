@@ -13,7 +13,7 @@ import {
   requestIdOf,
 } from "@orivilo/auth";
 import { MissingEnvError } from "@orivilo/db";
-import { givenAnswers, positioningGate } from "@orivilo/intent-engine";
+import { givenAnswers, paysAgain, positioningGate } from "@orivilo/intent-engine";
 import { headers } from "next/headers";
 import { z } from "zod";
 import type { Failed, Outcome } from "../app/directions/actions";
@@ -44,8 +44,9 @@ type Drafting = Outcome<{ draftId: string }>;
 
 /**
  * Drafts two or three positioning options from a project's answers, saves them once and answers the
- * draft's id (`positioning-door-1`, draft). A stored draft of the newest intake is answered again,
- * never drafted again: the limit, the cap and the call are not touched. The newest intake's answers
+ * draft's id (`positioning-door-1`, draft). A stored draft of the newest intake is answered again
+ * with no limit, cap or call, but for a person's own claim, which pays for a new one
+ * (`draft-again-1`, ADR 0031). The newest intake's answers
  * are read from the database, so the model reads the answers saved, whatever the client said. Nothing
  * is stored when the call is stopped; the person writes their own or skips.
  */
@@ -125,20 +126,23 @@ export async function draftPositioning(input: unknown): Promise<Drafting> {
         throw error;
       }
 
-      // 5. Preconditions: an agreed positioning needs no options, a stored draft is answered again,
-      // and the value answer is what every option rests on. No limit is counted for any of them.
+      // 5. Preconditions: an agreed positioning needs no options and a stored draft is answered
+      // again, both unless a person asked for a new set, and the value answer is what every option
+      // rests on. No limit is counted for any of them.
       const { positioning } = opened;
       const gate = positioningGate({
         newestIntakeId: positioning.intakeId,
         choice: positioning.choice,
         draftOfNewest: positioning.draft !== null,
       });
-      if (gate.state === "given" || gate.state === "confirmed") return refused("invalid-input");
-      if (positioning.draft) {
-        return {
-          value: { ok: true, value: { draftId: positioning.draft.id } },
-          ending: { level: "info", outcome: "ok" },
-        };
+      if (!paysAgain("positioning", opened.run)) {
+        if (gate.state === "given" || gate.state === "confirmed") return refused("invalid-input");
+        if (positioning.draft) {
+          return {
+            value: { ok: true, value: { draftId: positioning.draft.id } },
+            ending: { level: "info", outcome: "ok" },
+          };
+        }
       }
       if (givenAnswers(opened.intake).value === undefined) return refused("invalid-input");
 
@@ -179,9 +183,7 @@ export async function draftPositioning(input: unknown): Promise<Drafting> {
         };
       }
 
-      // 9. The save is a second transaction: step 4 committed before the call began. A save that
-      // fails reads the project again: a second request that won the unique has stored its draft,
-      // which is the one answered; with none there the save failed.
+      // 9. The save is a second transaction: step 4 committed before the call began.
       try {
         const { draftId } = await positioningService(accessDeps()).saveDraft(
           h,
@@ -194,18 +196,6 @@ export async function draftPositioning(input: unknown): Promise<Drafting> {
           ending: { level: "info", outcome: "ok" },
         };
       } catch {
-        try {
-          const again = await service.open(h, workspaceId, request.data.projectId);
-          if (again.positioning.draft) {
-            line("drafted");
-            return {
-              value: { ok: true, value: { draftId: again.positioning.draft.id } },
-              ending: { level: "info", outcome: "ok" },
-            };
-          }
-        } catch {
-          // Reading it again failed too: the save failed.
-        }
         line("save-failed");
         return {
           value: fail("failed"),

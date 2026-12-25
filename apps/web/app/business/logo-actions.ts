@@ -3,6 +3,7 @@
 import {
   atBoundary,
   BusinessError,
+  businessService,
   Denied,
   LIMITS,
   logoService,
@@ -10,6 +11,7 @@ import {
   UUID_FORM,
 } from "@orivilo/auth";
 import { MissingEnvError } from "@orivilo/db";
+import { logoFrameOf } from "@orivilo/intent-engine";
 import { headers } from "next/headers";
 import { z } from "zod";
 import { accessDeps, auth } from "../../server/auth";
@@ -23,6 +25,7 @@ import {
 import { limiter } from "../../server/rate-limit";
 import { mayRead } from "../../server/read-access";
 import type { Outcome } from "../directions/actions";
+import { viewOfOpened } from "./data";
 
 /**
  * The logo pick of a business project (ORV-339 `logo-pick-1`, tech notes section 6.3, ORV-340).
@@ -39,8 +42,10 @@ const pickSchema = z.object({ projectId: uuid, draftId: uuid }).strict();
 
 /**
  * Saves one pick of a draft of the project (`logo-pick-1`): the session, the approved list, one
- * `write` unit, the input, then one transaction. No model is called, and a draft of another project,
- * another workspace's draft and an unknown id are the one 404 body.
+ * `write` unit, the input, the frame of the board now, then one transaction. The frame is worked out
+ * here from the board's one view, as the draw door does (`keep-1`, ORV-381), and is never taken from
+ * the caller; one that waits is none. No model is called, and a draft of another project, another
+ * workspace's draft and an unknown id are the one 404 body.
  */
 export async function pickLogoDraft(input: unknown): Promise<LogoPicked> {
   const h = await headers();
@@ -68,12 +73,16 @@ export async function pickLogoDraft(input: unknown): Promise<LogoPicked> {
       // 4. The input, then the pick in the session's active workspace.
       const request = pickSchema.safeParse(input);
       if (!request.success) return say.refused("invalid-input");
+      const workspaceId = session.session.activeOrganizationId ?? "";
+      const { projectId, draftId } = request.data;
       try {
-        const { pickId } = await logoService(accessDeps()).pick(
-          h,
-          session.session.activeOrganizationId ?? "",
-          request.data,
-        );
+        const opened = await businessService(accessDeps()).open(h, workspaceId, projectId);
+        const frame = logoFrameOf(viewOfOpened(opened));
+        const { pickId } = await logoService(accessDeps()).pick(h, workspaceId, {
+          projectId,
+          draftId,
+          frame: frame.status === "ready" ? frame : null,
+        });
         return {
           value: { ok: true, value: { pickId } },
           ending: { level: "info", outcome: "ok" },

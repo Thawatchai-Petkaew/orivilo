@@ -109,12 +109,10 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
           reading: state.reading,
           positioning: { intakeId: INTAKE, choice: state.choice, draft: state.draft },
           brandDraft: state.brandDraft,
-          brandDraftUnreadable: false,
           draftModels: state.draftModels,
           colorDraft: state.colorDraft,
           pickedColorDraft: state.pickedColorDraft,
           verbalDraft: state.verbalDraft,
-          verbalDraftUnreadable: false,
           foundation: state.foundation,
           logo: state.logo,
         };
@@ -287,7 +285,7 @@ describe("loadProject and the positioning choice", () => {
         text: "Fresh roasted coffee for office workers",
         label: "business.positioning.by.own",
       },
-      controls: [],
+      controls: ["edit"],
     });
     expect(loaded.view.nodes.find((n) => n.id === "positioning")).toMatchObject({
       state: "agreed",
@@ -398,7 +396,9 @@ describe("replay, never re-draft", () => {
         label: "business.positioning.by.picked",
         modelId: "anthropic/claude-sonnet-5.5",
       },
-      options: null,
+      // The set stays open to another pick (`pick-again-1`), the one in use marked.
+      options: { draftId: draft.id },
+      inUse: 2,
     });
     expect(fetchSpy).not.toHaveBeenCalled();
     expect(state.beside).toEqual([]);
@@ -505,7 +505,7 @@ describe("foundation replay", () => {
     if (loaded.access !== "ready") throw new Error("not ready");
     expect(loaded.view.foundation[0]).toMatchObject({
       draft: { id: "b-1", words: ["warm", "plain", "steady"], never: "rushed" },
-      controls: ["describe", "skip", "pick", "edit"],
+      controls: ["describe", "skip", "pick", "edit", "draftAgain"],
     });
     expect(loaded.view.foundation.find((n) => n.id === "core-idea")).toMatchObject({
       options: { id: "b-1" },
@@ -667,7 +667,7 @@ describe("foundation replay, all four", () => {
       statement: { text: "ทำให้ทุกเช้าง่ายขึ้น", label: "business.positioning.by.own" },
       remember: "กาแฟที่ส่งถึงบ้านทันเวลา",
       unchecked: [],
-      controls: ["edit"],
+      controls: ["edit", "draftAgain"],
     });
     expect(state.writes).toEqual([]);
     expect(state.limitsConsumed).toBe(0);

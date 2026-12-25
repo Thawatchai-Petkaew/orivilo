@@ -54,7 +54,7 @@ const state = vi.hoisted(() => ({
     draftIds: string[];
   }[],
   drafts: [] as { id: string; roundId: string; projectId: string; storageKey: string }[],
-  picks: [] as { id: string; projectId: string; draftId: string }[],
+  picks: [] as { id: string; projectId: string; draftId: string; frame: unknown }[],
   /** The first argument `runLogoRound` was given, one entry per round: the frame (row 32). */
   frames: [] as unknown[],
   /** The `brandDraft` each build of the view was given (ORV-362). */
@@ -231,7 +231,11 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
         );
         return { roundId: id, draftIds };
       },
-      async pick(_h: Headers, _workspaceId: string, input: { projectId: string; draftId: string }) {
+      async pick(
+        _h: Headers,
+        _workspaceId: string,
+        input: { projectId: string; draftId: string; frame: unknown },
+      ) {
         state.order.push("pick");
         if (state.pickThrows !== null) throw state.pickThrows;
         const found = state.drafts.find(
@@ -239,7 +243,12 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
         );
         if (!found) throw new real.BusinessError("not-found");
         const id = randomUUID();
-        state.picks.push({ id, projectId: input.projectId, draftId: found.id });
+        state.picks.push({
+          id,
+          projectId: input.projectId,
+          draftId: found.id,
+          frame: input.frame,
+        });
         return { pickId: id };
       },
     }),
@@ -1213,11 +1222,32 @@ describe("pick, draw again, pick", () => {
     expect(unitsOf("logo-image")).toHaveLength(1);
   });
 
-  it("checks the session, the list, the write limit, the input, then saves", async () => {
+  it("checks the session, the list, the write limit, the input, reads the board's frame, then saves", async () => {
     await draw();
     state.order = [];
     await pick(PROJECT, state.rounds[0]?.draftIds[0] ?? "");
-    expect(state.order).toEqual(["session", "allow-list", "consume", "pick"]);
+    expect(state.order).toEqual(["session", "allow-list", "consume", "open", "frame", "pick"]);
+  });
+
+  // ORV-381 (`keep-1`): what a pick is held against is the project's frame of that moment.
+  it("saves the frame of the project's board now, and none while it waits", async () => {
+    await draw();
+    const draftId = state.rounds[0]?.draftIds[0] ?? "";
+    state.projects.set(PROJECT, { workspaceId: "ws-1", lineup: false, waiting: false });
+    await pick(PROJECT, draftId);
+    expect(newest()?.frame).toEqual(expectedFrame(false));
+    state.projects.set(PROJECT, { workspaceId: "ws-1", lineup: true, waiting: false });
+    await pick(PROJECT, draftId);
+    expect(newest()?.frame).toEqual(expectedFrame(true));
+    state.projects.set(PROJECT, { workspaceId: "ws-1", lineup: true, waiting: true });
+    await pick(PROJECT, draftId);
+    expect(newest()?.frame).toBeNull();
+  });
+
+  it("answers another workspace's project as an unknown id, before the pick", async () => {
+    state.projects.set(FOREIGN, { workspaceId: "ws-2", lineup: true, waiting: false });
+    expect(body(await pick(FOREIGN, UNKNOWN))).toEqual(body(await pick(UNKNOWN, UNKNOWN)));
+    expect(state.order).not.toContain("pick");
   });
 
   it.each([
@@ -1252,6 +1282,7 @@ describe("pick, draw again, pick", () => {
     ["a project id of 65 characters", { projectId: "a".repeat(65), draftId: UNKNOWN }],
     ["a draft id of 65 characters", { projectId: PROJECT, draftId: "a".repeat(65) }],
     ["another key beside them", { projectId: PROJECT, draftId: UNKNOWN, extra: 1 }],
+    ["a frame of the caller's own", { projectId: PROJECT, draftId: UNKNOWN, frame: null }],
     ["no object", 5],
   ])("refuses %s as invalid-input", async (_name, input) => {
     expect(await pickLogoDraft(input)).toMatchObject({ ok: false, error: "invalid-input" });

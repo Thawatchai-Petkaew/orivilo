@@ -16,9 +16,8 @@ const state = vi.hoisted(() => ({
   mode: "count" as "count" | "unavailable" | "throws",
   counts: new Map<string, number>(),
   consumed: [] as string[],
-  /** What `businessService.open` answers, or throws; `openSeq` answers the next calls first. */
+  /** What `businessService.open` answers, or throws. */
   opened: null as unknown,
-  openSeq: [] as unknown[],
   openThrows: null as unknown,
   /** The workspace `open` and `save` were asked for. */
   workspaces: [] as string[],
@@ -97,7 +96,7 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
         state.order.push("open");
         state.workspaces.push(workspaceId);
         if (state.openThrows !== null) throw state.openThrows;
-        return state.openSeq.length > 0 ? state.openSeq.shift() : state.opened;
+        return state.opened;
       },
     }),
     brandDraftService: () => ({
@@ -197,7 +196,6 @@ function openedProject(
     choice?: unknown;
     draft?: unknown;
     brandDraft?: unknown;
-    brandDraftUnreadable?: boolean;
     foundation?: unknown[];
     noValue?: boolean;
   } = { choice: written },
@@ -216,9 +214,9 @@ function openedProject(
     reading: null,
     positioning: { intakeId: INTAKE_ID, choice, draft },
     brandDraft,
-    brandDraftUnreadable: over.brandDraftUnreadable ?? false,
     draftModels: {},
     foundation,
+    run: { events: [], count: 0, now: 0 },
   };
 }
 
@@ -253,7 +251,6 @@ beforeEach(() => {
   state.counts.clear();
   state.consumed = [];
   state.opened = openedProject();
-  state.openSeq = [];
   state.openThrows = null;
   state.workspaces = [];
   state.saveThrows = null;
@@ -407,12 +404,6 @@ describe("what stops before the limit and the call", () => {
     expect(state.saved).toEqual([]);
     return outcome;
   };
-
-  // Review F4 and security SEC-2 of PR 321: the unique key would refuse a second row after it is paid.
-  it("a stored draft that cannot be read is `failed`, not none", async () => {
-    state.opened = openedProject({ choice: written, brandDraftUnreadable: true });
-    expect(await stoppedEarly()).toMatchObject({ ok: false, error: "failed" });
-  });
 
   // Security SEC-1: `brand` would be past what the database takes.
   it("a settled personality that cannot be stored is `invalid-input`", async () => {
@@ -591,25 +582,56 @@ describe("row 6: a stopped draft stores no row and never calls twice", () => {
 });
 
 describe("the save", () => {
-  it("that lost to a second request answers the draft that is stored", async () => {
-    state.openSeq = [
-      openedProject(),
-      openedProject({ choice: written, brandDraft: storedOn(AGREED) }),
-    ];
-    state.saveThrows = new BusinessError("not-saved");
-    expect(await draft()).toEqual({ ok: true, value: { draftId: STORED_DRAFT_ID } });
-    expect(steps()).toMatchObject([{ outcome: "drafted" }]);
-    expect(fetchSpy).toHaveBeenCalledTimes(1);
-  });
-
-  it.each([
-    ["no draft is stored", () => {}],
-    ["the project cannot be read again", () => (state.openSeq = [openedProject(), null])],
-  ])("that failed, when %s, is `failed`", async (_name, arrange) => {
-    arrange();
+  it("that failed is `failed`, and the project is not read again", async () => {
     state.saveThrows = new BusinessError("not-saved");
     expect(await draft()).toMatchObject({ ok: false, error: "failed" });
     expect(steps()).toMatchObject([{ outcome: "save-failed" }]);
+    expect(state.order.filter((step) => step === "open")).toHaveLength(1);
+  });
+});
+
+// ORV-381 row 12 (`draft-again-1`, ADR 0031): a person's press pays for a new set on the same
+// answers, and the run never does.
+describe("draft again on the same answers", () => {
+  const AT = Date.parse("2026-12-25T03:00:00Z");
+  const claim = (by: "run" | "person", step = "brand") => ({
+    kind: "claimed",
+    id: "claim-1",
+    step,
+    by,
+    at: AT,
+  });
+  const opened = (events: object[], now = AT + 1000) => ({
+    ...openedProject({ choice: written, brandDraft: storedOn(AGREED) }),
+    run: { events, count: events.length, now },
+  });
+
+  it("a person's live claim makes one call and saves a second row", async () => {
+    state.opened = opened([claim("person")]);
+    expect(await draft()).toEqual({ ok: true, value: { draftId: SAVED_DRAFT_ID } });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(state.saved).toHaveLength(1);
+    expect(state.consumed).toEqual(["ai-read:u:P"]);
+    expect(state.order).toContain("spend-check");
+  });
+
+  it.each([
+    ["the run's claim", [claim("run")], undefined],
+    ["no claim, a direct call of the door", [], undefined],
+    ["a person's claim of another step", [claim("person", "logo")], undefined],
+    [
+      "a person's claim that has ended",
+      [
+        claim("person"),
+        { kind: "ended", claimId: "claim-1", outcome: "done", retryAt: null, at: AT },
+      ],
+      undefined,
+    ],
+    ["a person's claim past its time", [claim("person")], AT + 120_000],
+  ])("%s answers the stored draft with no limit, cap or call", async (_name, events, now) => {
+    state.opened = opened(events, now);
+    expect(await draft()).toEqual({ ok: true, value: { draftId: STORED_DRAFT_ID } });
+    expect(state.order).toEqual(["session", "allow-list", "open"]);
   });
 });
 
