@@ -96,6 +96,8 @@ export function BoardBrand({
           </DropdownMenuTrigger>
           <DropdownMenuContent
             width="panel"
+            // As near the window's edge as any floating part; a longer menu scrolls.
+            collisionPadding={12}
             onCloseAutoFocus={(event) => {
               if (!toBoard.current) return;
               toBoard.current = false;

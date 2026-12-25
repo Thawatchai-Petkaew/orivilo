@@ -73,6 +73,7 @@ describe("the closed lists", () => {
       "account/signInWithGoogle",
       "account/signOut",
       "i18n/setLocale",
+      "canvas/keepCanvasTheme",
       "api/auth",
     ]);
     expect(BOUNDARY_OUTCOMES).toEqual(["ok", "refused", "limited", "unavailable", "failed"]);

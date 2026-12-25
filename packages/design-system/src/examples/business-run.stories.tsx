@@ -879,6 +879,31 @@ export const EndsNotSetUpWide: Story = endsOn("notSetUp", 1280, ["identity-frame
 export const EndsStoppedOnAPhone: Story = endsOn("stopped", 360, ["identity-frame"]);
 export const EndsStoppedWide: Story = endsOn("stopped", 1280, ["identity-frame"]);
 
+/** On a phone a step that fails while the page is open is framed under the lines, as on a load. */
+export const AFailureOnAPhoneStandsUnderTheLines: Story = {
+  args: { moment: "brand", then: ["failed"], narrow: true },
+  play: async ({ canvasElement }) => {
+    await atWindow(360, 640, async () => {
+      await ready(canvasElement);
+      await framed(canvasElement);
+      (canvasElement.querySelector("[data-advance]") as HTMLElement).click();
+      await waitFor(
+        () => {
+          const lines = [
+            ...canvasElement.querySelectorAll("[data-board-line] .ds-card:not([data-line-empty])"),
+          ].map((el) => el.getBoundingClientRect().bottom);
+          expect(lines.length).toBeGreaterThan(1);
+          expect(
+            card(canvasElement, "identity-frame").getBoundingClientRect().top,
+          ).toBeGreaterThanOrEqual(Math.max(...lines));
+          expect(seen(canvasElement, "identity-frame")).toBe(true);
+        },
+        { timeout: 5_000 },
+      );
+    });
+  },
+};
+
 // ----- a draft the run lands takes nothing from a person who types (ORV-373 R1) -----
 
 /**

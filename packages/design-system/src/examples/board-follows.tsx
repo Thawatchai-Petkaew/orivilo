@@ -36,6 +36,7 @@ export function BoardFollows({
   aim,
   part,
   free,
+  list,
   quiet,
   covered,
   moving,
@@ -46,6 +47,8 @@ export function BoardFollows({
   part: PartAim | null;
   /** What no part covers, in px of the board. */
   free: Box;
+  /** The list of steps stands beside the board. */
+  list: boolean;
   /** True while the screen puts focus back on a card: that focus moves nothing. */
   quiet: RefObject<boolean>;
   /** True from an opening until the board has reached the card it moves to. */
@@ -131,14 +134,45 @@ export function BoardFollows({
   // wider, the window got narrower), or the window got lower. Room that comes back moves nothing
   // (V3), and neither does a line (V7). The box compared with is the last one answered, so a handle
   // dragged out and a little back is still answered.
+  const screenWidth = useStore((s) => s.width);
   const screenHeight = useStore((s) => s.height);
-  const was = useRef({ x: free.x, w: free.w, height: screenHeight, seq: aim?.seq });
+  const was = useRef({
+    x: free.x,
+    w: free.w,
+    width: screenWidth,
+    height: screenHeight,
+    seq: aim?.seq,
+    list,
+  });
+  // V3 also for the panel that grows back as the list closes, in a later drawing. Nothing says when
+  // it has grown, so this holds until the person's next key or press, or another window size.
+  const listLeft = useRef(false);
+  useEffect(() => {
+    const listening = new AbortController();
+    const acted = () => {
+      listLeft.current = false;
+    };
+    const options = { capture: true, signal: listening.signal };
+    window.addEventListener("keydown", acted, options);
+    window.addEventListener("pointerdown", acted, options);
+    return () => listening.abort();
+  }, []);
   useEffect(() => {
     const before = was.current;
-    const now = { x: free.x, w: free.w, height: screenHeight, seq: aim?.seq };
+    const now = {
+      x: free.x,
+      w: free.w,
+      width: screenWidth,
+      height: screenHeight,
+      seq: aim?.seq,
+      list,
+    };
     const open = latest.current.aim;
+    const sameWindow = now.width === before.width && now.height === before.height;
+    listLeft.current = !list && sameWindow && (before.list || listLeft.current);
     const lost =
-      now.x > before.x || now.x + now.w < before.x + before.w || now.height < before.height;
+      !listLeft.current &&
+      (now.x > before.x || now.x + now.w < before.x + before.w || now.height < before.height);
     // The room that changes because a node was opened is the opening's own move to answer.
     if (!dom || open === null || before.seq !== now.seq || !lost) {
       was.current = now;
@@ -154,7 +188,7 @@ export function BoardFollows({
       }
     }, SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [free.x, free.w, screenHeight, aim?.seq, dom, toCard, moving]);
+  }, [free.x, free.w, screenWidth, screenHeight, list, aim?.seq, dom, toCard, moving]);
 
   // V5: a card that takes focus from the keyboard is not left under a part.
   useEffect(() => {

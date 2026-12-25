@@ -1099,6 +1099,7 @@ function ReadyBoard({
                   aim={open}
                   part={part}
                   free={free}
+                  list={side && listShown}
                   quiet={quietFocus}
                   covered={!side}
                   moving={movingToCard}
