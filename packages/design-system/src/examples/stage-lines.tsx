@@ -12,6 +12,11 @@ import { FAR_NAME } from "./next-step";
 
 /** How far a part's line stands round its cards, and over them for its name, in board px. */
 const ROUND = 40;
+/**
+ * The room after the last card from far, where a long name over a card is wider than the card. Kept
+ * under the 96 between two columns, so the line never reaches the next part's cards.
+ */
+const FAR_END = 92;
 const OVER = 84;
 /** The name's place inside the line's top corner, and its least size on the screen. */
 const NAME_AT = { x: 32, y: 24 } as const;
@@ -107,7 +112,7 @@ export function StageLayer() {
         if (own.length === 0) return null;
         const left = Math.min(...own.map((b) => b.x)) - ROUND;
         const top = Math.min(...own.map((b) => b.y)) - label - Math.max(OVER, OVER_SCREEN / zoom);
-        const right = Math.max(...own.map((b) => b.x + b.w)) + ROUND;
+        const right = Math.max(...own.map((b) => b.x + b.w)) + (label ? FAR_END : ROUND);
         const bottom = Math.max(...own.map((b) => b.y + b.h)) + ROUND;
         return (
           <div

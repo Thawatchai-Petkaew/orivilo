@@ -101,7 +101,7 @@ const panel = (root: ParentNode) => root.querySelector<HTMLElement>("[data-step-
 
 async function ready(root: HTMLElement) {
   await waitFor(() => {
-    expect(root.querySelectorAll(".react-flow__node")).toHaveLength(13);
+    expect(root.querySelectorAll(".react-flow__node")).toHaveLength(14);
     for (const n of root.querySelectorAll<HTMLElement>(".react-flow__node"))
       expect(n.style.visibility).not.toBe("hidden");
   });
@@ -587,7 +587,9 @@ export const ALowerWindowKeepsTheOpenCard: Story = {
       const node = card(canvasElement, "positioning");
       // To the foot of the free part, where a lower window cannot hold it.
       const foot = () => one(canvasElement, '[data-board-place="chat"]').getBoundingClientRect().y;
-      scroll(canvasElement, 0, foot() - 12 - node.getBoundingClientRect().bottom);
+      // With a little sideways, as two fingers scroll: a long straight turn is a mouse wheel's, and
+      // that zooms.
+      scroll(canvasElement, 1, foot() - 12 - node.getBoundingClientRect().bottom);
       await rest(canvasElement);
       if (!inVitest) return;
       const { page } = await import("vitest/browser");
@@ -681,7 +683,7 @@ export const EveryGlyphFillsItsPlace: Story = {
       await userEvent.click(listButton(canvasElement));
       await waitFor(() => {
         const places = [...canvasElement.querySelectorAll("[data-board-list] .ds-row__lead > *")];
-        expect(places).toHaveLength(13);
+        expect(places).toHaveLength(14);
         expect(canvasElement.querySelector("[data-board-list] .ds-spin")).not.toBeNull();
         for (const place of places) {
           const at = place.getBoundingClientRect();
@@ -730,7 +732,7 @@ export const TheEnglishRowsAreOneHeight: Story = {
       await userEvent.click(listButton(canvasElement));
       await waitFor(() => {
         const rows = [...canvasElement.querySelectorAll<HTMLElement>("[data-path-node]")];
-        expect(rows).toHaveLength(13);
+        expect(rows).toHaveLength(14);
         const first = rows[0]?.offsetHeight;
         expect(rows.map((r) => `${r.dataset["pathNode"]} ${r.offsetHeight}`)).toEqual(
           rows.map((r) => `${r.dataset["pathNode"]} ${first}`),

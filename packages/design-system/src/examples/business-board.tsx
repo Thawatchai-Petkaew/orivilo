@@ -65,6 +65,8 @@ import {
 import { findView, useFontCount, useHandTrace, usePersonMoves, whenHandsFree } from "./frame-view";
 import { GLIDE_AFTER_MS } from "./run-frame";
 import { editorDone, savedAnswerOf } from "./foundation-parts";
+import { verbalHeld } from "./verbal-fields";
+import { tagsOf } from "./own-words";
 import { LOGO_IDLE, type LogoMarkControls } from "./logo-mark-view";
 import {
   type DraftedNextStep,
@@ -246,6 +248,13 @@ export interface BoardFoundationControls {
 
 type FoundationEditors = Partial<Record<FoundationId, NonNullable<FoundationEditor>>>;
 
+/** The words of the personality as it stands, else as drafted: the voice has a line for each. */
+function voiceWordsOf(view: BusinessView): string[] {
+  const node = view.foundation.find((n) => n.id === "identity-frame");
+  if (node?.id !== "identity-frame") return [];
+  return (node.person === null ? node.draft?.words : tagsOf(node.person)) ?? [];
+}
+
 /**
  * The editors of the steps that are off screen and were saved since `before`: a view clears its own
  * editor only while it is drawn (design 5).
@@ -265,6 +274,10 @@ function savedOffScreen(
       editorDone(editor, savedAnswerOf(node), outcomes?.[node.id]?.failure !== undefined)
     )
       return [node.id];
+    if (node.id === "verbal" && editor.node === "verbal") {
+      const refused = () => outcomes?.verbal?.failure !== undefined;
+      return verbalHeld(node, editor, refused) === null ? [node.id] : [];
+    }
     if (node.id === "color" && editor.node === "color") {
       if (editor.part === "own") return node.controls.includes("giveOwn") ? [] : [node.id];
       const was = before.foundation.find((n) => n.id === "color");
@@ -881,6 +894,8 @@ function ReadyBoard({
             stateLine={false}
             slotDraws={slotDraws}
             drawingNow={drawingNow}
+            voiceWords={voiceWordsOf(view)}
+            drafting={openMark?.kind === "making"}
             logo={logo}
             logoRun={[logoRun, setLogoRun]}
             controls={controlsFor(openedFoundation.id)}

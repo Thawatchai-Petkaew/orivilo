@@ -11,6 +11,7 @@ import {
   type StoredChoice,
   type StoredColorDraft,
   type StoredEntry,
+  storedEntrySchema,
   type StoredLogoRound,
   type StoredVerbalDraft,
   toBusinessView,
@@ -245,6 +246,16 @@ const upToName = (locale: Locale): StoredEntry[] => [
   givenEntry(PERSONALITY_ANSWERS[locale]),
   answeredEntry(false),
 ];
+
+/** The drafted vision the person agreed to, on what held while the first option was picked. */
+const agreedWords = (locale: Locale, draft: string, on: StoredVerbalDraft["brand"]["on"]) =>
+  storedEntrySchema.parse({
+    id: "entry-verbal-vision",
+    createdAt: SAVED_AT,
+    node: "verbal-vision",
+    kind: "given",
+    payload: { vision: INTAKES[locale].ownIdea, on, draft: { id: draft, as: "picked" } },
+  });
 
 /**
  * Every step the person can settle, settled while the first positioning option was picked: the
@@ -559,7 +570,25 @@ export function runFixture(locale: Locale, moment: RunMoment): BusinessView {
     colorDraft,
     verbalDraft,
     draftModels: { [BRAND_DRAFT_ID]: DRAFT_MODEL_ID },
-    foundation: spec.entries?.(locale) ?? [],
+    foundation: [
+      ...(spec.entries?.(locale) ?? []),
+      // Where every step is settled, the drafted words are too.
+      ...(spec.entries === agreedAll && verbalDraft !== null
+        ? [
+            agreedWords(
+              locale,
+              verbalDraft.id,
+              verbalBasisNow(
+                answers,
+                intake.name,
+                POSITIONING_DRAFTS[locale].options[0]?.statement ?? null,
+                newestByNode(agreedAll(locale)),
+                brandDraft,
+              ),
+            ),
+          ]
+        : []),
+    ],
     run: { events: spec.events, now: AT + 1_000 },
   };
   if (!spec.logo) return toBusinessView(saved);

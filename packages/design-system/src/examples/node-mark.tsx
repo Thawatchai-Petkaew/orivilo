@@ -34,6 +34,7 @@ import { Phrases, Strip } from "./color-view";
 import { nextColourLine } from "./logo-mark-text";
 import { logoStopLines } from "./logo-mark-text";
 import { DraftImage } from "./logo-mark-view";
+import { verbalWaits } from "./next-step";
 
 /**
  * How a node stands (ORV-374; ORV-380 design section 4): one function, `nodeFrameFor`, gives the
@@ -117,8 +118,50 @@ function answerLabel(view: BusinessView, id: string): string | undefined {
   if (id === "positioning") return view.positioning.statement?.label;
   const node = foundationOf(view, id);
   if (node?.id === "identity-frame" || node?.id === "color") return node.by?.label;
+  if (node?.id === "verbal") {
+    // One label where the parts agree; where they do not, the person has had a hand in a draft.
+    const labels = new Set(node.parts.flatMap((part) => part.label?.label ?? []));
+    return labels.size > 1 ? "business.positioning.by.edited" : [...labels][0];
+  }
   return node?.id === "core-idea" ? node.statement?.label : undefined;
 }
+
+type VerbalNode = Extract<FoundationNode, { id: "verbal" }>;
+
+/** Who the brand words are by (ORV-376 design 2.3): AI's while one part is nobody's. */
+function verbalMade(m: Messages, view: BusinessView, node: VerbalNode): Made | undefined {
+  if (node.parts.some((part) => part.by === "ai")) return { by: "ai", word: m.business.draft.by };
+  if (node.parts.every((part) => part.by === null)) return undefined;
+  const drafted = draftedLine(m, answerLabel(view, node.id));
+  return drafted === undefined
+    ? { by: "person", word: m.business.positioning.by.own }
+    : { by: "ai", word: drafted };
+}
+
+/** "1 of 4 parts checked", once a part is settled; a part with nothing does not count. */
+function checkedLine(m: Messages, node: VerbalNode): string | null {
+  const n = node.parts.filter((part) => part.is === "person").length;
+  const total = node.parts.filter((part) => part.words !== null).length;
+  return n === 0 ? null : fill(m.business.verbal.checked, { n: String(n), total: String(total) });
+}
+
+/** The line that says why a node was not made; the brand words say what there is to do. */
+function reasonLine(
+  m: Messages,
+  locale: Locale,
+  id: string,
+  reason: RunReason,
+  retryAt: number | null,
+): string {
+  return id === "verbal" && (reason === "failed" || reason === "ai-failed")
+    ? m.business.verbal.failed
+    : failureReason(m, locale, reason, retryAt);
+}
+
+const waitingForWords = (m: Messages, locale: Locale): string =>
+  fill(m.business.state.waiting, {
+    nodes: listOfNodes(m, locale, ["identity-frame", "core-idea"]),
+  });
 
 /** Whether the person's answer on the node is a draft they picked or edited. */
 const chosenDraft = (view: BusinessView, id: string): boolean =>
@@ -225,16 +268,27 @@ export function slotLineOf(
     case "making":
       // The panel has room for the usual time as well.
       return id === "logo-mark" ? `${m.business.run.drawing} ${m.business.run.usual.logo}` : null;
-    case "draft":
-      return waitsLine(m, locale, view, id, true);
+    case "draft": {
+      const node = foundationOf(view, id);
+      // The words with no gate before them say how far the person has got.
+      return node?.id === "verbal" && node.standing.waitsFor.length === 0
+        ? checkedLine(m, node)
+        : waitsLine(m, locale, view, id, true);
+    }
     case "offline":
       // The pill carries the words; the slot says what to do about it under them.
       return null;
-    case "settled":
+    case "settled": {
+      const node = foundationOf(view, id);
+      if (node?.id === "verbal") return verbalMade(m, view, node)?.word ?? null;
       return draftedLine(m, answerLabel(view, id)) ?? todayLine(m, locale, view, id);
-    case "plain":
+    }
+    case "plain": {
+      const node = foundationOf(view, id);
+      if (node?.id === "verbal") return verbalWaits(node) ? waitingForWords(m, locale) : null;
       // The engine calls this skipped; nobody skipped it, and the pill says what it waits for.
       return id === "positioning" && positioningAsks(view) ? null : todayLine(m, locale, view, id);
+    }
     default:
       return null;
   }
@@ -362,6 +416,40 @@ function changedAct(
   return { action: words.look, ...(held ? { note: words.before } : {}) };
 }
 
+/** The brand words as they are drafted, settled or not yet there (ORV-376 design 2.3). */
+function verbalStands(
+  m: Messages,
+  locale: Locale,
+  view: BusinessView,
+  node: VerbalNode,
+  mark: NodeMark,
+): Stands {
+  const words = m.business.mark;
+  const made = verbalMade(m, view, node);
+  if (mark.kind === "draft") {
+    if (node.standing.waitsFor.length > 0)
+      return {
+        state: "waiting",
+        word: m.business.next.rail.drafted,
+        action: words.open,
+        made,
+        note: waitsLine(m, locale, view, node.id, false),
+      };
+    const checked = checkedLine(m, node);
+    return {
+      state: "waiting",
+      word: words.check,
+      action: words.look,
+      made,
+      ...(checked === null ? {} : { note: checked }),
+    };
+  }
+  if (node.parts.some((part) => part.words !== null))
+    return { state: "done", word: m.business.next.rail.done, action: words.open, made };
+  if (verbalWaits(node)) return { state: "empty", word: words.before, action: words.open };
+  return { state: "empty", word: m.business.state.empty, action: words.openAnswer };
+}
+
 /** A node with a standing, first match (design section 4, "Which word when"). */
 function workedStands(
   m: Messages,
@@ -399,20 +487,21 @@ function workedStands(
     return {
       state: "failed",
       word: id === "logo-mark" ? words.notDrawn : words.notDrafted,
-      reason: mark.held ? words.before : failureReason(m, locale, mark.reason, mark.retryAt),
+      reason: mark.held ? words.before : reasonLine(m, locale, id, mark.reason, mark.retryAt),
       action: retry ? words.tryAgain : words.open,
     };
   }
+  const found = foundationOf(view, id);
   if (mark.kind === "changed") {
     return {
       state: "changed",
       word: words.changed,
       reason: m.business.panel.sourceChanged,
-      made: madeBy(m, view, id, mark.by),
+      made: found?.id === "verbal" ? verbalMade(m, view, found) : madeBy(m, view, id, mark.by),
       ...changedAct(m, view, id, mark.again),
     };
   }
-  const found = foundationOf(view, id);
+  if (found?.id === "verbal") return verbalStands(m, locale, view, found, mark);
   const answer = (word: string, made?: Made): Stands => ({
     state: "waiting",
     word,
@@ -864,7 +953,14 @@ export function NodeSlot({
   const picked = node?.id === "logo-mark" && node.pick !== null;
   const lines: { text: string; danger?: boolean }[] = [];
   let action: { step: RunStepId; label: string } | null = null;
-  if (mark.kind === "changed" || (mark.kind === "making" && mark.keeps)) {
+  const newDraft =
+    node?.id === "verbal" &&
+    mark.kind === "changed" &&
+    mark.again === null &&
+    node.parts.some((part) => part.drafted !== null);
+  if (newDraft) {
+    lines.push({ text: m.business.verbal.newDraftLine });
+  } else if (mark.kind === "changed" || (mark.kind === "making" && mark.keeps)) {
     const by = standing?.by;
     // Where AI wrote what stands there, the line says who.
     lines.push({
@@ -886,12 +982,17 @@ export function NodeSlot({
     lines.push({
       text: mark.held
         ? m.business.mark.before
-        : failureReason(m, locale, reason ?? "failed", mark.retryAt),
+        : reasonLine(m, locale, id, reason ?? "failed", mark.retryAt),
     });
     const label = retryLabel(m, locale, mark.step);
     if (can && label !== null) action = { step: mark.step, label };
   } else if (mark.kind === "offline") {
     lines.push({ text: m.business.run.offlineLine });
+  } else if (node?.id === "verbal" && frame.state === "empty" && node.controls.includes("draft")) {
+    // Nothing drafted yet, as on an older board: AI is asked for here, at its price.
+    const amount = priceOf("verbal", locale);
+    if (can && node.draft === null && amount !== null && !verbalWaits(node))
+      action = { step: "verbal", label: fill(m.business.panel.draftFirst, { amount }) };
   }
   // Over a picked logo the node reads as settled: what the run does there is said under the check.
   const overPick = picked && mark.kind === "settled" ? tried : undefined;
@@ -932,7 +1033,8 @@ export function NodeSlot({
     );
   return (
     <div className="flex min-w-0 shrink-0 flex-wrap items-start gap-3" data-node-slot="">
-      <div role="status" className="flex min-w-0 flex-1 flex-col gap-1">
+      {/* At 360 px in English the button goes under the pill, and the words stay whole. */}
+      <div role="status" className="flex min-w-min flex-1 flex-col gap-1">
         {/* The card's own pill, its spinner with it. The line keeps its height in every state, so
             the body under it stands still. */}
         <div
@@ -942,7 +1044,7 @@ export function NodeSlot({
         >
           <NodeStateMark state={frame.state} word={frame.word} />
           {line === null || line === frame.word ? null : <p className={FIELD_NOTE}>{line}</p>}
-          {mark.kind === "draft" && frame.made ? (
+          {mark.kind === "draft" && frame.made && id !== "verbal" ? (
             <p className={FIELD_NOTE}>{frame.made.word}</p>
           ) : null}
         </div>

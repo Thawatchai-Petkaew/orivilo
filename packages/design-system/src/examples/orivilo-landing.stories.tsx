@@ -151,9 +151,9 @@ async function playWide(canvasElement: HTMLElement, lang: Locale) {
   expect(boundary?.getAttribute("data-design-profile")).toBe("orivilo");
   expectSectionsInOrder(root);
   await ready(root, lang, 6, 6);
-  // Sign-off F3-R1: the hero board's six edges and the work section's eighteen, which sit in a live
-  // frame at 0.357 scale, all end on their ports.
-  await waitFor(() => expectEdgesOnPorts(root, "the landing", 26));
+  // Sign-off F3-R1: the hero board's six edges and the work section's, the business board's own,
+  // which sit in a live frame at 0.357 scale, all end on their ports.
+  await waitFor(() => expectEdgesOnPorts(root, "the landing", 28));
   expectOneIntent(root, lang);
   expectNoClaims(root);
   expect(within(root).getAllByRole("heading", { level: 1 })).toHaveLength(1);

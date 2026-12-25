@@ -637,3 +637,112 @@ describe("what the run holds back, on the board's cards", () => {
     });
   });
 });
+
+/** ORV-376 design 2.3: every line of the node of the brand words. Parts typed by hand. */
+describe("the brand words' node", () => {
+  const m = messagesFor("en");
+  type Words = Extract<BusinessView["foundation"][number], { id: "verbal" }>;
+  type Part = Words["parts"][number];
+  const own = "business.positioning.by.own";
+  const picked = "business.positioning.by.picked";
+  const part = (id: Part["id"], is: Part["is"], by: Part["by"], label?: string): Part => ({
+    id,
+    is,
+    by,
+    label: label === undefined ? null : ({ label, modelId: "m" } as Part["label"]),
+    words: by === null ? null : { vision: "A sentence" },
+    drafted: null,
+  });
+  const IDS = ["vision", "values", "voice", "messages"] as const;
+  const all = (is: Part["is"], by: Part["by"], label?: string) =>
+    IDS.map((id) => part(id, is, by, label));
+  const frameOf = (parts: Part[], over: Partial<Words> = {}, waitsFor: string[] = []) => {
+    const base = runFixture("en", "done");
+    // No run on this view: nothing is being made, so the node's standing alone speaks.
+    const view: BusinessView = {
+      projectName: base.projectName,
+      savedAt: base.savedAt,
+      reading: base.reading,
+      nodes: base.nodes,
+      positioning: base.positioning,
+      foundation: base.foundation.map((node) => {
+        if (node.id !== "verbal") return node;
+        const is = (["changed", "draft", "person"] as const).find((one) =>
+          parts.some((p) => p.is === one),
+        );
+        const by = parts.find((p) => p.is === is)?.by ?? null;
+        return {
+          ...node,
+          parts,
+          state: parts.some((p) => p.by === "ai")
+            ? "awaitingChoice"
+            : parts.some((p) => p.by === "person")
+              ? "given"
+              : "empty",
+          standing: { is: is ?? "none", by, again: null, waitsFor },
+          ...over,
+        } as Words;
+      }),
+    };
+    return nodeFrameFor(m, "en", view, "verbal");
+  };
+  const none = { draft: null, controls: ["edit"] } as Partial<Words>;
+
+  it("waits for the personality and the core idea where no draft is offered", () => {
+    expect(frameOf(all("none", null), none)).toMatchObject({
+      state: "empty",
+      word: m.business.mark.before,
+      action: { label: m.business.mark.open },
+    });
+  });
+  it("asks to be answered with nothing drafted", () => {
+    const frame = frameOf(all("none", null), { draft: null, controls: ["draft", "edit"] });
+    expect(frame).toMatchObject({
+      state: "empty",
+      word: m.business.state.empty,
+      action: { label: m.business.mark.openAnswer },
+    });
+  });
+  it("says a draft behind a gate is drafted, and names the gate", () => {
+    const frame = frameOf(all("draft", "ai"), {}, ["positioning"]);
+    expect(frame).toMatchObject({ state: "waiting", word: m.business.next.rail.drafted });
+    expect(frame.made?.word).toBe(m.business.draft.by);
+    expect(frame.note?.word).toContain("Positioning");
+  });
+  it("waits for a check, and counts the parts that hold something", () => {
+    expect(frameOf(all("draft", "ai"))).toMatchObject({
+      state: "waiting",
+      word: m.business.mark.check,
+    });
+    expect(frameOf(all("draft", "ai")).note).toBeUndefined();
+    const half = [
+      part("vision", "person", "person", picked),
+      part("values", "draft", "ai"),
+      part("voice", "none", null),
+      part("messages", "draft", "ai"),
+    ];
+    expect(frameOf(half).note?.word).toBe("1 of 3 parts checked");
+  });
+  it("is done once no part waits, and says who made it", () => {
+    expect(frameOf(all("person", "person", picked))).toMatchObject({
+      state: "done",
+      word: m.business.next.rail.done,
+      made: { by: "ai", word: m.business.draft.chosen },
+    });
+    expect(frameOf(all("person", "person", own)).made?.word).toBe(m.business.positioning.by.own);
+    const mixed = [
+      part("vision", "person", "person", own),
+      part("values", "person", "person", picked),
+    ];
+    expect(frameOf(mixed).made?.word).toBe(m.business.draft.edited);
+  });
+  it("is out of date with one part, and says AI's while one part is nobody's", () => {
+    const parts = [part("vision", "changed", "person", picked), part("values", "draft", "ai")];
+    expect(frameOf(parts)).toMatchObject({
+      state: "changed",
+      word: m.business.mark.changed,
+      reason: m.business.panel.sourceChanged,
+      made: { by: "ai", word: m.business.draft.by },
+    });
+  });
+});

@@ -116,8 +116,8 @@ describe("the order of a fill", () => {
   it("fills left to right, 200 ms apart, with no glide to come", () => {
     expect(fillOrder(before, now, false)).toEqual([
       { id: "identity-frame", delay: 0 },
-      { id: "core-idea", delay: 200 },
-      { id: "name", delay: 400 },
+      { id: "name", delay: 200 },
+      { id: "core-idea", delay: 400 },
       { id: "color", delay: 600 },
     ]);
   });

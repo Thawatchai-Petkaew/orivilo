@@ -24,6 +24,8 @@ import { LogoMarkView, type LogoMarkControls, type LogoRunState } from "./logo-m
 import { LogoTypeView } from "./logo-type-view";
 import { NameView } from "./name-view";
 import { TypographyView } from "./typography-view";
+import type { VerbalEditor } from "./verbal-fields";
+import { VerbalView } from "./verbal-view";
 
 /**
  * One brand foundation node as a reading surface (ORV-291 design section 4): the shared head, a
@@ -69,6 +71,8 @@ export type FoundationEditor =
   | { node: "color"; part: "lineup"; rows: Array<{ key: number; name: string; hex: string }> }
   // ORV-321: the owner's colour as typed, before the view's own check (`own-colour-1`).
   | { node: "color"; part: "own"; hex: string }
+  // ORV-376: the brand words' typed text, part by part, and the part typed in last.
+  | VerbalEditor
   | null;
 
 /** What the caller gives a view so a person can enter a value (`foundation-entry-1`). */
@@ -112,6 +116,10 @@ export interface FoundationNodeViewProps {
   slotDraws?: boolean | undefined;
   /** A round over a picked logo is being drawn: its button stays and loads (D35). */
   drawingNow?: boolean | undefined;
+  /** The personality's words, for a voice written by hand (ORV-376). */
+  voiceWords?: readonly string[] | undefined;
+  /** AI is making the brand words now. */
+  drafting?: boolean | undefined;
 }
 
 export function FoundationNodeView({
@@ -123,11 +131,11 @@ export function FoundationNodeView({
   logoRun,
   slotDraws,
   drawingNow,
+  voiceWords,
+  drafting,
 }: FoundationNodeViewProps) {
   const m = useMessages();
   const locale = useLocale();
-  // The words' step is not built yet (`isOnBoard`): nothing of it is drawn, not even its head.
-  if (node.id === "verbal") return null;
   const unchecked = uncheckedLine(m, locale, node);
   const provisional = provisionalLines(m, locale, node);
   // Colour only: what the node needs before it can decide, in words, as a mark line says what a value rests on.
@@ -195,6 +203,8 @@ export function FoundationNodeView({
         <LogoTypeView node={node} controls={controls} />
       ) : node.id === "color" ? (
         <ColorView node={node} controls={controls} />
+      ) : node.id === "verbal" ? (
+        <VerbalView node={node} controls={controls} voiceWords={voiceWords} drafting={drafting} />
       ) : (
         <TypographyView node={node} controls={controls} />
       )}

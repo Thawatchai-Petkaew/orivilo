@@ -16,7 +16,7 @@ import { nodeFrameFor, type RunHeld } from "./node-mark";
 
 /**
  * The business nodes as a present board (ORV-281, ORV-282, ORV-291; ORV-380 design sections 6, 7
- * and 11). A pure function of the view and the catalog: thirteen framed nodes in fill order, which
+ * and 11). A pure function of the view and the catalog: fourteen framed nodes in fill order, which
  * is the Tab order, and one link per require of the engine. A node names its stage, its width and
  * the room of its body; `placeBoard` gives every place, the order of the input ports and the way of
  * every link, from those and the brand's own links alone, never from a line a person draws
@@ -26,15 +26,7 @@ import { nodeFrameFor, type RunHeld } from "./node-mark";
  * with one source keeps the single `in`.
  */
 
-/**
- * The brand words are in the view and the run, and their card, step and place on the path are not
- * built yet (ORV-376 task U1): the board leaves them out until then, so none is shown half built.
- */
-type OffBoard = "verbal";
-type OnBoard = Exclude<FoundationNodeId, OffBoard>;
-export const isOnBoard = <N extends string>(id: N): id is Exclude<N, OffBoard> => id !== "verbal";
-
-type NodeRef = BusinessNodeId | OnBoard;
+type NodeRef = BusinessNodeId | FoundationNodeId;
 
 /** The three stages of the board (design 5A.2) with the nodes each holds: told, strategy, identity. */
 export const BUSINESS_STAGES: readonly {
@@ -44,7 +36,7 @@ export const BUSINESS_STAGES: readonly {
   { id: "told", nodes: ["situation", "competitive-frame", "business-core", "audience"] },
   {
     id: "strategy",
-    nodes: ["positioning", "identity-frame", "architecture", "core-idea", "name"],
+    nodes: ["positioning", "identity-frame", "architecture", "core-idea", "name", "verbal"],
   },
   { id: "identity", nodes: ["color", "typography", "logo-type", "logo-mark"] },
 ];
@@ -69,6 +61,8 @@ export const NODE_BOXES: Record<NodeRef, { width: 240 | 320; room: number }> = {
   architecture: { width: 240, room: 296 },
   name: { width: 320, room: 304 },
   "core-idea": { width: 320, room: 368 },
+  // Four parts under each other: the longest words, out of date, stand 698 high (ORV-376 2.4).
+  verbal: { width: 320, room: 704 },
   "logo-type": { width: 240, room: 296 },
   "logo-mark": { width: 320, room: 376 },
   color: { width: 320, room: 320 },
@@ -77,11 +71,9 @@ export const NODE_BOXES: Record<NodeRef, { width: 240 | 320; room: number }> = {
 
 const ALL_EDGES: ReadonlyArray<readonly [NodeRef, NodeRef]> = [
   ...BUSINESS_EDGES,
-  ...FOUNDATION_EDGES.flatMap(([from, to]) =>
-    isOnBoard(from) && isOnBoard(to) ? [[from, to] as const] : [],
-  ),
+  ...FOUNDATION_EDGES,
 ];
-const PATH: readonly NodeRef[] = [...BUSINESS_NODES, ...FOUNDATION_NODES.filter(isOnBoard)];
+const PATH: readonly NodeRef[] = [...BUSINESS_NODES, ...FOUNDATION_NODES];
 
 /** The board laid out, once: it depends on no view. */
 const LAYOUT = placeBoard({
@@ -144,7 +136,7 @@ export function boardGraphOf(
   { locale = DEFAULT_LOCALE, held, turn, turnWords, unsaved }: BoardGraphOptions = {},
 ): Graph {
   const edgeList = edgesOf(view);
-  const ids = [...view.nodes, ...view.foundation].map(({ id }) => id).filter(isOnBoard);
+  const ids = [...view.nodes, ...view.foundation].map(({ id }) => id);
   const nodes: BoardNode[] = ids.map((id) => ({
     id,
     type: "orivilo",

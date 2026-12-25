@@ -156,7 +156,7 @@ const ringed = (root: ParentNode) =>
 
 async function ready(root: HTMLElement) {
   await waitFor(() => {
-    expect(root.querySelectorAll(".react-flow__node")).toHaveLength(13);
+    expect(root.querySelectorAll(".react-flow__node")).toHaveLength(14);
     for (const n of root.querySelectorAll<HTMLElement>(".react-flow__node"))
       expect(n.style.visibility).not.toBe("hidden");
   });
@@ -1043,7 +1043,8 @@ export const LogoOutOfDateAtTheEnd: Story = {
 export const ThreeStepsOutOfDate: Story = {
   args: { moment: "repicked" },
   play: async ({ canvasElement }) => {
-    await outOfDatePlay(canvasElement, th, 3, "identity-frame");
+    // Personality, core idea, the brand words and the logo.
+    await outOfDatePlay(canvasElement, th, 4, "identity-frame");
   },
 };
 
@@ -1051,7 +1052,7 @@ export const ThreeStepsOutOfDateEnglish: Story = {
   args: { moment: "repicked" },
   decorators: [inEnglish],
   play: async ({ canvasElement }) => {
-    await outOfDatePlay(canvasElement, en, 3, "identity-frame");
+    await outOfDatePlay(canvasElement, en, 4, "identity-frame");
   },
 };
 

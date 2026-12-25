@@ -2,7 +2,16 @@
 
 import { type AxisPoint, type BusinessView, PERSONALITY_AXES } from "@orivilo/intent-engine";
 import type { ReactNode } from "react";
-import { NodeQuotes, NodeScales, NodeStatement, Panel } from "../components/index";
+import {
+  type NodePart,
+  NodeParts,
+  NodeQuotes,
+  NodeScales,
+  NodeStatement,
+  Panel,
+} from "../components/index";
+import { verbalWaits } from "./next-step";
+import { type VerbalNode, wordsOf } from "./verbal-fields";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
 import {
@@ -107,6 +116,12 @@ function Ask({ view, id }: { view: BusinessView; id: string }) {
         return question.appIcon;
       case "logo-mark":
         return m.business.logoMark.draw;
+      case "verbal":
+        return node?.id === "verbal" && verbalWaits(node)
+          ? fill(m.business.state.waiting, {
+              nodes: listOfNodes(m, locale, ["identity-frame", "core-idea"]),
+            })
+          : m.business.verbal.asks;
       case "color":
         if (node?.id !== "color" || node.lineup === null) return question.lineup;
         return node.needsPersonality
@@ -149,6 +164,65 @@ function Scales({ view, node, mark }: { view: BusinessView; node: Identity; mark
           label: `${fill(identity.axisLegend, m.business.axis[axis])}, ${axisPointName(m, axis, point)}`,
         })) ?? null
       }
+      loading={loading}
+    />
+  );
+}
+
+/** The four parts of the brand words, each wearing its mark only while they do not stand alike. */
+function Parts({ node, loading }: { node: VerbalNode; loading: boolean }) {
+  const m = useMessages();
+  const v = m.business.verbal;
+  const differ = new Set(node.parts.map((part) => part.is)).size > 1;
+  const marks = {
+    draft: { state: "waiting", word: m.business.mark.check },
+    person: { state: "done", word: m.business.next.rail.done },
+    changed: { state: "changed", word: m.business.mark.changed },
+    none: undefined,
+  } as const;
+  const parts = node.parts.map((part): NodePart => {
+    const held = part.words === null ? null : wordsOf(part.words);
+    const shared = {
+      id: part.id,
+      label: part.id === "voice" ? v.sampleOf : m.business.book.page[part.id],
+      mark: differ ? marks[part.is] : undefined,
+    };
+    switch (part.id) {
+      case "vision": {
+        const { vision, mission } = (held?.sentences ?? {}) as {
+          vision?: string;
+          mission?: string;
+        };
+        const first = vision ?? mission;
+        return {
+          ...shared,
+          // With one of the two, its own name.
+          label:
+            first === undefined || (vision !== undefined && mission !== undefined)
+              ? shared.label
+              : vision === undefined
+                ? v.mission
+                : v.vision,
+          look: "lead",
+          content: first === undefined ? null : [first, vision === undefined ? undefined : mission],
+        };
+      }
+      case "voice": {
+        const samples = held?.voice?.samples;
+        const said = samples?.hello ?? samples?.offer ?? samples?.doubt ?? samples?.mistake;
+        return { ...shared, look: "text", content: said ?? null };
+      }
+      case "values":
+        return { ...shared, look: "lines", content: held?.values.map((i) => i.title) ?? null };
+      case "messages":
+        return { ...shared, look: "numbered", content: held?.messages.map((i) => i.text) ?? null };
+    }
+  });
+  return (
+    <NodeParts
+      parts={parts}
+      missing={v.noDraft}
+      more={(n) => fill(v.more, { n: String(n) })}
       loading={loading}
     />
   );
@@ -224,6 +298,12 @@ function Worked({
   switch (node.id) {
     case "identity-frame":
       return <Scales view={view} node={node} mark={mark} />;
+    case "verbal":
+      return loading || node.parts.some((part) => part.words !== null) ? (
+        <Parts node={node} loading={loading} />
+      ) : (
+        ask
+      );
     case "name": {
       if (loading) return <NodeStatement text="" loading />;
       const text = node.name ?? node.drafted;

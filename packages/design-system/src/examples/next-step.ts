@@ -12,13 +12,14 @@ import {
  * and catalog keys only; `business-text.ts` turns them into words.
  */
 
-/** The nine nodes the walk goes through, in path order: the fill order the board's Tab order follows. */
+/** The ten nodes the walk goes through, in path order: the fill order the board's Tab order follows. */
 export const PATH_NODES = [
   "positioning",
   "identity-frame",
   "architecture",
   "name",
   "core-idea",
+  "verbal",
   "logo-type",
   "logo-mark",
   "color",
@@ -43,7 +44,8 @@ export type NextActionKey =
   | "business.next.pickDraft"
   | "business.logoMark.drawAgain"
   | "business.color.give"
-  | "business.question.scripts";
+  | "business.question.scripts"
+  | "business.next.checkWords";
 
 /** The catalog key of a line that says why the step is on another node than the one it concerns (N12). */
 export type NextReasonKey = "business.color.needsPersonality";
@@ -62,7 +64,8 @@ export type NextStateId =
   | "N11"
   | "N12"
   | "N13"
-  | "N14";
+  | "N14"
+  | "N15";
 
 /**
  * The two actions only a drafted node names (ORV-374, ORV-368 design section 9). `business-text.ts`
@@ -143,6 +146,15 @@ function stepOfNode(view: BusinessView, id: PathNodeId): StepOf | null {
     const node = foundationNode(view, id);
     return node?.state === "empty" && node.controls.includes("writeOwn")
       ? { state: "N7", action: "business.positioning.writeOwn" }
+      : null;
+  }
+  if (id === "verbal") {
+    // A part that is a draft or out of date: nothing drafted never holds the path (ORV-376 2.4).
+    // Out of date behind an earlier step that is too, the line of the out of date steps leads there
+    // first (ORV-368 design section 5), and the words are one of the steps it counts.
+    const is = foundationNode(view, id)?.standing.is;
+    return is === "draft" || (is === "changed" && outOfDateOf(view)[0] === "verbal")
+      ? { state: "N15", action: "business.next.checkWords" }
       : null;
   }
   if (id === "logo-type") {
@@ -234,8 +246,21 @@ function isSkipped(view: BusinessView, id: PathNodeId): boolean {
   return id === "positioning" ? view.positioning.skipped : foundationState(view, id) === "skipped";
 }
 
-/** A foundation node in state `waiting`; Positioning never waits. */
+/**
+ * The brand words wait for the personality and the core idea: nothing held, and no draft offered.
+ * The engine gives the node no `waiting` state, since a part can be written at any time.
+ */
+export const verbalWaits = (node: FoundationOf<"verbal">): boolean =>
+  node.draft === null &&
+  node.parts.every((part) => part.words === null) &&
+  !node.controls.includes("draft");
+
+/** A foundation node in state `waiting`, or the words with what they wait for; Positioning never waits. */
 function isWaiting(view: BusinessView, id: PathNodeId): boolean {
+  if (id === "verbal") {
+    const node = foundationNode(view, id);
+    return node !== undefined && verbalWaits(node);
+  }
   return id !== "positioning" && foundationState(view, id) === "waiting";
 }
 
@@ -255,7 +280,10 @@ export function nextStepOf(view: BusinessView, options?: { drafts: true }): Draf
     }
   }
   const skipped = PATH_NODES.filter((id) => isSkipped(view, id)).length;
-  const unsettled = PATH_NODES.filter((id) => !isSettled(view, id) && !isSkipped(view, id));
+  // Nothing waits for the brand words and they cannot be skipped, so the path never stops on them.
+  const unsettled = PATH_NODES.filter(
+    (id) => id !== "verbal" && !isSettled(view, id) && !isSkipped(view, id),
+  );
   if (unsettled.length === 0) return { kind: "done", state: skipped === 0 ? "D1" : "D2", skipped };
   // The first node neither settled, skipped nor waiting; every node left waiting never happens in
   // the engine's views (a node waits on one that is not settled), so the first unsettled one then.

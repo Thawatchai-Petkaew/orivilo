@@ -420,6 +420,138 @@ This version has one family for each role and script, so every brand gets these 
 Your brand's personality does not choose these families. A link from personality to a typeface would be a working guess, not a tested method."
 `;
 
+exports[`the words of the node views, en > all decided verbal controls > en: all decided verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > all decided verbal read > en: all decided verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
+`;
+
 exports[`the words of the node views, en > architecture no architecture controls > en: architecture no architecture controls 1`] = `
 "Brand architecture
 Worked out by a fixed rule
@@ -583,6 +715,138 @@ Headlines
 Nothing given yet"
 `;
 
+exports[`the words of the node views, en > architecture no verbal controls > en: architecture no verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > architecture no verbal read > en: architecture no verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
+`;
+
 exports[`the words of the node views, en > architecture yes architecture controls > en: architecture yes architecture controls 1`] = `
 "Brand architecture
 Not in this version
@@ -738,6 +1002,138 @@ Reading text
 Nothing given yet
 Headlines
 Nothing given yet"
+`;
+
+exports[`the words of the node views, en > architecture yes verbal controls > en: architecture yes verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > architecture yes verbal read > en: architecture yes verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
 `;
 
 exports[`the words of the node views, en > colour asks architecture controls > en: colour asks architecture controls 1`] = `
@@ -918,6 +1314,138 @@ Latin, sans serif
 Licence: SIL Open Font License 1.1
 Set for now. Answer the question to settle it.
 Worked out by fixed rules from what you gave. Not decided by AI."
+`;
+
+exports[`the words of the node views, en > colour asks verbal controls > en: colour asks verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > colour asks verbal read > en: colour asks verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
 `;
 
 exports[`the words of the node views, en > colour crowded architecture controls > en: colour crowded architecture controls 1`] = `
@@ -1475,6 +2003,138 @@ Set for now. Answer the question to settle it.
 Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
+exports[`the words of the node views, en > colour crowded verbal controls > en: colour crowded verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > colour crowded verbal read > en: colour crowded verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
+`;
+
 exports[`the words of the node views, en > colour decided architecture controls > en: colour decided architecture controls 1`] = `
 "Brand architecture
 Nothing given yet
@@ -1862,6 +2522,138 @@ Latin, sans serif
 Licence: SIL Open Font License 1.1
 Set for now. Answer the question to settle it.
 Worked out by fixed rules from what you gave. Not decided by AI."
+`;
+
+exports[`the words of the node views, en > colour decided verbal controls > en: colour decided verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > colour decided verbal read > en: colour decided verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
 `;
 
 exports[`the words of the node views, en > colour fallback architecture controls > en: colour fallback architecture controls 1`] = `
@@ -2259,6 +3051,138 @@ Latin, sans serif
 Licence: SIL Open Font License 1.1
 Set for now. Answer the question to settle it.
 Worked out by fixed rules from what you gave. Not decided by AI."
+`;
+
+exports[`the words of the node views, en > colour fallback verbal controls > en: colour fallback verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > colour fallback verbal read > en: colour fallback verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
 `;
 
 exports[`the words of the node views, en > colour gated architecture controls > en: colour gated architecture controls 1`] = `
@@ -2730,6 +3654,138 @@ Latin, sans serif
 Licence: SIL Open Font License 1.1
 Set for now. Answer the question to settle it.
 Worked out by fixed rules from what you gave. Not decided by AI."
+`;
+
+exports[`the words of the node views, en > colour gated verbal controls > en: colour gated verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > colour gated verbal read > en: colour gated verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
 `;
 
 exports[`the words of the node views, en > colour own architecture controls > en: colour own architecture controls 1`] = `
@@ -3386,6 +4442,138 @@ Set for now. Answer the question to settle it.
 Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
+exports[`the words of the node views, en > colour own caution verbal controls > en: colour own caution verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > colour own caution verbal read > en: colour own caution verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
+`;
+
 exports[`the words of the node views, en > colour own color controls > en: colour own color controls 1`] = `
 "Colour
 Given by you
@@ -3806,6 +4994,138 @@ Latin, sans serif
 Licence: SIL Open Font License 1.1
 Set for now. Answer the question to settle it.
 Worked out by fixed rules from what you gave. Not decided by AI."
+`;
+
+exports[`the words of the node views, en > colour own verbal controls > en: colour own verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > colour own verbal read > en: colour own verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
 `;
 
 exports[`the words of the node views, en > colour partly architecture controls > en: colour partly architecture controls 1`] = `
@@ -4273,6 +5593,138 @@ Set for now. Answer the question to settle it.
 Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
+exports[`the words of the node views, en > colour partly verbal controls > en: colour partly verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > colour partly verbal read > en: colour partly verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
+`;
+
 exports[`the words of the node views, en > colour provisional architecture controls > en: colour provisional architecture controls 1`] = `
 "Brand architecture
 Nothing given yet
@@ -4668,6 +6120,138 @@ Set for now. Answer the question to settle it.
 Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
+exports[`the words of the node views, en > colour provisional verbal controls > en: colour provisional verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > colour provisional verbal read > en: colour provisional verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
+`;
+
 exports[`the words of the node views, en > colour unchecked architecture controls > en: colour unchecked architecture controls 1`] = `
 "Brand architecture
 Waits for Positioning
@@ -5053,6 +6637,138 @@ Set for now. Answer the question to settle it.
 Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
+exports[`the words of the node views, en > colour unchecked verbal controls > en: colour unchecked verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > colour unchecked verbal read > en: colour unchecked verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
+`;
+
 exports[`the words of the node views, en > colour waits architecture controls > en: colour waits architecture controls 1`] = `
 "Brand architecture
 Nothing given yet
@@ -5216,6 +6932,138 @@ Reading text
 Nothing given yet
 Headlines
 Nothing given yet"
+`;
+
+exports[`the words of the node views, en > colour waits verbal controls > en: colour waits verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > colour waits verbal read > en: colour waits verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
 `;
 
 exports[`the words of the node views, en > core idea alone architecture controls > en: core idea alone architecture controls 1`] = `
@@ -5388,6 +7236,138 @@ Headlines
 Nothing given yet"
 `;
 
+exports[`the words of the node views, en > core idea alone verbal controls > en: core idea alone verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > core idea alone verbal read > en: core idea alone verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
+`;
+
 exports[`the words of the node views, en > core idea architecture controls > en: core idea architecture controls 1`] = `
 "Brand architecture
 Nothing given yet
@@ -5558,6 +7538,138 @@ Reading text
 Nothing given yet
 Headlines
 Nothing given yet"
+`;
+
+exports[`the words of the node views, en > core idea verbal controls > en: core idea verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > core idea verbal read > en: core idea verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
 `;
 
 exports[`the words of the node views, en > editor color lineup > en: editor color lineup 1`] = `
@@ -6714,6 +8826,270 @@ Set for now. Answer the question to settle it.
 Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
+exports[`the words of the node views, en > given unchecked verbal controls > en: given unchecked verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > given unchecked verbal read > en: given unchecked verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
+`;
+
+exports[`the words of the node views, en > given verbal controls > en: given verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > given verbal read > en: given verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
+`;
+
 exports[`the words of the node views, en > logo asks architecture controls > en: logo asks architecture controls 1`] = `
 "Brand architecture
 Worked out by a fixed rule
@@ -6877,6 +9253,138 @@ Reading text
 Nothing given yet
 Headlines
 Nothing given yet"
+`;
+
+exports[`the words of the node views, en > logo asks verbal controls > en: logo asks verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > logo asks verbal read > en: logo asks verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
 `;
 
 exports[`the words of the node views, en > logo failed round logo-mark controls > en: logo failed round logo-mark controls 1`] = `
@@ -7316,6 +9824,138 @@ Headlines
 Nothing given yet"
 `;
 
+exports[`the words of the node views, en > logo long yes verbal controls > en: logo long yes verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > logo long yes verbal read > en: logo long yes verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
+`;
+
 exports[`the words of the node views, en > logo no architecture controls > en: logo no architecture controls 1`] = `
 "Brand architecture
 Worked out by a fixed rule
@@ -7491,6 +10131,138 @@ Reading text
 Nothing given yet
 Headlines
 Nothing given yet"
+`;
+
+exports[`the words of the node views, en > logo no verbal controls > en: logo no verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > logo no verbal read > en: logo no verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
 `;
 
 exports[`the words of the node views, en > logo one colour logo-mark controls > en: logo one colour logo-mark controls 1`] = `
@@ -8784,6 +11556,138 @@ Headlines
 Nothing given yet"
 `;
 
+exports[`the words of the node views, en > logo waits verbal controls > en: logo waits verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > logo waits verbal read > en: logo waits verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
+`;
+
 exports[`the words of the node views, en > logo yes architecture controls > en: logo yes architecture controls 1`] = `
 "Brand architecture
 Worked out by a fixed rule
@@ -8961,6 +11865,138 @@ Headlines
 Nothing given yet"
 `;
 
+exports[`the words of the node views, en > logo yes verbal controls > en: logo yes verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > logo yes verbal read > en: logo yes verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
+`;
+
 exports[`the words of the node views, en > name architecture controls > en: name architecture controls 1`] = `
 "Brand architecture
 Nothing given yet
@@ -9130,6 +12166,138 @@ Headlines
 Nothing given yet"
 `;
 
+exports[`the words of the node views, en > name verbal controls > en: name verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > name verbal read > en: name verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
+`;
+
 exports[`the words of the node views, en > open architecture controls > en: open architecture controls 1`] = `
 "Brand architecture
 Nothing given yet
@@ -9293,6 +12461,138 @@ Reading text
 Nothing given yet
 Headlines
 Nothing given yet"
+`;
+
+exports[`the words of the node views, en > open verbal controls > en: open verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > open verbal read > en: open verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
 `;
 
 exports[`the words of the node views, en > positioning agreed audience controls > en: positioning agreed audience controls 1`] = `
@@ -11154,6 +14454,138 @@ Set for now. Answer the question to settle it.
 Worked out by fixed rules from what you gave. Not decided by AI."
 `;
 
+exports[`the words of the node views, en > skipped verbal controls > en: skipped verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > skipped verbal read > en: skipped verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
+`;
+
 exports[`the words of the node views, en > typography asks architecture controls > en: typography asks architecture controls 1`] = `
 "Brand architecture
 Nothing given yet
@@ -11617,6 +15049,138 @@ Latin, sans serif
 Licence: SIL Open Font License 1.1
 Set for now. Answer the question to settle it.
 Worked out by fixed rules from what you gave. Not decided by AI."
+`;
+
+exports[`the words of the node views, en > typography asks verbal controls > en: typography asks verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > typography asks verbal read > en: typography asks verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
 `;
 
 exports[`the words of the node views, en > typography decided architecture controls > en: typography decided architecture controls 1`] = `
@@ -12103,6 +15667,138 @@ This version has one family for each role and script, so every brand gets these 
 Your brand's personality does not choose these families. A link from personality to a typeface would be a working guess, not a tested method."
 `;
 
+exports[`the words of the node views, en > typography decided verbal controls > en: typography decided verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > typography decided verbal read > en: typography decided verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
+`;
+
 exports[`the words of the node views, en > typography provisional architecture controls > en: typography provisional architecture controls 1`] = `
 "Brand architecture
 Nothing given yet
@@ -12306,6 +16002,138 @@ This version has one family for each role and script, so every brand gets these 
 Your brand's personality does not choose these families. A link from personality to a typeface would be a working guess, not a tested method."
 `;
 
+exports[`the words of the node views, en > typography provisional verbal controls > en: typography provisional verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > typography provisional verbal read > en: typography provisional verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
+`;
+
 exports[`the words of the node views, en > typography waits architecture controls > en: typography waits architecture controls 1`] = `
 "Brand architecture
 Nothing given yet
@@ -12471,6 +16299,138 @@ Headlines
 Nothing given yet"
 `;
 
+exports[`the words of the node views, en > typography waits verbal controls > en: typography waits verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > typography waits verbal read > en: typography waits verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
+`;
+
 exports[`the words of the node views, en > waiting architecture controls > en: waiting architecture controls 1`] = `
 "Brand architecture
 Waits for Positioning
@@ -12626,6 +16586,138 @@ Reading text
 Nothing given yet
 Headlines
 Nothing given yet"
+`;
+
+exports[`the words of the node views, en > waiting verbal controls > en: waiting verbal controls 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Write my own
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Write my own
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Write my own
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?
+Write my own"
+`;
+
+exports[`the words of the node views, en > waiting verbal read > en: waiting verbal read 1`] = `
+"Brand words
+Nothing given yet
+Vision and mission
+If
+this
+business
+gets
+as
+far
+as
+you
+hope,
+how
+will
+life
+be
+better
+for
+your
+customers?
+Values
+What
+would
+you
+not
+change,
+even
+if
+it
+meant
+selling
+less?
+Voice and tone
+When
+your
+brand
+talks
+to
+customers,
+how
+does
+it
+sound?
+Key messages
+If
+a
+customer
+could
+pass
+on
+only
+two
+or
+three
+things
+about
+you,
+what
+should
+they
+be?"
 `;
 
 exports[`the words of the node views, th > all decided architecture controls > th: all decided architecture controls 1`] = `
@@ -12952,6 +17044,64 @@ Inter
 ชุดตัวอักษรเหล่านี้ ไม่ได้เลือกตามบุคลิกของแบรนด์คุณ หากจะโยงบุคลิกเข้ากับแบบตัวอักษร ก็เป็นได้แค่การคาดเดา ไม่ใช่วิธีที่ผ่านการทดสอบ"
 `;
 
+exports[`the words of the node views, th > all decided verbal controls > th: all decided verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > all decided verbal read > th: all decided verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
+`;
+
 exports[`the words of the node views, th > architecture no architecture controls > th: architecture no architecture controls 1`] = `
 "โครงสร้างแบรนด์
 ได้จากกฎที่กำหนดไว้
@@ -13115,6 +17265,64 @@ exports[`the words of the node views, th > architecture no typography read > th:
 ยังไม่มีข้อมูล"
 `;
 
+exports[`the words of the node views, th > architecture no verbal controls > th: architecture no verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > architecture no verbal read > th: architecture no verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
+`;
+
 exports[`the words of the node views, th > architecture yes architecture controls > th: architecture yes architecture controls 1`] = `
 "โครงสร้างแบรนด์
 ยังไม่มีในเวอร์ชันนี้
@@ -13270,6 +17478,64 @@ exports[`the words of the node views, th > architecture yes typography read > th
 ยังไม่มีข้อมูล
 ตัวอักษรหัวเรื่อง
 ยังไม่มีข้อมูล"
+`;
+
+exports[`the words of the node views, th > architecture yes verbal controls > th: architecture yes verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > architecture yes verbal read > th: architecture yes verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
 `;
 
 exports[`the words of the node views, th > colour asks architecture controls > th: colour asks architecture controls 1`] = `
@@ -13462,6 +17728,64 @@ Inter
 สัญญาอนุญาต: SIL Open Font License 1.1
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
+`;
+
+exports[`the words of the node views, th > colour asks verbal controls > th: colour asks verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > colour asks verbal read > th: colour asks verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
 `;
 
 exports[`the words of the node views, th > colour crowded architecture controls > th: colour crowded architecture controls 1`] = `
@@ -13803,6 +18127,64 @@ Inter
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
+exports[`the words of the node views, th > colour crowded verbal controls > th: colour crowded verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > colour crowded verbal read > th: colour crowded verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
+`;
+
 exports[`the words of the node views, th > colour decided architecture controls > th: colour decided architecture controls 1`] = `
 "โครงสร้างแบรนด์
 ยังไม่มีข้อมูล
@@ -14106,6 +18488,64 @@ Inter
 สัญญาอนุญาต: SIL Open Font License 1.1
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
+`;
+
+exports[`the words of the node views, th > colour decided verbal controls > th: colour decided verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > colour decided verbal read > th: colour decided verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
 `;
 
 exports[`the words of the node views, th > colour fallback architecture controls > th: colour fallback architecture controls 1`] = `
@@ -14419,6 +18859,64 @@ Inter
 สัญญาอนุญาต: SIL Open Font License 1.1
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
+`;
+
+exports[`the words of the node views, th > colour fallback verbal controls > th: colour fallback verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > colour fallback verbal read > th: colour fallback verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
 `;
 
 exports[`the words of the node views, th > colour gated architecture controls > th: colour gated architecture controls 1`] = `
@@ -14750,6 +19248,64 @@ Inter
 สัญญาอนุญาต: SIL Open Font License 1.1
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
+`;
+
+exports[`the words of the node views, th > colour gated verbal controls > th: colour gated verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > colour gated verbal read > th: colour gated verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
 `;
 
 exports[`the words of the node views, th > colour own architecture controls > th: colour own architecture controls 1`] = `
@@ -15162,6 +19718,64 @@ Inter
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
+exports[`the words of the node views, th > colour own caution verbal controls > th: colour own caution verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > colour own caution verbal read > th: colour own caution verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
+`;
+
 exports[`the words of the node views, th > colour own color controls > th: colour own color controls 1`] = `
 "สี
 คุณกำหนดเอง
@@ -15466,6 +20080,64 @@ Inter
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
+exports[`the words of the node views, th > colour own verbal controls > th: colour own verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > colour own verbal read > th: colour own verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
+`;
+
 exports[`the words of the node views, th > colour partly architecture controls > th: colour partly architecture controls 1`] = `
 "โครงสร้างแบรนด์
 ยังไม่มีข้อมูล
@@ -15755,6 +20427,64 @@ Inter
 สัญญาอนุญาต: SIL Open Font License 1.1
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
+`;
+
+exports[`the words of the node views, th > colour partly verbal controls > th: colour partly verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > colour partly verbal read > th: colour partly verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
 `;
 
 exports[`the words of the node views, th > colour provisional architecture controls > th: colour provisional architecture controls 1`] = `
@@ -16068,6 +20798,64 @@ Inter
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
+exports[`the words of the node views, th > colour provisional verbal controls > th: colour provisional verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > colour provisional verbal read > th: colour provisional verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
+`;
+
 exports[`the words of the node views, th > colour unchecked architecture controls > th: colour unchecked architecture controls 1`] = `
 "โครงสร้างแบรนด์
 รอ จุดยืน ก่อน
@@ -16369,6 +21157,64 @@ Inter
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
+exports[`the words of the node views, th > colour unchecked verbal controls > th: colour unchecked verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > colour unchecked verbal read > th: colour unchecked verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
+`;
+
 exports[`the words of the node views, th > colour waits architecture controls > th: colour waits architecture controls 1`] = `
 "โครงสร้างแบรนด์
 ยังไม่มีข้อมูล
@@ -16532,6 +21378,64 @@ exports[`the words of the node views, th > colour waits typography read > th: co
 ยังไม่มีข้อมูล
 ตัวอักษรหัวเรื่อง
 ยังไม่มีข้อมูล"
+`;
+
+exports[`the words of the node views, th > colour waits verbal controls > th: colour waits verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > colour waits verbal read > th: colour waits verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
 `;
 
 exports[`the words of the node views, th > core idea alone architecture controls > th: core idea alone architecture controls 1`] = `
@@ -16704,6 +21608,64 @@ exports[`the words of the node views, th > core idea alone typography read > th:
 ยังไม่มีข้อมูล"
 `;
 
+exports[`the words of the node views, th > core idea alone verbal controls > th: core idea alone verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > core idea alone verbal read > th: core idea alone verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
+`;
+
 exports[`the words of the node views, th > core idea architecture controls > th: core idea architecture controls 1`] = `
 "โครงสร้างแบรนด์
 ยังไม่มีข้อมูล
@@ -16874,6 +21836,64 @@ exports[`the words of the node views, th > core idea typography read > th: core 
 ยังไม่มีข้อมูล
 ตัวอักษรหัวเรื่อง
 ยังไม่มีข้อมูล"
+`;
+
+exports[`the words of the node views, th > core idea verbal controls > th: core idea verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > core idea verbal read > th: core idea verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
 `;
 
 exports[`the words of the node views, th > editor color lineup > th: editor color lineup 1`] = `
@@ -17612,6 +22632,122 @@ Inter
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
+exports[`the words of the node views, th > given unchecked verbal controls > th: given unchecked verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > given unchecked verbal read > th: given unchecked verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
+`;
+
+exports[`the words of the node views, th > given verbal controls > th: given verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > given verbal read > th: given verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
+`;
+
 exports[`the words of the node views, th > logo asks architecture controls > th: logo asks architecture controls 1`] = `
 "โครงสร้างแบรนด์
 ได้จากกฎที่กำหนดไว้
@@ -17775,6 +22911,64 @@ exports[`the words of the node views, th > logo asks typography read > th: logo 
 ยังไม่มีข้อมูล
 ตัวอักษรหัวเรื่อง
 ยังไม่มีข้อมูล"
+`;
+
+exports[`the words of the node views, th > logo asks verbal controls > th: logo asks verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > logo asks verbal read > th: logo asks verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
 `;
 
 exports[`the words of the node views, th > logo failed round logo-mark controls > th: logo failed round logo-mark controls 1`] = `
@@ -18082,6 +23276,64 @@ exports[`the words of the node views, th > logo long yes typography read > th: l
 ยังไม่มีข้อมูล"
 `;
 
+exports[`the words of the node views, th > logo long yes verbal controls > th: logo long yes verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > logo long yes verbal read > th: logo long yes verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
+`;
+
 exports[`the words of the node views, th > logo no architecture controls > th: logo no architecture controls 1`] = `
 "โครงสร้างแบรนด์
 ได้จากกฎที่กำหนดไว้
@@ -18257,6 +23509,64 @@ exports[`the words of the node views, th > logo no typography read > th: logo no
 ยังไม่มีข้อมูล
 ตัวอักษรหัวเรื่อง
 ยังไม่มีข้อมูล"
+`;
+
+exports[`the words of the node views, th > logo no verbal controls > th: logo no verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > logo no verbal read > th: logo no verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
 `;
 
 exports[`the words of the node views, th > logo one colour logo-mark controls > th: logo one colour logo-mark controls 1`] = `
@@ -18998,6 +24308,64 @@ exports[`the words of the node views, th > logo waits typography read > th: logo
 ยังไม่มีข้อมูล"
 `;
 
+exports[`the words of the node views, th > logo waits verbal controls > th: logo waits verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > logo waits verbal read > th: logo waits verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
+`;
+
 exports[`the words of the node views, th > logo yes architecture controls > th: logo yes architecture controls 1`] = `
 "โครงสร้างแบรนด์
 ได้จากกฎที่กำหนดไว้
@@ -19175,6 +24543,64 @@ exports[`the words of the node views, th > logo yes typography read > th: logo y
 ยังไม่มีข้อมูล"
 `;
 
+exports[`the words of the node views, th > logo yes verbal controls > th: logo yes verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > logo yes verbal read > th: logo yes verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
+`;
+
 exports[`the words of the node views, th > name architecture controls > th: name architecture controls 1`] = `
 "โครงสร้างแบรนด์
 ยังไม่มีข้อมูล
@@ -19344,6 +24770,64 @@ exports[`the words of the node views, th > name typography read > th: name typog
 ยังไม่มีข้อมูล"
 `;
 
+exports[`the words of the node views, th > name verbal controls > th: name verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > name verbal read > th: name verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
+`;
+
 exports[`the words of the node views, th > open architecture controls > th: open architecture controls 1`] = `
 "โครงสร้างแบรนด์
 ยังไม่มีข้อมูล
@@ -19507,6 +24991,64 @@ exports[`the words of the node views, th > open typography read > th: open typog
 ยังไม่มีข้อมูล
 ตัวอักษรหัวเรื่อง
 ยังไม่มีข้อมูล"
+`;
+
+exports[`the words of the node views, th > open verbal controls > th: open verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > open verbal read > th: open verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
 `;
 
 exports[`the words of the node views, th > positioning agreed audience controls > th: positioning agreed audience controls 1`] = `
@@ -21380,6 +26922,64 @@ Inter
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
 `;
 
+exports[`the words of the node views, th > skipped verbal controls > th: skipped verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > skipped verbal read > th: skipped verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
+`;
+
 exports[`the words of the node views, th > typography asks architecture controls > th: typography asks architecture controls 1`] = `
 "โครงสร้างแบรนด์
 ยังไม่มีข้อมูล
@@ -21669,6 +27269,64 @@ Inter
 สัญญาอนุญาต: SIL Open Font License 1.1
 ตั้งต้นไว้ให้ก่อน ตอบคำถามเพื่อยืนยัน
 คำนวณด้วยกฎที่กำหนดไว้จากข้อมูลที่คุณให้ ไม่ได้ตัดสินโดย AI"
+`;
+
+exports[`the words of the node views, th > typography asks verbal controls > th: typography asks verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > typography asks verbal read > th: typography asks verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
 `;
 
 exports[`the words of the node views, th > typography decided architecture controls > th: typography decided architecture controls 1`] = `
@@ -21969,6 +27627,64 @@ Inter
 ชุดตัวอักษรเหล่านี้ ไม่ได้เลือกตามบุคลิกของแบรนด์คุณ หากจะโยงบุคลิกเข้ากับแบบตัวอักษร ก็เป็นได้แค่การคาดเดา ไม่ใช่วิธีที่ผ่านการทดสอบ"
 `;
 
+exports[`the words of the node views, th > typography decided verbal controls > th: typography decided verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > typography decided verbal read > th: typography decided verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
+`;
+
 exports[`the words of the node views, th > typography provisional architecture controls > th: typography provisional architecture controls 1`] = `
 "โครงสร้างแบรนด์
 ยังไม่มีข้อมูล
@@ -22172,6 +27888,64 @@ Inter
 ชุดตัวอักษรเหล่านี้ ไม่ได้เลือกตามบุคลิกของแบรนด์คุณ หากจะโยงบุคลิกเข้ากับแบบตัวอักษร ก็เป็นได้แค่การคาดเดา ไม่ใช่วิธีที่ผ่านการทดสอบ"
 `;
 
+exports[`the words of the node views, th > typography provisional verbal controls > th: typography provisional verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > typography provisional verbal read > th: typography provisional verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
+`;
+
 exports[`the words of the node views, th > typography waits architecture controls > th: typography waits architecture controls 1`] = `
 "โครงสร้างแบรนด์
 ยังไม่มีข้อมูล
@@ -22337,6 +28111,64 @@ exports[`the words of the node views, th > typography waits typography read > th
 ยังไม่มีข้อมูล"
 `;
 
+exports[`the words of the node views, th > typography waits verbal controls > th: typography waits verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > typography waits verbal read > th: typography waits verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
+`;
+
 exports[`the words of the node views, th > waiting architecture controls > th: waiting architecture controls 1`] = `
 "โครงสร้างแบรนด์
 รอ จุดยืน ก่อน
@@ -22492,4 +28324,62 @@ exports[`the words of the node views, th > waiting typography read > th: waiting
 ยังไม่มีข้อมูล
 ตัวอักษรหัวเรื่อง
 ยังไม่มีข้อมูล"
+`;
+
+exports[`the words of the node views, th > waiting verbal controls > th: waiting verbal controls 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+เขียนเอง
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+เขียนเอง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+เขียนเอง
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร
+เขียนเอง"
+`;
+
+exports[`the words of the node views, th > waiting verbal read > th: waiting verbal read 1`] = `
+"ถ้อยคำของแบรนด์
+ยังไม่มีข้อมูล
+วิสัยทัศน์และพันธกิจ
+ถ้าธุรกิจนี้
+​
+ไปได้ไกลอย่างที่หวัง
+ชีวิตลูกค้า
+​
+จะดีขึ้นอย่างไร
+ค่านิยม
+เรื่องไหนที่คุณไม่ยอมเปลี่ยน
+ถึงจะขายได้น้อยลง
+น้ำเสียงและท่าที
+เวลาคุยกับลูกค้า
+แบรนด์ของคุณ
+​
+พูดแบบไหน
+สารหลัก
+ถ้าลูกค้าเล่าเรื่องคุณต่อได้
+​
+แค่สองสามเรื่อง
+อยากให้เล่า
+​
+เรื่องอะไร"
 `;

@@ -1,10 +1,37 @@
 "use client";
 
-import type { FoundationNode } from "@orivilo/intent-engine";
+import type { BusinessFieldLabelKey, FoundationNode } from "@orivilo/intent-engine";
 import { Panel } from "../components/index";
+import { useMessages } from "../i18n/LocaleProvider";
 import type { Messages } from "../i18n/messages/index";
-import { FIELD_NOTE } from "./business-text";
+import { FIELD_NOTE, labelOfKey } from "./business-text";
 import { Notice } from "./brand-report";
+
+/** The person's words a drafted item starts from, each under the label of the answer they stand in. */
+export function RestsOn({
+  quotes,
+}: {
+  quotes: readonly { text: string; labelKey: BusinessFieldLabelKey }[];
+}) {
+  const m = useMessages();
+  return (
+    <div className="mt-2 flex min-w-0 flex-col gap-1">
+      <p className={FIELD_NOTE}>{m.business.positioning.restsOn}</p>
+      <ul className="flex flex-col gap-2">
+        {quotes.map((quote, q) => (
+          <li key={q} className="flex min-w-0 flex-col">
+            <p className="whitespace-pre-wrap text-body-sm" data-quote="">
+              <q>
+                <bdi>{quote.text}</bdi>
+              </q>
+            </p>
+            <p className={FIELD_NOTE}>{labelOfKey(m, quote.labelKey)}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 /**
  * The pieces the foundation views share (ORV-291 design sections 4 and 5): the project id the client

@@ -233,13 +233,14 @@ describe.each(LOCALES)("row 9 and row 13, %s fixtures", (locale) => {
 });
 
 describe("the path (spec row 24)", () => {
-  it("lists the nine path nodes in fill order", () => {
+  it("lists the ten path nodes in fill order", () => {
     expect([...PATH_NODES]).toEqual([
       "positioning",
       "identity-frame",
       "architecture",
       "name",
       "core-idea",
+      "verbal",
       "logo-type",
       "logo-mark",
       "color",
@@ -267,11 +268,11 @@ describe.each(LOCALES)("pathStateOf, %s fixtures", (locale) => {
     expect(PATH_OF(id, locale)).not.toContain("next");
   });
 
-  it("N1: Positioning is next, the other eight wait", () => {
-    expect(PATH_OF("N1", locale)).toEqual(["next", ...Array<PathState>(8).fill("waiting")]);
+  it("N1: Positioning is next, the other nine wait", () => {
+    expect(PATH_OF("N1", locale)).toEqual(["next", ...Array<PathState>(9).fill("waiting")]);
   });
 
-  it("N4: Positioning done, Brand personality next, Brand architecture open, the other six wait", () => {
+  it("N4: Positioning done, Brand personality next, Brand architecture open, the other seven wait", () => {
     expect(PATH_OF("N4", locale)).toEqual([
       "done",
       "next",
@@ -282,20 +283,25 @@ describe.each(LOCALES)("pathStateOf, %s fixtures", (locale) => {
       "waiting",
       "waiting",
       "waiting",
+      "waiting",
     ]);
   });
 
-  it("D1: all nine are done", () => {
-    expect(PATH_OF("D1", locale)).toEqual(Array<PathState>(9).fill("done"));
+  // Nothing drafted: the path passes the words by and leaves them open (ORV-376 2.4).
+  it("D1: all but the words, never drafted, are done", () => {
+    const want = Array<PathState>(10).fill("done");
+    want[PATH_NODES.indexOf("verbal")] = "open";
+    expect(PATH_OF("D1", locale)).toEqual(want);
   });
 
-  it("D2: Core idea is skipped, the other eight are done", () => {
+  it("D2: Core idea is skipped, the words never drafted, the other eight are done", () => {
     expect(PATH_OF("D2", locale)).toEqual([
       "done",
       "done",
       "done",
       "done",
       "skipped",
+      "open",
       "done",
       "done",
       "done",
@@ -333,7 +339,7 @@ describe("path-end-1, the settled states", () => {
   it("settles a foundation node by the engine's DONE_STATES and no other state", () => {
     expect([...DONE_STATES]).toEqual(["agreed", "given", "derived", "partly", "picked"]);
     const view = nextStepView("D1", "en");
-    // The brand words are not on the path yet (ORV-376 U1).
+    // The brand words were never drafted here, and the path passes them by.
     for (const node of view.foundation.filter((n) => n.id !== "verbal")) {
       expect((DONE_STATES as readonly string[]).includes(node.state)).toBe(true);
     }
@@ -759,10 +765,34 @@ describe("outOfDateOf: the settled steps an earlier change left behind (ORV-368 
   it.each([
     ["settled", []],
     ["logoStale", ["logo-mark"]],
-    ["repicked", ["identity-frame", "core-idea", "logo-mark"]],
+    ["repicked", ["identity-frame", "core-idea", "verbal", "logo-mark"]],
   ] as const)("%s: %o", (moment, nodes) => {
     const view = runFixture("th", moment);
+    // Also with the words out of date behind an earlier step: the line of those steps leads.
     expect(nextStepOf(view, { drafts: true }).kind).toBe("done");
     expect(outOfDateOf(view)).toEqual(nodes);
   });
+
+  it("names the words to check once they are the first step out of date (ORV-376 2.4)", () => {
+    const view = runFixture("th", "repicked");
+    const settled = {
+      ...view,
+      foundation: view.foundation.map((n) =>
+        n.id === "identity-frame" || n.id === "core-idea"
+          ? { ...n, standing: { ...n.standing, is: "person" as const } }
+          : n,
+      ),
+    };
+    expect(nextStepOf(settled)).toMatchObject({ state: "N15", node: "verbal" });
+  });
+
+  it.each(["brand", "done"] as const)(
+    "%s: names the drafted words, and passes them by while nothing is drafted",
+    (moment) => {
+      const view = runFixture("th", moment);
+      const words = view.foundation.find((n) => n.id === "verbal");
+      expect(pathStateOf(view, nextStepOf(view), "verbal")).not.toBe("stopped");
+      expect(words?.standing.is === "none" || words?.standing.is === "draft").toBe(true);
+    },
+  );
 });

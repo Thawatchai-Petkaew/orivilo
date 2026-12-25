@@ -1374,6 +1374,7 @@ const ACTION_WORDS: Record<Extract<NextStateId, `N${number}`>, { en: string; th:
     en: "Which scripts will your brand write in?",
     th: messagesFor("th").business.question.scripts,
   },
+  N15: { en: "Check the drafted words", th: "ตรวจถ้อยคำที่ร่างไว้" },
 };
 
 describe.each(LOCALES)("next step words, %s", (locale) => {
@@ -1524,7 +1525,7 @@ describe.each(LOCALES)("railWord, %s (spec row 24)", (locale) => {
     const view = nextStepView("N4", locale);
     const step = nextStepOf(view);
     expect(PATH_NODES.map((node) => railWord(m, pathStateOf(view, step, node)))).toEqual(
-      (["done", "next", "open", ...Array(6).fill("waiting")] as PathState[]).map(
+      (["done", "next", "open", ...Array(7).fill("waiting")] as PathState[]).map(
         (s) => WORDS[s][locale],
       ),
     );

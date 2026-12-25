@@ -36,13 +36,12 @@ import {
   FIELD_NOTE,
   fieldLabel,
   fromModelNote,
-  labelOfKey,
   nodeStateLine,
   nodeTitle,
   questionText,
   readingQuotes,
 } from "./business-text";
-import { FIELD_GRID, FIELD_WIDE, focusArrived } from "./foundation-parts";
+import { FIELD_GRID, FIELD_WIDE, focusArrived, RestsOn } from "./foundation-parts";
 
 /**
  * One business node as a reading surface (ORV-281 design section 5, row D1): its state as a line
@@ -511,21 +510,7 @@ function PositioningSection({
                       <p className={FIELD_NOTE}>
                         {fill(m.business.positioning.draftedBy, { model: options.modelId })}
                       </p>
-                      <div className="mt-2 flex min-w-0 flex-col gap-1">
-                        <p className={FIELD_NOTE}>{m.business.positioning.restsOn}</p>
-                        <ul className="flex flex-col gap-2">
-                          {item.quotes.map((quote, q) => (
-                            <li key={q} className="flex min-w-0 flex-col">
-                              <p className="whitespace-pre-wrap text-body-sm" data-quote="">
-                                <q>
-                                  <bdi>{quote.text}</bdi>
-                                </q>
-                              </p>
-                              <p className={FIELD_NOTE}>{labelOfKey(m, quote.labelKey)}</p>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
+                      <RestsOn quotes={item.quotes} />
                       {open ? (
                         <div className="mt-3">{agreeAndCancel}</div>
                       ) : controls !== undefined && editing === null && offers("pick") ? (

@@ -758,6 +758,7 @@ const ACTION_TEXT: Record<NextActionKey | DraftActionKey, (m: Messages) => strin
   "business.logoMark.drawAgain": (m) => m.business.logoMark.drawAgain,
   "business.color.give": (m) => m.business.color.give,
   "business.question.scripts": (m) => m.business.question.scripts,
+  "business.next.checkWords": (m) => m.business.next.checkWords,
 };
 
 /** The words of the action a step names: the button label, or the question the step asks. */

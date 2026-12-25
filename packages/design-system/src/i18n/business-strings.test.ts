@@ -197,8 +197,22 @@ const SPEC_KEYS = [
   "business.name.notScreened",
   // ORV-291 PR 3 (ORV-296): the core idea.
   "business.node.coreIdea",
-  // ORV-376: the node of the brand words; its card's words come with the card.
+  // ORV-376: the node of the brand words, its card, step and path (design section 6).
   "business.node.verbal",
+  "business.next.checkWords",
+  "business.panel.draftFirst",
+  ...[
+    ...["vision", "mission", "sampleOf", "noDraft", "more", "checked", "asks", "failed"],
+    ...["use", "edit", "keep", "save", "required", "hide", "aiDraft", "newDraft"],
+    ...["newDraftLine", "couldNot", "notTold", "samples", "hello", "offer", "doubt", "mistake"],
+    ...["sounds", "avoid", "valueN", "messageN", "valueLine", "addValue", "addMessage"],
+    ...["countValues", "countMessages", "up", "drop"],
+  ].map((key) => `business.verbal.${key}`),
+  ...["vision", "values", "voice", "messages"].map((key) => `business.book.page.${key}`),
+  ...["vision", "mission", "values", "voice", "messages"].map((key) => `business.book.ask.${key}`),
+  "business.book.values.lead",
+  "business.book.messages.lead",
+  "business.book.drafted",
   "business.question.remember",
   "business.field.remember",
   "business.field.coreIdea",

@@ -16,7 +16,6 @@ import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
 import { nextPlaneLines, nodeTitle } from "./business-text";
 import { Phrases } from "./color-view";
-import { isOnBoard } from "./business-graph";
 import { type DraftedNextStep, outOfDateOf, type PathNodeId } from "./next-step";
 import {
   draftedFor,
@@ -82,8 +81,7 @@ export function runLineOf(
     );
   const asked = run.asked;
   if (asked !== null && run.state !== "on") {
-    // A node with no card yet (`isOnBoard`) is never the one the line offers to open.
-    const fills = RUN_STEPS[asked].fills.filter(isOnBoard) as readonly PathNodeId[];
+    const fills = RUN_STEPS[asked].fills as readonly PathNodeId[];
     const node =
       fills.find((id) => draftedFor(view, id)) ??
       fills.find((id) => standingOf(view, id)?.is !== "person") ??

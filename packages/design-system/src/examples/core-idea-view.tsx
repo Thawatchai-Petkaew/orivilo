@@ -12,7 +12,7 @@ import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { Badge, Button, Card, Field, Panel, Row, RowList, Textarea } from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
-import { draftedLine, FIELD_NOTE, labelOfKey, nodeTitle } from "./business-text";
+import { draftedLine, FIELD_NOTE, nodeTitle } from "./business-text";
 import { Phrases } from "./color-view";
 import {
   AnswerField,
@@ -22,6 +22,7 @@ import {
   FIELD_WIDE,
   focusArrived,
   NO_PROJECT,
+  RestsOn,
   savedAnswerOf,
   untabbed,
 } from "./foundation-parts";
@@ -467,21 +468,7 @@ export function CoreIdeaView({
                         <p className={FIELD_NOTE} data-drafted-by="">
                           {m.business.draft.by}
                         </p>
-                        <div className="mt-2 flex min-w-0 flex-col gap-1">
-                          <p className={FIELD_NOTE}>{m.business.positioning.restsOn}</p>
-                          <ul className="flex flex-col gap-2">
-                            {item.quotes.map((quote, q) => (
-                              <li key={q} className="flex min-w-0 flex-col">
-                                <p className="whitespace-pre-wrap text-body-sm" data-quote="">
-                                  <q>
-                                    <bdi>{quote.text}</bdi>
-                                  </q>
-                                </p>
-                                <p className={FIELD_NOTE}>{labelOfKey(m, quote.labelKey)}</p>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
+                        <RestsOn quotes={item.quotes} />
                         {open && controls !== undefined ? (
                           <div className="mt-3">{saveAndCancel}</div>
                         ) : controls !== undefined && editing === null && offers("pick") ? (

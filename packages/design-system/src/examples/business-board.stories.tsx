@@ -65,7 +65,7 @@ import {
   foundationProject,
   BRAND_DRAFTS,
 } from "./business-fixtures";
-import { BUSINESS_POSITIONS, BUSINESS_STAGES, isOnBoard, NODE_BOXES } from "./business-graph";
+import { BUSINESS_POSITIONS, BUSINESS_STAGES, NODE_BOXES } from "./business-graph";
 import { FLOATING } from "./stage-lines";
 import { frameIdsOf, nextStepOf } from "./next-step";
 import { GLIDE_AFTER_MS } from "./run-frame";
@@ -177,8 +177,7 @@ export const nodeEl = (root: ParentNode, id: string) =>
 /** Every card of the board, in fill order: the business nodes, then the foundation nodes (ORV-291). */
 const BOARD_NODES: readonly (BusinessNodeId | FoundationNodeId)[] = [
   ...BUSINESS_NODES,
-  // The brand words have no card yet (ORV-376 U1).
-  ...FOUNDATION_NODES.filter(isOnBoard),
+  ...FOUNDATION_NODES,
 ];
 
 const nodeNamed = (m: Messages, id: BusinessNodeId | FoundationNodeId) =>
@@ -196,8 +195,8 @@ export const viewNode = (view: BusinessView, id: BusinessNodeId) =>
 /** React Flow keeps a node hidden until it is measured and draws edges after: wait for all of it. */
 export async function boardReady(root: HTMLElement) {
   await waitFor(() => {
-    expect(root.querySelectorAll(".react-flow__node")).toHaveLength(13);
-    expect(root.querySelectorAll(".react-flow__edge")).toHaveLength(20);
+    expect(root.querySelectorAll(".react-flow__node")).toHaveLength(14);
+    expect(root.querySelectorAll(".react-flow__edge")).toHaveLength(22);
     for (const n of root.querySelectorAll<HTMLElement>(".react-flow__node")) {
       expect(n.style.visibility).not.toBe("hidden");
     }
@@ -489,6 +488,9 @@ const W2 = [
   "architecture>name",
   "positioning>core-idea",
   "identity-frame>core-idea",
+  // ORV-376: the brand words read Brand personality and Core idea.
+  "identity-frame>verbal",
+  "core-idea>verbal",
   // ORV-298 PR 3: Logo type reads Brand architecture and Name (spec row 35).
   "architecture>logo-type",
   "name>logo-type",
@@ -502,7 +504,7 @@ const W2 = [
   "identity-frame>typography",
 ];
 
-/** The header, the thirteen nodes at rest, the twenty edges and the dock (spec row 22). */
+/** The header, the fourteen nodes at rest, the twenty-two edges and the dock (spec row 22). */
 async function expectBoard(
   canvasElement: HTMLElement,
   m: Messages,
@@ -3589,13 +3591,14 @@ export const FitD1EnglishDark: Story = fitStory("D1", "en", "dark");
 
 // ----- the path rail (row 24) -----
 
-/** The nine path nodes in the order of `path-end-1`'s table, typed here. */
+/** The ten path nodes in the order of `path-end-1`'s table, typed here. */
 const RAIL_NODES = [
   "positioning",
   "identity-frame",
   "architecture",
   "name",
   "core-idea",
+  "verbal",
   "logo-type",
   "logo-mark",
   "color",
@@ -3618,7 +3621,7 @@ async function railPlay(root: HTMLElement, m: Messages, id: RailStateId) {
   await atWindow(1440, 900, async () => {
     await boardReady(root);
     const list = root.querySelector("[data-board-list]") as HTMLElement;
-    // The nine steps in path order; the four told rows of the first part stand before them.
+    // The ten steps in path order; the four told rows of the first part stand before them.
     const rows = [...list.querySelectorAll<HTMLElement>(".ds-row[data-path-state]")];
     await expect(
       rows.map((row) => textOf(row.querySelector(".ds-row__main") as HTMLElement)),
@@ -3678,7 +3681,7 @@ async function railPlay(root: HTMLElement, m: Messages, id: RailStateId) {
     for (const row of rows) {
       await expect(row.querySelector(".ds-row__lead svg")).toHaveAttribute("aria-hidden", "true");
     }
-    await expect(list.querySelectorAll("[data-path-node]")).toHaveLength(13);
+    await expect(list.querySelectorAll("[data-path-node]")).toHaveLength(14);
   });
   await atWindow(360, 740, async () => {
     await expect(root.querySelector("[data-board-list]")).toBeNull();
@@ -3934,7 +3937,7 @@ const STAGES = [
   { id: "told", nodes: ["situation", "competitive-frame", "business-core", "audience"] },
   {
     id: "strategy",
-    nodes: ["positioning", "identity-frame", "architecture", "core-idea", "name"],
+    nodes: ["positioning", "identity-frame", "architecture", "core-idea", "name", "verbal"],
   },
   { id: "identity", nodes: ["color", "typography", "logo-type", "logo-mark"] },
 ] as const;
@@ -4143,7 +4146,7 @@ async function expectPointerInView(dialog: HTMLElement) {
 }
 
 /**
- * ORV-367 design 3, N4: the steps of the thirteen nodes. Twelve carry one control at the foot, "Next
+ * ORV-367 design 3, N4: the steps of the fourteen nodes. Thirteen carry one control at the foot, "Next
  * step: Brand personality"; the named node's own step carries none, its action is in the body. The
  * control is primary only under a done step.
  */
@@ -4173,18 +4176,19 @@ async function pointerNPlay(root: HTMLElement, m: Messages) {
     }
     await closeViewer(root, id);
   }
-  await expect(shown).toBe(12);
+  await expect(shown).toBe(13);
 }
 const pointerNStory = (locale: Locale) =>
   nextStory("N4", locale, (root, m) => atBothSizes(() => pointerNPlay(root, m)));
 export const PointerN4: Story = pointerNStory("th");
 export const PointerN4English: Story = pointerNStory("en");
 
-/** D1 and X1: in every one of the thirteen steps the foot is the guidebook link, and no button. */
+/** D1 and X1: in every one of the fourteen steps the foot is the guidebook link, and no button. */
 async function pointerDPlay(root: HTMLElement, m: Messages, state: "D1" | "X1") {
   await boardReady(root);
-  // The four business nodes before Positioning are outside the path, so never done.
-  const outside = ["situation", "business-core", "audience", "competitive-frame"];
+  // The four business nodes before Positioning are outside the path, so never done; the brand
+  // words were never drafted here, so their step is not done either.
+  const outside = ["situation", "business-core", "audience", "competitive-frame", "verbal"];
   for (const id of BOARD_NODES) {
     await userEvent.click(nodeEl(root, id));
     const dialog = await dialogNamed(nodeTitle(m, id));

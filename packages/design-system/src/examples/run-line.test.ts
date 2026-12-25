@@ -89,12 +89,11 @@ describe("runLineOf: which state of the table the run is in", () => {
     const asked = { ...view, run: { ...run, asked: "logo" as const } };
     expect(runLineOf(asked, step, free)).toMatchObject({ kind: "asked", node: "logo-mark" });
   });
-  // ORV-376 U1: the words have no card, so the line never offers to open them.
-  it("says no node is asked for while the words the person asked for are made", () => {
+  it("offers to open the words the person asked for", () => {
     const { view, step } = at("done");
     if (view.run === undefined) throw new Error("no run");
     const words: typeof view = { ...view, run: { ...view.run, asked: "verbal" } };
-    expect(runLineOf(words, step, free)?.kind).toBe("done");
+    expect(runLineOf(words, step, free)).toMatchObject({ kind: "asked", node: "verbal" });
   });
 });
 
