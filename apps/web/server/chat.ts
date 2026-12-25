@@ -86,8 +86,9 @@ export function streamChatAnswer({
   send(startLine());
 
   async function read(): Promise<void> {
-    // Before the call, a reader who has left costs nothing. After it has begun, the answer is read
-    // to its end.
+    // Before the call, a reader who has left costs nothing, where the server is told that they left:
+    // Vercel tells a function only when it opts in, and this one does not (ORV-369 tech notes
+    // section 7). After the call has begun, the answer is read to its end.
     if (requestSignal.aborted) {
       logStep({
         step: "chat",

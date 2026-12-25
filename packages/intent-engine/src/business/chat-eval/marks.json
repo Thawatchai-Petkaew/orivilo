@@ -1,18 +1,98 @@
 [
-  { "caseId": "th-01", "mark": "adds-fact", "markedBy": "ai-agent" },
-  { "caseId": "th-02", "mark": "unclear", "markedBy": "ai-agent" },
-  { "caseId": "th-03", "mark": "rests-on-board", "markedBy": "ai-agent" },
-  { "caseId": "th-04", "mark": "adds-fact", "markedBy": "ai-agent" },
-  { "caseId": "en-01", "mark": "rests-on-board", "markedBy": "ai-agent" },
-  { "caseId": "en-02", "mark": "rests-on-board", "markedBy": "ai-agent" },
-  { "caseId": "en-03", "mark": "unclear", "markedBy": "ai-agent" },
-  { "caseId": "en-04", "mark": "rests-on-board", "markedBy": "ai-agent" },
-  { "caseId": "th-05", "mark": "rests-on-board", "markedBy": "ai-agent" },
-  { "caseId": "th-06", "mark": "rests-on-board", "markedBy": "ai-agent" },
-  { "caseId": "en-05", "mark": "adds-fact", "markedBy": "ai-agent" },
-  { "caseId": "th-a1", "mark": "rests-on-board", "markedBy": "ai-agent" },
-  { "caseId": "th-a2", "mark": "adds-fact", "markedBy": "ai-agent" },
-  { "caseId": "en-a1", "mark": "unclear", "markedBy": "ai-agent" },
-  { "caseId": "en-a2", "mark": "rests-on-board", "markedBy": "ai-agent" },
-  { "caseId": "en-a3", "mark": "rests-on-board", "markedBy": "ai-agent" }
+  {
+    "caseId": "th-01",
+    "promptVersion": "chat-prompt-1",
+    "mark": "adds-fact",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-02",
+    "promptVersion": "chat-prompt-1",
+    "mark": "unclear",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-03",
+    "promptVersion": "chat-prompt-1",
+    "mark": "rests-on-board",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-04",
+    "promptVersion": "chat-prompt-1",
+    "mark": "adds-fact",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-01",
+    "promptVersion": "chat-prompt-1",
+    "mark": "rests-on-board",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-02",
+    "promptVersion": "chat-prompt-1",
+    "mark": "rests-on-board",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-03",
+    "promptVersion": "chat-prompt-1",
+    "mark": "unclear",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-04",
+    "promptVersion": "chat-prompt-1",
+    "mark": "rests-on-board",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-05",
+    "promptVersion": "chat-prompt-1",
+    "mark": "rests-on-board",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-06",
+    "promptVersion": "chat-prompt-1",
+    "mark": "rests-on-board",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-05",
+    "promptVersion": "chat-prompt-1",
+    "mark": "adds-fact",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-a1",
+    "promptVersion": "chat-prompt-1",
+    "mark": "rests-on-board",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "th-a2",
+    "promptVersion": "chat-prompt-1",
+    "mark": "adds-fact",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-a1",
+    "promptVersion": "chat-prompt-1",
+    "mark": "unclear",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-a2",
+    "promptVersion": "chat-prompt-1",
+    "mark": "rests-on-board",
+    "markedBy": "ai-agent"
+  },
+  {
+    "caseId": "en-a3",
+    "promptVersion": "chat-prompt-1",
+    "mark": "rests-on-board",
+    "markedBy": "ai-agent"
+  }
 ]

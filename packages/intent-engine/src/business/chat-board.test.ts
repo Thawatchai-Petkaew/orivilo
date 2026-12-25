@@ -364,7 +364,7 @@ describe("the bound", () => {
   it("drops control characters and half letters, which would grow in JSON", () => {
     const dirty = `a\u0001\u0007\u007f\tb\ud800c\udc00d\ne 😀`;
     const board = boardOf(fx.project("open", [], { idea: dirty }));
-    expect(node(board, "business-core").values.offer).toBe("abcd\ne 😀");
+    expect(node(board, "business-core").values.offer).toBe("a bcd\ne 😀");
   });
 
   it("does not split a letter when it cuts", () => {

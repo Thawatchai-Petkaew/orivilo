@@ -39,10 +39,12 @@ const AI_READING_MAX = 300;
 const CUT_MAX = 500;
 
 /**
- * Control characters but a line break, and halves of a letter, are dropped: each takes six characters
- * in JSON, past what the bound allows for.
+ * A tab becomes a space, so that cells pasted from a sheet stay apart. Other control characters but a
+ * line break, and halves of a letter, are dropped: each takes six characters in JSON, past what the
+ * bound allows for.
  */
-export const cleanText = (s: string) => s.replace(/(?![\n\r])[\p{Cc}\p{Cs}]/gu, "");
+export const cleanText = (s: string) =>
+  s.replaceAll("\t", " ").replace(/(?![\n\r])[\p{Cc}\p{Cs}]/gu, "");
 
 type Raw = Record<string, ChatBoardValue | null | undefined>;
 

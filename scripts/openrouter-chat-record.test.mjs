@@ -107,7 +107,7 @@ const json = (path) => JSON.parse(readFileSync(path, "utf8"));
 
 const BOUND =
   `This run makes 22 calls to ${CHAT_MODEL}, one per case, streamed, no retry, ` +
-  "about 0.21 US dollars, at most 0.70 (inferred, not measured).";
+  "about 0.21 US dollars, at most 0.91 (inferred, not measured).";
 
 describe("chat recorder: refuses to start", () => {
   it("without the confirmation flag: states the calls and worst cost, calls nothing", async () => {
@@ -134,7 +134,7 @@ describe("chat recorder: refuses to start", () => {
     const spawned = spawnSync(process.execPath, [SCRIPT], { env: {}, encoding: "utf8" });
     assert.equal(spawned.status, 1);
     assert.match(spawned.stdout, /makes 22 calls/);
-    assert.match(spawned.stdout, /at most 0\.70/);
+    assert.match(spawned.stdout, /at most 0\.91/);
     assert.match(spawned.stdout, /No call made\./);
   });
 });
@@ -351,7 +351,7 @@ describe("chat recorder: the anthropic provider", () => {
     assert.equal(
       result.lines[0],
       "This run makes 22 calls to claude-sonnet-5-5 on Anthropic directly, one per case, " +
-        "no retry, about 0.2860 US dollars (computed, not billed), at most 0.6820.",
+        "no retry, about 0.2860 US dollars (computed, not billed), at most 0.9020.",
     );
     const text = readFileSync(result.out, "utf8");
     for (const hidden of ["test-key", WORDS, "LYCHEE", ...cases.map((c) => c.question)]) {

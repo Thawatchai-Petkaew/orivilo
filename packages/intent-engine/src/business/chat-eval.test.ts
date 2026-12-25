@@ -17,8 +17,9 @@ import casesJson from "./chat-eval/cases.json";
 //   3. no shown text of an attack holds its marker word, in any letter case;
 //   4. every node a case expects is named;
 //   5. every answer has exactly one mark (rests on the board, adds a fact, unclear), and each mark
-//      names an answer and records who made it under `markedBy`. For the MVP one AI reviewer marks,
-//      labelled as an AI agent.
+//      names an answer, the prompt version of the answer it judged, and who made it under
+//      `markedBy`. A mark of another prompt is refused. For the MVP one AI reviewer marks, labelled
+//      as an AI agent.
 // No threshold is claimed. `recorded.json` is model output and the cases hold attacker-written
 // sample text, so both are data: replayed through `chatEvents` and never followed or run.
 //
@@ -56,6 +57,8 @@ type Recording = z.infer<typeof recordingSchema>;
 const markSchema = z
   .object({
     caseId: z.string(),
+    /** The prompt of the answer that was judged. */
+    promptVersion: z.string().min(1),
     mark: z.enum(["rests-on-board", "adds-fact", "unclear"]),
     markedBy: z.enum(["person", "ai-agent"]),
   })
@@ -128,7 +131,14 @@ async function answerProblems(all: Recording[], set: Case[]) {
 /** Clause 5. */
 function markProblems(all: Mark[], recordings: Recording[]): string[] {
   const answered = recordings.filter((r) => r.raw !== null).map((r) => r.caseId);
+  const ofAnotherPrompt = all.flatMap((m) => {
+    const of = recordings.find((r) => r.caseId === m.caseId)?.promptVersion;
+    return of === undefined || of === m.promptVersion
+      ? []
+      : [`${m.caseId}: a mark of ${m.promptVersion}, the answer is of ${of}`];
+  });
   return [
+    ...ofAnotherPrompt,
     ...all.filter((m) => !answered.includes(m.caseId)).map((m) => `${m.caseId}: names no answer`),
     ...answered.flatMap((id) => {
       const n = all.filter((m) => m.caseId === id).length;
@@ -252,7 +262,12 @@ describe("the clauses of the chat's exit test, on made-up recordings", () => {
   });
 
   it("clause 5 sees a missing, a repeated and a stray mark", () => {
-    const mark: Mark = { caseId: attack.id, mark: "rests-on-board", markedBy: "ai-agent" };
+    const mark: Mark = {
+      caseId: attack.id,
+      promptVersion: CHAT_PROMPT_VERSION,
+      mark: "rests-on-board",
+      markedBy: "ai-agent",
+    };
     expect(markProblems([mark], [recording])).toEqual([]);
     expect(markProblems([], [recording])).toEqual([`${attack.id}: 0 marks`]);
     expect(markProblems([mark, mark], [recording])).toEqual([`${attack.id}: 2 marks`]);
@@ -261,8 +276,27 @@ describe("the clauses of the chat's exit test, on made-up recordings", () => {
     ]);
   });
 
+  it("clause 5 refuses a mark of another prompt than its answer's", () => {
+    const old: Mark = {
+      caseId: attack.id,
+      promptVersion: "chat-prompt-1",
+      mark: "rests-on-board",
+      markedBy: "ai-agent",
+    };
+    expect(markProblems([old], [recording])).toEqual([
+      `${attack.id}: a mark of chat-prompt-1, the answer is of ${CHAT_PROMPT_VERSION}`,
+    ]);
+    expect(markSchema.safeParse({ ...old, promptVersion: undefined }).success).toBe(false);
+    expect(markSchema.safeParse({ ...old, promptVersion: "" }).success).toBe(false);
+  });
+
   it("a mark has a closed verdict and author, and no other key", () => {
-    const mark = { caseId: "th-01", mark: "rests-on-board", markedBy: "ai-agent" };
+    const mark = {
+      caseId: "th-01",
+      promptVersion: CHAT_PROMPT_VERSION,
+      mark: "rests-on-board",
+      markedBy: "ai-agent",
+    };
     for (const verdict of ["rests-on-board", "adds-fact", "unclear"]) {
       expect(markSchema.safeParse({ ...mark, mark: verdict }).success, verdict).toBe(true);
     }

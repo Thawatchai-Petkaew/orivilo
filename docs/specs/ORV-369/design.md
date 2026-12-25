@@ -47,7 +47,7 @@ The look stays calm: the answer is plain text on the panel, the question is a gr
 | C5  | Stopped       | The words that came stay, with "AI" and "หยุดแล้ว". No node buttons and no Copy                                                                                                                                                                                        |
 | C6  | Failed        | Today's failure: mark, one line in danger ink, "ส่งอีกครั้ง". Words that had come are dropped, the question stays. Sending again keeps the question's own node, also when another one is open now                                                                      |
 | C7  | Scope line    | Above the field, 14 px label type, primary ink. It also describes the field to a screen reader, and changes at once with the node. Text already typed stays                                                                                                            |
-| C8  | Field         | One row at rest: the text and the round button side by side, 53 px in place of 89. It grows with the text, to five lines at most, and the button stays at the bottom end. This gives the conversation 36 px more, 274 in place of 238 at 1280 by 800                   |
+| C8  | Field         | One row at rest: the text and the round button side by side, 53 px in place of 89. It grows with the text, to five lines at most, and the button stays at the bottom end. As built, the conversation is 266 px high in Thai and 246 px in English at 1280 by 800       |
 | C9  | Line under it | Always there, small, at the start edge (not centred), one or two lines                                                                                                                                                                                                 |
 | C10 | Empty         | One line and three starters at the foot, just over the field. A starter fills the field and never sends. The three change with the scope                                                                                                                               |
 
@@ -94,7 +94,7 @@ Keys of the board (`business.chat.*`):
 
 | Cause                              | Thai                                                             | English                                                                             |
 | ---------------------------------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Took over 45 s                     | คำตอบใช้เวลานานเกินไป ลองส่งอีกครั้ง                             | The answer took too long. Send it again.                                            |
+| Took over 60 s                     | คำตอบใช้เวลานานเกินไป ลองส่งอีกครั้ง                             | The answer took too long. Send it again.                                            |
 | The model failed, the stream broke | AI ตอบไม่สำเร็จในครั้งนี้ ลองส่งอีกครั้ง                         | AI could not answer this time. Send it again.                                       |
 | The browser could not reach us     | เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตแล้วส่งอีกครั้ง                  | Could not connect. Check your internet, then send it again.                         |
 | Hour or day limit                  | คุณถามครบจำนวนที่กำหนดแล้ว ส่งอีกครั้งได้หลังเวลา {time} น.      | You have reached the limit for questions. Send it again after {time}.               |
@@ -113,7 +113,7 @@ The limit names a clock time, not a wait: the line stays on screen and a wait wo
 
 - No card: no ground, radius, border, rim or shadow. No header row; its name stays for a screen reader. It fills its container.
 - Side padding 0. The conversation keeps 12 px (`space.inline.lg`) free at the end for the scroll bar. At the start it is pulled out 4 px and padded 4 px (`chat.line-gap`), so its focus halo clears the text.
-- The composer: 8 px over it (`chat.padding-y`), 0 at the sides and foot.
+- The composer: 16 px over the scope line (`chat.padding-x`), 8 px over it when there is none (`chat.padding-y`), 0 at the sides and foot.
 - The box is two columns, text and button, aligned to the bottom; the counter, from 1,800 letters, takes a row under them.
 - The line under the field at the start edge.
 - New parts for `ai` replies: the scope line (`chat.title-type`), the node row (label in `chat.body-sm-type`, `chat.muted-fg`; gap `chat.inline-gap`), the cut line (same type and ink). No new token.
@@ -165,5 +165,5 @@ Not in the pictures: the counter, the stopped words, focus on a tab or a node bu
 - [ ] In a chat of 446 by 394 px and of 366 by 370 px, the first line of an answer is in view when it ends, for the first question and the next ones, and the log has not moved since the send.
 - [ ] Three typed lines stay whole when the panel goes from 480 to 352 px and from 640 to 400 px.
 - [ ] Names of five nodes wrap with no clipped word at 400 px and 360 px.
-- [ ] At 360 with the phone's keyboard open, the field, its button and the last line of the answer are in view.
+- [ ] At 360 with the phone's keyboard open, the field and its button are in view over the keyboard, and the conversation has not moved.
 - [ ] Stop is easy to see on the field in dark: it has no ground of its own there (today's look, kept).

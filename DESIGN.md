@@ -1,4 +1,4 @@
-# DESIGN.md: ORIVILO (agent-readable, v1.84)
+# DESIGN.md: ORIVILO (agent-readable, v1.85)
 
 Read this before any UI work: a Studio screen, a shared component, a story, a recipe, a preview, or a review of generated output. It is the design contract the `frontend-design` skill critiques against and the **design gate** (§11) that blocks G3. Rules that enforce it live in `.claude/rules/design-system.md`; the component registry lives in `packages/design-system/catalog/`.
 

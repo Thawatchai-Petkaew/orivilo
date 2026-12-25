@@ -35,7 +35,7 @@ describe("the job", () => {
   it("is the chat job's pinned model, with its bounds", () => {
     expect([CHAT_JOB, CHAT_PROMPT_VERSION]).toEqual(["chat", "chat-prompt-2"]);
     expect(CHAT_MODEL).toBe(AI_MODELS.chat);
-    expect([CHAT_MAX_TOKENS, CHAT_TIMEOUT_MS]).toEqual([1_500, 45_000]);
+    expect([CHAT_MAX_TOKENS, CHAT_TIMEOUT_MS]).toEqual([2_500, 60_000]);
   });
 });
 
@@ -95,8 +95,22 @@ describe("the input", () => {
       }),
     );
     // A whole pair is a letter and stays; a line break stays.
-    expect(parsed.question).toBe("ab\nc\u{1F600} \u{10000}x");
+    // A tab stays apart from the next word, as one space (ORV-385 row 8).
+    expect(parsed.question).toBe("a b\nc\u{1F600}  \u{10000}x");
     expect(parsed.earlier).toEqual([exchange("q?", "an\nswer")]);
+  });
+
+  // ORV-385 row 8: cells pasted from a sheet have tabs between them.
+  it("gives a tab to the model as a space, in the question and in an earlier exchange", () => {
+    const parsed = chatInputSchema.parse(
+      input({
+        question: "Which price fits us?\nLatte\t65\t70\r\nAmericano\t55\t60",
+        earlier: [exchange("Mocha\t75", "Latte\t\t80")],
+      }),
+    );
+    expect(parsed.question).toBe("Which price fits us?\nLatte 65 70\r\nAmericano 55 60");
+    expect(parsed.earlier).toEqual([exchange("Mocha 75", "Latte  80")]);
+    expect(chatRequestOf([], parsed).user).not.toContain("\\t");
   });
 
   it("measures the cleaned text, so the bounds hold what is sent", () => {
@@ -365,7 +379,7 @@ describe("untrusted input", () => {
       "system",
       "user",
     ]);
-    expect(body.max_tokens).toBe(1_500);
+    expect(body.max_tokens).toBe(2_500);
   });
 });
 

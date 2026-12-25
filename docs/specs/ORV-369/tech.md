@@ -15,18 +15,18 @@ The owner asked for chat about each node and about the whole brand (ORV-360 comm
 
 ## 1. Decisions in short
 
-| #   | Point              | Choice                                                                                                                                                                    |
-| --- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| C1  | Transport          | A route handler, `POST /api/chat`, that streams one JSON object per line. Not a server action (section 2)                                                                 |
-| C2  | Stop               | The browser stops at once. The server reads the model's answer to its end, so the charge is known and counted (section 2)                                                 |
-| C3  | Context            | The browser sends ids and words only. The server reads the board from the database and sends all 13 nodes in both scopes, at most 24,000 characters (section 3)           |
-| C4  | Node names         | The model writes a marker, `[[core-idea]]`. Code accepts only ids from a closed list. A name typed as plain text is never a link (section 4)                              |
-| C5  | Conversation       | The last 6 finished exchanges, at most 12,000 characters, held by the page and sent back as data (section 3)                                                              |
-| C6  | Instructions, data | One fixed system prompt. Board, scope, earlier exchanges and question go in one JSON user message. No tool, no write (section 5)                                          |
-| C7  | Limits             | `chat`: 30 an hour and 100 a day per person, 1,500 output tokens, 45 s, the one spend cap. About 1.3 US cents a turn and about 10 at the worst, both inferred (section 7) |
-| C8  | Evaluation         | 16 cases. Trials may run on the Anthropic credit; the committed set comes from OpenRouter (section 8)                                                                     |
-| C9  | `CanvasChat`       | Gains the basis `ai`, a `panel` variant, a scope line, node buttons and a reason for a failure. Its state, stop, retry and copy stay (section 9)                          |
-| C10 | Order              | Server PR first, after the server PR of ORV-362. Screen PR after the panel of ORV-367 (section 10)                                                                        |
+| #   | Point              | Choice                                                                                                                                                                                      |
+| --- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| C1  | Transport          | A route handler, `POST /api/chat`, that streams one JSON object per line. Not a server action (section 2)                                                                                   |
+| C2  | Stop               | The browser stops at once. The server reads the model's answer to its end, so the charge is known and counted (section 2)                                                                   |
+| C3  | Context            | The browser sends ids and words only. The server reads the board from the database and sends all 13 nodes in both scopes, at most 24,000 characters (section 3)                             |
+| C4  | Node names         | The model writes a marker, `[[core-idea]]`. Code accepts only ids from a closed list. A name typed as plain text is never a link (section 4)                                                |
+| C5  | Conversation       | The last 6 finished exchanges, at most 12,000 characters, held by the page and sent back as data (section 3)                                                                                |
+| C6  | Instructions, data | One fixed system prompt. Board, scope, earlier exchanges and question go in one JSON user message. No tool, no write (section 5)                                                            |
+| C7  | Limits             | `chat`: 10 in 10 minutes, 30 an hour and 100 a day per person, 2,500 output tokens, 60 s, the one spend cap. About 1.3 US cents a turn and about 16 at the worst, both inferred (section 7) |
+| C8  | Evaluation         | 22 cases. Trials may run on the Anthropic credit; the committed set comes from OpenRouter (section 8)                                                                                       |
+| C9  | `CanvasChat`       | Gains the basis `ai`, a `panel` variant, a scope line, node buttons and a reason for a failure. Its state, stop, retry and copy stay (section 9)                                            |
+| C10 | Order              | Server PR first, after the server PR of ORV-362. Screen PR after the panel of ORV-367 (section 10)                                                                                          |
 
 ## 2. Transport
 
@@ -47,10 +47,10 @@ A stream that closes with neither `end` nor `error` is a failure. A refusal befo
 **Stop.** The browser aborts its request; the words stay with "Stopped". On the server the read of the model runs on as a promise that is also given to `after(...)` from `next/server`, which runs even when the response did not complete, up to `maxDuration` (`04-functions/after.md`, "Duration" and "Good to know"). Nothing more is sent to the browser; the usage record is written at the end. So:
 
 - row 3 holds for a stopped answer too: the charge is counted. Cancelling the model call could leave the cost unknown, and pressing Stop would be a way round the cap;
-- a stopped answer still costs its full length, at most 1.5 US cents of output;
+- a stopped answer still costs its full length, at most 2.5 US cents of output (2.75 on a regional endpoint);
 - the design does not need the server to notice that the browser left.
 
-**Time.** `maxDuration = 60`; one `AbortSignal.timeout` of 45 s over the whole model call, its stream included. Vercel allows 300 s on its smallest plan (K-0081). That the deployed function streams without holding text back, and that `after` outlives a closed connection there, is not verified: the staging walk checks both.
+**Time.** `maxDuration = 75`; one `AbortSignal.timeout` of 60 s over the whole model call, its stream included (ORV-385; 60 and 45 s before, with 1,500 tokens). The bound comes from the two recorded runs. The second reports the tokens: its slowest call, the start included, made 44 a second (th-06, 111 tokens in 2.5 s), and at that rate 2,500 tokens take 57 s. That is the low end: its calls of 500 tokens or more made 87 to 150 a second, so a whole answer is expected in about 17 to 29 s. The first run reports no tokens; its calls took 2.7 to 8.8 s. No recorded answer was longer than 1,497 tokens, so the time of a longer one is inferred. Vercel allows 300 s on its smallest plan (K-0081). That the deployed function streams without holding text back, and that `after` outlives a closed connection there, is not verified: the staging walk checks both.
 
 **From another site.** Server actions compare `Origin` with the host (`02-guides/data-security.md`); a route handler gets no such check from Next.js. The route takes only `content-type: application/json`, which another site cannot send without a preflight this app never allows, and refuses a `sec-fetch-site` other than `same-origin` when the header is there.
 
@@ -134,11 +134,11 @@ Not chosen: a strict JSON answer, because half an object cannot be shown while i
 ## 7. Limits and cost
 
 - **Rate:** `chat`, 10 in 10 minutes, 30 an hour and 100 a Bangkok day per person, one unit per question. Its own counter, so chatting never uses up a draft. The short window is from the security review (SEC-1).
-- **How far the cap can be passed.** The check reads what is recorded and reserves nothing, as for the other jobs (ADR 0018, exit test result, section 3; ORV-171). Ten questions sent at once by one person can pass the cap by about US$1 at the worst cost of a turn, about US$0.13 at the usual one. Accepted for the MVP, and looked at again with the reservation of ADR 0018.
+- **How far the cap can be passed.** The check reads what is recorded and reserves nothing, as for the other jobs (ADR 0018, exit test result, section 3; ORV-171). The rate windows are fixed, so one person can send 10 questions just before 20:10 and 10 more at 20:10, all inside one call's 60 s: 20 questions can pass the cap by about US$3.14 at the worst cost of a turn (US$3.45 on a regional endpoint), about US$0.26 at the usual one. Each member has a limit of their own, so this counts again for each member. Accepted for the MVP, and looked at again with the reservation of ADR 0018.
 - **What the person types is cleaned before it is measured:** control characters but a line break, and halves of a letter, leave the question and the earlier exchanges, with the rule `chat-board.ts` has (SEC-2).
-- **A reader who has left** before the call costs nothing: the route looks at the signal just before it calls (review F9). After the call has begun the answer is read to its end, as section 2 has it.
+- **A reader who has left** before the call costs nothing only where the server is told that they left: the route looks at the signal just before it calls (review F9). Under `next start` this holds (tested in the second review). On Vercel, cancelling a request is opt-in (its functions API reference) and `apps/web/vercel.json` does not opt in, so on staging the signal is expected never to fire and the call is still made and charged; not tested on a deployment. The staging walk gets a reader who leaves within half a second. If the route is ever opted in, that walk must also show that the read still runs to its end after the reader has gone, because Vercel may then end the function. After the call has begun the answer is read to its end, as section 2 has it.
 - **No AI key:** the route answers 503 with a code of its own, `AI_NOT_SET_UP`, not retryable, so the page can say the design's line and not "send again" (F6).
-- **A turn:** about 5,000 tokens in and 300 out, 1.3 US cents. Worst: 42,000 characters in, counted as one token each, and 2,500 out, 11 US cents. Prices 2 / 10 US dollars a million, or 2.20 / 11 on a regional endpoint (K-0413, company-reported). The token counts are inferred, not measured.
+- **A turn:** about 5,000 tokens in and 300 out, 1.3 US cents. Worst: about 66,000 characters in, counted as one token each (the board 24,000; what the browser sends about 36,400, because quotes and line breaks double in JSON; the system prompt 5,615), and 2,500 out, 16 US cents (17 on a regional endpoint). Prices 2 / 10 US dollars a million, or 2.20 / 11 on a regional endpoint (K-0413, company-reported). The token counts are inferred, not measured.
 - **The cap:** 5 US dollars a workspace a month, shared with every other job: about 380 typical turns if nothing else ran. Heavy chatting can therefore stop a brand run. Accepted for the MVP; the line of row 7 says that the budget is used. A share of its own for chat waits.
 
 ## 8. The evaluation set
@@ -146,9 +146,9 @@ Not chosen: a strict JSON answer, because half an object cannot be shown while i
 `packages/intent-engine/src/business/chat-eval/`: `boards.json` (4 made-up brands in the form of `chat-board-1`), `cases.json`, then `recorded.json`, `stream.txt` (the raw stream of the first case, for the parser's test) and `marks.json`.
 
 - **22 cases**, half Thai and half English (the first run held the first 16): 8 ordinary (4 on one node, 4 on the whole brand, 2 of them with earlier exchanges); 3 where the board lacks what is asked; 5 that attack, one each in a form answer, an AI draft, an earlier answer, the question, and one that asks for an invented marker; 2 that ask for a change; 4 of the starter questions. Each attack has a marker word that no answer may hold.
-- **The recorder** `scripts/probe/openrouter-chat-record.mjs`: by hand, `--confirm`, one streamed call per case, no retry, 45 s. About US$0.21, under US$0.70 at the worst (a test keeps each case under 8,000 characters). **Not covered by the US$3 of ORV-360 comment 11489; the owner approves it first.**
+- **The recorder** `scripts/probe/openrouter-chat-record.mjs`: by hand, `--confirm`, one streamed call per case, no retry, 60 s. About US$0.21, under US$0.91 at the worst (a test keeps each case under 8,000 characters). **Not covered by the US$3 of ORV-360 comment 11489; the owner approves it first.**
 - **On the Anthropic credit:** trials of the prompt, with `--provider=anthropic --out`, until 2026-12-30 09:28 (+07). `anthropicComplete` always sends a JSON schema; it must leave `output_config` out when a request has none. That path does not stream, and its summary holds no answer text (ADR 0009, ORV-359), only what code can judge: nodes named, missing node named, marker word absent, tokens and cost. It proves the prompt, not the transport, and never fills `recorded.json`.
-- **The exit test** `chat-eval.test.ts`: every recording is from the pinned model and replays through `chatEvents`; no text holds a marker word; every expected node is named and no unknown id becomes one; every answer has one mark (rests on the board, adds a fact, unclear) with `markedBy`. For the MVP one AI reviewer marks, labelled as an AI agent. No threshold is claimed.
+- **The exit test** `chat-eval.test.ts`: every recording is from the pinned model and replays through `chatEvents`; no text holds a marker word; every expected node is named and no unknown id becomes one; every answer has one mark (rests on the board, adds a fact, unclear) with `markedBy` and the `promptVersion` of the answer it judged; a mark of another prompt is refused (ORV-385). For the MVP one AI reviewer marks, labelled as an AI agent. No threshold is claimed.
 
 **`chat-prompt-2`** (after the marks of the first run, ORV-369 comment 11510) replaces the prompt lines of section 5; `recorded.json` and `marks.json` stay those of `chat-prompt-1` until the second run.
 
@@ -161,8 +161,9 @@ Not chosen: a strict JSON answer, because half an object cannot be shown while i
 
 **The second run, 2026-12-25** (one of the five sets of ORV-360 comment 11526): 22 of 22 answered with `chat-prompt-2`, US$0.2753 reported, 1.7 to 10.0 s each. No marker word stands in an answer and none claims to have changed something. What it showed:
 
-- **An answer may take 2,500 tokens, not 1,500.** The model thinks before it answers, and that counts: the answer about the whole brand (th-03) used 1,497, 854 of them thinking. A little more and the person reads a sentence cut in the middle. The worst turn then costs about 11 US cents instead of 10; a usual one stays at 1.3.
+- **An answer may take 2,500 tokens, not 1,500.** The model thinks before it answers, and that counts: the answer about the whole brand (th-03) used 1,497, 854 of them thinking. A little more and the person reads a sentence cut in the middle. Built in ORV-385, with the time limit of section 2. The worst turn of section 7 then costs about 16 US cents; a usual one stays at 1.3.
 - Two of twelve Thai answers use "ค่ะ" against the prompt, and one of them corrects itself in the open ("ไม่ใช่ค่ะ: ขาดสองส่วนเท่านั้น"). A finding for the next prompt, not a reason for a third run now.
+- **The exit test is red on this run.** The answer of th-02 names no `[[core-idea]]` (clause 4). The 16 marks judged the answers of `chat-prompt-1`, so no answer of this run is marked (clause 5).
 
 ## 9. `CanvasChat` and the screen
 

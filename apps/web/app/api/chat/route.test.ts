@@ -296,8 +296,8 @@ describe("row 3: a question and its answer", () => {
     expect(state.workspaces).toEqual(["ws-1"]);
     expect(fetchSpy).toHaveBeenCalledTimes(1);
     expect(state.usage).toEqual([{ job: "chat", model: PINNED, costMicroUsd: 13000 }]);
-    expect(timeout).toHaveBeenCalledWith(45_000);
-    expect(maxDuration).toBe(60);
+    expect(timeout).toHaveBeenCalledWith(60_000);
+    expect(maxDuration).toBe(75);
     expect(state.after).toHaveLength(1);
     expect(state.after[0]).toBeInstanceOf(Promise);
     const requestId = response.headers.get("x-request-id");
@@ -536,7 +536,7 @@ describe("row 9: what is sent, and who may ask", () => {
     };
     expect(body).not.toHaveProperty("tools");
     expect(body).not.toHaveProperty("response_format");
-    expect(body).toMatchObject({ model: PINNED, stream: true, max_tokens: 1500 });
+    expect(body).toMatchObject({ model: PINNED, stream: true, max_tokens: 2500 });
     expect(body.messages.map((m) => m.role)).toEqual(["system", "user"]);
     expect(body.messages[0]!.content).toBe(CHAT_SYSTEM_PROMPT);
     const user = JSON.parse(body.messages[1]!.content) as Record<string, unknown>;

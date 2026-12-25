@@ -15,8 +15,13 @@ export const CHAT_JOB = "chat";
 export const CHAT_MODEL = AI_MODELS.chat;
 /** Bump with any change to the prompt. */
 export const CHAT_PROMPT_VERSION = "chat-prompt-2";
-export const CHAT_MAX_TOKENS = 1_500;
-export const CHAT_TIMEOUT_MS = 45_000;
+/** The model's thinking counts in this bound. */
+export const CHAT_MAX_TOKENS = 2_500;
+/**
+ * Over the whole call. The slowest recorded call, its start included, made 44 tokens a second: at
+ * that rate a whole answer of `CHAT_MAX_TOKENS` takes 57 s (ORV-369 tech notes section 2).
+ */
+export const CHAT_TIMEOUT_MS = 60_000;
 
 const QUESTION_MAX = 6_000;
 const EARLIER_MAX = 6;
