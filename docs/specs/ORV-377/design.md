@@ -1,7 +1,7 @@
 ---
 issue: ORV-377 (https://tpetkaew.atlassian.net/browse/ORV-377)
 spec: docs/specs/ORV-377/spec.md
-version: 1.1
+version: 1.2
 ---
 
 # ORV-377 design: seven pages of the Brand Book, ready to build
@@ -11,6 +11,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 - `mock/seven-pages.webp`: the seven pages of the made-up brand หมอกเช้า, and two of an English brand
 - `mock/other-brands.webp`: no mood board, no brand words, a logo that is the name alone, the longest texts
 - `mock/words-on-pictures.webp`: page 37 on nine pictures
+- `mock/recorded-drafts.webp`: core ideas and personalities that AI really gave, with four other palettes
 - `trial/pages.mjs`: the source of every measure below. It is a reference and not product code. `trial/text-on-picture.mjs` is the rule of section 3
 
 ## 1. What the seven share
@@ -32,7 +33,9 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 
 **The line** is `book-line-1` (ORV-376): the first key message of at most 30 letters, with none that short the shortest one, with no brand words yet the core idea.
 
-**Phrases** (`phrase-1`). A Thai phrase between two spaces moves to the next line as one piece, and a number stays with the word it counts ("5 นาที"). A phrase longer than its line starts on its own line and breaks between words. Other scripts break as they always do.
+**Where a line may end** is ORV-361's rule for Thai, and this card adds none. Two things hold on top of it: a number stays with the word it counts ("5 นาที"), and a word with a hyphen or a word of the personality moves to the next line whole ("Hands-on", "อบอุ่นแบบเป็นกันเอง"). The trial knows only the browser's word list. With the drafts that AI really gave, that list still ends lines inside an expression ("ของ / จริง", "ตัว / เอง", "เรื่อง / เดียว"), so nobody copies its breaks.
+
+**How far apart the lines stand.** In Anuphan a tone mark over a vowel reaches 1.094 em over the line ("นี้") and a vowel under a letter 0.297 em below it ("ผู้"). Under 1.39 the two touch. So a Thai heading takes a line height of 1.44 on every page here, a Latin one the value in its table. Body text in Sarabun needs 1.62 (1.250 and 0.344). Should ORV-361 give the book other typefaces or its own line heights, those hold.
 
 **A text too long for its last step** (`cut-1`) ends after its last whole word that fits, with "…". It happens only to a text far longer than any draft, on pages 39, 40, 42 and 50. The whole text stands on pages 4, 5 and 13.
 
@@ -40,7 +43,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 
 **Which picture stands where** (the picked mood board of ORV-370, in its order): 37 and 39 the first, 42 the second, 40 the third, 38 all three with the third large. So no photograph fills two pages in a row. A picture that was not drawn is replaced by the first one.
 
-**The logo** comes in the pieces of ORV-375: whole, symbol, name. On `canvas` it takes the signature where the signature has 3:1 there, else the ink. Its label at the foot is ORV-361's (`art`). With no logo picked, the name stands in its place in the heading typeface, tiles with a symbol are left out, and so is the label.
+**The logo** comes in the pieces of ORV-375: whole, symbol, name. On `canvas` it takes the signature where the signature has 3:1 there, else the ink. **Where it is small** (`logo-room-1`): the whole logo stands only where its name can be read, which is at least 9 units of width for each letter of the name, counted as in `book-line-1`. Else the symbol stands there alone. It decides on pages 37 and 42. Should ORV-375 give the logo a smallest width of its own, that one decides instead. Its label at the foot is ORV-361's (`art`). With no logo picked, the name stands in its place in the heading typeface, tiles with a symbol are left out, and so is the label.
 
 **A sample is not a control.** The menu, the button, the tab and the bubbles are plain text, outside the tab order, and nothing in them can be pressed. A screen reader meets the label that says "sample" before it meets the sample. A photograph carries the text alternative of the mood board.
 
@@ -56,11 +59,11 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 // value: line, picture | null. Null when there is neither a key message nor a core idea.
 ```
 
-| Part                 | Box                                      | Type                                                                |
-| -------------------- | ---------------------------------------- | ------------------------------------------------------------------- |
-| Picture 1            | The whole sheet, cropped from its centre |                                                                     |
-| The line             | `[51.2 118 800 352]`                     | Heading, steps 92 76 62 52 44 36 30, line height 1.24               |
-| Whole logo, one tone | Right edge 1216, bottom 704, 160 wide    | 230 wide when the logo is more than 1.8 times as wide as it is high |
+| Part                 | Box                                      | Type                                                                                       |
+| -------------------- | ---------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Picture 1            | The whole sheet, cropped from its centre |                                                                                            |
+| The line             | `[51.2 118 800 352]`                     | Heading, steps 92 76 62 52 44 36 30, line height 1.44, Latin 1.2                           |
+| Whole logo, one tone | Right edge 1216, bottom 704, 160 wide    | 230 wide when the logo is more than 1.8 times as wide as it is high. The symbol alone: 110 |
 
 - **Paint of the words, the logo and the corners:** section 3, once for the head and once for the foot.
 - **No mood board:** a deep field with its centre at 72 % and 46 %. The symbol is 800 wide, its right edge at 1490, its top at -225. The line's box is 620 wide, so no letter meets the symbol. With a name alone there is no symbol, the box is 800 wide and the name is 380 wide at the foot.
@@ -95,12 +98,12 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 
 `notice` is the first key message, else the core idea. `reply` is what the brand says to a customer who hesitates (`doubt` of the four voice samples of ORV-376), else its first words to a customer (`hello`), else the positioning, else the core idea. It is never the sample `offer`. The customer's line before it is ours and fits what follows: section 4.
 
-| Tile         | Box                         | What is in it                                                                                                                                                                                                                                                                                                                                                                                  |
-| ------------ | --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Notification | `[51.2 102.4 660 290.8]`    | Picture 1 with black at 20 % over it. A white card 484 wide, 88 from the start, centred in height, radius 26, padding 20 22, gap 18: the symbol on the signature in a tile of 66 (radius 17), the name in 21, `notice` in 18 on at most three lines                                                                                                                                            |
-| Browser tab  | `[731.2 102.4 497.6 290.8]` | On the signature. A page on `canvas` that starts 48 in and 84 down and runs off the end and the foot, radius 18 at its first corner: symbol 26 and the name in 18, under them the address bar with "ตัวอย่าง ยังไม่มีเว็บไซต์นี้จริง"                                                                                                                                                          |
-| App icon     | `[51.2 413.2 330 290.8]`    | On `signatureDark`. The symbol on `dark` in a tile of 168, radius 40                                                                                                                                                                                                                                                                                                                           |
-| Chat         | `[401.2 413.2 827.6 290.8]` | On the card colour. At `[40 26]` in it "ตัวอย่างข้อความ ไม่ใช่บทสนทนาจริง" in 18. The customer's line at the end, on the signature, in 21. 20 under it the reply on `canvas`, at most 668 wide, body steps 27 24 21 in 620 x 108, which holds the 160 letters a sample may have, with the symbol on the signature in a circle of 52 before it. Bubbles: radius 24, the corner at the speaker 6 |
+| Tile         | Box                         | What is in it                                                                                                                                                                                                                                                                                                                                                                                                      |
+| ------------ | --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Notification | `[51.2 102.4 660 290.8]`    | Picture 1 with black at 20 % over it. A white card 484 wide, 88 from the start, centred in height, radius 26, padding 20 22, gap 18: the symbol on the signature in a tile of 66 (radius 17), the name in 21 on one line (a longer one ends by `cut-1`), `notice` in 18 on at most three lines                                                                                                                     |
+| Browser tab  | `[731.2 102.4 497.6 290.8]` | On the signature. A page on `canvas` that starts 48 in and 84 down and runs off the end and the foot, radius 18 at its first corner: symbol 26 and the name in 18, under them the address bar with "ตัวอย่าง ยังไม่มีเว็บไซต์นี้จริง"                                                                                                                                                                              |
+| App icon     | `[51.2 413.2 330 290.8]`    | On `signatureDark`. The symbol on `dark` in a tile of 168, radius 40                                                                                                                                                                                                                                                                                                                                               |
+| Chat         | `[401.2 413.2 827.6 290.8]` | On the card colour. At `[40 26]` in it "ตัวอย่างข้อความ ไม่ใช่บทสนทนาจริง" in 18. The customer's line at the end, on the signature, in 21. 20 under it the reply on `canvas`, at most 668 wide, body steps 27 24 21 in 620 x 108 at line height 1.62, which holds the 160 letters a sample may have, with the symbol on the signature in a circle of 52 before it. Bubbles: radius 24, the corner at the speaker 6 |
 
 - **No mood board:** the notification stands on a deep field with the symbol 520 wide at `[70 -60]`.
 - **A name alone:** no tile in the notification, no app icon, the chat takes the whole row, and the circle before the reply is plain.
@@ -117,13 +120,13 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 
 `text` is the first key message that is not the line, else the positioning. With neither, the line and the button stand alone.
 
-| Part      | Box                                                              | Type                                                                                                                                     |
-| --------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Window    | `[130 102.4 1020 601.6]`, shadow 0 30 70 of black at 27 %        | On `canvas`                                                                                                                              |
-| Its bar   | 46 high: three dots of 13, the address 460 wide on white         | 16: "ตัวอย่าง ยังไม่มีเว็บไซต์นี้จริง"                                                                                                   |
-| Its head  | 76 high, 40 from each side                                       | Symbol 36 and the name beside it, the name alone at 29. Three menu words in 18, 32 between them                                          |
-| Words     | `[40 122 440 480]` in the window, centred in height              | The line: heading, steps 58 48 40 34 28 24 in 440 x 228, line height 1.3. Then `text` in 21, `grey`, at most four lines. Then the button |
-| Picture 3 | `[504 122 516 480]` in the window, radius 20 at its first corner |                                                                                                                                          |
+| Part      | Box                                                              | Type                                                                                                                                                  |
+| --------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Window    | `[130 102.4 1020 601.6]`, shadow 0 30 70 of black at 27 %        | On `canvas`                                                                                                                                           |
+| Its bar   | 46 high: three dots of 13, the address 460 wide on white         | 16: "ตัวอย่าง ยังไม่มีเว็บไซต์นี้จริง"                                                                                                                |
+| Its head  | 76 high, 40 from each side                                       | Symbol 36 and the name beside it, the name alone at 29. Three menu words in 18, 32 between them                                                       |
+| Words     | `[40 122 440 480]` in the window, centred in height              | The line: heading, steps 58 48 40 34 28 24 in 440 x 232, line height 1.44, Latin 1.25. Then `text` in 21, `grey`, at most four lines. Then the button |
+| Picture 3 | `[504 122 516 480]` in the window, radius 20 at its first corner |                                                                                                                                                       |
 
 - **No mood board:** a deep field with the symbol 620 wide at `[60 -20]`. A name alone stands whole in the middle, 300 wide.
 - **Phone:** the window takes the width. The menu words are left out. Logo, line, text and button come first, the picture under them at 4:3.
@@ -139,14 +142,14 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 
 `second` and `third` are the two shortest key messages that are not the line. With no second one, the three words of the personality stand there.
 
-| Part        | Box                                                              | Type                                                                                                                                                  |
-| ----------- | ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Title, lead | `[51.2 104]`                                                     | Heading 40, lead 21 in `grey`: "ตัวอย่าง ยังไม่ได้โพสต์จริง"                                                                                          |
-| Post 1      | `[51.2 228 379.2 472]` on the signature                          | The line: heading, steps 50 42 36 30 26 22 in `[36 36 307 240]`, line height 1.32. The whole logo 112 wide (a wide one 180), 36 from the start, 34 up |
-| Post 2      | `[450.4 228 379.2 472]`: picture 2 for 328, then `signatureDark` | `second`: heading, steps 33 28 24 21 in 246 x 116, line height 1.38. The symbol, 54 wide, at the end                                                  |
-| Post 3      | `[849.6 228 379.2 472]` on `dark`                                | `third` in `signatureDark`: heading, steps 36 32 28 24 in `[36 36 307 300]`, line height 1.44. The name 160 wide in `canvas` at the foot              |
+| Part        | Box                                                              | Type                                                                                                                                                                                   |
+| ----------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Title, lead | `[51.2 104]`                                                     | Heading 40, lead 21 in `grey`: "ตัวอย่าง ยังไม่ได้โพสต์จริง"                                                                                                                           |
+| Post 1      | `[51.2 228 379.2 472]` on the signature                          | The line: heading, steps 50 42 36 30 26 22 in `[36 36 307 250]`, line height 1.44, Latin 1.28. The whole logo 112 wide (a wide one 180), the symbol alone 64, 36 from the start, 34 up |
+| Post 2      | `[450.4 228 379.2 472]`: picture 2 for 328, then `signatureDark` | `second`: heading, steps 33 28 24 21 in 246 x 110, line height 1.44, Latin 1.34. The symbol, 54 wide, at the end                                                                       |
+| Post 3      | `[849.6 228 379.2 472]` on `dark`                                | `third` in `signatureDark`: heading, steps 36 32 28 24 in `[36 36 307 300]`, line height 1.44, Latin 1.34. The name 160 wide in `canvas` at the foot                                   |
 
-- **No third message:** post 3 is the whole logo in `signatureDark`, 236 wide, in the middle.
+- **No third message:** post 3 is the whole logo in `signatureDark`, 236 wide, in the middle, or the symbol alone, 150 wide.
 - **No mood board:** the top of post 2 is a deep field with the symbol 470 wide at `[-46 -50]`. A name alone stands there whole, 250 wide, and `second` takes 317.
 - **Phone:** the three posts one under another at full width, each 4:5.
 
@@ -175,16 +178,16 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 // value: colours (4, with their values), faces (heading, body), key { kind: "line" | "idea", text }, personality
 ```
 
-| Part            | Box                                                | Type                                                                                                                                                               |
-| --------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Left field      | `[0 0 470 800]` on the signature                   | The whole logo in the middle, 290 wide (a wide one 350)                                                                                                            |
-| Right column    | `[526 102.4 702.8 601.6]`                          | Heading 40, lead 21 in `grey`                                                                                                                                      |
-| Colours         | 28 under the lead: four, 132 high, 14 apart        | Name in 18 and value in 21, on the colour itself: main colour, text, on dark, background                                                                           |
-| A note          | 12 under them                                      | 18 in `grey`: "เป็นค่าสีของหน้าจอ สีบนงานพิมพ์จะต่างไป ให้ดูตัวอย่างพิมพ์ก่อน"                                                                                     |
-| Typefaces       | 20 under it: two cards, 14 apart, padding 12 20 14 | Label and family in 18, "กขค Aa 123" in 38 in that typeface                                                                                                        |
-| Line, character | 24 under them: two halves, 14 apart                | Label in 18, text in the heading typeface, steps 27 24 21 in 344 x 92, line height 1.42. The label says "ประโยคหลัก" for a message, "ไอเดียหลัก" for the core idea |
+| Part            | Box                                                | Type                                                                                                                                                                                                                                                                                                  |
+| --------------- | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Left field      | `[0 0 470 800]` on the signature                   | The whole logo in the middle, 290 wide (a wide one 350)                                                                                                                                                                                                                                               |
+| Right column    | `[526 102.4 702.8 601.6]`                          | Heading 40, lead 21 in `grey`                                                                                                                                                                                                                                                                         |
+| Colours         | 28 under the lead: four, 132 high, 14 apart        | Name in 18 and value in 21, on the colour itself: main colour, text, on dark, background. A value that two roles share stands once and names both ("สีหลัก, บนพื้นเข้ม"), and the others take its room: a light brand colour is its own colour on dark. A role with no value is left out the same way |
+| A note          | 12 under them                                      | 18 in `grey`: "เป็นค่าสีของหน้าจอ สีบนงานพิมพ์จะต่างไป ให้ดูตัวอย่างพิมพ์ก่อน"                                                                                                                                                                                                                        |
+| Typefaces       | 20 under it: two cards, 14 apart, padding 12 20 14 | Label and family in 18, "กขค Aa 123" in 38 in that typeface                                                                                                                                                                                                                                           |
+| Line, character | 24 under them: two halves, 14 apart                | Label in 18, text in the heading typeface, steps 27 24 21 in 344 x 122, line height 1.44. The label says "ประโยคหลัก" for a message, "ไอเดียหลัก" for the core idea                                                                                                                                   |
 
-- At the foot of the left field the name keeps to 380.
+- The four corners stand on two grounds. Each keeps to its own field and takes that field's ink: at the start 380 wide at most, at the end 702.
 - **Phone:** the left field on top at 4:3, then the column. The colours stand two by two, the typefaces and the two texts one under another.
 
 ## 3. Words on a picture (`text-on-picture-1`)
@@ -242,6 +245,10 @@ Each is a choice made for the owner while the owner is away. They stand in secti
 
 ## 6. What was tried
 
-The trial drew the seven pages in Chromium with seven made-up brands: Thai and English, a green, a deep red and a light yellow, lines of 21 to 38 letters, core ideas of 51 to 300, voice samples up to 164, five look words of 40, two and three pictures, none at all, a name of 60 letters. Every text found a step in its box, except the longest a person can type, which `cut-1` ended. The pairs of words and ground on the three palettes give 4.62:1 or more, and icons 6.88:1 or more. `text-on-picture-1` was tried on nine pictures, a checker board of black and white among them, and took under 10 ms each.
+The trial drew the seven pages in Chromium with seven made-up brands: Thai and English, a green, a deep red and a light yellow, lines of 21 to 38 letters, core ideas of 51 to 300, voice samples up to 164, five look words of 40, two and three pictures, none at all, a name of 60 letters. The pairs of words and ground on the three palettes give 4.62:1 or more, and icons 6.88:1 or more. `text-on-picture-1` was tried on nine pictures, a checker board of black and white among them, and took under 10 ms each.
 
-Not tried: the phone forms, paper, and pictures that the mood board really drew. The designer's sign-off looks at those on the built pages.
+**Then with what AI really gave** (2026-12-25): the 20 recorded drafts of `packages/intent-engine/src/business/brand-eval/recorded.json`, with all their 60 core ideas (30 to 88 characters), their personalities, made-up names of 6 to 40 letters and ten colours, near black, grey and pale pink among them. Pages 37, 39, 40, 42 and 50. It changed six things: the line heights (at 1.24 and 1.3 a tone mark ran into the line above), the room for the two texts of page 50, words with a hyphen, the second post, the logo with a long name, and one value for two roles. After that every text found a step in its box, none was cut, and the ink of two lines never came nearer than 0.05 em.
+
+**The builder's tests use those recorded drafts too,** and ORV-376's recorded brand words, not only made-up brands. On ORV-361 that is what showed the faults (its comment 11558).
+
+Not tried: the phone forms, paper, pictures that the mood board really drew, and brand words that AI really gave. The designer's sign-off looks at those on the built pages.

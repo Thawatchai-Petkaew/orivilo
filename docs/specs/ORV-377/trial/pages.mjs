@@ -46,8 +46,9 @@ export function paints(p) {
 
 const esc = (s) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 /**
- * A Thai phrase between two spaces moves to the next line as one piece, and a number stays with the
- * word it counts (`phrase-1`). Other scripts break as the browser breaks them.
+ * A stand-in for ORV-361's rule on where a Thai line may end, good enough for a drawing: a phrase
+ * between two spaces moves to the next line as one piece, and a number stays with the word it counts.
+ * Inside a long phrase the browser breaks between words, which is not good enough for the product.
  */
 export const phrases = (s) =>
   /[\u0E00-\u0E7F]/.test(s)
@@ -56,11 +57,24 @@ export const phrases = (s) =>
         .split(" ")
         .map((w) => `<span class="ph">${esc(w)}</span>`)
         .join(" ")
-    : esc(s);
-/** The three words of the personality in one line: a space in Thai, a comma elsewhere. */
-const wordList = (b) => b.words.join(/[\u0E00-\u0E7F]/.test(b.words.join("")) ? " " : ", ");
+    : // A word with a hyphen in it stays whole ("one-off", "Hands-on").
+      esc(s).replace(/[^\s]+-[^\s]+/g, (w) => `<span class="ph">${w}</span>`);
+/**
+ * The three words of the personality: a space between them in Thai, a comma elsewhere. Each word or
+ * phrase moves to the next line whole, whatever its script, so the no-break space inside a phrase.
+ */
+const wordList = (b) => {
+  const thai = /[\u0E00-\u0E7F]/.test(b.words.join(""));
+  return b.words.map((w) => w.replace(/ /g, "\u00A0")).join(thai ? " " : ", ");
+};
 const box = (x, y, w, h) =>
   `left:${x}px;top:${y}px;${w === undefined ? "" : `width:${w}px;`}${h === undefined ? "" : `height:${h}px;`}`;
+/**
+ * How far apart the lines of a heading stand. Thai needs 1.44: in Anuphan a tone mark over a vowel
+ * reaches 1.094 above the line and a vowel under a letter 0.297 below it, so at less than 1.39 they
+ * touch. Latin letters need no more than `other`.
+ */
+const apart = (b, other) => `line-height:${b.lang === "th" ? 1.44 : other}`;
 /** A text that takes the largest of its steps at which it fits its box; run.html measures. */
 const fit = (text, steps, css, cls = "") =>
   `<div class="fit ${cls}" data-steps="${steps.join(",")}" style="${css}"><p>${phrases(text)}</p></div>`;
@@ -68,6 +82,19 @@ const fit = (text, steps, css, cls = "") =>
 const mark = (b, piece, css) => {
   const l = b.logo[piece];
   return l ? `<i class="mk" style="aspect-ratio:${l.w}/${l.h};--i:url(${l.src});${css}"></i>` : "";
+};
+/** Letters as a reader counts them: Thai vowels over and under a letter and tone marks add no width. */
+const letters = (s) => s.replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, "").length;
+/**
+ * `logo-room-1`: the whole logo stands only where its name can be read, which is at least 9 units a
+ * letter (type of about 16). Else the symbol stands alone. A logo that is the name alone stays whole.
+ */
+const small = (b, w, alone, css) => {
+  const { whole, name, symbol } = b.logo;
+  const reads = !symbol || !name || (w * name.w) / whole.w >= letters(b.name) * 9;
+  return reads
+    ? mark(b, "whole", `width:${w}px;${css}`)
+    : mark(b, "symbol", `width:${alone}px;${css}`);
 };
 /** Symbol and name side by side; the whole logo when nobody can tell the two apart. */
 const beside = (b, h, css) =>
@@ -161,8 +188,6 @@ function frame(b, n, c, { rule = false, logo = true, name } = {}) {
 <div class="ft two"><span class="nm" style="color:${c.fs}${name ? `;max-width:${name}px` : ""}">${esc(b.name)} ${t.draft}</span><span style="color:${c.fe}">${n}</span></div>`;
 }
 const all = (paint) => ({ hs: paint, he: paint, fs: paint, fe: paint });
-/** Letters as a reader counts them: Thai vowels over and under a letter and tone marks add no width. */
-const letters = (s) => s.replace(/[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]/g, "").length;
 /** `book-line-1`: the first key message of at most 30 letters, else the shortest, else the core idea. */
 const bookLine = (b) =>
   b.messages?.find((m) => letters(m) <= 30) ??
@@ -194,15 +219,11 @@ export const PAGES = {
     const line = fit(
       bookLine(b),
       [92, 76, 62, 52, 44, 36, 30],
-      `${box(51.2, 118, room, 352)}line-height:1.24`,
+      `${box(51.2, 118, room, 352)}${apart(b, 1.2)}`,
       "h a words",
     );
     const logo = (css) =>
-      mark(
-        b,
-        "whole",
-        `position:absolute;right:64px;bottom:96px;${wide(b) ? "width:230px" : "width:160px"};${css}`,
-      );
+      small(b, wide(b) ? 230 : 160, 110, `position:absolute;right:64px;bottom:96px;${css}`);
     if (!b.pictures) {
       const alone = b.logo.symbol ? "" : "width:380px";
       return `<div class="pg" style="background:${flood(c)};color:${c.onSig}">${giant(b, "width:800px;right:-210px;top:-225px", c.onSig)}${line}${logo(alone)}${frame(b, 37, all(c.onSig))}</div>`;
@@ -253,7 +274,7 @@ ${shown.map((src, i) => picture(src, `${box(...at[i])}border-radius:22px`)).join
 <div class="a r" style="${box(51.2, 102.4, 660, 290.8)}">${back}<div class="a card" style="left:88px;top:50%;transform:translateY(-50%);width:484px;background:${c.white};color:${c.ink}">${sym ? tile(b, 66, 17, c.sig, c.onSig) : ""}<div style="min-width:0"><b class="t21 nm">${esc(b.name)}</b><p class="s clamp3">${phrases(b.messages?.[0] ?? b.idea)}</p></div></div></div>
 <div class="a r" style="${box(731.2, 102.4, 497.6, 290.8)}background:${c.sig}"><div class="a" style="left:48px;right:-30px;top:84px;height:260px;background:${c.paper};border-radius:18px 0 0 0;color:${c.ink}"><div class="row" style="gap:12px;padding:16px 22px;font:500 18px var(--body)">${mark(b, "symbol", `width:26px;color:${c.logoOnPaper}`)}<span class="nm">${esc(b.name)}</span></div><div style="margin:0 20px;padding:12px 22px;border-radius:99px;background:${c.bar};font:400 18px var(--body);color:${c.muted}">${t.sampleSite}</div></div></div>
 ${sym ? `<div class="a r mid" style="${box(51.2, 413.2, 330, 290.8)}background:${c.sigDark}">${tile(b, 168, 40, c.ink, c.paper)}</div>` : ""}
-<div class="a r" style="${sym ? box(401.2, 413.2, 827.6, 290.8) : box(51.2, 413.2, 1177.6, 290.8)}background:${c.card}"><p class="a s" style="left:40px;top:26px;color:${c.mutedDark}">${t.sampleTalk}</p><div class="a chat"><div class="say end" style="background:${c.sig};color:${c.onSig}">${phrases(t.asks[said ?? "else"])}</div><div class="row" style="gap:16px;align-items:flex-end;margin-top:20px">${sym ? tile(b, 52, 26, c.sig, c.onSig) : `<span class="ico" style="width:52px;height:52px;border-radius:26px;background:${c.sig}"></span>`}<div class="say start" style="background:${c.paper};color:${c.ink}">${fit(reply, [27, 24, 21], "max-width:620px;max-height:108px;line-height:1.5", "t")}</div></div></div></div></div>`;
+<div class="a r" style="${sym ? box(401.2, 413.2, 827.6, 290.8) : box(51.2, 413.2, 1177.6, 290.8)}background:${c.card}"><p class="a s" style="left:40px;top:26px;color:${c.mutedDark}">${t.sampleTalk}</p><div class="a chat"><div class="say end" style="background:${c.sig};color:${c.onSig}">${phrases(t.asks[said ?? "else"])}</div><div class="row" style="gap:16px;align-items:flex-end;margin-top:20px">${sym ? tile(b, 52, 26, c.sig, c.onSig) : `<span class="ico" style="width:52px;height:52px;border-radius:26px;background:${c.sig}"></span>`}<div class="say start" style="background:${c.paper};color:${c.ink}">${fit(reply, [27, 24, 21], "max-width:620px;max-height:108px;line-height:1.62", "t")}</div></div></div></div></div>`;
   },
 
   /** 40, a sample website: the first screen of a home page. */
@@ -269,7 +290,7 @@ ${sym ? `<div class="a r mid" style="${box(51.2, 413.2, 330, 290.8)}background:$
     return `<div class="pg" style="background:${c.sig};color:${c.onSig}">${frame(b, 40, all(c.onSig))}
 <div class="a win" style="${box(130, 102.4, 1020, 601.6)}background:${c.paper};color:${c.ink}"><div class="row bar" style="background:${c.bar}">${`<i style="background:${c.dot}"></i>`.repeat(3)}<span style="background:${c.white};color:${c.muted}">${t.sampleSite}</span></div>
 <div class="row" style="justify-content:space-between;height:76px;padding:0 40px;font:500 18px var(--body)">${beside(b, 36, `color:${c.logoOnPaper}`)}<span class="row" style="gap:32px">${t.nav.map((w) => `<span>${w}</span>`).join("")}</span></div>
-${side}<div class="a col" style="${box(40, 122, 440, 480)}">${fit(line, [58, 48, 40, 34, 28, 24], "width:440px;max-height:228px;line-height:1.3", "h")}<p class="b clamp4" style="color:${c.muted};margin:16px 0 26px">${phrases(text)}</p><b class="btn" style="background:${c.sig};color:${c.onSig}">${t.more}</b></div></div></div>`;
+${side}<div class="a col" style="${box(40, 122, 440, 480)}">${fit(line, [58, 48, 40, 34, 28, 24], `width:440px;max-height:232px;${apart(b, 1.25)}`, "h")}<p class="b clamp4" style="color:${c.muted};margin:16px 0 26px">${phrases(text)}</p><b class="btn" style="background:${c.sig};color:${c.onSig}">${t.more}</b></div></div></div>`;
   },
 
   /** 42, three social posts, four by five. */
@@ -285,9 +306,9 @@ ${side}<div class="a col" style="${box(40, 122, 440, 480)}">${fit(line, [58, 48,
       ? picture(b.pictures[1] ?? b.pictures[0], "left:0;right:0;top:0;height:328px")
       : `<div class="a" style="left:0;right:0;top:0;height:328px;overflow:hidden">${stand(b, c, "50% 50%", "width:470px;left:-46px;top:-50px", 0.24)}${b.logo.symbol ? "" : `<div class="a mid" style="inset:0">${mark(b, "whole", `width:250px;color:${c.onSig}`)}</div>`}</div>`;
     return `<div class="pg" style="background:${c.paper};color:${c.ink}">${frame(b, 42, all(c.muted))}<div class="a" style="${box(51.2, 104)}"><h2>${t.postsTitle}</h2><p class="b" style="margin-top:6px;color:${c.muted}">${t.postsLead}</p></div>
-<div class="a r" style="${box(51.2, y, 379.2, h)}background:${c.sig};color:${c.onSig}">${fit(said, [50, 42, 36, 30, 26, 22], `${box(36, 36, 307, 240)}line-height:1.32`, "h a")}${mark(b, "whole", `position:absolute;left:36px;bottom:34px;${wide(b) ? "width:180px" : "width:112px"}`)}</div>
-<div class="a r" style="${box(450.4, y, 379.2, h)}background:${c.sigDark};color:${c.onSigDark}">${top}<div class="a row" style="left:32px;right:30px;top:328px;height:144px;gap:18px;justify-content:space-between">${fit(second, [33, 28, 24, 21], `width:${b.logo.symbol ? 246 : 317}px;max-height:116px;line-height:1.38`, "h")}${mark(b, "symbol", "width:54px")}</div></div>
-<div class="a r" style="${box(849.6, y, 379.2, h)}background:${c.ink};color:${c.sigDark}">${third ? `${fit(third, [36, 32, 28, 24], `${box(36, 36, 307, 300)}line-height:1.44`, "h a")}${mark(b, b.logo.name ? "name" : "whole", `position:absolute;left:36px;bottom:42px;width:160px;color:${c.paper}`)}` : `<div class="a mid" style="inset:0">${mark(b, "whole", "width:236px")}</div>`}</div></div>`;
+<div class="a r" style="${box(51.2, y, 379.2, h)}background:${c.sig};color:${c.onSig}">${fit(said, [50, 42, 36, 30, 26, 22], `${box(36, 36, 307, 250)}${apart(b, 1.28)}`, "h a")}${small(b, wide(b) ? 180 : 112, 64, "position:absolute;left:36px;bottom:34px")}</div>
+<div class="a r" style="${box(450.4, y, 379.2, h)}background:${c.sigDark};color:${c.onSigDark}">${top}<div class="a row" style="left:32px;right:30px;top:328px;height:144px;gap:18px;justify-content:space-between">${fit(second, [33, 28, 24, 21], `width:${b.logo.symbol ? 246 : 317}px;max-height:110px;${apart(b, 1.34)}`, "h")}${mark(b, "symbol", "width:54px")}</div></div>
+<div class="a r" style="${box(849.6, y, 379.2, h)}background:${c.ink};color:${c.sigDark}">${third ? `${fit(third, [36, 32, 28, 24], `${box(36, 36, 307, 300)}${apart(b, 1.34)}`, "h a")}${mark(b, b.logo.name ? "name" : "whole", `position:absolute;left:36px;bottom:42px;width:160px;color:${c.paper}`)}` : `<div class="a mid" style="inset:0">${small(b, 236, 150, "")}</div>`}</div></div>`;
   },
 
   /** 49, icons in the brand's colour. */
@@ -310,20 +331,31 @@ ${side}<div class="a col" style="${box(40, 122, 440, 480)}">${fit(line, [58, 48,
   50(b) {
     const c = paints(b.paint);
     const t = T[b.lang];
-    const sw = [
+    const roles = [
       [c.sig, t.main, c.onSig],
       [c.ink, t.text, c.paper],
       [c.sigDark, t.dark, c.onSigDark],
       [c.paper, t.ground, c.ink],
     ];
+    // A value that two roles share stands once and names both, and the others take its room.
+    const sw = roles
+      .filter(([g], i) => roles.findIndex(([h]) => h === g) === i)
+      .map(([g, , k]) => [
+        g,
+        roles
+          .filter(([h]) => h === g)
+          .map(([, n]) => n)
+          .join(", "),
+        k,
+      ]);
     const face = (label, name, font, weight) =>
       `<div class="face" style="border-color:${c.hair}"><span class="s" style="color:${c.muted}">${label} ${name}</span><div style="font:${weight} 38px/1.42 ${font}">${b.sample}</div></div>`;
     const lead = [b.messages ? t.line : t.idea, bookLine(b)];
     return `<div class="pg" style="background:${c.paper};color:${c.ink}"><div class="a mid" style="${box(0, 0, 470, 800)}background:${c.sig};color:${c.onSig}">${mark(b, "whole", wide(b) ? "width:350px" : "width:290px")}</div>${frame(b, 50, { hs: c.onSig, he: c.muted, fs: c.onSig, fe: c.muted }, { name: 380 })}
 <div class="a" style="${box(526, 102.4, 702.8, 601.6)}"><h2>${t.oneTitle}</h2><p class="b" style="margin-top:4px;color:${c.muted}">${phrases(t.oneLead)}</p>
-<div class="g4" style="margin-top:28px">${sw.map(([g, n, k]) => `<div class="sw" style="background:${g};color:${k};border-color:${g === c.paper ? c.hair : g}"><span class="s">${n}</span><b>${g}</b></div>`).join("")}</div>
+<div class="g4" style="margin-top:28px;grid-template-columns:repeat(${sw.length},1fr)">${sw.map(([g, n, k]) => `<div class="sw" style="background:${g};color:${k};border-color:${g === c.paper ? c.hair : g}"><span class="s">${n}</span><b>${g}</b></div>`).join("")}</div>
 <p class="s" style="margin-top:12px;color:${c.muted}">${phrases(t.oneNote)}</p>
 <div class="g2" style="margin-top:20px">${face(t.heading, b.fonts.heading, "var(--head)", 600)}${face(t.body, b.fonts.body, "var(--body)", 400)}</div>
-<div class="g2" style="margin-top:24px"><div><span class="s" style="color:${c.muted}">${lead[0]}</span>${fit(lead[1], [27, 24, 21], "width:344px;max-height:92px;line-height:1.42", "h")}</div><div><span class="s" style="color:${c.muted}">${t.character}</span>${fit(wordList(b), [27, 24, 21], "width:344px;max-height:92px;line-height:1.42", "h")}</div></div></div></div>`;
+<div class="g2" style="margin-top:24px"><div><span class="s" style="color:${c.muted}">${lead[0]}</span>${fit(lead[1], [27, 24, 21], "width:344px;max-height:122px;line-height:1.44", "h")}</div><div><span class="s" style="color:${c.muted}">${t.character}</span>${fit(wordList(b), [27, 24, 21], "width:344px;max-height:122px;line-height:1.44", "h")}</div></div></div></div>`;
   },
 };
