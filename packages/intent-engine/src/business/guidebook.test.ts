@@ -24,8 +24,11 @@ import {
   IDEA_TEXT,
   REMEMBER,
   PERSONALITY,
+  PERSONALITY_SKIPPED,
+  entry,
   ARCHITECTURE,
   NAME,
+  NO_COLOUR,
   TYPOGRAPHY,
   LOGO_TYPE,
   project,
@@ -244,8 +247,19 @@ function viewValue(node: BusinessView["foundation"][number]): unknown {
         frame: node.pick?.frame,
         madeWithout: node.pick?.frame.madeWithout,
       };
-    case "color":
-      return { decisions: node.decisions, points: node.points };
+    case "color": {
+      const { carried } = node;
+      const colour =
+        carried === null || carried.from === "draft"
+          ? null
+          : {
+              from: carried.from,
+              name: carried.name,
+              hex: carried.hex,
+              palette: carried.palette,
+            };
+      return { colour, decisions: node.decisions, points: node.points };
+    }
     case "typography":
       return { faces: node.faces };
   }
@@ -729,9 +743,10 @@ const deepFreeze = <T>(value: T): T => {
 };
 
 describe("pure: no model, no clock", () => {
-  it("imports exactly the six modules of the tech notes, expression as types only", () => {
+  it("imports exactly the seven modules of the tech notes, brand colour and expression as types only", () => {
     expect([...new Set(specifiersOf(guidebookSource))].sort()).toEqual([
       "../knowledge",
+      "./brand-color",
       "./expression",
       "./foundation",
       "./foundation-marks",
@@ -839,11 +854,7 @@ describe("question keys are ORV-126's", () => {
       ...GUIDEBOOK_QUESTIONS.color,
       ...GUIDEBOOK_QUESTIONS.typography,
     ];
-    expect(visual).toEqual([
-      "business.question.appIcon",
-      "business.question.lineup",
-      "business.question.scripts",
-    ]);
+    expect(visual).toEqual(["business.question.appIcon", "business.question.scripts"]);
     for (const key of visual)
       expect(listed.has(key) || /^business\.question\.\w+$/.test(key)).toBe(true);
   });
@@ -907,11 +918,13 @@ describe("visual items carry their decisions", () => {
     }
   });
 
-  it("holds no lineup, no crowded family, no competitor name and no colour value", () => {
+  // ORV-389 row 12: the colour item names the colour, so values stand there and nowhere else.
+  it("holds no lineup, no crowded family, no competitor, and colour values in colour alone", () => {
     const json = JSON.stringify(g);
     expect(json).not.toContain("lineup");
     expect(json).not.toContain("crowded");
-    expect(json).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+    const elsewhere = JSON.stringify({ ...g, visual: g.visual.filter((i) => i.id !== "color") });
+    expect(elsewhere).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
     for (const row of STAND_IN_LINEUP) {
       expect(json).not.toContain(row.name);
       expect(json).not.toContain(row.hex);
@@ -934,15 +947,15 @@ describe("visual items carry their decisions", () => {
 describe("visual items that wait", () => {
   const g = gb(WAITING_VISUAL);
 
-  it("gives colour a partly state with two decisions, its note and its question", () => {
+  it("gives colour a partly state with two decisions, and asks for no competitor", () => {
     const color = itemOf(g, "color");
     expect(color).toMatchObject({
       status: "done",
       state: "partly",
       method: "rule",
       rules: ["color.neutral.warm", "color.canvas.soft"],
-      notes: [{ key: "business.color.waitsForLineup" }],
-      questions: ["business.question.lineup"],
+      notes: [],
+      questions: [],
       value: {
         id: "color",
         decisions: {
@@ -987,7 +1000,7 @@ describe("visual items that wait", () => {
     expect(itemOf(guidebookOf(refused), "logo-type").questions).toEqual([]);
   });
 
-  it("holds the colour's open notes in their order, none while it waits", () => {
+  it("says why a colour is missing after a skip alone, and nothing while it waits", () => {
     const view = viewOf(WAITING_VISUAL);
     const color = view.foundation.find((n) => n.id === "color");
     if (color?.id !== "color") throw new Error("the node color");
@@ -1005,11 +1018,7 @@ describe("visual items that wait", () => {
         notDecided: true,
         signatureOpen: { why: "bothCrowded", first: "lime", second: "cyan" },
       }).notes,
-    ).toEqual([
-      { key: "business.color.needsPersonality" },
-      { key: "business.color.bothCrowded", first: "lime", second: "cyan" },
-      { key: "business.color.notDecided" },
-    ]);
+    ).toEqual([{ key: "business.color.needsPersonality" }]);
     expect(
       noted({
         needsPersonality: true,
@@ -1062,7 +1071,7 @@ describe("the closed lists and the done states", () => {
       "core-idea": ["business.question.remember"],
       "logo-type": ["business.question.appIcon"],
       "logo-mark": [],
-      color: ["business.question.lineup"],
+      color: [],
       typography: ["business.question.scripts"],
     });
   });
@@ -1271,8 +1280,7 @@ describe("the logo mark item", () => {
   });
 
   it("copies madeWithout from the picked frame, and a pick from an older round wins", () => {
-    const noColour = project("agreed", [...FOUNDATION_A, TYPOGRAPHY(), LOGO_TYPE(false)]);
-    const older = logoRound(readyFrameOf(noColour), 4, "round-0");
+    const older = logoRound(readyFrameOf(NO_COLOUR), 4, "round-0");
     const s = withLogo(DONE, { newest: ROUND, picked: logoPick(older, 3) });
     expect(mark(s)).toMatchObject({
       status: "done",
@@ -1350,5 +1358,60 @@ describe("answers that came from a draft (ORV-362)", () => {
     for (const id of ["identity-frame", "core-idea"] as const) {
       expect(itemOf(g, id).method).toBe("person");
     }
+  });
+});
+
+// ORV-363 row 4: a brand with the person's own colour is never asked for the personality under the
+// signature, whether it was skipped or only drafted.
+describe("an own colour with no personality of the person's", () => {
+  const own = entry({
+    id: "own",
+    node: "color",
+    kind: "own",
+    payload: { hex: "#7A22C7" },
+    createdAt: "2026-11-19T09:30:00.000Z",
+  });
+  const drafted: SavedBusiness["brandDraft"] = {
+    id: "9a1c2b3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d",
+    job: "brand-draft",
+    intakeId: NEWEST,
+    modelId: "stand-in/model",
+    adapter: { id: "brand-draft", version: "1" },
+    promptVersion: "brand-prompt-1",
+    options: ["one", "two", "three"].map((statement) => ({ statement, quotes: [] })),
+    brand: {
+      personality: {
+        words: ["warm", "plain", "steady"],
+        never: "rushed",
+        axes: { playful: 50, expressive: 50, structured: 50, warm: 50, premium: 50 },
+      },
+      on: { positioning: null },
+    },
+  };
+
+  it.each([
+    ["skipped", { ...project("agreed", [PERSONALITY_SKIPPED(), own]) }],
+    ["drafted", { ...project("agreed", [own]), brandDraft: drafted }],
+  ] as const)("says nothing of a signature to work out with the personality %s", (_name, saved) => {
+    expect(itemOf(gb(saved), "color").notes).toEqual([]);
+  });
+});
+
+describe("the colour item names the colour and who made it (ORV-389 row 12)", () => {
+  const own = entry({
+    id: "own",
+    node: "color",
+    kind: "own",
+    createdAt: "2026-12-24T00:00:00.000Z",
+    payload: { hex: "#7A22C7" },
+  });
+  const item = () => itemOf(gb(project("agreed", [...FOUNDATION_A, ...VISUAL, own])), "color");
+
+  it("holds the person's own colour, made by the person", () => {
+    expect(item()).toMatchObject({
+      status: "done",
+      method: "person",
+      value: { colour: { from: "own", hex: "#7A22C7" }, decisions: { signature: null } },
+    });
   });
 });

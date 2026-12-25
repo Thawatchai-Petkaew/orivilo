@@ -42,10 +42,15 @@ export type NextActionKey =
   | "business.logoMark.draw"
   | "business.next.pickDraft"
   | "business.logoMark.drawAgain"
-  | "business.color.give"
+  | "business.next.pickColour"
+  | "business.color.ask"
+  | "business.color.own.give"
   | "business.question.scripts";
 
-/** The catalog key of a line that says why the step is on another node than the one it concerns (N12). */
+/**
+ * A line that says why the step is on another node. No state gives one since ORV-389; the type stays
+ * for `run-line.tsx`, which still reads it.
+ */
 export type NextReasonKey = "business.color.needsPersonality";
 
 export type NextStateId =
@@ -60,9 +65,16 @@ export type NextStateId =
   | "N9"
   | "N10"
   | "N11"
-  | "N12"
-  | "N13"
-  | "N14";
+  | "N14"
+  | "N15"
+  | "N16"
+  | "N17";
+
+/**
+ * The two actions only a drafted node names (ORV-374, ORV-368 design section 9). `business-text.ts`
+ * has no words for them yet, so only a caller that asks for drafts meets them.
+ */
+export type DraftActionKey = "business.next.checkPersonality" | "business.next.confirmName";
 
 export type NextStep =
   | {
@@ -74,13 +86,17 @@ export type NextStep =
     }
   /** D1 with no skipped node, D2 with `skipped` of them. */
   | { kind: "done"; state: "D1" | "D2"; skipped: number }
-  /** X1 and X2 name the node's own reason; X3 shows the node's state line. */
+  /** X1 names the node's own reason; X3 shows the node's state line. */
   | {
       kind: "stopped";
-      state: "X1" | "X2" | "X3";
+      state: "X1" | "X3";
       node: PathNodeId;
-      reason: "business.architecture.notInVersion" | "business.color.notDecided" | "stateLine";
+      reason: "business.architecture.notInVersion" | "stateLine";
     };
+
+/** `NextStep` as the walk that reads drafts gives it: a next step may also name a `DraftActionKey`. */
+export type DraftedNextStep =
+  NextStep | (Omit<Extract<NextStep, { kind: "next" }>, "action"> & { action: DraftActionKey });
 
 /** What the rail says of a node (design 3.3). */
 export type PathState = "next" | "done" | "waiting" | "skipped" | "stopped" | "open";
@@ -96,6 +112,23 @@ function foundationNode<Id extends FoundationNodeId>(
 
 type Step = Extract<NextStep, { kind: "next" }>;
 type StepOf = Omit<Step, "kind" | "node">;
+
+/**
+ * The colour's step (ORV-363 design section 7): pick one of the offers, ask for them, or give one's
+ * own where AI cannot be asked or a try has failed. A blocked colour waits for the node before it.
+ */
+function colourStepOf(view: BusinessView): StepOf | null {
+  const node = foundationNode(view, "color");
+  if (node === undefined || node.state === "waiting") return null;
+  if (node.state === "awaitingChoice" && node.controls.includes("pick")) {
+    return { state: "N15", action: "business.next.pickColour" };
+  }
+  if (node.carried !== null || node.offers !== null || !node.controls.includes("own")) return null;
+  const failed = view.run?.steps.some((s) => s.id === "color" && s.state === "failed") === true;
+  return node.controls.includes("draft") && !failed
+    ? { state: "N16", action: "business.color.ask" }
+    : { state: "N17", action: "business.color.own.give" };
+}
 
 /** The step of one node, by the first row of `next-action-1` that matches it; null when none does. */
 function stepOfNode(view: BusinessView, id: PathNodeId): StepOf | null {
@@ -156,35 +189,30 @@ function stepOfNode(view: BusinessView, id: PathNodeId): StepOf | null {
     }
     return null;
   }
-  if (id === "color") {
-    const node = foundationNode(view, id);
-    if (node === undefined) return null;
-    if (node.state === "needsAnswer" && node.needsPersonality) {
-      // The step is on an earlier node: Colour's own line says why.
-      return {
-        state: "N12",
-        action: "business.identity.describe",
-        reason: "business.color.needsPersonality",
-      };
-    }
-    if (
-      (node.state === "needsAnswer" || node.state === "partly") &&
-      node.signatureOpen?.why === "waitsForLineup" &&
-      node.controls.includes("give")
-    ) {
-      return { state: "N13", action: "business.color.give" };
-    }
-    return null;
-  }
+  if (id === "color") return colourStepOf(view);
   const node = foundationNode(view, id);
   return node?.state === "needsAnswer" && node.controls.includes("answer")
     ? { state: "N14", action: "business.question.scripts" }
     : null;
 }
 
-/** The node an N12 step is on: Colour's step is Brand personality's. */
-function nodeOfStep(id: PathNodeId, step: StepOf): PathNodeId {
-  return step.state === "N12" ? "identity-frame" : id;
+/** The step of a node that holds a draft the person has not settled; null when it holds none. */
+function draftStepOf(view: BusinessView, id: PathNodeId) {
+  if (id === "identity-frame" || id === "core-idea") {
+    const node = foundationNode(view, id);
+    // `pick` is offered exactly while a draft is stored and nothing of the person's is.
+    if (node?.state !== "empty" || !node.controls.includes("pick")) return null;
+    return id === "identity-frame"
+      ? ({ state: "N4", action: "business.next.checkPersonality" } as const)
+      : ({ state: "N7", action: "business.next.pickOption" } as const);
+  }
+  if (id === "name") {
+    const node = foundationNode(view, id);
+    return node?.state === "empty" && node.drafted !== null && node.controls.includes("give")
+      ? ({ state: "N6", action: "business.next.confirmName" } as const)
+      : null;
+  }
+  return null;
 }
 
 /** A node's state line (`waiting`, `skipped`, `agreed`, ...); Positioning has none of the foundation's. */
@@ -210,11 +238,20 @@ function isWaiting(view: BusinessView, id: PathNodeId): boolean {
   return id !== "positioning" && foundationState(view, id) === "waiting";
 }
 
-/** `next-step-1` and `path-end-1`: what the board names to do next, or why it names none. */
-export function nextStepOf(view: BusinessView): NextStep {
+/**
+ * `next-step-1` and `path-end-1`: what the board names to do next, or why it names none. With
+ * `drafts`, a node that holds a draft is named by what the person does with it.
+ */
+export function nextStepOf(view: BusinessView): NextStep;
+export function nextStepOf(view: BusinessView, options: { drafts: true }): DraftedNextStep;
+export function nextStepOf(view: BusinessView, options?: { drafts: true }): DraftedNextStep {
   for (const id of PATH_NODES) {
-    const step = stepOfNode(view, id);
-    if (step !== null) return { kind: "next", node: nodeOfStep(id, step), ...step };
+    const own = stepOfNode(view, id);
+    // A draft step only rewords a step the node has, so the walk's order and nodes stay the same.
+    if (own !== null) {
+      const draft = options?.drafts ? draftStepOf(view, id) : null;
+      return { kind: "next", node: id, ...own, ...draft };
+    }
   }
   const skipped = PATH_NODES.filter((id) => isSkipped(view, id)).length;
   const unsettled = PATH_NODES.filter((id) => !isSettled(view, id) && !isSkipped(view, id));
@@ -225,14 +262,22 @@ export function nextStepOf(view: BusinessView): NextStep {
   if (node === "architecture" && foundationState(view, node) === "notInVersion") {
     return { kind: "stopped", state: "X1", node, reason: "business.architecture.notInVersion" };
   }
-  if (node === "color" && foundationNode(view, "color")?.notDecided === true) {
-    return { kind: "stopped", state: "X2", node, reason: "business.color.notDecided" };
-  }
   return { kind: "stopped", state: "X3", node, reason: "stateLine" };
 }
 
+/** The settled steps an earlier change left behind, in the path's order (ORV-368 design section 5). */
+export function outOfDateOf(view: BusinessView): PathNodeId[] {
+  return PATH_NODES.filter((id) => {
+    const standing =
+      id === "positioning"
+        ? view.positioning.standing
+        : view.foundation.find((n) => n.id === id)?.standing;
+    return standing?.is === "changed" && !isSkipped(view, id);
+  });
+}
+
 /** What the rail says of `id` under `step` (design 3.3): the node the walk names is `next`, whatever its own state. */
-export function pathStateOf(view: BusinessView, step: NextStep, id: PathNodeId): PathState {
+export function pathStateOf(view: BusinessView, step: DraftedNextStep, id: PathNodeId): PathState {
   if (step.kind === "next" && step.node === id) return "next";
   if (step.kind === "stopped" && step.node === id) return "stopped";
   if (isSettled(view, id)) return "done";
@@ -259,7 +304,7 @@ const BRAND_NODES = ["core-idea", "name", "color", "typography", "logo-type", "l
  * stopped, wide: the six brand nodes; narrower: Colour alone, the piece that reads whole in a phone's
  * first screen. The node the step names is always the first id.
  */
-export function frameIdsOf(step: NextStep, graph: FrameGraph, narrow: boolean): string[] {
+export function frameIdsOf(step: DraftedNextStep, graph: FrameGraph, narrow: boolean): string[] {
   if (step.kind !== "next") return narrow ? ["color"] : [...BRAND_NODES];
   if (narrow) return [step.node];
   const sources = graph.edges.filter(([, to]) => to === step.node).map(([from]) => from);
@@ -550,5 +595,77 @@ export function wholeCardView(
         : Math.round(pad.top + (availH - (hull.bottom - hull.top)) / 2 - hull.top),
     zoom: zmin,
     whole: false,
+  };
+}
+
+// ----- the board beside the step panel (ORV-367 design section 4) -----
+
+/** A board viewport: the pan in screen px and the zoom. */
+export interface PanZoom {
+  x: number;
+  y: number;
+  zoom: number;
+}
+
+type Pane = { w: number; h: number };
+
+/** Screen px kept between an opened card and the pane's edge or the dock. */
+const OPEN_MARGIN = 16;
+/** The zoom an opened card is read at: under it the card's words are too small (design 4). */
+const OPEN_ZOOM = { min: 0.8, max: 1 } as const;
+
+/** The least move that puts `[start, end]` inside `[low, high]`; a span too long shows its start. */
+const slide = (start: number, end: number, low: number, high: number) =>
+  start < low || end - start > high - low ? low - start : end > high ? high - end : 0;
+
+/**
+ * B1: the card keeps its place and zoom; only when it or its label is not whole and clear of the
+ * dock (`cover`, screen px at the pane's foot) does the view pan, the least it needs. `head` is what
+ * covers the pane's top, such as the run's floating line (ORV-374).
+ */
+export function leastPanTo(
+  card: CardBox,
+  view: PanZoom,
+  pane: Pane,
+  cover: number,
+  head = 0,
+): PanZoom {
+  if (head !== 0) {
+    const free = { ...pane, h: pane.h - head };
+    const under = leastPanTo(card, { ...view, y: view.y - head }, free, cover);
+    return { ...under, y: under.y + head };
+  }
+  const left = card.x * view.zoom + view.x;
+  const top = card.y * view.zoom + view.y - card.label * Math.max(1, view.zoom);
+  const right = left + card.w * view.zoom;
+  const bottom = card.y * view.zoom + view.y + card.h * view.zoom;
+  const foot = pane.h - cover;
+  const dx =
+    left >= 0 && right <= pane.w ? 0 : slide(left, right, OPEN_MARGIN, pane.w - OPEN_MARGIN);
+  const dy = top >= 0 && bottom <= foot ? 0 : slide(top, bottom, OPEN_MARGIN, foot - OPEN_MARGIN);
+  return { x: view.x + dx, y: view.y + dy, zoom: view.zoom };
+}
+
+/**
+ * B2: the card with its label goes to the middle of the part above the dock, at the present zoom
+ * held between 0.8 and 1, less only when it would not fit there.
+ */
+export function centreOn(
+  card: CardBox,
+  pane: Pane,
+  cover: number,
+  zoomNow: number,
+  head = 0,
+): PanZoom {
+  const free = pane.h - cover - head;
+  const zoom = Math.min(
+    Math.max(OPEN_ZOOM.min, Math.min(OPEN_ZOOM.max, zoomNow)),
+    (pane.w - 2 * OPEN_MARGIN) / card.w,
+    (free - 2 * OPEN_MARGIN - card.label) / card.h,
+  );
+  return {
+    x: pane.w / 2 - (card.x + card.w / 2) * zoom,
+    y: head + (free - card.h * zoom - card.label) / 2 + card.label - card.y * zoom,
+    zoom,
   };
 }

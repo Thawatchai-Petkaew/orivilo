@@ -1,4 +1,5 @@
 import {
+  type AxisPoint,
   BUSINESS_FIELDS,
   type BusinessFieldId,
   type BusinessFieldLabelKey,
@@ -15,12 +16,10 @@ import {
   type InputEvidence,
   type IntakeField,
   type MarkRef,
-  OWN_CHECK_IDS,
-  OWN_NOT_RUN,
-  type OwnCheck,
   PALETTE_ROLES,
   type PaletteCheck,
   type PaletteFailure,
+  type PersonalityAxis,
   PROXY_QUESTIONS,
   type ProxyQuestionId,
   type TypographyScripts,
@@ -29,7 +28,13 @@ import type { EvidenceItem } from "../components/index";
 import { formatNumber } from "../i18n/format";
 import { DATE_TAGS, type Locale } from "../i18n/locale";
 import { fill, type Messages } from "../i18n/messages/index";
-import type { NextActionKey, NextStep, PathState } from "./next-step";
+import type {
+  DraftActionKey,
+  DraftedNextStep,
+  NextActionKey,
+  NextStep,
+  PathState,
+} from "./next-step";
 
 /**
  * Looks the engine's keys up in the catalog for the three business screens (ORV-281 tech notes
@@ -159,17 +164,6 @@ export function colorReason(
 /** The rule line of a decision: `business.decision.rule` with the rule id as the engine gave it. */
 export function decisionRule(m: Messages, rule: string): string {
   return fill(m.business.decision.rule, { rule });
-}
-
-/** Why the signature is open: the lineup wait, or the two families both crowded; null when it is not. */
-export function signatureOpenLine(m: Messages, open: ColorNode["signatureOpen"]): string | null {
-  if (open === null) return null;
-  return open.why === "waitsForLineup"
-    ? m.business.color.waitsForLineup
-    : fill(m.business.color.bothCrowded, {
-        first: familyWord(m, open.first),
-        second: familyWord(m, open.second),
-      });
 }
 
 // ----- the palette on the board (ORV-320, `palette-board-1`, `colour-swatch-1`) -----
@@ -399,84 +393,7 @@ export function checkLines(m: Messages, locale: Locale, check: PaletteCheck): Ch
   };
 }
 
-// ----- the owner's colour and the Thai culture caution (ORV-321, `own-colour-1`, `color-culture-1`) -----
-
-/** `own.notRun*`: the line of each reason an own check did not run, by the engine's closed list. */
-const OWN_NOT_RUN_KEY = {
-  noLineup: "notRunNoLineup",
-  noCanvas: "notRunNoCanvas",
-} as const satisfies Record<(typeof OWN_NOT_RUN)[number], keyof Color["own"]>;
-
-/** A line of the catalog's `own` group; a key it does not hold throws, so a new member never shows a raw key. */
-function ownLine(m: Messages, key: string): string {
-  const line: unknown = (m.business.color.own as unknown as Record<string, unknown>)[key];
-  if (typeof line !== "string") throw new Error(`ownLine: no own line "${key}"`);
-  return line;
-}
-
-/** The line of one own check, `own.check.<id>`; an id outside `OWN_CHECK_IDS` throws. */
-function ownCheckName(m: Messages, id: string): string {
-  const line: unknown = (m.business.color.own.check as Record<string, unknown>)[id];
-  if (!(OWN_CHECK_IDS as readonly string[]).includes(id) || typeof line !== "string") {
-    throw new Error(`ownCheckName: no own check "${id}"`);
-  }
-  return line;
-}
-
-/** `own.ink.light` or `own.ink.dark`: the ink the text check judged. */
-function ownInkWord(m: Messages, ink: "light" | "dark"): string {
-  return ink === "light" ? m.business.color.own.ink.light : m.business.color.own.ink.dark;
-}
-
-/** What one check of the owner's colour shows: its name with its numbers, its result and its failure line. */
-export type OwnCheckLines = {
-  name: string;
-  result: OwnCheck["result"];
-  /** `checks.notRun` with its reason, only for a check that did not run. */
-  notRun: string | null;
-  failures: string[];
-};
-
-/**
- * One own check as the view draws it (design B2, B4). The name carries the numbers of a text or a
- * page check (`{ink}`, `{ratio}`, `{mode}`, the catalog's number format). A page check that did not
- * run has no ratio to print, so its name stops at the colon that ends its subject ("Stands out from
- * the background, Light") and `checks.notRun` says why. A crowd check that failed adds
- * `fail.crowded` with the family and how many competitors use it. A failed check is shown and keeps
- * the colour. A check id the engine adds and the catalog lacks throws.
- */
-export function ownCheckLines(m: Messages, locale: Locale, check: OwnCheck): OwnCheckLines {
-  const template = ownCheckName(m, check.id);
-  const notRun =
-    check.result === "not-run"
-      ? fill(m.business.color.checks.notRun, { why: ownLine(m, OWN_NOT_RUN_KEY[check.why]) })
-      : null;
-  const failures: string[] = [];
-  let name = template;
-  if (check.id === "text") {
-    name = fill(template, {
-      ink: ownInkWord(m, check.ink),
-      ratio: formatNumber(check.ratio, locale),
-    });
-  } else if (check.id === "page") {
-    const subject = fill(template, { mode: modeWord(m, check.mode), ratio: "" });
-    name =
-      check.result === "not-run"
-        ? subject.slice(0, subject.indexOf(":"))
-        : fill(template, {
-            mode: modeWord(m, check.mode),
-            ratio: formatNumber(check.ratio, locale),
-          });
-  } else if (check.id === "crowd" && check.result === "fail") {
-    failures.push(
-      fill(m.business.color.fail.crowded, {
-        family: familyWord(m, check.family),
-        entries: formatNumber(check.entries, locale),
-      }),
-    );
-  }
-  return { name, result: check.result, notRun, failures };
-}
+// ----- the Thai culture caution (ORV-321, `color-culture-1`) -----
 
 /**
  * The line of one Thai culture caution (`color-culture-1`): `culture.yellow` or `culture.political`,
@@ -555,9 +472,14 @@ export function foundationFieldLabel(m: Messages, field: FoundationFieldKey): st
  * and for `waiting` the line with the nodes it waits for.
  */
 export function foundationStateLine(m: Messages, locale: Locale, node: FoundationNode): string {
-  return node.state === "waiting"
-    ? fill(m.business.state.waiting, { nodes: listOfNodes(m, locale, node.waitingFor) })
-    : m.business.state[node.state];
+  if (node.state === "waiting") {
+    return fill(m.business.state.waiting, { nodes: listOfNodes(m, locale, node.waitingFor) });
+  }
+  // The colour is never "partly worked out" (ORV-363 design section 8): it is there or it is not.
+  if (node.id === "color" && (node.state === "partly" || node.state === "needsAnswer")) {
+    return node.carried === null ? m.business.color.none : m.business.state.derived;
+  }
+  return m.business.state[node.state];
 }
 
 /**
@@ -648,6 +570,30 @@ export function formatSavedAt(iso: string, locale: Locale): string {
   }).format(date);
 }
 
+/**
+ * A personality point as words from the scale's two ends (`axis-words-1`, ORV-362): the end's own
+ * word at 1 and 5, "leans towards" it at 2 and 4, "in the middle" at 3. Never a level number.
+ */
+export function axisWords(m: Messages, axis: PersonalityAxis, point: AxisPoint): string {
+  const { low, high } = m.business.axis[axis];
+  const end = point < 3 ? low : high;
+  if (point === 1 || point === 5) return end;
+  return point === 3
+    ? m.business.identity.between
+    : fill(m.business.identity.leans, { end: inside(end) });
+}
+
+/** Inside a sentence a word starts small. Thai has no case, so it reads unchanged. */
+const inside = (words: string) => words.charAt(0).toLowerCase() + words.slice(1);
+
+/** The name of a scale's point: the digit that shows on it, then its words (WCAG 2.5.3). */
+export function axisPointName(m: Messages, axis: PersonalityAxis, point: AxisPoint): string {
+  return fill(m.business.identity.pointName, {
+    point: String(point),
+    words: inside(axisWords(m, axis, point)),
+  });
+}
+
 /** Notes, meta: the `FIELD_NOTE` of the brand report. */
 export const FIELD_NOTE = "text-body-sm text-text-secondary";
 
@@ -706,10 +652,12 @@ export function readingQuotes(reading: BusinessFieldReading): EvidenceItem[] {
 // ----- the next step of the board (ORV-346, `next-action-1`, `path-end-1`) -----
 
 /** The words of each action key `nextStepOf` can name: the catalog entry the key is. */
-const ACTION_TEXT: Record<NextActionKey, (m: Messages) => string> = {
+const ACTION_TEXT: Record<NextActionKey | DraftActionKey, (m: Messages) => string> = {
   "business.positioning.draft": (m) => m.business.positioning.draft,
   "business.positioning.writeOwn": (m) => m.business.positioning.writeOwn,
   "business.next.pickOption": (m) => m.business.next.pickOption,
+  "business.next.checkPersonality": (m) => m.business.next.checkPersonality,
+  "business.next.confirmName": (m) => m.business.next.confirmName,
   "business.identity.describe": (m) => m.business.identity.describe,
   "business.question.subBrands": (m) => m.business.question.subBrands,
   "business.name.give": (m) => m.business.name.give,
@@ -717,34 +665,37 @@ const ACTION_TEXT: Record<NextActionKey, (m: Messages) => string> = {
   "business.logoMark.draw": (m) => m.business.logoMark.draw,
   "business.next.pickDraft": (m) => m.business.next.pickDraft,
   "business.logoMark.drawAgain": (m) => m.business.logoMark.drawAgain,
-  "business.color.give": (m) => m.business.color.give,
+  "business.next.pickColour": (m) => m.business.next.pickColour,
+  "business.color.ask": (m) => m.business.color.ask,
+  "business.color.own.give": (m) => m.business.color.own.give,
   "business.question.scripts": (m) => m.business.question.scripts,
 };
 
 /** The words of the action a step names: the button label, or the question the step asks. */
-export function nextActionLine(m: Messages, step: Extract<NextStep, { kind: "next" }>): string {
+export function nextActionLine(
+  m: Messages,
+  step: Extract<DraftedNextStep, { kind: "next" }>,
+): string {
   return ACTION_TEXT[step.action](m);
 }
 
-/** The lines of the region's plane (design 3.2 and 4); `reason` goes under the button, not in the plane. */
+/** The lines of the region's plane (design 3.2 and 4). */
 export type PlaneLines = {
   /** `business.next.title` over a node, none in a D or X state. */
   eyebrow: string | null;
   headline: string;
   line: string;
-  /** N12 only: Colour's own line, which says why the step is on Brand personality. */
-  reason: string | null;
 };
 
 /**
  * What the region says for a step: the node and the action in an N state, the done lines in D1 and
- * D2, "this version cannot go on from {node}" and the node's reason in X1 to X3 (X3 reads the state
+ * D2, "this version cannot go on from {node}" and the node's reason in X1 and X3 (X3 reads the state
  * line of the node in `view`). Resolved text, so a language switch draws again with no new load.
  */
 export function nextPlaneLines(
   m: Messages,
   locale: Locale,
-  step: NextStep,
+  step: DraftedNextStep,
   view: BusinessView,
 ): PlaneLines {
   const next = m.business.next;
@@ -753,29 +704,25 @@ export function nextPlaneLines(
       eyebrow: next.title,
       headline: nodeTitle(m, step.node),
       line: nextActionLine(m, step),
-      reason: step.reason === undefined ? null : m.business.color.needsPersonality,
     };
   }
   if (step.kind === "done") {
     return step.state === "D1"
-      ? { eyebrow: null, headline: next.doneTitle, line: next.done, reason: null }
+      ? { eyebrow: null, headline: next.doneTitle, line: next.done }
       : {
           eyebrow: null,
           headline: fill(next.doneSkippedTitle, { count: formatNumber(step.skipped, locale) }),
           line: next.doneSkipped,
-          reason: null,
         };
   }
   const reasons = {
     "business.architecture.notInVersion": m.business.architecture.notInVersion,
-    "business.color.notDecided": m.business.color.notDecided,
     stateLine: stateLineOf(m, locale, view, step.node),
   } as const;
   return {
     eyebrow: null,
     headline: fill(next.stopped, { node: nodeTitle(m, step.node) }),
     line: reasons[step.reason],
-    reason: null,
   };
 }
 
@@ -804,3 +751,14 @@ export function railWord(m: Messages, state: PathState): string {
   };
   return words[state];
 }
+
+/**
+ * Who made a saved answer that came from a draft (`plain-label-1`): taken as it was, or changed by
+ * the person. Undefined for the person's own words. Read from `by`, never from the words.
+ */
+export const draftedLine = (m: Messages, label: string | undefined): string | undefined =>
+  label === "business.positioning.by.picked"
+    ? m.business.draft.chosen
+    : label === "business.positioning.by.edited"
+      ? m.business.draft.edited
+      : undefined;

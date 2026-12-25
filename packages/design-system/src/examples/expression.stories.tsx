@@ -37,7 +37,17 @@ import {
   textOf,
   th,
 } from "./business-story-helpers";
-import { crowdedLine, nodeTitle, scriptsWord, styleWord } from "./business-text";
+import {
+  canvasWord,
+  crowdedLine,
+  familyWord,
+  foundationFieldLabel,
+  logoTypeWord,
+  neutralWord,
+  nodeTitle,
+  scriptsWord,
+  styleWord,
+} from "./business-text";
 import {
   allDecided,
   asksAppIcon,
@@ -110,6 +120,7 @@ import {
   lineupEntry,
   nameEntry,
 } from "./foundation-fixtures";
+import { runFixture } from "./run-fixtures";
 import { type FoundationEditor, FoundationNodeView } from "./foundation-view";
 import { fiveFamiliesFixture, iconFixture, REFUSED_FIXTURES } from "./fixtures/image-fixtures";
 
@@ -304,6 +315,18 @@ const lineupNamesOf = (v: HTMLElement) =>
   [...fieldOf(v, "lineup").querySelectorAll("dt bdi")].map((b) => b.textContent);
 const lineupHexesOf = (v: HTMLElement) =>
   [...fieldOf(v, "lineup").querySelectorAll("dd bdi")].map((b) => b.textContent);
+
+/**
+ * The comparison with a list and the rules' own set are closed panels (ORV-389): their list, change
+ * control, checks, decisions and labels are inside. Opens every one that is closed.
+ */
+async function openClosed(root: ParentNode) {
+  for (const trigger of root.querySelectorAll<HTMLElement>(
+    '[data-compare="list"] > .ds-collapsible > .ds-collapsible__trigger, [data-all] > .ds-collapsible > .ds-collapsible__trigger',
+  )) {
+    if (trigger.getAttribute("aria-expanded") === "false") await userEvent.click(trigger);
+  }
+}
 
 /** The word of a family or a decision as the catalog gives it. */
 const familyOf = (m: Messages, family: keyof Messages["business"]["color"]["family"]) =>
@@ -509,7 +532,8 @@ async function partlyPlay(canvasElement: HTMLElement, m: Messages) {
   const node = dataOf(partly("th"));
   await expectState(v, "partly", m.business.state.partly);
   await expect(fieldKeys(v)).toEqual(["signature", "neutral", "canvas", "lineup"]);
-  // The signature waits for the lineup, and says how many colours wait with it (design A14): the
+  // No family is guessed from the personality (ORV-363 `colour-carry-2`): the signature waits for
+  // the lineup. The signature's own roles wait for the lineup, and the line says how many (design A14): the
   // roles the palette lacks, 35 less the 20 of the greys and the background.
   // The owner's colour control closes the signature field, a secondary button (design B3).
   await expect(linesOf(fieldOf(v, "signature"))).toEqual([
@@ -561,6 +585,7 @@ async function partlyPlay(canvasElement: HTMLElement, m: Messages) {
 export const ColorPartly: Story = {
   render: hosted("th", partly("th")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await partlyPlay(canvasElement, th);
     await expectNoLetterSpacing(viewOf(canvasElement));
   },
@@ -569,6 +594,7 @@ export const ColorPartly: Story = {
 export const ColorPartlyEnglish: Story = {
   render: hosted("en", partly("en")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await partlyPlay(canvasElement, en);
   },
 };
@@ -587,6 +613,7 @@ async function readOnlyPlay(canvasElement: HTMLElement, m: Messages) {
 async function readOnlyDecidedPlay(canvasElement: HTMLElement, m: Messages) {
   const v = viewOf(canvasElement);
   await expectState(v, "derived", m.business.state.derived);
+  await openClosed(v);
   await expect(lineupNamesOf(v)).toEqual(STAND_IN.map((row) => row.name));
   await expectNoChangeControl(v);
   await expect(v.querySelectorAll('[data-choice="give"], [data-choice="giveOwn"]')).toHaveLength(0);
@@ -596,6 +623,7 @@ async function readOnlyDecidedPlay(canvasElement: HTMLElement, m: Messages) {
 export const ColorReadOnly: Story = {
   render: hosted("th", partly("th"), { readOnly: true }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await readOnlyPlay(canvasElement, th);
   },
 };
@@ -603,6 +631,7 @@ export const ColorReadOnly: Story = {
 export const ColorReadOnlyEnglish: Story = {
   render: hosted("en", partly("en"), { readOnly: true }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await readOnlyPlay(canvasElement, en);
   },
 };
@@ -753,6 +782,7 @@ async function expectRegionMarkClear(canvasElement: HTMLElement) {
 export const ColorDecided: Story = {
   render: hosted("th", partly("th"), { scroll: true }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await decidedPlay(canvasElement, th, "th");
     // The top of the view is in the scroll region's window: the state line and the first decision's
     // name and value (its palette runs on below the fold of the 560 px region, ORV-320).
@@ -767,6 +797,7 @@ export const ColorDecided: Story = {
 export const ColorDecidedEnglish: Story = {
   render: hosted("en", partly("en"), { scroll: true }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await decidedPlay(canvasElement, en, "en");
     await expectRegionMarkClear(canvasElement);
   },
@@ -913,6 +944,7 @@ async function invalidPlay(canvasElement: HTMLElement, m: Messages, locale: Lang
 export const ColorLineupInvalid: Story = {
   render: hosted("th", partly("th")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await invalidPlay(canvasElement, th, "th");
   },
 };
@@ -920,6 +952,7 @@ export const ColorLineupInvalid: Story = {
 export const ColorLineupInvalidEnglish: Story = {
   render: hosted("en", partly("en")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await invalidPlay(canvasElement, en, "en");
   },
 };
@@ -951,6 +984,7 @@ async function fallbackPlay(canvasElement: HTMLElement, m: Messages) {
 export const ColorFallback: Story = {
   render: hosted("th", fallback("th")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await fallbackPlay(canvasElement, th);
   },
 };
@@ -958,6 +992,7 @@ export const ColorFallback: Story = {
 export const ColorFallbackEnglish: Story = {
   render: hosted("en", fallback("en")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await fallbackPlay(canvasElement, en);
   },
 };
@@ -1017,6 +1052,7 @@ export const ColorBothCrowded: Story = {
   name: "Colour when both candidates are crowded",
   render: hosted("th", bothCrowded("th")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await bothCrowdedPlay(canvasElement, th);
   },
 };
@@ -1025,6 +1061,7 @@ export const ColorBothCrowdedEnglish: Story = {
   name: "Colour when both candidates are crowded, English",
   render: hosted("en", bothCrowded("en")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await bothCrowdedPlay(canvasElement, en);
   },
 };
@@ -1098,6 +1135,7 @@ export const ColorWaits: Story = {
   render: () =>
     inLocale("th", <LabelledCases locale="th" cases={waitsCases("th")} nodeId="color" />),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await waitsPlay(canvasElement, th);
   },
 };
@@ -1106,6 +1144,7 @@ export const ColorWaitsEnglish: Story = {
   render: () =>
     inLocale("en", <LabelledCases locale="en" cases={waitsCases("en")} nodeId="color" />),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await waitsPlay(canvasElement, en);
   },
 };
@@ -1184,6 +1223,7 @@ export const ColorMarks: Story = {
   render: () =>
     inLocale("th", <LabelledCases locale="th" cases={marksCases("th")} nodeId="color" />),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await marksPlay(canvasElement, th);
   },
 };
@@ -1192,6 +1232,7 @@ export const ColorMarksEnglish: Story = {
   render: () =>
     inLocale("en", <LabelledCases locale="en" cases={marksCases("en")} nodeId="color" />),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await marksPlay(canvasElement, en);
   },
 };
@@ -1276,6 +1317,7 @@ function UntrustedCases({ locale }: { locale: Lang }) {
 export const ExpressionUntrustedText: Story = {
   render: () => inLocale("th", <UntrustedCases locale="th" />),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await untrustedPlay(canvasElement, th);
   },
 };
@@ -1283,6 +1325,7 @@ export const ExpressionUntrustedText: Story = {
 export const ExpressionUntrustedTextEnglish: Story = {
   render: () => inLocale("en", <UntrustedCases locale="en" />),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await untrustedPlay(canvasElement, en);
   },
 };
@@ -1341,6 +1384,7 @@ async function switchPlay(canvasElement: HTMLElement, from: Lang) {
 export const ColorSwitchToEnglish: Story = {
   render: () => <SwitchHost from="th" />,
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await switchPlay(canvasElement, "th");
   },
 };
@@ -1348,6 +1392,7 @@ export const ColorSwitchToEnglish: Story = {
 export const ColorSwitchToThai: Story = {
   render: () => <SwitchHost from="en" />,
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await switchPlay(canvasElement, "en");
   },
 };
@@ -1494,6 +1539,7 @@ async function narrowPlay(canvasElement: HTMLElement, m: Messages) {
 export const ColorNarrow: Story = {
   render: narrowHost("th", partly("th"), "light"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await narrowPlay(canvasElement, th);
   },
 };
@@ -1501,6 +1547,7 @@ export const ColorNarrow: Story = {
 export const ColorNarrowDark: Story = {
   render: narrowHost("th", partly("th"), "dark"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await narrowPlay(canvasElement, th);
   },
 };
@@ -1509,6 +1556,7 @@ export const ColorNarrowDark: Story = {
 export const ColorNarrowEnglish: Story = {
   render: narrowHost("en", partly("en"), "light"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     enter.mockReset();
     enter.mockResolvedValue({ ok: true });
     const v = viewOf(canvasElement);
@@ -1820,6 +1868,7 @@ export const ColorPalette: Story = {
   name: "Colour palette",
   render: hosted("th", decided("th")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await palettePlay(canvasElement, th, "th");
   },
 };
@@ -1828,6 +1877,7 @@ export const ColorPaletteEnglish: Story = {
   name: "Colour palette, English",
   render: hosted("en", decided("en")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await palettePlay(canvasElement, en, "en");
   },
 };
@@ -1857,6 +1907,7 @@ export const ColorPaletteLeadModes: Story = {
   name: "Colour palette, a signature with two values",
   render: hosted("th", signatureTwoValues("th")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await paletteLeadModesPlay(canvasElement, th);
   },
 };
@@ -1886,6 +1937,7 @@ export const ColorPaletteCyan: Story = {
   name: "Colour palette, cyan signature",
   render: hosted("th", cyan("th")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await paletteCyanPlay(canvasElement, th);
   },
 };
@@ -1894,6 +1946,7 @@ export const ColorPaletteCyanEnglish: Story = {
   name: "Colour palette, cyan signature, English",
   render: hosted("en", cyan("en")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await paletteCyanPlay(canvasElement, en);
   },
 };
@@ -1957,6 +2010,7 @@ export const ColorPaletteWaits: Story = {
   name: "Colour palette waits for the lineup",
   render: hosted("th", partly("th")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await paletteWaitsPlay(canvasElement, th);
   },
 };
@@ -1965,6 +2019,7 @@ export const ColorPaletteWaitsEnglish: Story = {
   name: "Colour palette waits for the lineup, English",
   render: hosted("en", partly("en")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await paletteWaitsPlay(canvasElement, en);
   },
 };
@@ -2068,6 +2123,7 @@ export const ColorPaletteGated: Story = {
   name: "Colour palette gated",
   render: hosted("th", gated("th")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await paletteGatedPlay(canvasElement, th);
   },
 };
@@ -2076,6 +2132,7 @@ export const ColorPaletteGatedEnglish: Story = {
   name: "Colour palette gated, English",
   render: hosted("en", gated("en")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await paletteGatedPlay(canvasElement, en);
   },
 };
@@ -2085,6 +2142,7 @@ export const ColorPaletteGatedHoldingValues: Story = {
   name: "Colour palette gated, a node that still holds values",
   render: hosted("th", gatedHoldingValues("th")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await paletteGatedPlay(canvasElement, th, true);
   },
 };
@@ -2132,6 +2190,7 @@ export const ColorThinLineup: Story = {
   render: () =>
     inLocale("th", <LabelledCases locale="th" cases={thinCases("th")} nodeId="color" />),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await paletteThinPlay(canvasElement, th);
   },
 };
@@ -2141,6 +2200,7 @@ export const ColorThinLineupEnglish: Story = {
   render: () =>
     inLocale("en", <LabelledCases locale="en" cases={thinCases("en")} nodeId="color" />),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await paletteThinPlay(canvasElement, en);
   },
 };
@@ -2199,6 +2259,7 @@ export const ColorPaletteNarrow: Story = {
   name: "Colour palette, narrow",
   render: narrowHost("th", decided("th"), "light"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await paletteNarrowPlay(canvasElement, "th");
   },
 };
@@ -2207,6 +2268,7 @@ export const ColorPaletteNarrowDark: Story = {
   name: "Colour palette, narrow, dark",
   render: narrowHost("th", decided("th"), "dark"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await paletteNarrowPlay(canvasElement, "th");
   },
 };
@@ -2215,6 +2277,7 @@ export const ColorPaletteNarrowEnglish: Story = {
   name: "Colour palette, narrow, English",
   render: narrowHost("en", decided("en"), "light"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await paletteNarrowPlay(canvasElement, "en");
   },
 };
@@ -2231,6 +2294,7 @@ export const ColorPaletteNarrowWaitsDark: Story = {
   name: "Colour palette waits, narrow, dark",
   render: narrowHost("th", partly("th"), "dark"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await paletteNarrowStatesPlay(canvasElement);
     const v = viewOf(canvasElement);
     expectPhraseLines(v.querySelector("[data-roles-open]") as HTMLElement);
@@ -2243,6 +2307,7 @@ export const ColorPaletteNarrowGated: Story = {
   name: "Colour palette gated, narrow",
   render: narrowHost("th", gated("th"), "light"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await paletteNarrowStatesPlay(canvasElement);
     expectPhraseLines(nameOf(viewOf(canvasElement), "E7"));
   },
@@ -2253,6 +2318,7 @@ export const ColorThinLineupNarrow: Story = {
   name: "Colour with a thin lineup, narrow",
   render: narrowHost("th", thinLineup("th"), "light"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     const v = viewOf(canvasElement);
     await expectFitsAt360(canvasElement);
     await expectOneStartEdge(v);
@@ -2312,12 +2378,10 @@ async function expectOwnColour(v: HTMLElement, m: Messages, locale: Lang) {
   const sig = fieldOf(v, "signature");
   const own = ownOf(v);
   await expect(own.parentElement).toBe(sig);
-  await expectBefore(
-    sig.querySelector("[data-signature-set]") as Element,
-    own,
-    "the owner's colour follows the rules' whole answer",
-  );
-  await expectBefore(sig.querySelector("[data-rule]") as Element, own, "and the rule line");
+  // The rules' signature leaves a brand that has a colour (ORV-363): the heading, then the block.
+  await expect([...sig.children].map((el) => el.tagName)).toEqual(["H3", "DIV"]);
+  await expect(v.querySelector("[data-signature-lead], [data-signature-set]")).toBeNull();
+  await expect(v.querySelector("[data-checks]")).toBeNull();
   // Design R3-F: the divider above the block is gone and the block keeps its top space, 16 under the
   // line before it (the floor has a margin of 0.5 for a fractional line height).
   await expect(getComputedStyle(own).borderTopWidth, "no divider above it").toBe("0px");
@@ -2337,7 +2401,7 @@ async function expectOwnColour(v: HTMLElement, m: Messages, locale: Lang) {
   await expect(textOf(noPalette as HTMLElement)).toBe(c.own.noPalette);
   await expect(own.querySelector("[data-culture], .ds-alert")).toBeNull();
 
-  // The colour: a data swatch from hexFill beside its hex as text; the lead tile's size and edge.
+  // The colour: a data swatch from hexFill beside its hex as text.
   const sample = own.querySelector("[data-own-sample]") as HTMLElement;
   const swatch = sample.children[0] as HTMLElement;
   const hex = sample.children[1] as HTMLElement;
@@ -2346,15 +2410,6 @@ async function expectOwnColour(v: HTMLElement, m: Messages, locale: Lang) {
   await expect(bgOf(swatch)).toBe(rgbOf("#7A22C7"));
   await expect(hex.matches("[data-own-hex]")).toBe(true);
   await expect(textOf(hex)).toBe("#7A22C7");
-  const lead = sig.querySelector("[data-swatch=lead]") as HTMLElement;
-  const own4 = swatch.getBoundingClientRect();
-  const lead4 = lead.getBoundingClientRect();
-  await expect(Math.abs(own4.width - lead4.width), "the lead tile's width").toBeLessThanOrEqual(
-    0.5,
-  );
-  await expect(Math.abs(own4.height - lead4.height), "and height").toBeLessThanOrEqual(0.5);
-  await expect(Math.abs(own4.left - lead4.left), "on the same start edge").toBeLessThanOrEqual(0.5);
-  await expect(getComputedStyle(swatch).borderTopColor).toBe(getComputedStyle(lead).borderTopColor);
   // Nothing else of the block is a colour: the swatch is its one inline fill.
   await expect(own.querySelectorAll('[style*="background"]')).toHaveLength(1);
 
@@ -2412,25 +2467,14 @@ async function expectOwnColour(v: HTMLElement, m: Messages, locale: Lang) {
   await expect(buttonsOf(v).map(textOf)).toEqual([m.business.color.lineupChange.open]);
   await expectChangeControl(v, m, "lineup");
   await expect(fieldOf(v, "lineup").querySelectorAll("[style]")).toHaveLength(0);
-  await expectLabels(v, m, true);
+  await expectLabels(v, m, false);
 }
 
-/** The signature field's rules' answer, read from a view: the same project must read the same with or without the owner's colour. */
-async function readRules(v: HTMLElement) {
-  const sig = fieldOf(v, "signature");
-  const leadTiles = [
-    ...sig.querySelectorAll<HTMLElement>("[data-signature-lead] [data-swatch=lead]"),
-  ];
+/** The greys and the background, read from a view: the same with or without the owner's colour. */
+async function readGreys(v: HTMLElement) {
   return {
-    blocks: decisionBlocks(sig).map(textOf),
-    lead: textOf(sig.querySelector("[data-signature-lead]") as HTMLElement),
-    leadFills: leadTiles.map(bgOf),
-    set: textOf(sig.querySelector("[data-signature-set]") as HTMLElement),
-    groups: sig.querySelectorAll("[data-group]").length,
     neutral: decisionBlocks(fieldOf(v, "neutral")).map(textOf),
     canvas: decisionBlocks(fieldOf(v, "canvas")).map(textOf),
-    checks: textOf(panelOf(v, "checks")),
-    labels: textOf(v.querySelector("[data-labels]") as HTMLElement),
   };
 }
 
@@ -2440,11 +2484,12 @@ async function ownPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
     viewOf(canvasElement.querySelector(`[data-case="${name}"]`) as HTMLElement);
   const v = at("own-colour");
   const plainView = at("without-own-colour");
-  await expectState(v, "derived", m.business.state.derived);
+  await expectState(v, "given", m.business.state.given);
   await expectOwnColour(v, m, locale);
-  // The rules' result is the same as without it (`own-colour-1`), and the other view holds no block.
+  // The greys and the background are the same as without it, and the other view holds no block.
   await expect(plainView.querySelector("[data-own]")).toBeNull();
-  await expect(await readRules(v)).toEqual(await readRules(plainView));
+  await expect(plainView.querySelector("[data-signature-set]")).not.toBeNull();
+  await expect(await readGreys(v)).toEqual(await readGreys(plainView));
   // Its own control is the other view's: the secondary opener at the end of the signature field.
   await expect(textOf(ownGiveOf(plainView))).toBe(m.business.color.own.give);
   if (locale === "th") {
@@ -2457,6 +2502,7 @@ export const ColorOwn: Story = {
   name: "Colour with the owner's colour",
   render: () => inLocale("th", <LabelledCases locale="th" cases={ownCases("th")} nodeId="color" />),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await ownPlay(canvasElement, th, "th");
   },
 };
@@ -2465,6 +2511,7 @@ export const ColorOwnEnglish: Story = {
   name: "Colour with the owner's colour, English",
   render: () => inLocale("en", <LabelledCases locale="en" cases={ownCases("en")} nodeId="color" />),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await ownPlay(canvasElement, en, "en");
   },
 };
@@ -2481,6 +2528,7 @@ export const ColorOwnDark: Story = {
   name: "Colour with the owner's colour, dark",
   render: darkHost("th", ownColour("th")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await expectOwnColour(viewOf(canvasElement), th, "th");
   },
 };
@@ -2510,6 +2558,7 @@ export const ColorOwnNarrow: Story = {
   name: "Colour with the owner's colour, narrow",
   render: narrowHost("th", ownColour("th"), "light"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await ownNarrowPlay(canvasElement, th, "th");
   },
 };
@@ -2518,6 +2567,7 @@ export const ColorOwnNarrowDark: Story = {
   name: "Colour with the owner's colour, narrow, dark",
   render: narrowHost("th", ownColour("th"), "dark"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await ownNarrowPlay(canvasElement, th, "th");
   },
 };
@@ -2526,6 +2576,7 @@ export const ColorOwnNarrowEnglish: Story = {
   name: "Colour with the owner's colour, narrow, English",
   render: narrowHost("en", ownColour("en"), "light"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await ownNarrowPlay(canvasElement, en, "en");
   },
 };
@@ -2548,7 +2599,7 @@ async function ownGivePlay(canvasElement: HTMLElement, m: Messages, locale: Lang
   const c = m.business.color;
   const v = viewOf(canvasElement);
   const sig = fieldOf(v, "signature");
-  const rulesBefore = await readRules(v);
+  const greysBefore = await readGreys(v);
   const refusal = RATE_LIMITED[locale];
   const give = ownGiveOf(v);
   await expect(textOf(give)).toBe(c.own.give);
@@ -2616,14 +2667,16 @@ async function ownGivePlay(canvasElement: HTMLElement, m: Messages, locale: Lang
   const region = regionOf(canvasElement);
   await focusedIs(region);
   await waitFor(() => expect(region.scrollTop).toBe(0));
-  // The rules' answer is the one it was before the colour was given (`own-colour-1`).
-  await expect(await readRules(v)).toEqual(rulesBefore);
+  // The greys and the background stay; the rules' signature has left (ORV-363).
+  await expect(await readGreys(v)).toEqual(greysBefore);
+  await expect(v.querySelector("[data-signature-lead], [data-signature-set]")).toBeNull();
 }
 
 export const ColorOwnGive: Story = {
   name: "Colour giving the owner's colour",
   render: hosted("th", decided("th"), { scroll: true, saved: OWN_SAVED }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await ownGivePlay(canvasElement, th, "th");
   },
 };
@@ -2632,6 +2685,7 @@ export const ColorOwnGiveEnglish: Story = {
   name: "Colour giving the owner's colour, English",
   render: hosted("en", decided("en"), { scroll: true, saved: OWN_SAVED }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await ownGivePlay(canvasElement, en, "en");
   },
 };
@@ -2717,7 +2771,7 @@ async function cautionPlay(canvasElement: HTMLElement, m: Messages, locale: Lang
   await expect(v.querySelectorAll(":disabled, [aria-disabled=true]")).toHaveLength(0);
   // The caution changed no check: the colour is not crowded among the stand-ins and is no feedback family... of its own kind.
   await expect(badgesOf(ownChecksOf(v)[0] as HTMLElement)).toHaveLength(0);
-  await expectLabels(v, m, true);
+  await expectLabels(v, m, false);
   expectCautionLines(culture);
   if (locale === "th") {
     for (const alert of alerts) expectNoGlyphClip(alert, canvasElement);
@@ -2729,6 +2783,7 @@ export const ColorCaution: Story = {
   name: "Colour with a Thai culture caution",
   render: hosted("th", ownCaution("th")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await cautionPlay(canvasElement, th, "th");
   },
 };
@@ -2737,6 +2792,7 @@ export const ColorCautionEnglish: Story = {
   name: "Colour with a Thai culture caution, English",
   render: hosted("en", ownCaution("en")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await cautionPlay(canvasElement, en, "en");
   },
 };
@@ -2745,6 +2801,7 @@ export const ColorCautionNarrow: Story = {
   name: "Colour with a Thai culture caution, narrow",
   render: narrowHost("th", ownCaution("th"), "light"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     const v = viewOf(canvasElement);
     await expectFitsAt360(canvasElement);
     await expectOneStartEdge(v);
@@ -2756,6 +2813,7 @@ export const ColorCautionNarrowDark: Story = {
   name: "Colour with a Thai culture caution, narrow, dark",
   render: narrowHost("th", ownCaution("th"), "dark"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await expectFitsAt360(canvasElement);
     await cautionPlay(canvasElement, th, "th");
   },
@@ -2777,6 +2835,7 @@ export const ColorCaution390: Story = {
   name: "Colour with a Thai culture caution, 390",
   render: narrowHost("th", ownCaution("th"), "light", 390),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await cautionPhonePlay(canvasElement, 390);
   },
 };
@@ -2785,6 +2844,7 @@ export const ColorCaution414: Story = {
   name: "Colour with a Thai culture caution, 414",
   render: narrowHost("th", ownCaution("th"), "light", 414),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await cautionPhonePlay(canvasElement, 414);
   },
 };
@@ -2793,6 +2853,7 @@ export const ColorCautionNarrowEnglish: Story = {
   name: "Colour with a Thai culture caution, narrow, English",
   render: narrowHost("en", ownCaution("en"), "light"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await expectFitsAt360(canvasElement);
     await cautionPlay(canvasElement, en, "en");
   },
@@ -2830,6 +2891,7 @@ export const ColorSignatureCaution: Story = {
   name: "Colour with a caution on the rules' signature",
   render: hosted("th", signatureCautioned("th")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await signatureCautionPlay(canvasElement, th);
   },
 };
@@ -2838,23 +2900,24 @@ export const ColorSignatureCautionEnglish: Story = {
   name: "Colour with a caution on the rules' signature, English",
   render: hosted("en", signatureCautioned("en")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await signatureCautionPlay(canvasElement, en);
   },
 };
 
 // ----- both candidates crowded, and the owner's colour with no competitors yet -----
 
-/** The both-crowded state after the owner gave a colour: the next step stays, then the block, and no control. */
+/** The both-crowded state after the owner gave a colour: the block alone, and no control. */
 async function bothCrowdedKeptPlay(canvasElement: HTMLElement, m: Messages) {
   const c = m.business.color;
   const v = viewOf(canvasElement);
   const sig = fieldOf(v, "signature");
-  // The next step is the control that gives an own colour; with one kept, neither it nor its line
-  // shows (the designer's sign-off of PR 264, S2), and the block follows the two families' line.
-  await expect(linesOf(sig).slice(0, 2)).toEqual([
-    m.business.field.signature,
+  // The rules' line about the two families leaves with their signature (ORV-363), and so does the
+  // next step that gives an own colour (the designer's sign-off of PR 264, S2).
+  await expect([...sig.children].map((el) => el.tagName)).toEqual(["H3", "DIV"]);
+  await expect(textOf(sig)).not.toContain(
     fill(c.bothCrowded, { first: familyOf(m, "lime"), second: familyOf(m, "cyan") }),
-  ]);
+  );
   await expect(sig.querySelector("[data-both-crowded-next]")).toBeNull();
   await expect(textOf(sig)).not.toContain(c.bothCrowdedNext);
   await expect(sig.lastElementChild).toBe(ownOf(v));
@@ -2891,6 +2954,7 @@ export const ColorBothCrowdedKept: Story = {
   name: "Colour when both candidates are crowded, own colour kept",
   render: hosted("th", bothCrowdedOwn("th")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await bothCrowdedKeptPlay(canvasElement, th);
   },
 };
@@ -2899,6 +2963,7 @@ export const ColorBothCrowdedKeptEnglish: Story = {
   name: "Colour when both candidates are crowded, own colour kept, English",
   render: hosted("en", bothCrowdedOwn("en")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await bothCrowdedKeptPlay(canvasElement, en);
   },
 };
@@ -2907,6 +2972,7 @@ export const ColorBothCrowdedNarrow: Story = {
   name: "Colour when both candidates are crowded, narrow",
   render: narrowHost("th", bothCrowded("th"), "light"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     const v = viewOf(canvasElement);
     await expectFitsAt360(canvasElement);
     await expectOneStartEdge(v);
@@ -2919,6 +2985,7 @@ export const ColorBothCrowdedNarrowDark: Story = {
   name: "Colour when both candidates are crowded, narrow, dark",
   render: narrowHost("th", bothCrowded("th"), "dark"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await expectFitsAt360(canvasElement);
     await bothCrowdedPlay(canvasElement, th);
   },
@@ -2928,6 +2995,7 @@ export const ColorWaitsOwn: Story = {
   name: "Colour with the owner's colour and no competitors yet",
   render: hosted("th", partlyOwn("th")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await waitsOwnPlay(canvasElement, th);
   },
 };
@@ -2936,6 +3004,7 @@ export const ColorWaitsOwnEnglish: Story = {
   name: "Colour with the owner's colour and no competitors yet, English",
   render: hosted("en", partlyOwn("en")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await waitsOwnPlay(canvasElement, en);
   },
 };
@@ -3057,6 +3126,7 @@ async function changePlay(canvasElement: HTMLElement, m: Messages, locale: Lang)
   const before = readView();
   await expectDecided(v, m, locale);
   await expectNoLineupFill(v, STAND_IN);
+  await openClosed(v);
   await userEvent.click(changeOf(v));
   await waitFor(() => expect(editorOf(v)).not.toBeNull());
   await expectChangeEditor(v, m, STAND_IN);
@@ -3073,12 +3143,15 @@ async function changePlay(canvasElement: HTMLElement, m: Messages, locale: Lang)
   await waitFor(() => expect(editorOf(v)).toBeNull());
   await expect(enter).toHaveBeenCalledTimes(0);
   await focusedIs(changeOf(v));
+  await openClosed(v);
   await expect(lineupNamesOf(v)).toEqual(STAND_IN.map((row) => row.name));
+  await openClosed(v);
   await expect(lineupHexesOf(v)).toEqual(STAND_IN.map((row) => row.hex));
   await expect(readView()).toEqual(before);
   await expectDecided(v, m, locale);
 
   // Opening it again fills from the stored brands, not from the edits.
+  await openClosed(v);
   await userEvent.click(changeOf(v));
   await waitFor(() => expect(editorOf(v)).not.toBeNull());
   await expectChangeEditor(v, m, STAND_IN);
@@ -3093,6 +3166,7 @@ export const ColorChange: Story = {
   name: "Change the competitors' colours",
   render: hosted("th", decided("th"), { saved: CHANGE_BEFORE }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await changePlay(canvasElement, th, "th");
   },
 };
@@ -3101,6 +3175,7 @@ export const ColorChangeEnglish: Story = {
   name: "Change the competitors' colours, English",
   render: hosted("en", decided("en"), { saved: CHANGE_BEFORE }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await changePlay(canvasElement, en, "en");
   },
 };
@@ -3109,6 +3184,7 @@ export const ColorChangeDark: Story = {
   name: "Change the competitors' colours, dark",
   render: darkHost("th", decided("th"), { saved: CHANGE_BEFORE }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await changePlay(canvasElement, th, "th");
   },
 };
@@ -3146,6 +3222,7 @@ async function changeSavedPlay(canvasElement: HTMLElement, m: Messages, locale: 
   const v = viewOf(canvasElement);
   const five = STAND_IN.filter((row) => row.name !== "stand-in-b" && row.name !== "stand-in-c");
   await expectCrowded(v, m, locale, ["ink", "orange", "violet"]);
+  await openClosed(v);
   await userEvent.click(changeOf(v));
   await waitFor(() => expect(rowsOf(v)).toHaveLength(7));
   await userEvent.click(removeOf(rowsOf(v)[1] as HTMLElement) as HTMLElement);
@@ -3159,7 +3236,9 @@ async function changeSavedPlay(canvasElement: HTMLElement, m: Messages, locale: 
   await expect(enter).toHaveBeenCalledWith(requestOf(five));
 
   // The view is built from the five brands.
+  await openClosed(v);
   await expect(lineupNamesOf(v)).toEqual(five.map((row) => row.name));
+  await openClosed(v);
   await expect(lineupHexesOf(v)).toEqual(five.map((row) => row.hex));
   await expect(textOf(fieldOf(v, "lineup").querySelector(":scope > p") as HTMLElement)).toBe(
     c.givenByYou,
@@ -3193,6 +3272,7 @@ export const ColorChangeSaved: Story = {
     saved: withoutLineupEntries(OWN_POINTS, OWN_HEX),
   }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await changeSavedPlay(canvasElement, th, "th");
   },
 };
@@ -3204,6 +3284,7 @@ export const ColorChangeSavedEnglish: Story = {
     saved: withoutLineupEntries(OWN_POINTS, OWN_HEX),
   }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await changeSavedPlay(canvasElement, en, "en");
   },
 };
@@ -3234,6 +3315,7 @@ async function changeSignaturePlay(canvasElement: HTMLElement, m: Messages, loca
     fill(c.because.signature, { expressive: "4", warm: "4", family: familyOf(m, "lime") }),
     "color.signature.lime-warm",
   );
+  await openClosed(v);
   await userEvent.click(changeOf(v));
   await waitFor(() => expect(rowsOf(v)).toHaveLength(7));
   for (const [i, brand] of LIME_ADDED.entries()) {
@@ -3271,6 +3353,7 @@ async function changeSignaturePlay(canvasElement: HTMLElement, m: Messages, loca
   const checks = panelOf(v, "checks");
   await expect(textOf(triggerOf(checks))).toBe(c.checks.title);
   await expect(textOf(checks.querySelector("[data-verdict]") as HTMLElement)).toBe(c.checks.pass);
+  await openClosed(v);
   await expect(lineupNamesOf(v)).toEqual([...STAND_IN, ...LIME_ADDED].map((row) => row.name));
   await expect(lineupHexesOf(v).slice(7)).toEqual(LIME_ADDED.map((row) => row.hex));
   await expectChangeControl(v, m, "lineup");
@@ -3280,6 +3363,7 @@ export const ColorChangeSignature: Story = {
   name: "Change the competitors' colours, signature follows",
   render: hosted("th", decided("th"), { scroll: true, saved: CHANGE_BEFORE }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await changeSignaturePlay(canvasElement, th, "th");
   },
 };
@@ -3288,6 +3372,7 @@ export const ColorChangeSignatureEnglish: Story = {
   name: "Change the competitors' colours, signature follows, English",
   render: hosted("en", decided("en"), { scroll: true, saved: CHANGE_BEFORE }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await changeSignaturePlay(canvasElement, en, "en");
   },
 };
@@ -3308,6 +3393,7 @@ async function changeThinPlay(canvasElement: HTMLElement, m: Messages) {
     fill(c.lineupThin, { count: "2" }),
   );
   await expectChangeControl(v, m, "thin");
+  await openClosed(v);
   await userEvent.click(changeOf(v));
   await waitFor(() => expect(rowsOf(v)).toHaveLength(2));
   await expect(rowValues(v)).toEqual([a, d].map((row) => [row.name, row.hex]));
@@ -3320,9 +3406,11 @@ async function changeThinPlay(canvasElement: HTMLElement, m: Messages) {
   await waitFor(() => expect(editorOf(v)).toBeNull());
   await expect(enter).toHaveBeenLastCalledWith(requestOf([a, d, f]));
   await expect(v.querySelector("[data-lineup-thin]")).toBeNull();
+  await openClosed(v);
   await expect(lineupNamesOf(v)).toEqual([a.name, d.name, f.name]);
   await expectChangeControl(v, m, "lineup");
 
+  await openClosed(v);
   await userEvent.click(changeOf(v));
   await waitFor(() => expect(rowsOf(v)).toHaveLength(3));
   await userEvent.click(removeOf(rowsOf(v)[2] as HTMLElement) as HTMLElement);
@@ -3335,6 +3423,7 @@ async function changeThinPlay(canvasElement: HTMLElement, m: Messages) {
   await expect(textOf(v.querySelector("[data-lineup-thin]") as HTMLElement)).toBe(
     fill(c.lineupThin, { count: "2" }),
   );
+  await openClosed(v);
   await expect(lineupNamesOf(v)).toEqual([a.name, d.name]);
   await expectChangeControl(v, m, "thin");
 }
@@ -3343,6 +3432,7 @@ export const ColorChangeThin: Story = {
   name: "Change the competitors' colours, thin lineup",
   render: hosted("th", twoBrands("th"), { scroll: true, saved: CHANGE_BEFORE }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await changeThinPlay(canvasElement, th);
   },
 };
@@ -3351,6 +3441,7 @@ export const ColorChangeThinEnglish: Story = {
   name: "Change the competitors' colours, thin lineup, English",
   render: hosted("en", twoBrands("en"), { scroll: true, saved: CHANGE_BEFORE }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await changeThinPlay(canvasElement, en);
   },
 };
@@ -3371,6 +3462,7 @@ async function changeRefusedPlay(canvasElement: HTMLElement, m: Messages) {
   enter.mockReset();
   const c = m.business.color;
   const v = viewOf(canvasElement);
+  await openClosed(v);
   await userEvent.click(changeOf(v));
   await waitFor(() => expect(rowsOf(v)).toHaveLength(7));
   const rowAt = (n: number) => inputsOf(rowsOf(v)[n] as HTMLElement);
@@ -3417,7 +3509,9 @@ async function changeRefusedPlay(canvasElement: HTMLElement, m: Messages) {
   // Cancel: the view shows the seven stored brands again.
   await userEvent.click(cancelOf(v));
   await waitFor(() => expect(editorOf(v)).toBeNull());
+  await openClosed(v);
   await expect(lineupNamesOf(v)).toEqual(STAND_IN.map((row) => row.name));
+  await openClosed(v);
   await expect(lineupHexesOf(v)).toEqual(STAND_IN.map((row) => row.hex));
   await focusedIs(changeOf(v));
   await expect(enter).toHaveBeenCalledTimes(0);
@@ -3427,6 +3521,7 @@ export const ColorChangeRefused: Story = {
   name: "Change the competitors' colours, refused",
   render: hosted("th", decided("th"), { saved: CHANGE_BEFORE }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await changeRefusedPlay(canvasElement, th);
   },
 };
@@ -3435,6 +3530,7 @@ export const ColorChangeRefusedEnglish: Story = {
   name: "Change the competitors' colours, refused, English",
   render: hosted("en", decided("en"), { saved: CHANGE_BEFORE }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await changeRefusedPlay(canvasElement, en);
   },
 };
@@ -3450,6 +3546,7 @@ async function changeLimitsPlay(canvasElement: HTMLElement, m: Messages, locale:
   enter.mockReset();
   const c = m.business.color;
   const v = viewOf(canvasElement);
+  await openClosed(v);
   await userEvent.click(changeOf(v));
   await waitFor(() => expect(rowsOf(v)).toHaveLength(7));
   while (rowsOf(v).length < 20) {
@@ -3465,10 +3562,12 @@ async function changeLimitsPlay(canvasElement: HTMLElement, m: Messages, locale:
   await waitFor(() => expect(editorOf(v)).toBeNull());
   await expect(enter).toHaveBeenCalledTimes(0);
   await focusedIs(changeOf(v));
+  await openClosed(v);
   await expect(lineupNamesOf(v)).toEqual(STAND_IN.map((row) => row.name));
 
   // A real change at the limit: the door's answer shows, the rows stay.
   enter.mockResolvedValue({ ok: false, failure: RATE_LIMITED[locale] });
+  await openClosed(v);
   await userEvent.click(changeOf(v));
   await waitFor(() => expect(rowsOf(v)).toHaveLength(7));
   await put(inputsOf(rowsOf(v)[0] as HTMLElement)[0], "stand-in-z");
@@ -3485,6 +3584,7 @@ async function changeLimitsPlay(canvasElement: HTMLElement, m: Messages, locale:
   await expect(saveOf(v)).not.toHaveAttribute("aria-disabled");
   await userEvent.click(cancelOf(v));
   await waitFor(() => expect(editorOf(v)).toBeNull());
+  await openClosed(v);
   await expect(lineupNamesOf(v)).toEqual(STAND_IN.map((row) => row.name));
   await expect(v.querySelector("[role=alert]")).toBeNull();
 }
@@ -3493,6 +3593,7 @@ export const ColorChangeLimits: Story = {
   name: "Change the competitors' colours, at twenty brands and over the limit",
   render: hosted("th", decided("th"), { saved: CHANGE_BEFORE }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await changeLimitsPlay(canvasElement, th, "th");
   },
 };
@@ -3501,6 +3602,7 @@ export const ColorChangeLimitsEnglish: Story = {
   name: "Change the competitors' colours, at twenty brands and over the limit, English",
   render: hosted("en", decided("en"), { saved: CHANGE_BEFORE }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await changeLimitsPlay(canvasElement, en, "en");
   },
 };
@@ -3578,6 +3680,7 @@ export const ColorChangeEverywhere: Story = {
   render: () =>
     inLocale("th", <LabelledCases locale="th" cases={changeCases("th")} nodeId="color" />),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await changeEverywherePlay(canvasElement, th);
   },
 };
@@ -3587,6 +3690,7 @@ export const ColorChangeEverywhereEnglish: Story = {
   render: () =>
     inLocale("en", <LabelledCases locale="en" cases={changeCases("en")} nodeId="color" />),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await changeEverywherePlay(canvasElement, en);
   },
 };
@@ -3606,6 +3710,7 @@ async function changeNarrowPlay(canvasElement: HTMLElement, m: Messages, locale:
   await expectOneStartEdge(v);
   await expectChangeControl(v, m, "lineup");
   expectNoGlyphClip(changeOf(v), canvasElement);
+  await openClosed(v);
   await userEvent.click(changeOf(v));
   await waitFor(() => expect(editorOf(v)).not.toBeNull());
   await expectChangeEditor(v, m, STAND_IN);
@@ -3626,6 +3731,7 @@ export const ColorChangeNarrow: Story = {
   name: "Change the competitors' colours, narrow",
   render: narrowHost("th", decided("th"), "light"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await changeNarrowPlay(canvasElement, th, "th");
   },
 };
@@ -3634,6 +3740,7 @@ export const ColorChangeNarrowDark: Story = {
   name: "Change the competitors' colours, narrow, dark",
   render: narrowHost("th", decided("th"), "dark"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await changeNarrowPlay(canvasElement, th, "th");
   },
 };
@@ -3642,6 +3749,7 @@ export const ColorChangeNarrowEnglish: Story = {
   name: "Change the competitors' colours, narrow, English",
   render: narrowHost("en", decided("en"), "light"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await changeNarrowPlay(canvasElement, en, "en");
   },
 };
@@ -3650,12 +3758,14 @@ export const ColorChangeThinNarrow: Story = {
   name: "Change the competitors' colours, thin lineup, narrow",
   render: narrowHost("th", thinLineup("th"), "light"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     const v = viewOf(canvasElement);
     await expectFitsAt360(canvasElement);
     await expectOneStartEdge(v);
     await expectChangeControl(v, th, "thin");
     expectNoGlyphClip(changeOf(v), canvasElement);
     expectPhraseLines(v.querySelector("[data-lineup-thin]") as HTMLElement);
+    await openClosed(v);
     await userEvent.click(changeOf(v));
     await waitFor(() => expect(rowsOf(v)).toHaveLength(2));
     await expectFitsAt360(canvasElement);
@@ -3717,6 +3827,7 @@ export const ColorOwnBadHex: Story = {
     </>
   ),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await ownBadHexPlay(canvasElement);
   },
 };
@@ -3725,6 +3836,7 @@ export const ColorChangeReadOnly: Story = {
   name: "Colour with a lineup, read only",
   render: hosted("th", decided("th"), { readOnly: true }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await readOnlyDecidedPlay(canvasElement, th);
   },
 };
@@ -3733,6 +3845,7 @@ export const ColorChangeReadOnlyEnglish: Story = {
   name: "Colour with a lineup, read only, English",
   render: hosted("en", decided("en"), { readOnly: true }),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await readOnlyDecidedPlay(canvasElement, en);
   },
 };
@@ -3956,13 +4069,15 @@ async function typographyDecidedPlay(canvasElement: HTMLElement, m: Messages) {
   await expect(row[0]?.dataset["variant"]).toBe("primary");
   // The question is the group's name, so the Scripts heading is not shown twice.
   await expect(v.querySelector('[data-field="scripts"] h3')).toBeNull();
+  // Before the answer the rules' families stand as a draft (ORV-374): no reason and no rule line.
+  // `scripts-draft-1`: the Thai project's text holds Thai letters, so it drafts both scripts.
   for (const field of ["readingFace", "displayFace"] as const) {
-    await expect(linesOf(fieldOf(v, field))).toEqual([
-      m.business.field[field],
-      m.business.state.empty,
-    ]);
+    await expect(facesOf(v, field)).toHaveLength(m === th ? 2 : 1);
   }
-  await expect(v.querySelector("[data-labels], [data-face], [data-marks], [data-ask]")).toBeNull();
+  await expect(textOf(v.querySelector("[data-decision-foot]") as Element)).toBe(
+    m.business.mark.assumed,
+  );
+  await expect(v.querySelector("[data-because], [data-marks], [data-ask]")).toBeNull();
 
   await userEvent.click(scriptsRadioOf(v, m, "thai-latin"));
   await expect(checkedIn(v)).toBe(1);
@@ -4590,13 +4705,13 @@ async function logoDecidePlay(canvasElement: HTMLElement, m: Messages, yes: bool
   await expect(row[0]?.dataset["variant"]).toBe("primary");
   // The question is the group's name, so the Small square mark heading is not shown twice.
   await expect(v.querySelector('[data-field="appIcon"] h3')).toBeNull();
+  // Before the answer the rules' type stands as a draft (ORV-374): no reason and no rule line.
   await expect(linesOf(fieldOf(v, "logoType"))).toEqual([
     m.business.field.logoType,
-    m.business.state.empty,
+    m.business.logoType.symbolPlusName,
+    m.business.mark.assumed,
   ]);
-  await expect(
-    v.querySelector("[data-labels], [data-name-length], [data-marks], [data-ask]"),
-  ).toBeNull();
+  await expect(v.querySelector("[data-name-length], [data-marks], [data-ask]")).toBeNull();
 
   await userEvent.click(appIconRadioOf(v, m, yes));
   await expect(checkedIn(v)).toBe(1);
@@ -4829,13 +4944,18 @@ async function logoWaitsPlay(canvasElement: HTMLElement, m: Messages) {
     await expect(checkedIn(v)).toBe(0);
     await expect(rowButtonsOf(v).map(textOf)).toEqual([m.business.architecture.save]);
     await expect(rowButtonsOf(v)[0]?.dataset["variant"]).toBe("primary");
+    // The form's name stands in while Name is open, so only that project has a type to draft.
     await expect(linesOf(fieldOf(v, "logoType"))).toEqual([
       m.business.field.logoType,
-      m.business.state.empty,
+      ...(name === "waits-name"
+        ? [
+            // The run drafts a symbol with the name for every brand, a short name too.
+            m.business.logoType.symbolPlusName,
+            m.business.mark.assumed,
+          ]
+        : [m.business.state.empty]),
     ]);
-    await expect(
-      v.querySelector("[data-labels], [data-name-length], [data-marks], [data-ask]"),
-    ).toBeNull();
+    await expect(v.querySelector("[data-name-length], [data-marks], [data-ask]")).toBeNull();
   }
 
   const answered = logoAt(canvasElement, "waits-answered");
@@ -4863,7 +4983,8 @@ async function logoWaitsPlay(canvasElement: HTMLElement, m: Messages) {
   ]);
   await expect(linesOf(fieldOf(unanswered, "logoType"))).toEqual([
     m.business.field.logoType,
-    m.business.state.empty,
+    m.business.logoType.symbolPlusName,
+    m.business.mark.assumed,
   ]);
   const decided = logoAt(canvasElement, "decided-readonly");
   await expectLogoDecided(decided, m, {
@@ -5417,6 +5538,7 @@ async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
 export const ExpressionNoAi: Story = {
   render: () => inLocale("th", <NoAiCases locale="th" />),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await noAiPlay(canvasElement, th, "th");
   },
 };
@@ -5424,6 +5546,7 @@ export const ExpressionNoAi: Story = {
 export const ExpressionNoAiEnglish: Story = {
   render: () => inLocale("en", <NoAiCases locale="en" />),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await noAiPlay(canvasElement, en, "en");
   },
 };
@@ -5608,6 +5731,8 @@ async function imagePlay(canvasElement: HTMLElement, m: Messages, locale: Lang) 
   await expect(linesOf(editor.firstElementChild as HTMLElement)).toEqual([
     m.business.question.lineup,
     c.crowdRule,
+    // With no colour of the rules, a list compares and changes no colour (design section 5).
+    c.compareNote,
     imageHeadLineOf(m, locale),
   ]);
   const hint = editor.querySelector<HTMLElement>("[data-image-hint]") as HTMLElement;
@@ -5730,6 +5855,7 @@ export const ColorLineupImage: Story = {
   name: "Lineup colour from an image",
   render: hosted("th", partly("th")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await imagePlay(canvasElement, th, "th");
   },
 };
@@ -5738,6 +5864,7 @@ export const ColorLineupImageEnglish: Story = {
   name: "Lineup colour from an image, English",
   render: hosted("en", partly("en")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await imagePlay(canvasElement, en, "en");
   },
 };
@@ -5786,6 +5913,7 @@ export const ColorLineupImageRows: Story = {
   name: "Lineup colour from an image, rows",
   render: hosted("th", partly("th")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await imageRowsPlay(canvasElement, th);
   },
 };
@@ -5855,6 +5983,7 @@ export const ColorLineupImageRefused: Story = {
   name: "Lineup colour from an image, refused",
   render: hosted("th", partly("th")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await imageRefusedPlay(canvasElement, th);
   },
 };
@@ -5863,6 +5992,7 @@ export const ColorLineupImageRefusedEnglish: Story = {
   name: "Lineup colour from an image, refused, English",
   render: hosted("en", partly("en")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await imageRefusedPlay(canvasElement, en);
   },
 };
@@ -5892,6 +6022,7 @@ export const ColorLineupImageUnsure: Story = {
   name: "Lineup colour from an image, not sure",
   render: hosted("th", partly("th")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await imageUnsurePlay(canvasElement, th);
   },
 };
@@ -5900,6 +6031,7 @@ export const ColorLineupImageUnsureEnglish: Story = {
   name: "Lineup colour from an image, not sure, English",
   render: hosted("en", partly("en")),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await imageUnsurePlay(canvasElement, en);
   },
 };
@@ -5967,6 +6099,7 @@ export const ColorLineupImageNarrow: Story = {
   name: "Lineup colour from an image, narrow",
   render: narrowHost("th", partly("th"), "light"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await imageNarrowPlay(canvasElement, 360);
   },
 };
@@ -5975,6 +6108,7 @@ export const ColorLineupImageNarrowDark: Story = {
   name: "Lineup colour from an image, narrow, dark",
   render: narrowHost("th", partly("th"), "dark"),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await imageNarrowPlay(canvasElement, 360);
   },
 };
@@ -5983,6 +6117,7 @@ export const ColorLineupImage390: Story = {
   name: "Lineup colour from an image, 390",
   render: narrowHost("th", partly("th"), "light", 390),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await imageNarrowPlay(canvasElement, 390);
   },
 };
@@ -5991,6 +6126,218 @@ export const ColorLineupImage414: Story = {
   name: "Lineup colour from an image, 414",
   render: narrowHost("th", partly("th"), "light", 414),
   play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
     await imageNarrowPlay(canvasElement, 414);
+  },
+};
+
+// ----- the drafted values of the rule-made nodes (ORV-374, ORV-368 design section 7) -----
+
+/**
+ * The run has ended and nobody answered: each value the rules drafted stands where the settled one
+ * stands, `business.mark.assumed` in place of the reason, and no answer is chosen for the person.
+ */
+function DraftedHost({ locale, nodeId }: { locale: Lang; nodeId: ExpressionNodeId }) {
+  return (
+    <LocaleProvider locale={locale}>
+      <Host locale={locale} nodeId={nodeId} initial={runFixture(locale, "done")} />
+    </LocaleProvider>
+  );
+}
+
+const draftedNode = <Id extends ExpressionNodeId>(locale: Lang, id: Id) =>
+  runFixture(locale, "done").foundation.find((n) => n.id === id) as Extract<
+    FoundationNode,
+    { id: Id }
+  >;
+
+async function draftedLogoTypePlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
+  const v = viewOf(canvasElement, "logo-type");
+  const drafted = draftedNode(locale, "logo-type").drafted;
+  if (drafted === null) throw new Error("fixture: no drafted logo type");
+  await expect(linesOf(fieldOf(v, "logoType"))).toEqual([
+    foundationFieldLabel(m, "logoType"),
+    logoTypeWord(m, drafted.type),
+    m.business.mark.assumed,
+  ]);
+  await expect(v.querySelectorAll('[role="radio"]')).toHaveLength(2);
+  await expect(v.querySelectorAll('[aria-checked="true"]')).toHaveLength(0);
+  await expect(textOf(v.querySelector("[data-labels]") as Element)).toContain(
+    m.business.label.byRule,
+  );
+}
+
+async function draftedColorPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
+  const v = viewOf(canvasElement, "color");
+  const node = draftedNode(locale, "color");
+  const { drafted, carried } = node;
+  if (drafted?.neutral == null || drafted.canvas === null || carried === null) {
+    throw new Error("fixture: no drafted colour");
+  }
+  // The colour that goes on is AI's first offer (ORV-363): compared with nobody, and says so. It is
+  // no rules' draft, so the rules' set-for-now line stands under their first value, the greys.
+  await expect([carried.from, carried.crowd?.result]).toEqual(["draft", "not-run"]);
+  // The last block of the signature field is the owner's own colour control, as before.
+  await expect(linesOf(fieldOf(v, "signature")).slice(0, 3)).toEqual([
+    foundationFieldLabel(m, "signature"),
+    familyWord(m, carried.family),
+    m.business.mark.notCompared,
+  ]);
+  await expect(linesOf(fieldOf(v, "neutral"))).toEqual([
+    foundationFieldLabel(m, "neutral"),
+    neutralWord(m, drafted.neutral.value),
+    m.business.mark.assumedColor,
+  ]);
+  await expect(linesOf(fieldOf(v, "canvas"))).toEqual([
+    foundationFieldLabel(m, "canvas"),
+    canvasWord(m, drafted.canvas.value),
+  ]);
+  await expect(textOf(v.querySelector("[data-labels]") as Element)).toContain(
+    m.business.label.byRule,
+  );
+  await expect(giveOf(v)).not.toBeNull();
+}
+
+async function draftedTypographyPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
+  const v = viewOf(canvasElement, "typography");
+  const drafted = draftedNode(locale, "typography").drafted;
+  if (drafted === null) throw new Error("fixture: no drafted typography");
+  for (const [field, faces] of [
+    ["readingFace", drafted.reading],
+    ["displayFace", drafted.display],
+  ] as const) {
+    await expect(
+      [...fieldOf(v, field).querySelectorAll("[data-value]")].map((el) => textOf(el)),
+    ).toEqual(faces.map((face) => face.family));
+  }
+  await expect(v.querySelectorAll("[data-because]")).toHaveLength(0);
+  await expect(textOf(v.querySelector("[data-decision-foot]") as Element)).toBe(
+    m.business.mark.assumed,
+  );
+  await expect(v.querySelectorAll('[role="radio"]')).toHaveLength(TYPOGRAPHY_SCRIPTS.length);
+  await expect(v.querySelectorAll('[aria-checked="true"]')).toHaveLength(0);
+}
+
+/**
+ * D5: the personality is the person's own and no competitors' colours are given. The colour that
+ * goes on, the one the card shows, stands in the panel too.
+ */
+function CarriedHost({ locale }: { locale: Lang }) {
+  return (
+    <LocaleProvider locale={locale}>
+      <Host locale={locale} nodeId="color" initial={runFixture(locale, "nameLeft")} />
+    </LocaleProvider>
+  );
+}
+
+async function carriedColorPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
+  const v = viewOf(canvasElement, "color");
+  const node = runFixture(locale, "nameLeft").foundation.find((n) => n.id === "color");
+  if (node?.id !== "color" || node.drafted !== null || node.carried?.from !== "draft") {
+    throw new Error("fixture: not the person's personality with AI's offered colour");
+  }
+  await expect(linesOf(fieldOf(v, "signature")).slice(0, 3)).toEqual([
+    foundationFieldLabel(m, "signature"),
+    familyWord(m, node.carried.family),
+    m.business.mark.notCompared,
+  ]);
+  await expect(giveOf(v)).not.toBeNull();
+}
+
+export const ColorCarriedOwnPersonality: Story = {
+  name: "Colour, carried on from the person's own personality",
+  render: () => <CarriedHost locale="th" />,
+  play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
+    await carriedColorPlay(canvasElement, th, "th");
+  },
+};
+export const ColorCarriedOwnPersonalityEnglish: Story = {
+  name: "Colour, carried on from the person's own personality, English",
+  render: () => <CarriedHost locale="en" />,
+  play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
+    await carriedColorPlay(canvasElement, en, "en");
+  },
+};
+
+export const LogoTypeDrafted: Story = {
+  name: "Logo type, drafted by the rules",
+  render: () => <DraftedHost locale="th" nodeId="logo-type" />,
+  play: async ({ canvasElement }) => {
+    await draftedLogoTypePlay(canvasElement, th, "th");
+  },
+};
+
+export const LogoTypeDraftedEnglish: Story = {
+  name: "Logo type, drafted by the rules, English",
+  render: () => <DraftedHost locale="en" nodeId="logo-type" />,
+  play: async ({ canvasElement }) => {
+    await draftedLogoTypePlay(canvasElement, en, "en");
+  },
+};
+
+export const ColorDrafted: Story = {
+  name: "Colour, drafted by the rules",
+  render: () => <DraftedHost locale="th" nodeId="color" />,
+  play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
+    await draftedColorPlay(canvasElement, th, "th");
+  },
+};
+
+export const ColorDraftedEnglish: Story = {
+  name: "Colour, drafted by the rules, English",
+  render: () => <DraftedHost locale="en" nodeId="color" />,
+  play: async ({ canvasElement }) => {
+    await openClosed(canvasElement);
+    await draftedColorPlay(canvasElement, en, "en");
+  },
+};
+
+export const TypographyDrafted: Story = {
+  name: "Typography, drafted by the rules",
+  render: () => <DraftedHost locale="th" nodeId="typography" />,
+  play: async ({ canvasElement }) => {
+    await draftedTypographyPlay(canvasElement, th, "th");
+  },
+};
+
+export const TypographyDraftedEnglish: Story = {
+  name: "Typography, drafted by the rules, English",
+  render: () => <DraftedHost locale="en" nodeId="typography" />,
+  play: async ({ canvasElement }) => {
+    await draftedTypographyPlay(canvasElement, en, "en");
+  },
+};
+
+/** The questions are answered and an earlier step is still a draft: the note says what waits. */
+const answeredAheadPlay = async (canvasElement: HTMLElement, m: Messages) => {
+  for (const [id, field] of [
+    ["logo-type", "logoType"],
+    ["color", "signature"],
+    ["color", "neutral"],
+    ["color", "canvas"],
+    ["typography", "readingFace"],
+  ] as const) {
+    const v = viewOf(canvasElement, id);
+    await expect(fieldOf(v, field)).not.toBeNull();
+    const notes = [...v.querySelectorAll("[data-assumed]")].map((el) => textOf(el));
+    await expect(notes.length, `${id} has a note`).toBeGreaterThan(0);
+    await expect(new Set(notes), id).toEqual(new Set([m.business.mark.before]));
+  }
+};
+
+export const DraftedAnswered: Story = {
+  name: "Answered, waiting for an earlier step",
+  render: () => (
+    <>
+      {(["logo-type", "color", "typography"] as const).map((id) => (
+        <Host key={id} locale="th" nodeId={id} initial={runFixture("th", "answeredAhead")} />
+      ))}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    await answeredAheadPlay(canvasElement, th);
   },
 };

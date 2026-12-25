@@ -2,9 +2,9 @@ import { type Limit, LIMITS, type Subject } from "@orivilo/auth";
 import { captureLines, expectLineShape } from "@orivilo/auth/log-testing";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// ORV-362 tech notes sections 3 and 11 (spec rows 1, 6 and 9): `draftBrand`, the door of the brand
-// draft, under `draft-chain-1`. The services are fakes that keep what they were given (the real save
-// is proven in `brand-draft.integration.test.ts`), the limiter counts in memory and the network is a
+// ORV-363 tech notes section 7 (spec rows 1 and 6): `draftColors`, the door of the colour draft,
+// under `color-chain-1`. The services are fakes that keep what they were given (the real save is
+// proven in `color-draft.integration.test.ts`), the limiter counts in memory and the network is a
 // fake `fetch`, so no test reaches a database, a model or the internet.
 
 const state = vi.hoisted(() => ({
@@ -31,7 +31,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("../../server/auth", () => ({
+vi.mock("./auth", () => ({
   accessDeps: () => ({}),
   auth: () => ({
     api: {
@@ -43,8 +43,8 @@ vi.mock("../../server/auth", () => ({
   }),
 }));
 // The real check, wrapped so a test sees when it runs.
-vi.mock("../../server/read-access", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../../server/read-access")>();
+vi.mock("./read-access", async (importOriginal) => {
+  const real = await importOriginal<typeof import("./read-access")>();
   return {
     mayRead: (email: string | null | undefined) => {
       state.order.push("allow-list");
@@ -52,7 +52,7 @@ vi.mock("../../server/read-access", async (importOriginal) => {
     },
   };
 });
-vi.mock("../../server/rate-limit", () => ({
+vi.mock("./rate-limit", () => ({
   subjectFromHeaders: () => "ip-1",
   limiter: () => ({
     async consume(limit: Limit, subject: Subject) {
@@ -74,7 +74,7 @@ vi.mock("../../server/rate-limit", () => ({
     },
   }),
 }));
-vi.mock("../../server/spend-cap", () => ({
+vi.mock("./spend-cap", () => ({
   spendCap: () => ({
     async check() {
       state.order.push("spend-check");
@@ -100,7 +100,7 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
         return state.openSeq.length > 0 ? state.openSeq.shift() : state.opened;
       },
     }),
-    brandDraftService: () => ({
+    colorDraftService: () => ({
       async save(_h: Headers, workspaceId: string, record: unknown) {
         state.order.push("save-draft");
         state.workspaces.push(workspaceId);
@@ -116,7 +116,7 @@ const fetchSpy =
   vi.fn<(url: string, init: { body: string; signal?: AbortSignal }) => Promise<Response>>();
 vi.stubGlobal("fetch", fetchSpy);
 
-const { draftBrand } = await import("./brand-draft-actions");
+const { draftColors } = await import("./color-door");
 const { BusinessError, Denied } = await import("@orivilo/auth");
 const { MissingEnvError } = await import("@orivilo/db");
 
@@ -124,7 +124,7 @@ const PROJECT_ID = "11111111-1111-4111-8111-111111111111";
 const INTAKE_ID = "22222222-2222-4222-8222-222222222222";
 const SAVED_DRAFT_ID = "44444444-4444-4444-8444-444444444444";
 const STORED_DRAFT_ID = "55555555-5555-4555-8555-555555555555";
-const SAVED_AT = new Date("2026-11-19T03:15:00Z");
+const SAVED_AT = new Date("2026-12-24T03:15:00Z");
 // Fixtures only: addresses under example.com (ORV-268).
 const person = {
   user: { id: "P", email: "reader@example.com" },
@@ -134,21 +134,22 @@ const IDEA = "ขายกาแฟคั่วสดให้คนทำงา
 const VALUE = "คั่วสดทุกสัปดาห์และส่งถึงบ้านภายในสองวัน";
 const AGREED = "กาแฟคั่วสดที่ส่งถึงออฟฟิศทุกเช้า";
 const OPTION_1 = "กาแฟคั่วสดสำหรับคนทำงานในย่านอารีย์";
-const OPTION_2 = "ส่งถึงบ้านภายในสองวัน";
+const IDEA_1 = "ความสดที่มาถึงบ้าน";
+const WRITTEN = "กาแฟของคนย่านอารีย์";
 const FAKE_KEY = "sk-or-test-not-a-real-key";
 const PINNED = "anthropic/claude-sonnet-5.5";
 
-const quotes = [{ answer: "value", text: "คั่วสดทุกสัปดาห์" }];
+const offer = (hex: string, name: string) => ({
+  hex,
+  name,
+  reason: "มาจากการคั่วสด",
+  quote: { answer: "value", text: "คั่วสดทุกสัปดาห์" },
+});
 const TYPED = {
-  personality: {
-    words: ["อบอุ่น", "ตรงไปตรงมา", "ใส่ใจ"],
-    never: "เร่งรีบ",
-    scales: { playful: 1, expressive: 2, structured: 3, warm: 4, premium: 5 },
-  },
-  ideas: [
-    { statement: "ความสดที่มาถึงบ้าน", quotes },
-    { statement: "กาแฟของคนย่านอารีย์", quotes },
-    { statement: "สองวันจากเตาถึงแก้ว", quotes },
+  offers: [
+    offer("#2F6B4F", "เขียวใบชา"),
+    offer("#2E3A87", "น้ำเงินกลางคืน"),
+    offer("#A65A3A", "ส้มอิฐ"),
   ],
 };
 const modelReply = (content: string, status = 200) =>
@@ -166,75 +167,79 @@ const modelReply = (content: string, status = 200) =>
   );
 
 const base = { id: "c-1", intakeId: INTAKE_ID, createdAt: "2026-11-18T04:00:00.000Z" };
-const written = {
-  ...base,
-  kind: "written",
-  statement: AGREED,
-  draftId: null,
-  option: null,
-};
-const picked = { ...written, kind: "picked", draftId: "d-1", option: 2 };
+const written = { ...base, kind: "written", statement: AGREED, draftId: null, option: null };
 const skipped = { ...base, kind: "skipped", statement: null, draftId: null, option: null };
-const older = { ...written, intakeId: "33333333-3333-4333-8333-333333333333" };
-const positioningDraft = {
-  id: "d-1",
-  intakeId: INTAKE_ID,
-  options: [{ statement: OPTION_1 }, { statement: OPTION_2 }],
-};
+const positioningDraft = { id: "d-1", intakeId: INTAKE_ID, options: [{ statement: OPTION_1 }] };
 
 const axes = { playful: 0, expressive: 25, structured: 50, warm: 75, premium: 100 };
 const scales = { playful: 1, expressive: 2, structured: 3, warm: 4, premium: 5 };
-const identity = (kind: "given" | "skipped", payload: object) => ({
-  id: "e-1",
+const settled = { axes, person: "calm, plain", never: "rushed" };
+const entry = (node: string, kind: string, payload: object) => ({
+  id: `e-${node}`,
   createdAt: "2026-11-18T05:00:00.000Z",
-  node: "identity-frame",
+  node,
   kind,
   payload,
 });
+const given = entry("identity-frame", "given", settled);
+const skippedPersonality = entry("identity-frame", "skipped", {});
+const brandDraft = {
+  id: "b-1",
+  intakeId: INTAKE_ID,
+  options: [{ statement: IDEA_1 }],
+  brand: { personality: { words: ["calm", "plain", "kind"], never: "rushed", axes } },
+};
+const DRAFTED = { axes, person: "calm, plain, kind", never: "rushed" };
 
-function openedProject(
-  over: {
-    choice?: unknown;
-    draft?: unknown;
-    brandDraft?: unknown;
-    brandDraftUnreadable?: boolean;
-    foundation?: unknown[];
-    noValue?: boolean;
-  } = { choice: written },
-) {
-  const { choice = null, draft = null, brandDraft = null, foundation = [] } = over;
+type Over = {
+  choice?: unknown;
+  draft?: unknown;
+  brandDraft?: unknown;
+  colorDraft?: unknown;
+  colorDraftUnreadable?: boolean;
+  foundation?: unknown[];
+};
+
+function openedProject(over: Over = { choice: written, foundation: [given] }) {
+  const { choice = null, draft = null, foundation = [] } = over;
   return {
     project: { id: PROJECT_ID, name: "Shop Name Not Sent", createdAt: SAVED_AT },
     intakeId: INTAKE_ID,
     intake: {
       version: "intake-1",
       idea: IDEA,
-      ...(over.noValue ? {} : { value: VALUE }),
+      value: VALUE,
       website: "https://not-sent.example.com",
     },
     savedAt: SAVED_AT,
     reading: null,
     positioning: { intakeId: INTAKE_ID, choice, draft },
-    brandDraft,
-    brandDraftUnreadable: over.brandDraftUnreadable ?? false,
+    brandDraft: over.brandDraft ?? null,
+    colorDraft: over.colorDraft ?? null,
+    colorDraftUnreadable: over.colorDraftUnreadable ?? false,
     draftModels: {},
     foundation,
   };
 }
 
-const draft = () => draftBrand({ projectId: PROJECT_ID });
+/** A stored colour draft and what it rested on. */
+const storedOn = (
+  positioning: string | null,
+  personality: object | null = settled,
+  coreIdea: string | null = null,
+) => ({ id: STORED_DRAFT_ID, brand: { on: { positioning, personality, coreIdea } } });
+
+const draft = () => draftColors({ projectId: PROJECT_ID });
 /** The user message of the one call. */
 const sent = () =>
-  (JSON.parse(fetchSpy.mock.calls[0]![1].body) as { messages: { content: string }[] }).messages[1]!
-    .content;
-const userMessage = (
-  positioning: { status: string; statement: string } | null,
-  personality: object | null = null,
-) => JSON.stringify({ answers: { idea: IDEA, value: VALUE }, positioning, personality });
+  JSON.parse(
+    (JSON.parse(fetchSpy.mock.calls[0]![1].body) as { messages: { content: string }[] })
+      .messages[1]!.content,
+  ) as Record<string, unknown>;
 
 let capture: ReturnType<typeof captureLines>;
 const lines = () => capture.lines.map((line) => expectLineShape(line));
-const steps = () => lines().filter((l) => l["step"] === "brand-draft");
+const steps = () => lines().filter((l) => l["step"] === "color-draft");
 const everything = (outcome: unknown) =>
   JSON.stringify([outcome, capture.lines.map((l) => l.args)]);
 
@@ -268,7 +273,7 @@ afterEach(() => {
 });
 
 describe("row 1: a draft", () => {
-  it("makes one call and saves one row, in the fixed order, with the 20 second limit", async () => {
+  it("makes one call and saves one row, in the fixed order, with the 45 second limit", async () => {
     const timeout = vi.spyOn(AbortSignal, "timeout");
     const outcome = await draft();
     expect(outcome).toEqual({ ok: true, value: { draftId: SAVED_DRAFT_ID } });
@@ -284,34 +289,106 @@ describe("row 1: a draft", () => {
     ]);
     expect(state.consumed).toEqual(["ai-read:u:P"]);
     expect(state.workspaces).toEqual(["ws-1", "ws-1"]);
-    expect(timeout).toHaveBeenCalledWith(20_000);
+    expect(timeout.mock.calls).toEqual([[45_000]]);
     expect(state.saved).toMatchObject([
       {
-        job: "brand-draft",
+        job: "color-draft",
         intakeId: INTAKE_ID,
         modelId: PINNED,
-        brand: { on: { positioning: AGREED } },
+        options: [{ hex: "#2F6B4F" }, { hex: "#2E3A87" }, { hex: "#A65A3A" }],
+        brand: { on: { positioning: AGREED, personality: settled, coreIdea: null } },
       },
     ]);
-    expect(state.usage).toEqual([{ job: "brand-draft", model: PINNED, costMicroUsd: 11300 }]);
+    expect(state.usage).toEqual([{ job: "color-draft", model: PINNED, costMicroUsd: 11300 }]);
     expect(steps()).toMatchObject([{ outcome: "drafted", level: "info" }]);
     const all = everything(outcome);
     for (const secret of [IDEA, VALUE, AGREED, PROJECT_ID, "reader@example.com", FAKE_KEY]) {
       expect(all).not.toContain(secret);
     }
   });
+});
 
-  it("pressed again answers the stored draft with no limit, cap or call", async () => {
-    state.opened = openedProject({ choice: written, brandDraft: { id: STORED_DRAFT_ID } });
+describe("color-chain-1: a draft for the basis that holds now is answered with no call", () => {
+  it.each([
+    ["the same basis", { choice: written, foundation: [given], colorDraft: storedOn(AGREED) }],
+    [
+      "a drafted basis",
+      {
+        draft: positioningDraft,
+        brandDraft,
+        colorDraft: storedOn(OPTION_1, DRAFTED, IDEA_1),
+      },
+    ],
+  ])("for %s", async (_name, over) => {
+    state.opened = openedProject(over);
     expect(await draft()).toEqual({ ok: true, value: { draftId: STORED_DRAFT_ID } });
-    expect(state.consumed).toEqual([]);
     expect(state.order).toEqual(["session", "allow-list", "open"]);
   });
 
-  it("answers a stored brand draft even while the positioning is open", async () => {
-    state.opened = openedProject({ brandDraft: { id: STORED_DRAFT_ID } });
-    expect(await draft()).toEqual({ ok: true, value: { draftId: STORED_DRAFT_ID } });
-    expect(fetchSpy).not.toHaveBeenCalled();
+  it.each([
+    ["another positioning", storedOn("Old")],
+    ["another personality", storedOn(AGREED, { ...settled, never: "loud" })],
+    ["another core idea", storedOn(AGREED, settled, "Old")],
+  ])("makes one call for %s", async (_name, colorDraft) => {
+    state.opened = openedProject({ choice: written, foundation: [given], colorDraft });
+    expect(await draft()).toEqual({ ok: true, value: { draftId: SAVED_DRAFT_ID } });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("color-chain-1: what is sent", () => {
+  it("all agreed", async () => {
+    state.opened = openedProject({
+      choice: written,
+      foundation: [given, entry("core-idea", "written", { statement: WRITTEN })],
+    });
+    expect(await draft()).toMatchObject({ ok: true });
+    expect(sent()).toEqual({
+      answers: { idea: IDEA, value: VALUE },
+      personality: { status: "agreed", words: "calm, plain", never: "rushed", scales },
+      positioning: { status: "agreed", statement: AGREED },
+      coreIdea: { status: "agreed", statement: WRITTEN },
+    });
+  });
+
+  it("all drafted", async () => {
+    state.opened = openedProject({ draft: positioningDraft, brandDraft });
+    expect(await draft()).toMatchObject({ ok: true });
+    expect(sent()).toMatchObject({
+      personality: { status: "draft", words: "calm, plain, kind" },
+      positioning: { status: "draft", statement: OPTION_1 },
+      coreIdea: { status: "draft", statement: IDEA_1 },
+    });
+  });
+
+  it("all skipped, also with a brand draft stored: every source is null", async () => {
+    state.opened = openedProject({
+      choice: skipped,
+      brandDraft,
+      foundation: [skippedPersonality, entry("core-idea", "skipped", {})],
+    });
+    expect(await draft()).toMatchObject({ ok: true });
+    expect(sent()).toEqual({
+      answers: { idea: IDEA, value: VALUE },
+      personality: null,
+      positioning: null,
+      coreIdea: null,
+    });
+  });
+
+  it("a missing positioning and core idea do not stop it", async () => {
+    state.opened = openedProject({ foundation: [given] });
+    expect(await draft()).toMatchObject({ ok: true });
+    expect(sent()).toMatchObject({ positioning: null, coreIdea: null });
+  });
+
+  it("never takes anything but the project from the client", async () => {
+    for (const extra of [{ name: "mine" }, { as: "picked" }, { on: {} }]) {
+      state.order = [];
+      const outcome = await draftColors({ projectId: PROJECT_ID, ...extra });
+      expect(outcome).toMatchObject({ ok: false, error: "invalid-input" });
+      expect(state.order).toEqual(["session", "allow-list"]);
+    }
   });
 });
 
@@ -325,112 +402,22 @@ describe("what stops before the limit and the call", () => {
     return outcome;
   };
 
-  // Review F4 and security SEC-2 of PR 321: the unique key would refuse a second row after it is paid.
+  it("no personality and no draft of one is `invalid-input`", async () => {
+    state.opened = openedProject({ choice: written });
+    expect(await stoppedEarly()).toMatchObject({ ok: false, error: "invalid-input" });
+  });
+
   it("a stored draft that cannot be read is `failed`, not none", async () => {
-    state.opened = openedProject({ choice: written, brandDraftUnreadable: true });
+    state.opened = openedProject({ foundation: [given], colorDraftUnreadable: true });
     expect(await stoppedEarly()).toMatchObject({ ok: false, error: "failed" });
   });
 
-  // Security SEC-1: `brand` would be past what the database takes.
-  it("a settled personality that cannot be stored is `invalid-input`", async () => {
+  it("a record that would not fit is `invalid-input`", async () => {
     const long = "\u0001".repeat(2000);
     state.opened = openedProject({
-      choice: written,
-      foundation: [identity("given", { axes, person: long, never: long })],
+      foundation: [entry("identity-frame", "given", { axes, person: long, never: long })],
     });
     expect(await stoppedEarly()).toMatchObject({ ok: false, error: "invalid-input" });
-  });
-});
-
-describe("draft-chain-1: what is sent", () => {
-  it.each([
-    ["a written positioning", { choice: written }, { status: "agreed", statement: AGREED }],
-    [
-      "a picked positioning, over option 1 of its draft",
-      { choice: picked, draft: positioningDraft },
-      { status: "agreed", statement: AGREED },
-    ],
-    [
-      "a stored draft and no pick",
-      { draft: positioningDraft },
-      { status: "draft", statement: OPTION_1 },
-    ],
-    [
-      "a new draft after an older choice",
-      { choice: older, draft: positioningDraft },
-      { status: "draft", statement: OPTION_1 },
-    ],
-    ["a skip", { choice: skipped }, null],
-    ["a skip beside a stored draft", { choice: skipped, draft: positioningDraft }, null],
-  ])("sends for %s", async (_name, over, positioning) => {
-    state.opened = openedProject(over);
-    expect(await draft()).toMatchObject({ ok: true });
-    expect(sent()).toBe(userMessage(positioning));
-    expect(state.saved).toMatchObject([
-      { brand: { on: { positioning: positioning?.statement ?? null } } },
-    ]);
-  });
-
-  it.each([
-    ["no draft and no choice", {}],
-    ["a choice on an older intake and no draft", { choice: older }],
-  ])("refuses %s as invalid-input, with no limit counted", async (_name, over) => {
-    state.opened = openedProject(over);
-    expect(await draft()).toMatchObject({ ok: false, error: "invalid-input" });
-    expect(state.consumed).toEqual([]);
-    expect(fetchSpy).not.toHaveBeenCalled();
-    expect(state.saved).toEqual([]);
-  });
-
-  /** A reply that quotes `idea` alone, for a project with no `value` answer. */
-  const quotingIdea = async () =>
-    modelReply(
-      JSON.stringify({
-        ...TYPED,
-        ideas: TYPED.ideas.map((i) => ({ ...i, quotes: [{ answer: "idea", text: "กาแฟ" }] })),
-      }),
-    );
-
-  it.each([
-    ["no draft and no choice", {}],
-    ["a choice on an older intake", { choice: older }],
-  ])("draft-chain-2: with no value answer and %s, sends null and drafts", async (_name, over) => {
-    state.opened = openedProject({ ...over, noValue: true });
-    fetchSpy.mockImplementation(quotingIdea);
-    expect(await draft()).toMatchObject({ ok: true });
-    expect(sent()).toBe(
-      JSON.stringify({ answers: { idea: IDEA }, positioning: null, personality: null }),
-    );
-  });
-
-  it("sends an agreed statement even with no value answer", async () => {
-    state.opened = openedProject({ choice: written, noValue: true });
-    fetchSpy.mockImplementation(quotingIdea);
-    expect(await draft()).toMatchObject({ ok: true });
-    expect(JSON.parse(sent())).toMatchObject({
-      positioning: { status: "agreed", statement: AGREED },
-    });
-  });
-
-  it.each([
-    [
-      "a given answer",
-      identity("given", { axes, person: "calm, plain", never: "rushed" }),
-      { words: "calm, plain", never: "rushed", scales },
-      { axes, person: "calm, plain", never: "rushed" },
-    ],
-    ["a skip", identity("skipped", {}), null, null],
-  ])("sends and records the settled personality of %s", async (_name, entry, message, on) => {
-    state.opened = openedProject({ choice: written, foundation: [entry] });
-    expect(await draft()).toMatchObject({ ok: true });
-    expect(sent()).toBe(userMessage({ status: "agreed", statement: AGREED }, message));
-    expect(state.saved).toMatchObject([{ brand: { on: { personality: on } } }]);
-  });
-
-  it("never takes a statement from the client", async () => {
-    const outcome = await draftBrand({ projectId: PROJECT_ID, statement: "mine" });
-    expect(outcome).toMatchObject({ ok: false, error: "invalid-input" });
-    expect(state.order).toEqual(["session", "allow-list"]);
   });
 });
 
@@ -496,7 +483,12 @@ describe("row 6: a stopped draft stores no row and never calls twice", () => {
       () => Promise.reject(new DOMException("The operation timed out.", "TimeoutError")),
     ],
     ["errors", "failed", async () => modelReply("provider down", 500)],
-    ["is refused", "refused", async () => modelReply(JSON.stringify({ ideas: [] }))],
+    ["is refused", "refused", async () => modelReply(JSON.stringify({ colours: [] }))],
+    [
+      "keeps too few",
+      "refused",
+      async () => modelReply(JSON.stringify({ offers: [TYPED.offers[0]] })),
+    ],
   ])("when the call %s", async (_name, word, reply) => {
     fetchSpy.mockImplementation(reply);
     const outcome = await stopped();
@@ -511,7 +503,7 @@ describe("the save", () => {
   it("that lost to a second request answers the draft that is stored", async () => {
     state.openSeq = [
       openedProject(),
-      openedProject({ choice: written, brandDraft: { id: STORED_DRAFT_ID } }),
+      openedProject({ choice: written, foundation: [given], colorDraft: storedOn(AGREED) }),
     ];
     state.saveThrows = new BusinessError("not-saved");
     expect(await draft()).toEqual({ ok: true, value: { draftId: STORED_DRAFT_ID } });
@@ -521,6 +513,14 @@ describe("the save", () => {
 
   it.each([
     ["no draft is stored", () => {}],
+    [
+      "only a draft of another basis is stored",
+      () =>
+        (state.openSeq = [
+          openedProject(),
+          openedProject({ foundation: [given], colorDraft: storedOn("Old") }),
+        ]),
+    ],
     ["the project cannot be read again", () => (state.openSeq = [openedProject(), null])],
   ])("that failed, when %s, is `failed`", async (_name, arrange) => {
     arrange();
@@ -568,6 +568,6 @@ describe("who may ask", () => {
     expect(outcome).toMatchObject({ ok: false, error });
     expect(state.consumed).toEqual([]);
     expect(everything(outcome)).not.toContain("secret text");
-    expect(lines()).toMatchObject([{ route: "business/draftBrand" }]);
+    expect(lines()).toMatchObject([{ route: "business/draftColors" }]);
   });
 });

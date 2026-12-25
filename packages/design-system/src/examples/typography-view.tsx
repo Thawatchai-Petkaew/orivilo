@@ -25,7 +25,7 @@ import {
   scriptsWord,
   styleWord,
 } from "./business-text";
-import { ByRuleLabel } from "./expression-parts";
+import { AssumedNote, ByRuleLabel } from "./expression-parts";
 import { Phrases } from "./color-view";
 import { FailureRegion, FIELD_GRID, FIELD_WIDE, markFirstRadio } from "./foundation-parts";
 import type { FoundationControls } from "./foundation-view";
@@ -75,13 +75,16 @@ function LicenceLine({ licence }: { licence: string }) {
   );
 }
 
-/** One role's families, Thai first, as the engine listed them: a row tile each. */
-function Faces({ faces }: { faces: readonly Face[] }) {
+/**
+ * One role's families, Thai first, as the engine listed them: a row tile each. A drafted answer
+ * shows no reason of a family's role (`reasons` false): one line under the fields stands for it.
+ */
+function Faces({ faces, reasons }: { faces: readonly Face[]; reasons: boolean }) {
   const m = useMessages();
   return (
     <RowList as="div" data-faces>
       {faces.map((face) => {
-        const because = faceBecause(m, face);
+        const because = reasons ? faceBecause(m, face) : null;
         return (
           <Row
             key={face.id}
@@ -165,6 +168,8 @@ export function TypographyView({
 
   const empty = <p className={FIELD_NOTE}>{m.business.state.empty}</p>;
   const { faces } = node;
+  // The answers give the families, or the stand-ins draft them; never both.
+  const shown = faces ?? node.drafted;
   const heading = (field: "scripts" | "readingFace" | "displayFace") => (
     <h3 className={FIELD_NOTE}>{foundationFieldLabel(m, field)}</h3>
   );
@@ -203,7 +208,8 @@ export function TypographyView({
               <Button
                 variant="primary"
                 data-choice="save"
-                loading={busy}
+                loading={busy && !controls.elsewhere}
+                aria-disabled={controls.elsewhere}
                 loadingLabel={m.business.positioning.saving}
                 onClick={save}
               >
@@ -221,12 +227,22 @@ export function TypographyView({
       )}
       <Panel className={FIELD_WIDE} data-field="readingFace">
         {heading("readingFace")}
-        {faces === null ? empty : <Faces faces={faces.reading} />}
+        {shown === null ? empty : <Faces faces={shown.reading} reasons={faces !== null} />}
       </Panel>
       <Panel className={FIELD_WIDE} data-field="displayFace">
         {heading("displayFace")}
-        {faces === null ? empty : <Faces faces={faces.display} />}
+        {shown === null ? empty : <Faces faces={shown.display} reasons={faces !== null} />}
       </Panel>
+      {faces === null && shown !== null ? (
+        <>
+          <div className={`${FIELD_WIDE} flex flex-col gap-1`} data-decision-foot>
+            <AssumedNote answered={node.scripts !== null} />
+          </div>
+          <div className={`${FIELD_WIDE} flex flex-col gap-1`} data-labels>
+            <ByRuleLabel />
+          </div>
+        </>
+      ) : null}
       {faces === null ? null : (
         <>
           <div className={`${FIELD_WIDE} flex flex-col gap-1`} data-decision-foot>

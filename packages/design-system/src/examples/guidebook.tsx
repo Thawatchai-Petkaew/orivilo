@@ -14,12 +14,14 @@ import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
 import { BusinessAccessNotice, type BusinessAccess } from "./business-access";
 import {
+  axisWords,
   canvasWord,
   colorReason,
   decisionRule,
-  FIELD_NOTE,
-  familyWord,
+  draftedLine,
   faceBecause,
+  familyWord,
+  FIELD_NOTE,
   formatSavedAt,
   foundationFieldLabel,
   licenceLine,
@@ -32,6 +34,7 @@ import {
   styleWord,
   uncheckedLine,
 } from "./business-text";
+import { PartRows } from "./color-sheet";
 import { Phrases } from "./color-view";
 import { logoDraftAlt } from "./logo-mark-text";
 import { DraftImage, DraftLabels, FrameRows } from "./logo-mark-view";
@@ -325,6 +328,7 @@ function Value({ item, logo }: { item: Done; logo: GuidebookScreenProps["logo"] 
             statement={value.statement}
             gatePassed={m.business.coreIdea.gatePassed}
             marked={false}
+            label={draftedLine(m, value.statement.label) ?? m.business.positioning.by.own}
           />
           <dl className="flex min-w-0 flex-col gap-4">
             <Answer field="remember" answer={value.remember} />
@@ -386,14 +390,17 @@ function Statement({
   statement,
   gatePassed,
   marked = true,
+  label: given,
 }: {
+  /** The label line where it is not the positioning one (the core idea, `plain-label-1`). */
+  label?: string | undefined;
   statement: { text: string; label: string; modelId?: string | null | undefined };
   gatePassed: string;
   /** False inside a value that already carries `data-value` (the core idea), so the item holds one. */
   marked?: boolean;
 }) {
   const m = useMessages();
-  const label = labelLine(m, statement);
+  const label = given ?? labelLine(m, statement);
   return (
     <div className="flex min-w-0 flex-col gap-1" data-value={marked ? "" : undefined}>
       <p className="text-body-lg whitespace-pre-wrap">
@@ -411,7 +418,10 @@ function Statement({
 function Answer({
   field,
   answer,
+  by,
 }: {
+  /** Replaces "your words" where the answer came from a draft. */
+  by?: string | undefined;
   field: "person" | "never" | "remember";
   answer: string | null;
 }) {
@@ -426,7 +436,7 @@ function Answer({
           <dd className="text-body-md whitespace-pre-wrap">
             <Typed>{answer}</Typed>
           </dd>
-          <dd className={FIELD_NOTE}>{m.business.label.yourWords}</dd>
+          <dd className={FIELD_NOTE}>{by ?? m.business.label.yourWords}</dd>
         </>
       )}
     </div>
@@ -441,19 +451,21 @@ function IdentityValue({
   hypothesis: string | null;
 }) {
   const m = useMessages();
+  const chosen = draftedLine(m, value.by.label);
   return (
     <dl className="flex min-w-0 flex-col gap-4" data-value>
-      <Answer field="person" answer={value.person} />
-      <Answer field="never" answer={value.never} />
+      <Answer field="person" answer={value.person} by={chosen} />
+      <Answer field="never" answer={value.never} by={chosen} />
       <div className="flex min-w-0 flex-col gap-1" data-field="personality">
         <dt className={FIELD_NOTE}>{foundationFieldLabel(m, "personality")}</dt>
+        {chosen === undefined ? null : <dd className={FIELD_NOTE}>{chosen}</dd>}
         {hypothesis === null ? null : <dd className={FIELD_NOTE}>{hypothesis}</dd>}
         <dd>
           <dl className="mt-2 flex flex-col gap-2">
             {value.axes.map(({ axis, point }) => (
               <div key={axis} className="flex flex-col">
                 <dt className={FIELD_NOTE}>{axisLegendLine(m, axis)}</dt>
-                <dd className="text-body-md">{fill(m.business.identity.point, { n: point })}</dd>
+                <dd className="text-body-md">{axisWords(m, axis, point)}</dd>
               </div>
             ))}
           </dl>
@@ -465,6 +477,8 @@ function IdentityValue({
 
 /** The labels block after a visual item's value, 12 below it: each line a note. */
 function Labels({ lines }: { lines: ReadonlyArray<string | null> }) {
+  // An empty block takes no space.
+  if (lines.every((line) => line === null)) return null;
   return (
     <div className="flex min-w-0 flex-col gap-2" data-labels>
       {lines.map((line) =>
@@ -558,37 +572,67 @@ function ColorValue({
   hypothesis: string | null;
 }) {
   const m = useMessages();
-  const { decisions, points } = value;
+  const { decisions, points, colour } = value;
   const { signature, neutral, canvas } = decisions;
   const explain = { points, decisions };
+  // Who made the colour, on the colour itself (ORV-389 row 12).
+  const by =
+    colour === null
+      ? null
+      : colour.from === "picked"
+        ? m.business.draft.chosen
+        : colour.from === "own"
+          ? m.business.state.given
+          : m.business.state.derived;
+  const skipped = item.notes.length > 0;
   return (
     <>
       <dl className="flex min-w-0 flex-col gap-4" data-value>
-        <div className="flex min-w-0 flex-col gap-1" data-field="signature">
-          <dt className={FIELD_NOTE}>{foundationFieldLabel(m, "signature")}</dt>{" "}
-          {signature === null ? (
-            <>
-              {item.notes.map((note, i) => (
-                <dd key={note.key} className={i === 0 ? "text-body-sm" : "mt-1 text-body-sm"}>
-                  {noteLine(m, note)}
-                </dd>
-              ))}
-              {item.questions.length === 0 ? null : (
-                <dd className="mt-2">
-                  <Ask questions={item.questions} />
-                </dd>
-              )}
-            </>
-          ) : (
-            <>
-              <dd className="text-body-lg">{familyWord(m, signature.value)}</dd>
-              <dd className={FIELD_NOTE}>{colorReason(m, explain, signature.because)}</dd>
-              <dd className={`mt-1 ${FIELD_NOTE}`} data-rule>
-                {decisionRule(m, signature.rule)}
+        {colour === null ? null : (
+          <div className="flex min-w-0 flex-col gap-1" data-field="colour">
+            <dt className={FIELD_NOTE}>{m.business.logoMark.frame.colour}</dt>
+            {colour.name === null ? null : (
+              <dd className="text-body-lg">
+                <bdi>{colour.name}</bdi>
               </dd>
-            </>
-          )}
-        </div>
+            )}
+            {signature === null ? null : (
+              <dd className="text-body-lg">{familyWord(m, signature.value)}</dd>
+            )}
+            {colour.hex === null ? null : (
+              <dd className="font-mono text-body-lg tabular-nums">{colour.hex}</dd>
+            )}
+            <dd className={FIELD_NOTE} data-made-by>
+              {by}
+            </dd>
+            {signature === null ? null : (
+              <>
+                <dd className={FIELD_NOTE}>{colorReason(m, explain, signature.because)}</dd>
+                <dd className={`mt-1 ${FIELD_NOTE}`} data-rule>
+                  {decisionRule(m, signature.rule)}
+                </dd>
+              </>
+            )}
+          </div>
+        )}
+        {!skipped ? null : (
+          <div className="flex min-w-0 flex-col gap-1" data-field="signature">
+            <dt className={FIELD_NOTE}>{foundationFieldLabel(m, "signature")}</dt>
+            {item.notes.map((note) => (
+              <dd key={note.key} className="text-body-sm">
+                {noteLine(m, note)}
+              </dd>
+            ))}
+          </div>
+        )}
+        {colour?.palette == null ? null : (
+          <div className="flex min-w-0 flex-col gap-1" data-field="palette">
+            <dt className="sr-only">{m.business.color.part.main}</dt>
+            <dd>
+              <PartRows palette={colour.palette} />
+            </dd>
+          </div>
+        )}
         {neutral === null ? null : (
           <div className="flex min-w-0 flex-col gap-1" data-field="neutral">
             <dt className={FIELD_NOTE}>{foundationFieldLabel(m, "neutral")}</dt>
@@ -610,7 +654,15 @@ function ColorValue({
           </div>
         )}
       </dl>
-      <Labels lines={[hypothesis, m.business.color.familyOnly]} />
+      <Labels
+        lines={[
+          // The thresholds' line is about a colour and greys the rules chose.
+          signature === null && neutral === null && canvas === null ? null : hypothesis,
+          colour !== null && colour.from !== "rules" && (neutral !== null || canvas !== null)
+            ? m.business.color.rest
+            : null,
+        ]}
+      />
     </>
   );
 }

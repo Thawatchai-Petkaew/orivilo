@@ -1,21 +1,22 @@
 "use client";
 
 import {
+  brandPaletteOf,
   checkLineupRows,
   checkOwnHex,
+  type ColourOfferView,
   colourAreasOf,
-  type CultureFlag,
+  type EntryRequest,
   type FoundationNode,
   type IconColour,
   iconColourOf,
   type LineupRowProblem,
-  type OwnColour,
   rasterSizeOf,
+  runEstimate,
   sameLineup,
 } from "@orivilo/intent-engine";
-import { Fragment, useEffect, useId, useRef, useState } from "react";
+import { Fragment, type RefObject, useEffect, useId, useRef, useState } from "react";
 import {
-  Alert,
   Badge,
   Button,
   Collapsible,
@@ -27,11 +28,12 @@ import {
   Panel,
   Row,
   RowList,
+  Skeleton,
 } from "../components/index";
 import { PlusIcon, TrashIcon } from "../components/icons";
 import { judgeFiles } from "../components/file-upload/judge";
 import { acceptOf, fileSizeText, typesText } from "../components/file-upload/limits";
-import { formatNumber, formatPercent } from "../i18n/format";
+import { formatNumber, formatPercent, formatUsd } from "../i18n/format";
 import { type Locale, LOCALE_TAGS } from "../i18n/locale";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
@@ -41,42 +43,33 @@ import {
   checkLines,
   colorReason,
   crowdedLine,
-  cultureLine,
   decisionRule,
   familyWord,
   FIELD_NOTE,
   foundationFieldLabel,
   hexFill,
   neutralWord,
-  ownCheckLines,
   paletteGroupLabel,
   phraseParts,
   rolePathsOf,
-  rolesOpenCount,
   signatureGroups,
-  signatureOpenLine,
   traceLine,
   traceRuns,
 } from "./business-text";
-import { ByRuleLabel, DecisionLine } from "./expression-parts";
+import { CautionLines, ColorStepField, Offers, PartRows, Reason } from "./color-sheet";
+import { ByRuleLabel, DecisionLine, DraftedLine } from "./expression-parts";
 import { FailureRegion, FIELD_GRID, FIELD_WIDE, NO_PROJECT } from "./foundation-parts";
 import type { FoundationControls } from "./foundation-view";
 
 /**
- * The Colour view and its lineup editor (ORV-298 design section 5, `color-node-1`, `lineup-input-1`).
- * Three decisions worked out by fixed rules (the signature family, the greys and the background),
- * each with its reason and its rule id, then the competitors' main colours the person gave and the
- * colour families that are crowded among them. Every name and every colour is the person's own text:
- * a text node inside `bdi`, never HTML, never a link, and never a CSS value, so nothing is drawn from
- * it. The editor holds its rows in `controls.editor`, so they stay through a refusal, a rate-limited
- * answer and the viewer closing. Which controls show comes from `node.controls`, never from a state
- * this view decides.
- *
- * The palette (ORV-320, `palette-board-1`): each decision with roles shows its colours at first
- * look, the checks sit in one framed disclosure whose closed face is the verdict, and the 35 roles
- * sit in another. A value is drawn only from the node's roles, as a data swatch or a strip segment
- * with an inline `backgroundColor` and only for a value of the form `^#[0-9A-F]{6}$`
- * (`colour-swatch-1`); a competitor's name or colour, which the person typed, is never drawn.
+ * The Colour step (ORV-363 design sections 2, 4 and 5, ORV-389): the offers as paint chips or the
+ * colour's values, then the person's own colour, then the optional comparison with competitors and
+ * its editor (`lineup-input-1`). For a colour the rules chose, their set stays one press away
+ * (`palette-board-1`). Every name and colour of a competitor is the person's own text: a text node
+ * inside `bdi`, never HTML and never a CSS value. A colour is drawn only as a data swatch, from a
+ * value of the form `^#[0-9A-F]{6}$` (`colour-swatch-1`). The editor holds its rows in
+ * `controls.editor`, so they stay through a refusal and the viewer closing. Which controls show
+ * comes from `node.controls`, never from a state this view decides.
  */
 
 type ColorNode = Extract<FoundationNode, { id: "color" }>;
@@ -114,12 +107,27 @@ function placeOf(problem: LineupRowProblem): { row: number; field: RowField } {
   }
 }
 
+/** The presses that save a colour: the one pressed loads and keeps its own failure line. */
+type Press = "keep" | "own" | `offer-${1 | 2 | 3}`;
+
+/** A typed value as the check takes it: a missing # is added and small letters are fine. */
+const typedHex = (text: string): string => {
+  const value = text.trim().toUpperCase();
+  return value === "" || value.startsWith("#") ? value : `#${value}`;
+};
+
 export function ColorView({
   node,
   controls,
+  slotDraws = false,
+  making = false,
 }: {
   node: ColorNode;
   controls?: FoundationControls | undefined;
+  /** The slot holds the AI button, or none can work now: the body draws none (ORV-374 D33). */
+  slotDraws?: boolean | undefined;
+  /** The colours are being made now. */
+  making?: boolean | undefined;
 }) {
   const m = useMessages();
   const locale = useLocale();
@@ -131,9 +139,24 @@ export function ColorView({
   const [problem, setProblem] = useState<LineupRowProblem | null>(null);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [hadLineup, setHadLineup] = useState(node.lineup !== null);
-  const [hadOwn, setHadOwn] = useState(node.own !== null);
+  const [compareOpen, setCompareOpen] = useState(false);
   // The owner's colour field shows `business.color.hexInvalid` after a save the view refused.
   const [ownProblem, setOwnProblem] = useState(false);
+  const [sent, setSent] = useState<Press | null>(null);
+
+  const { carried, offers } = node;
+  const chosen = carried !== null && (carried.from === "picked" || carried.from === "own");
+  // What a save of a colour changes: the person's hex, and whether it is marked out of date.
+  const savedKey = `${chosen ? carried.hex : ""}|${node.standing.is}`;
+  const [seenKey, setSeenKey] = useState(savedKey);
+  if (seenKey !== savedKey) {
+    setSeenKey(savedKey);
+    // A save of this view landed: focus goes to the scroll region at its top.
+    if (sent !== null) {
+      setSent(null);
+      setFocus({ on: "region" });
+    }
+  }
 
   // The lineup landed: focus goes to the view's scroll region, scrolled to its top, so the new
   // state line (a polite status) is read first. No heading takes focus (design 4.4).
@@ -142,25 +165,19 @@ export function ColorView({
     setFocus({ on: "region" });
   }
 
-  // The own colour landed: focus goes to the scroll region too, where the new block reads on.
-  if (node.own !== null && !hadOwn) {
-    setHadOwn(true);
-    setFocus({ on: "region" });
-  }
-
   const asked = controls !== undefined && node.controls.includes("give");
   // `lineup-change-1`: with a lineup stored the control is `change` and it opens the same editor,
   // filled with the stored entries. The editor is a change editor exactly when a lineup is stored.
   const askedChange = controls !== undefined && node.controls.includes("change");
   const changing = node.lineup !== null;
-  const askedOwn = controls !== undefined && node.controls.includes("giveOwn");
+  const askedOwn = controls !== undefined && node.controls.includes("own");
   const open = controls?.editor ?? null;
   const lineupOpen = open?.node === "color" && open.part === "lineup" ? open : null;
   const ownOpen = open?.node === "color" && open.part === "own" ? open : null;
   const editor = asked || askedChange ? lineupOpen : null;
   const ownEditor = askedOwn ? ownOpen : null;
   const onEditor = controls?.onEditor;
-  // A saved own colour has no editor left to keep, and nor has a lineup whose control went.
+  // A lineup whose control went has no editor left to keep.
   useEffect(() => {
     if (
       !node.controls.includes("give") &&
@@ -180,12 +197,17 @@ export function ColorView({
     seenLineup.current = lineupKey;
     if (lineupOpen !== null) {
       onEditor?.(null);
+      setCompareOpen(false);
       setFocus({ on: "region" });
     }
   }, [lineupKey, lineupOpen, onEditor]);
+  // A saved own colour closes its field.
+  const seenSaved = useRef(savedKey);
   useEffect(() => {
-    if (!node.controls.includes("giveOwn") && ownOpen !== null) onEditor?.(null);
-  }, [node.controls, ownOpen, onEditor]);
+    if (seenSaved.current === savedKey) return;
+    seenSaved.current = savedKey;
+    if (ownOpen !== null) onEditor?.(null);
+  }, [savedKey, ownOpen, onEditor]);
 
   useEffect(() => {
     if (focus === null) return;
@@ -243,8 +265,22 @@ export function ColorView({
     setProblem(null);
     controls?.onEditor(null);
     controls?.onDismiss?.();
+    setCompareOpen(changing);
     setFocus({ on: changing ? "change" : "opener" });
   };
+
+  const press = (id: Press, request: EntryRequest) => {
+    if (controls === undefined || busy) return;
+    setSent(id);
+    controls.onEnter(request);
+  };
+  const pressProps = (id: Press) => ({
+    loading: sent === id && controls?.pending === "saving" && !controls.elsewhere,
+    loadingLabel: m.business.positioning.saving,
+    "aria-disabled": inert,
+  });
+  const failureOf = (id: Press) =>
+    sent === id ? <FailureRegion line={controls?.failure} /> : null;
 
   const openOwn = () => {
     setOwnProblem(false);
@@ -260,13 +296,18 @@ export function ColorView({
   const saveOwn = () => {
     if (ownEditor === null || controls === undefined) return;
     // The view's own check first (design B3): a wrong form shows its line and makes no call.
-    const checked = checkOwnHex(ownEditor.hex, NO_PROJECT);
+    const checked = checkOwnHex(typedHex(ownEditor.hex), NO_PROJECT);
     if (!checked.ok) {
       setOwnProblem(true);
       setFocus({ on: "ownInput" });
       return;
     }
-    controls.onEnter(checked.request);
+    // The colour they have already, and not marked: nothing to write, as Cancel does.
+    if (chosen && checked.request.payload.hex === carried.hex && node.standing.is !== "changed") {
+      cancelOwn();
+      return;
+    }
+    press("own", checked.request);
   };
 
   if (editor !== null && controls !== undefined) {
@@ -335,6 +376,13 @@ export function ColorView({
     const rule = `${ids}-rule`;
     const note = `${ids}-note`;
     const imageNote = `${ids}-image`;
+    // Where the rules chose the colour, a new list runs them again; else the colour stays.
+    const changeNote =
+      carried?.from !== "rules"
+        ? m.business.color.compareNote
+        : changing
+          ? m.business.color.lineupChange.note
+          : null;
     return (
       <div
         ref={editorBox}
@@ -342,7 +390,7 @@ export function ColorView({
         data-editor="lineup"
         role="group"
         aria-labelledby={question}
-        aria-describedby={changing ? `${rule} ${note}` : rule}
+        aria-describedby={changeNote === null ? rule : `${rule} ${note}`}
       >
         <div className="flex min-w-0 flex-col gap-1">
           <p id={question} className="text-label-md">
@@ -351,12 +399,12 @@ export function ColorView({
           <p id={rule} className={FIELD_NOTE}>
             {m.business.color.crowdRule}
           </p>
-          {changing ? (
-            // `lineup-change-1`: what the change does to the rules and to the earlier list.
+          {changeNote === null ? null : (
+            // `lineup-change-1`: what the change does to the colour and to the earlier list.
             <p id={note} data-change-note className={`${FIELD_NOTE} text-pretty`}>
-              <Phrases text={m.business.color.lineupChange.note} />
+              <Phrases text={changeNote} />
             </p>
-          ) : null}
+          )}
           {/* `image-local-1`: the privacy promise and the limits, said once for the whole editor (design C6). */}
           <p id={imageNote} data-image-hint className={`${FIELD_NOTE} text-pretty`}>
             <Phrases text={`${m.business.color.image.hint} ${imageLimitsLine(m, locale)}`} />
@@ -446,7 +494,8 @@ export function ColorView({
             <Button
               variant="primary"
               data-choice="save"
-              loading={busy}
+              loading={busy && !controls.elsewhere}
+              aria-disabled={controls.elsewhere}
               loadingLabel={m.business.positioning.saving}
               onClick={save}
             >
@@ -462,49 +511,220 @@ export function ColorView({
     );
   }
 
-  const { decisions, points, gated } = node;
-  // A gated palette shows no value (`palette-status-1`), whatever the node holds.
-  const roles: Roles = gated ? {} : node.roles;
-  const hasRoles = Object.keys(roles).length > 0;
   const colour = m.business.color;
-  const empty = <p className={FIELD_NOTE}>{m.business.state.empty}</p>;
-  const heading = (field: "signature" | "neutral" | "canvas" | "lineup" | "crowded") => (
-    <h3 className={FIELD_NOTE}>{foundationFieldLabel(m, field)}</h3>
-  );
-  // A reason quotes the scale points, so a decision with no points is not shown (never a guess).
-  const signature = points === null ? null : (decisions?.signature ?? null);
-  const neutral = points === null ? null : (decisions?.neutral ?? null);
-  const canvas = points === null ? null : (decisions?.canvas ?? null);
-  const openLine = signatureOpenLine(m, node.signatureOpen);
-  const bothCrowded = node.signatureOpen?.why === "bothCrowded";
+  const gated = node.gated;
+  const heading = `${ids}-heading`;
+  const nothing = carried === null && offers === null;
+  const price = runEstimate(["color"]);
+  const canAsk =
+    controls?.onDraft !== undefined &&
+    node.controls.includes("draft") &&
+    !slotDraws &&
+    !making &&
+    (carried === null || carried.from === "rules");
+  // A new round waits beside the colour in use (spec row 13).
+  const round =
+    carried?.from === "picked" &&
+    offers !== null &&
+    node.standing.is === "changed" &&
+    carried.draft?.id !== offers.draftId;
+  const inUse = chosen ? carried.hex : null;
+  const rest = (offers?.items ?? []).filter((offer) => offer.hex !== inUse);
+  const pickable = controls !== undefined && node.controls.includes("pick");
 
-  // The owner's colour (design B1, B3): stored, its block; not stored, the control that gives it
-  // (the next step in the both-crowded state, so primary there and secondary elsewhere), or its
-  // field once opened. Both sit in the signature field, under the rules' whole answer.
-  const ownPart =
-    node.own !== null ? (
-      <OwnBlock own={node.own} />
-    ) : controls === undefined || !askedOwn ? null : ownEditor !== null ? (
-      <div data-own-editor className="flex min-w-0 flex-col gap-3 pt-3">
-        <Field label={colour.own.field} error={ownProblem ? colour.hexInvalid : undefined}>
-          <Input
-            size="md"
-            value={ownEditor.hex}
-            autoComplete="off"
-            spellCheck={false}
-            onChange={(event) => {
-              setOwnProblem(false);
-              controls.onEditor({ node: "color", part: "own", hex: event.target.value });
-            }}
-          />
-        </Field>
+  const footOf = (offer: ColourOfferView) => {
+    if (!pickable || offers === null) return { press: null };
+    const id = `offer-${offer.n}` as const;
+    // The first press of a draft with no colour yet is the step's action.
+    const first = carried?.from === "draft" && offer.n === 1;
+    return {
+      press: (
+        <Button
+          variant="secondary"
+          data-choice="use"
+          {...(first ? { "data-next-action": "" } : {})}
+          {...pressProps(id)}
+          onClick={() =>
+            press(id, {
+              node: "color",
+              kind: "own",
+              payload: { hex: offer.hex, draft: { id: offers.draftId, option: offer.n } },
+            })
+          }
+        >
+          {colour.use}
+        </Button>
+      ),
+      failure: failureOf(id),
+    };
+  };
+
+  const keep =
+    chosen && carried.hex !== null && node.standing.is === "changed" && askedOwn ? (
+      <Button
+        variant="secondary"
+        data-choice="keep"
+        {...pressProps("keep")}
+        onClick={() => {
+          const hex = carried.hex as string;
+          press("keep", {
+            node: "color",
+            kind: "own",
+            payload: carried.draft === null ? { hex } : { hex, draft: carried.draft },
+          });
+        }}
+      >
+        {colour.keep}
+      </Button>
+    ) : null;
+
+  const offersGroup =
+    offers === null || (chosen && !round) ? null : (
+      <Panel
+        role="group"
+        aria-labelledby={heading}
+        data-offers=""
+        {...(carried?.from === "draft" ? { "data-next-subject": "" } : {})}
+      >
+        <p id={heading} className="text-body-sm text-pretty">
+          {round ? colour.round : fill(colour.offered, { count: String(offers.items.length) })}
+        </p>
+        {round && carried?.hex != null ? (
+          <RowList as="ul">
+            <Row
+              data-in-use=""
+              lead={
+                <span
+                  aria-hidden="true"
+                  className="block size-10 rounded-check"
+                  data-swatch="role"
+                  style={{ backgroundColor: hexFill(carried.hex) ?? undefined }}
+                />
+              }
+              title={<bdi>{carried.name ?? carried.hex}</bdi>}
+              meta={colour.inUse}
+              end={keep}
+            />
+          </RowList>
+        ) : null}
+        {round ? failureOf("keep") : null}
+        <Offers offers={rest} firstUsedForNow={!chosen} footOf={footOf} />
+      </Panel>
+    );
+
+  const values =
+    carried === null || carried.hex === null || carried.from === "draft" || round ? null : (
+      <Panel role="group" aria-label={colour.part.main} data-values="">
+        <ColorStepField carried={carried} />
+        {carried.reason === null ? null : (
+          <Reason reason={carried.reason} quote={carried.quote?.text ?? null} />
+        )}
+        <CautionLines cautions={carried} />
+        {keep === null ? null : (
+          <div className="flex min-w-0 flex-col" data-keep-row="">
+            <div className="flex flex-wrap items-center gap-2">{keep}</div>
+            {failureOf("keep")}
+          </div>
+        )}
+        {carried.palette === null ? null : <PartRows palette={carried.palette} />}
+        <p className={`${FIELD_NOTE} text-pretty`} data-rest="">
+          {carried.from === "rules"
+            ? m.business.label.byRule
+            : carried.palette?.greys == null
+              ? colour.restWaits
+              : colour.rest}
+        </p>
+      </Panel>
+    );
+
+  const others =
+    !chosen || round || rest.length === 0 ? null : (
+      <Panel data-others="">
+        <Collapsible>
+          <CollapsibleTrigger>{colour.others}</CollapsibleTrigger>
+          <div className="flex gap-2 pb-2 ps-[calc(var(--cmp-button-padding-x-md)+1px)]">
+            {rest.map((offer) => (
+              <span
+                key={offer.hex}
+                aria-hidden="true"
+                className="block h-6 w-10 rounded-check"
+                data-swatch="role"
+                style={{ backgroundColor: hexFill(offer.hex) ?? undefined }}
+              />
+            ))}
+          </div>
+          <CollapsibleContent>
+            <Offers offers={rest} firstUsedForNow={false} footOf={footOf} />
+          </CollapsibleContent>
+        </Collapsible>
+      </Panel>
+    );
+
+  const ask =
+    !canAsk || !price.ok ? null : (
+      <div className="flex min-w-0 flex-col gap-2" data-ask-colours="">
+        {carried === null ? null : (
+          // Said before the press: the first offer takes the place of the rules' colour.
+          <p className="text-body-sm text-pretty" data-takes-place="">
+            <Phrases text={colour.takesPlace} />
+          </p>
+        )}
+        <p className={`${FIELD_NOTE} text-pretty`} data-ask-note="">
+          <Phrases text={fill(colour.askNote, { amount: formatUsd(price.cents / 100, locale) })} />
+        </p>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="intent"
+            data-choice="ask"
+            loading={controls?.pending === "drafting" && !controls.elsewhere}
+            loadingLabel={colour.asking}
+            aria-disabled={inert}
+            onClick={() => (busy ? undefined : controls?.onDraft?.())}
+          >
+            {colour.ask}
+          </Button>
+        </div>
+        <FailureRegion line={sent === null && ownEditor === null ? controls?.failure : undefined} />
+      </div>
+    );
+
+  const whole = ownEditor === null ? null : typedHex(ownEditor.hex);
+  const own =
+    !askedOwn || controls === undefined ? null : ownEditor !== null ? (
+      <div data-own-editor className="flex min-w-0 flex-col gap-3">
+        <div className="flex min-w-0 items-end gap-3">
+          <Field
+            className="min-w-0 flex-1"
+            label={colour.own.field}
+            error={ownProblem ? colour.hexInvalid : undefined}
+          >
+            <Input
+              size="md"
+              value={ownEditor.hex}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(event) => {
+                setOwnProblem(false);
+                controls.onEditor({ node: "color", part: "own", hex: event.target.value });
+              }}
+            />
+          </Field>
+          {whole === null || hexFill(whole) === null ? null : (
+            <span
+              aria-hidden="true"
+              data-own-sample=""
+              data-swatch="role"
+              className="block h-10 w-24 shrink-0 rounded-check"
+              style={{ backgroundColor: whole }}
+            />
+          )}
+        </div>
         <div className="flex min-w-0 flex-col">
           <div className="flex flex-wrap items-center gap-2" data-own-row>
             <Button
               variant="primary"
               data-choice="saveOwn"
-              loading={busy}
-              loadingLabel={m.business.positioning.saving}
+              {...pressProps("own")}
               onClick={saveOwn}
             >
               {colour.own.save}
@@ -522,9 +742,12 @@ export function ColorView({
         </div>
       </div>
     ) : (
-      <div className="flex flex-wrap items-center gap-2 pt-2" data-own-row>
+      <div className="flex flex-wrap items-center gap-2" data-own-row>
         <Button
-          variant={bothCrowded ? "primary" : "secondary"}
+          // With no colour and no way to ask AI now, this is the one way on.
+          variant={
+            carried === null && offers === null && !canAsk && !making ? "primary" : "secondary"
+          }
           data-choice="giveOwn"
           aria-disabled={inert}
           onClick={openOwn}
@@ -534,193 +757,294 @@ export function ColorView({
       </div>
     );
 
-  // The change control (design D3): secondary, never the step a state offers; it opens an editor, so no icon.
-  const changeControl = (
-    <Button
-      variant="secondary"
-      size="md"
-      data-choice="change"
-      aria-disabled={inert}
-      onClick={openEditor}
-    >
-      {colour.lineupChange.open}
-    </Button>
-  );
+  // With no colour, the greys and the background the personality gives, as values.
+  const neutral = node.decisions?.neutral ?? node.drafted?.neutral ?? null;
+  const canvas = node.decisions?.canvas ?? node.drafted?.canvas ?? null;
+  const greys =
+    !nothing || neutral === null || making ? null : (
+      <Panel role="group" aria-label={colour.part.background} data-greys="">
+        <PartRows
+          palette={(() => {
+            // The greys and the background depend on the two decisions alone.
+            const { greys, background } = brandPaletteOf(
+              "#000000",
+              neutral.value,
+              canvas?.value ?? null,
+            );
+            return { greys, background };
+          })()}
+        />
+        <p className={`${FIELD_NOTE} text-pretty`}>{m.business.label.byRule}</p>
+      </Panel>
+    );
 
+  return (
+    <div ref={fields} className="flex min-w-0 flex-col gap-4" data-colour-body="">
+      {gated ? (
+        <div data-gate>
+          <Notice variant="danger" text={colour.checks.gate} live="off" />
+        </div>
+      ) : null}
+      {making && nothing ? (
+        <div className="flex min-w-0 flex-col gap-3" data-making="">
+          {[1, 2, 3].map((n) => (
+            <Skeleton key={n} shape="block" className="h-28 w-full" />
+          ))}
+        </div>
+      ) : null}
+      {offersGroup}
+      {values}
+      {others}
+      {nothing && node.state === "waiting" ? (
+        <p className="text-body-sm text-pretty" data-needs-personality="">
+          <Phrases text={colour.needsPersonality} />
+        </p>
+      ) : null}
+      {ask}
+      {own}
+      {greys}
+      <Comparison
+        node={node}
+        asked={asked}
+        changeable={askedChange}
+        open={compareOpen}
+        onOpenChange={setCompareOpen}
+        inert={inert}
+        onEdit={openEditor}
+        openerRef={row}
+        changeRef={changeBox}
+      />
+      {carried?.from === "rules" ? <RulesSet node={node} /> : null}
+    </div>
+  );
+}
+
+/**
+ * The comparison with competitors' colours (design section 5, spec row 3): optional, one closed line
+ * that opens the editor with no list, and a closed panel whose face says the result with one.
+ */
+function Comparison({
+  node,
+  asked,
+  changeable,
+  open,
+  onOpenChange,
+  inert,
+  onEdit,
+  openerRef,
+  changeRef,
+}: {
+  node: ColorNode;
+  asked: boolean;
+  changeable: boolean;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  inert: true | undefined;
+  onEdit: () => void;
+  openerRef: RefObject<HTMLDivElement | null>;
+  changeRef: RefObject<HTMLDivElement | null>;
+}) {
+  const m = useMessages();
+  const locale = useLocale();
+  const colour = m.business.color;
+  const { lineup, carried, lineupThin } = node;
+  if (lineup === null) {
+    return (
+      <div className="flex min-w-0 flex-col gap-1" data-compare="none">
+        {asked ? (
+          <div ref={openerRef} className="flex flex-wrap items-center gap-2" data-row>
+            {/* The label is long: it wraps in a narrow column in place of running past it. */}
+            <Button
+              variant="ghost"
+              className="h-auto! max-w-full whitespace-normal!"
+              data-choice="give"
+              aria-disabled={inert}
+              onClick={onEdit}
+            >
+              {colour.compare}
+            </Button>
+          </div>
+        ) : null}
+        <p className={FIELD_NOTE}>{m.business.mark.notCompared}</p>
+      </div>
+    );
+  }
+  const crowd = carried?.crowd;
+  const face =
+    crowd?.result === "fail"
+      ? fill(colour.fail.crowded, {
+          family: familyWord(m, crowd.family),
+          entries: formatNumber(crowd.entries, locale),
+        })
+      : crowd?.result === "pass"
+        ? colour.own.check.crowd
+        : crowdedLine(m, locale, node.crowded ?? []);
+  return (
+    <Panel data-field="lineup" data-compare="list">
+      <Collapsible open={open} onOpenChange={onOpenChange}>
+        <CollapsibleTrigger>{colour.compared}</CollapsibleTrigger>
+        <p
+          className={`${FIELD_NOTE} pb-2 ps-[calc(var(--cmp-button-padding-x-md)+1px)] text-pretty`}
+          data-compare-result=""
+        >
+          <Phrases text={face} />
+        </p>
+        <CollapsibleContent className="flex min-w-0 flex-col gap-2 pb-2">
+          <RowList as="dl" density="compact" data-lineup>
+            {lineup.map((entry, index) => (
+              // A name is unique in a lineup, but the index is the stored order the list shows.
+              <Row
+                key={index}
+                title={<bdi className="whitespace-pre-wrap">{entry.name}</bdi>}
+                meta={<bdi>{entry.hex}</bdi>}
+              />
+            ))}
+          </RowList>
+          <p className={`${FIELD_NOTE} text-pretty`}>
+            <Phrases text={colour.givenByYou} />
+          </p>
+          {node.crowded === null ? null : (
+            <div className="flex min-w-0 flex-col gap-1" data-field="crowded">
+              <h3 className={FIELD_NOTE}>{foundationFieldLabel(m, "crowded")}</h3>
+              <p>{crowdedLine(m, locale, node.crowded)}</p>
+            </div>
+          )}
+          <p className={FIELD_NOTE}>{colour.crowdRule}</p>
+          {lineupThin === null ? null : (
+            // `lineup-thin-1`: a short list says little.
+            <p className="text-body-sm text-pretty" data-lineup-thin>
+              <Phrases
+                text={fill(carried?.from === "rules" ? colour.lineupThin : colour.compareThin, {
+                  count: formatNumber(lineupThin.count, locale),
+                })}
+              />
+            </p>
+          )}
+          {changeable ? (
+            <div ref={changeRef} className="flex flex-wrap items-center gap-2" data-change="lineup">
+              <Button
+                variant="secondary"
+                size="md"
+                data-choice="change"
+                aria-disabled={inert}
+                onClick={onEdit}
+              >
+                {colour.lineupChange.open}
+              </Button>
+            </div>
+          ) : null}
+        </CollapsibleContent>
+      </Collapsible>
+    </Panel>
+  );
+}
+
+/**
+ * The rules' own set for a colour they chose (design section 5, spec row 7): the checks, each
+ * decision with its reason and rule, the second colour, the roles and the labels, all closed.
+ */
+function RulesSet({ node }: { node: ColorNode }) {
+  const m = useMessages();
+  const colour = m.business.color;
+  const { points, gated } = node;
+  // A gated palette shows no value (`palette-status-1`), whatever the node holds.
+  const roles: Roles = gated ? {} : node.roles;
+  const hasRoles = Object.keys(roles).length > 0;
+  // A reason quotes the scale points, so a decision with no points is not shown (never a guess).
+  const decisions = points === null ? null : node.decisions;
+  const signature = decisions?.signature ?? null;
+  const neutral = decisions?.neutral ?? null;
+  const canvas = decisions?.canvas ?? null;
+  // What the stand-ins draft, field by field, where the answers give no decision.
+  const drafted = {
+    signature: signature === null ? (node.drafted?.signature?.value ?? null) : null,
+    neutral: neutral === null ? (node.drafted?.neutral?.value ?? null) : null,
+    canvas: canvas === null ? (node.drafted?.canvas?.value ?? null) : null,
+  };
+  const answered = node.lineup !== null;
+  const byRule = [signature, neutral, canvas, ...Object.values(drafted)].some((v) => v !== null);
   const groups = signatureGroups(roles);
   const strips = (key: "neutral" | "canvas") => {
     const paths = rolePathsOf(roles, key);
     return paths.length === 0 ? undefined : <Strips roles={roles} paths={paths} />;
   };
-
   return (
-    <>
-      {node.lineupThin === null ? null : (
-        // `lineup-thin-1`, design A2: under the state line, the way a mark line sits. The head is the
-        // frame's (`foundation-view.tsx`); this line follows it at the head's own gap (the frame's
-        // gap-6 less 1rem is its gap-2) so it reads as the head's last line.
-        <p className="-mt-4 text-body-sm text-pretty" data-lineup-thin>
-          <Phrases
-            text={fill(colour.lineupThin, { count: formatNumber(node.lineupThin.count, locale) })}
-          />
-        </p>
-      )}
-      {node.lineupThin === null || !askedChange ? null : (
-        // Design D2 (a): the warning leads to its remedy, 12 px under it (the frame's gap less -mt-3).
-        <div ref={changeBox} className="-mt-3 flex flex-wrap items-center gap-2" data-change="thin">
-          {changeControl}
-        </div>
-      )}
-      <div ref={fields} className={FIELD_GRID} data-fields>
-        {gated ? (
-          <div className={FIELD_WIDE} data-gate>
-            <Notice variant="danger" text={colour.checks.gate} live="off" />
-          </div>
-        ) : null}
-        {node.checks.length > 0 && (hasRoles || gated) ? (
-          <ChecksPanel checks={node.checks} />
-        ) : null}
-        {signature !== null ? (
-          <DecisionLine
-            className={FIELD_WIDE}
-            field="signature"
-            value={familyWord(m, signature.value)}
-            reasons={[colorReason(m, node, signature.because)]}
-            rule={decisionRule(m, signature.rule)}
-            sample={
-              roles["brand.signature"] === undefined ? undefined : <SignatureLead roles={roles} />
-            }
-            after={
-              <>
-                {groups.length === 0 ? null : <SignatureSet roles={roles} groups={groups} />}
-                {ownPart}
-              </>
-            }
-          >
-            {/* color-culture-1 on the rules' signature, after the reasons (design B5); none today. */}
-            <Cautions flags={node.signatureCulture} />
-          </DecisionLine>
-        ) : (
-          <Panel className={FIELD_WIDE} data-field="signature">
-            {heading("signature")}
-            {openLine === null ? empty : <p className={FIELD_NOTE}>{openLine}</p>}
-            {bothCrowded && node.own === null ? (
-              // `crowded-path-1`: the next step is the control that gives an own colour, so it goes
-              // once one is stored (designer's sign-off of PR 264, S2).
-              <p className={`${FIELD_NOTE} text-pretty`} data-both-crowded-next>
-                <Phrases text={colour.bothCrowdedNext} />
-              </p>
+    <div className="flex min-w-0 flex-col" data-all="">
+      <Collapsible>
+        <CollapsibleTrigger className="self-start">{colour.all}</CollapsibleTrigger>
+        <CollapsibleContent>
+          <div className={`${FIELD_GRID} pt-2`} data-fields>
+            {node.checks.length > 0 && (hasRoles || gated) ? (
+              <ChecksPanel checks={node.checks} />
             ) : null}
-            {node.signatureOpen?.why === "waitsForLineup" && hasRoles ? (
-              <p className={`${FIELD_NOTE} text-pretty`} data-roles-open>
-                <Phrases
-                  text={fill(colour.palette.signatureRolesOpen, {
-                    count: formatNumber(rolesOpenCount(roles), locale),
-                  })}
-                />
-              </p>
+            {signature !== null ? (
+              <DecisionLine
+                className={FIELD_WIDE}
+                field="signature"
+                value={familyWord(m, signature.value)}
+                reasons={[colorReason(m, node, signature.because)]}
+                rule={decisionRule(m, signature.rule)}
+                after={groups.length === 0 ? null : <SignatureSet roles={roles} groups={groups} />}
+              />
+            ) : drafted.signature !== null ? (
+              <DraftedLine
+                className={FIELD_WIDE}
+                field="signature"
+                value={familyWord(m, drafted.signature)}
+                answered={answered}
+                note="none"
+              />
             ) : null}
-            {ownPart}
-          </Panel>
-        )}
-        {neutral !== null ? (
-          <DecisionLine
-            field="neutral"
-            value={neutralWord(m, neutral.value)}
-            reasons={[colorReason(m, node, "neutral")]}
-            rule={decisionRule(m, neutral.rule)}
-            sample={strips("neutral")}
-          />
-        ) : (
-          <Panel data-field="neutral">
-            {heading("neutral")}
-            {empty}
-          </Panel>
-        )}
-        {canvas !== null ? (
-          <DecisionLine
-            field="canvas"
-            value={canvasWord(m, canvas.value)}
-            reasons={[colorReason(m, node, "canvas")]}
-            rule={decisionRule(m, canvas.rule)}
-            sample={strips("canvas")}
-          />
-        ) : (
-          <Panel data-field="canvas">
-            {heading("canvas")}
-            {empty}
-          </Panel>
-        )}
-        {hasRoles ? <RolesPanel roles={roles} /> : null}
-        {signature === null && neutral === null && canvas === null ? null : (
-          // `business.color.familyOnly` is the guidebook's line; with values on the board it is not shown.
-          <div className={`${FIELD_WIDE} flex flex-col gap-1`} data-labels>
-            <ByRuleLabel />
-            {hasRoles ? (
-              <p className={`${FIELD_NOTE} text-pretty`}>
-                <Phrases text={colour.palette.curated} />
-              </p>
+            {neutral !== null ? (
+              <DecisionLine
+                field="neutral"
+                value={neutralWord(m, neutral.value)}
+                reasons={[colorReason(m, node, "neutral")]}
+                rule={decisionRule(m, neutral.rule)}
+                sample={strips("neutral")}
+              />
+            ) : drafted.neutral !== null ? (
+              <DraftedLine
+                field="neutral"
+                value={neutralWord(m, drafted.neutral)}
+                answered={answered}
+                note="none"
+              />
             ) : null}
-            <p className={FIELD_NOTE}>{colour.hypothesis}</p>
+            {canvas !== null ? (
+              <DecisionLine
+                field="canvas"
+                value={canvasWord(m, canvas.value)}
+                reasons={[colorReason(m, node, "canvas")]}
+                rule={decisionRule(m, canvas.rule)}
+                sample={strips("canvas")}
+              />
+            ) : drafted.canvas !== null ? (
+              <DraftedLine
+                field="canvas"
+                value={canvasWord(m, drafted.canvas)}
+                answered={answered}
+                note="none"
+              />
+            ) : null}
+            {hasRoles ? <RolesPanel roles={roles} /> : null}
+            {!byRule ? null : (
+              <div className={`${FIELD_WIDE} flex flex-col gap-1`} data-labels>
+                <ByRuleLabel />
+                {hasRoles ? (
+                  <p className={`${FIELD_NOTE} text-pretty`}>
+                    <Phrases text={colour.palette.curated} />
+                  </p>
+                ) : null}
+                {signature === null && neutral === null && canvas === null ? null : (
+                  <p className={FIELD_NOTE}>{colour.hypothesis}</p>
+                )}
+              </div>
+            )}
           </div>
-        )}
-        <Panel className={FIELD_WIDE} data-field="lineup">
-          {heading("lineup")}
-          {node.lineup === null ? (
-            empty
-          ) : (
-            <>
-              <RowList as="dl" density="compact" data-lineup>
-                {node.lineup.map((entry, index) => (
-                  // A name is unique in a lineup, but the index is the stored order the list shows.
-                  <Row
-                    key={index}
-                    title={<bdi className="whitespace-pre-wrap">{entry.name}</bdi>}
-                    meta={<bdi>{entry.hex}</bdi>}
-                  />
-                ))}
-              </RowList>
-              <p className={`${FIELD_NOTE} text-pretty`}>
-                <Phrases text={m.business.color.givenByYou} />
-              </p>
-              {askedChange && node.lineupThin === null ? (
-                // Design D2 (b): at the end of the list it changes.
-                <div
-                  ref={changeBox}
-                  className="flex flex-wrap items-center gap-2 pt-1"
-                  data-change="lineup"
-                >
-                  {changeControl}
-                </div>
-              ) : null}
-            </>
-          )}
-        </Panel>
-        {node.crowded === null ? null : (
-          <Panel data-field="crowded">
-            {heading("crowded")}
-            <p>{crowdedLine(m, locale, node.crowded)}</p>
-            <p className={FIELD_NOTE}>{m.business.color.crowdRule}</p>
-          </Panel>
-        )}
-      </div>
-      {asked ? (
-        <div className="flex min-w-0 flex-col">
-          <div ref={row} className="flex flex-wrap items-center gap-2" data-row>
-            <Button
-              variant="primary"
-              data-choice="give"
-              data-next-action=""
-              aria-disabled={inert}
-              onClick={openEditor}
-            >
-              {m.business.color.give}
-            </Button>
-          </div>
-          <FailureRegion line={ownEditor === null ? controls.failure : undefined} />
-        </div>
-      ) : null}
-    </>
+        </CollapsibleContent>
+      </Collapsible>
+    </div>
   );
 }
 
@@ -909,6 +1233,7 @@ function LineupImage({
         <p
           id={errorId}
           data-image-error
+          data-step-failure=""
           role="alert"
           className="text-body-sm text-pretty break-words text-feedback-danger-fg"
         >
@@ -962,13 +1287,12 @@ function LineupImage({
 }
 
 /**
- * One swatch (design A6, A17, B2): the value as an inline `backgroundColor` when it is a hex of the
- * engine's own form, which holds for the owner's colour too (`own`, the lead tile's size), through
- * `hexFill` whatever the node holds; with the `border.control` edge so it reads as a shape on either ground. Any
- * other value is an empty dashed frame, and its text sits beside it.
+ * One swatch of a role (design A6, A17): the value as an inline `backgroundColor` when it is a hex of
+ * the engine's own form, through `hexFill` whatever the node holds, with the `border.control` edge so
+ * it reads as a shape on either ground. Any other value is an empty dashed frame, its text beside it.
  */
-function Swatch({ value, size }: { value: string; size: "role" | "lead" | "own" }) {
-  const box = size === "role" ? "h-6 w-10 shrink-0" : "h-16 w-full";
+function Swatch({ value }: { value: string }) {
+  const box = "h-6 w-10 shrink-0";
   const fillOf = hexFill(value);
   return fillOf === null ? (
     <span
@@ -979,7 +1303,7 @@ function Swatch({ value, size }: { value: string; size: "role" | "lead" | "own" 
   ) : (
     <span
       aria-hidden="true"
-      data-swatch={size}
+      data-swatch="role"
       className={`block ${box} rounded-check border border-border-control`}
       style={{ backgroundColor: fillOf }}
     />
@@ -1045,34 +1369,9 @@ function Strips({ roles, paths }: { roles: Roles; paths: readonly string[] }) {
   );
 }
 
-/** The grid the lead tiles and the group strips share: two columns, or 10rem, 10rem and the rest from 30rem up. */
+/** The grid of the group strips: two columns, or 10rem, 10rem and the rest from 30rem up. */
 const LEAD_GRID =
   "grid min-w-0 grid-cols-2 gap-x-3 gap-y-1 @[30rem]:grid-cols-[10rem_10rem_minmax(0,1fr)]";
-
-/**
- * The signature colour first and largest (design A17): light and dark, each a tile with its mode word
- * and its hex as text. Mode word and hex take two lines at every width, so both cells have one height.
- */
-function SignatureLead({ roles }: { roles: Roles }) {
-  const m = useMessages();
-  const signature = roles["brand.signature"];
-  if (signature === undefined) return null;
-  return (
-    <div className="@container min-w-0">
-      <div data-signature-lead className={LEAD_GRID}>
-        {MODES.map((mode) => (
-          <div key={mode} className="flex min-w-0 flex-col gap-1">
-            <Swatch value={signature[mode]} size="lead" />
-            <p className="m-0 text-body-sm text-text-secondary">{m.business.color.palette[mode]}</p>
-            <p className="m-0 font-mono text-code-md tabular-nums text-text-primary">
-              {signature[mode]}
-            </p>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
 
 /**
  * The rest of the signature set, by what it is for (design A18, A19): one sentence that says why it
@@ -1210,7 +1509,7 @@ function RoleValue({ value, mode }: { value: string; mode: Mode }) {
   const m = useMessages();
   return (
     <span data-value-mode={mode} className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-      <Swatch value={value} size="role" />
+      <Swatch value={value} />
       <span data-hex className="font-mono text-code-md tabular-nums text-text-primary">
         <span className="sr-only">{m.business.color.palette[mode]} </span>
         {value}
@@ -1288,79 +1587,5 @@ function RolesPanel({ roles }: { roles: Roles }) {
         </CollapsibleContent>
       </Collapsible>
     </Panel>
-  );
-}
-
-// ----- the owner's colour and the Thai culture caution (ORV-321, design B1 to B6) -----
-
-/**
- * The Thai culture cautions of one colour (`color-culture-1`, design B5): one warning Alert per flag,
- * in the engine's order, its title the flag's line and its description the source, each through
- * `Phrases` so a Thai line breaks between phrases, never inside the word of respect for the
- * monarchy and never between a year and its noun (design B7). A caution to weigh: nothing is
- * disabled or hidden because of it, so the colour and its checks stay.
- */
-function Cautions({ flags }: { flags: readonly CultureFlag[] }) {
-  const m = useMessages();
-  if (flags.length === 0) return null;
-  return (
-    <div data-culture className="flex flex-col gap-2 pt-2">
-      {flags.map((flag) => (
-        <Alert
-          key={flag}
-          variant="warning"
-          live="off"
-          className="text-pretty"
-          title={<Phrases text={cultureLine(m, flag)} />}
-          description={<Phrases text={m.business.color.culture.source} />}
-        />
-      ))}
-    </div>
-  );
-}
-
-/**
- * The owner's colour (`own-colour-1`, design B1, B2): under a divider in the signature field, so the
- * rules' answer above stays as it is. The person's own choice, said so first, then its colour as a
- * data swatch beside its hex as text (`colour-swatch-1`, `hexFill` the second guard), its family, the
- * cautions, that no palette is built from it, and its four checks (five lines: the page check runs
- * once per mode). A failed check shows its badge and keeps the colour.
- */
-function OwnBlock({ own }: { own: OwnColour }) {
-  const m = useMessages();
-  const locale = useLocale();
-  const colour = m.business.color;
-  return (
-    <div data-own className="mt-4 flex min-w-0 flex-col gap-1">
-      <p className="m-0 text-label-md text-pretty text-text-primary">
-        <Phrases text={colour.own.label} />
-      </p>
-      <div className="@container min-w-0 py-1">
-        <div
-          data-own-sample
-          className="grid min-w-0 grid-cols-2 items-center gap-x-3 @[30rem]:grid-cols-[10rem_minmax(0,1fr)]"
-        >
-          <Swatch value={own.hex} size="own" />
-          <p data-own-hex className="m-0 font-mono text-code-md tabular-nums text-text-primary">
-            {own.hex}
-          </p>
-        </div>
-      </div>
-      <p className={FIELD_NOTE}>{fill(colour.own.family, { family: familyWord(m, own.family) })}</p>
-      <Cautions flags={own.culture} />
-      <p className={`${FIELD_NOTE} pt-2 text-pretty`}>
-        <Phrases text={colour.own.noPalette} />
-      </p>
-      <RowList as="ol" data-check-list>
-        {own.checks.map((check) => (
-          <CheckItem
-            key={check.id === "page" ? `page-${check.mode}` : check.id}
-            id={check.id}
-            lines={ownCheckLines(m, locale, check)}
-            mode={check.id === "page" ? check.mode : undefined}
-          />
-        ))}
-      </RowList>
-    </div>
   );
 }

@@ -8,6 +8,7 @@ import {
   businessIntake,
   businessPositioningChoice,
   businessReading,
+  businessRunEvent,
   logoDraft,
   logoPick,
   logoRound,
@@ -1417,7 +1418,7 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
         );
       });
 
-      it("keeps the unique key for every kind but lineup, given and written: the index is partial on the kind", async () => {
+      it("keeps the unique key for every kind but lineup, given, written and own: the index is partial on the kind", async () => {
         const found = await t.admin.execute<{ indexdef: string }>(
           sql`select indexdef from pg_indexes
               where tablename = 'business_foundation_entry'
@@ -1428,7 +1429,7 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
         expect(defs[0]).toMatch(/^CREATE UNIQUE INDEX /);
         expect(defs[0]).toContain("(project_id, node, kind)");
         expect(defs[0]).toMatch(
-          /WHERE \(+kind <> ALL \(ARRAY\['lineup'::text, 'given'::text, 'written'::text\]\)\)+$/,
+          /WHERE \(+kind <> ALL \(ARRAY\['lineup'::text, 'given'::text, 'written'::text, 'own'::text\]\)\)+$/,
         );
         // The key is an index, not a table constraint: a constraint cannot be partial.
         const constraints = await t.admin.execute<{ conname: string }>(
@@ -1474,8 +1475,8 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
       });
     });
 
-    // ORV-321 (ADR 0023 Confirmation), narrowed by ADR 0029: every other pair refuses a second row
-    // with 23505, (color, own) and both skips included.
+    // ORV-321 (ADR 0023 Confirmation), narrowed by ADR 0029 and ORV-363: every other pair refuses a
+    // second row with 23505, both skips included.
     describe("one row per pair of every other kind (the partial unique index)", () => {
       it.each([
         ["identity-frame", "skipped", {}],
@@ -1483,7 +1484,6 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
         ["core-idea", "skipped", {}],
         ["typography", "answered", { scripts: "thai-latin" }],
         ["logo-type", "answered", { appIcon: true }],
-        ["color", "own", { hex: "#7A22C7" }],
       ] as const)("refuses a second %s and %s row for one project", async (node, kind, payload) => {
         const id = await freshProject();
         await t.admin
@@ -1533,6 +1533,44 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
     describe("own colour entry shape", () => {
       const ownRow = (id: string, payload: unknown) =>
         entry(`${id}-o`, "ws-a", id, "color", "own", payload);
+      // ORV-363: a picked colour holds its name, its draft and what it rested on, all three or none.
+      const pick = {
+        hex: "#2F6B4F",
+        name: "Tea green",
+        draft: { id: "d", option: 1, as: "picked" },
+        on: { positioning: null, personality: null, coreIdea: null },
+      };
+      const without = (key: string) =>
+        Object.fromEntries(Object.entries(pick).filter(([k]) => k !== key));
+
+      it("keeps a picked colour: hex, name, draft and on (ORV-363)", async () => {
+        const id = await freshProject();
+        await t.admin.insert(businessFoundationEntry).values(ownRow(id, pick));
+        const [row] = await t.admin
+          .select()
+          .from(businessFoundationEntry)
+          .where(eq(businessFoundationEntry.projectId, id));
+        expect(row?.payload).toEqual(pick);
+      });
+
+      it.each([
+        ["a pick with no name", without("name")],
+        ["a pick with no draft", without("draft")],
+        ["a pick with no on", without("on")],
+        ["a name alone beside the hex", { hex: "#2F6B4F", name: "Tea green" }],
+        ["a draft alone beside the hex", { hex: "#2F6B4F", draft: pick.draft }],
+        ["an on alone beside the hex", { hex: "#2F6B4F", on: pick.on }],
+        ["a pick with another key", { ...pick, note: "x" }],
+        ["a pick with a lower-case hex", { ...pick, hex: "#2f6b4f" }],
+        ["a pick with no hex", without("hex")],
+        ["a pick with a name of 61", { ...pick, name: "n".repeat(61) }],
+      ])("refuses %s (ORV-363)", async (_label, payload) => {
+        const id = await freshProject();
+        await failsWithCode(
+          t.admin.insert(businessFoundationEntry).values(ownRow(id, payload)),
+          "23514",
+        );
+      });
 
       it("keeps #7A22C7, and every upper-case digit and letter of the form", async () => {
         for (const hex of ["#7A22C7", "#000000", "#FFFFFF", "#0A9BFE"]) {
@@ -1583,20 +1621,20 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
         );
       });
 
-      it("refuses a second own colour for one project and keeps the first (the unique index)", async () => {
+      // ORV-363 (tech notes section 6): a colour can be chosen again, as a new row.
+      it("stores a second own colour for one project and keeps the first (ORV-363)", async () => {
         const id = await freshProject();
-        await t.admin.insert(businessFoundationEntry).values(ownRow(id, { hex: "#7A22C7" }));
-        await failsWithCode(
-          t.admin
+        await inWorkspace(t.app, "ws-a", async (tx) => {
+          await tx.insert(businessFoundationEntry).values(ownRow(id, { hex: "#7A22C7" }));
+          await tx
             .insert(businessFoundationEntry)
-            .values(entry(`${id}-2`, "ws-a", id, "color", "own", { hex: "#112233" })),
-          "23505",
-        );
+            .values(entry(`${id}-2`, "ws-a", id, "color", "own", pick));
+        });
         const rows = await t.admin
           .select()
           .from(businessFoundationEntry)
           .where(eq(businessFoundationEntry.projectId, id));
-        expect(rows.map((r) => r.payload)).toEqual([{ hex: "#7A22C7" }]);
+        expect(rows.map((r) => r.id).sort()).toEqual([`${id}-2`, `${id}-o`]);
       });
 
       it("counts the node and kind: an own colour and a lineup are two entries of a project", async () => {
@@ -1644,6 +1682,7 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
 
         it("takes the colour and leaves every other kind alone", async () => {
           expect(await probe("own", { hex: "#7A22C7" })).toBeNull();
+          expect(await probe("own", pick)).toBeNull();
           expect(await probe("given", { axes: {} })).toBeNull();
           expect(await probe("lineup", { lineup: [] })).toBeNull();
         });
@@ -1661,6 +1700,10 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
           ["a hex that is a JSON null", { hex: null }],
           ["a second key", { hex: "#7A22C7", note: "x" }],
           ["no hash", { hex: "7A22C7" }],
+          ["a pick with no name", without("name")],
+          ["a pick with no draft", without("draft")],
+          ["a pick with no on", without("on")],
+          ["a pick with another key", { ...pick, note: "x" }],
         ])("refuses %s", async (_label, payload) => {
           expect(await probe("own", payload)).toBe("23514");
         });
@@ -1810,6 +1853,30 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
         tx.select().from(businessDraft).where(eq(businessDraft.id, "bd-br")),
       );
       expect(other).toEqual([]);
+    });
+
+    // ORV-363 (tech notes section 6): a colour draft holds what it rested on in `brand`.
+    it.each([
+      ["a colour draft with no brand", null],
+      ["a colour draft whose brand is a list", []],
+      ["a colour draft of 12,001 characters", sized(12001)],
+    ])("refuses %s (ORV-363)", async (_, brand) => {
+      await failsWithCode(
+        t.admin
+          .insert(businessDraft)
+          .values({ ...brandDraft("bd-co-bad", brand), job: "color-draft" }),
+        "23514",
+      );
+    });
+
+    it("keeps a colour draft with its brand (ORV-363)", async () => {
+      await inWorkspace(t.app, "ws-a", (tx) =>
+        tx
+          .insert(businessDraft)
+          .values({ ...brandDraft("bd-co", { on: { positioning: "c" } }), job: "color-draft" }),
+      );
+      const [row] = await t.admin.select().from(businessDraft).where(eq(businessDraft.id, "bd-co"));
+      expect(row?.job).toBe("color-draft");
     });
 
     it.each([
@@ -2480,6 +2547,254 @@ describe.runIf(HAS_TEST_DATABASE)("orivilo_app and row security", () => {
       expect(b?.createdAt.getTime()).toBeGreaterThan(a?.createdAt.getTime() ?? Infinity);
     });
   });
+  // ORV-368 (tech notes section 4): the events of the run after the form, and one brand draft per
+  // basis.
+  describe("business_run_event", () => {
+    const intake = (id: string, workspaceId: string, projectId: string) => ({
+      id,
+      workspaceId,
+      projectId,
+      version: "intake-1",
+      idea: "coffee",
+      createdBy: "u-1",
+    });
+    const base = (id: string, workspaceId = "ws-a", intakeId = "re-i-a") => ({
+      id,
+      workspaceId,
+      intakeId,
+      createdBy: "u-1",
+    });
+    const started = (id: string, ws?: string, i?: string) => ({
+      ...base(id, ws, i),
+      kind: "started",
+      steps: ["positioning", "brand", "logo"],
+    });
+    const claimed = (id: string, step = "brand", by = "run", intakeId = "re-i-a") => ({
+      ...base(id, "ws-a", intakeId),
+      kind: "claimed",
+      step,
+      by,
+    });
+    const ended = (id: string, claimId: string, outcome = "done") => ({
+      ...base(id),
+      kind: "ended",
+      claimId,
+      outcome,
+    });
+
+    beforeAll(async () => {
+      await t.admin
+        .insert(businessIntake)
+        .values([
+          intake("re-i-a", "ws-a", "p-a"),
+          intake("re-i-a2", "ws-a", "p-a"),
+          intake("re-i-b", "ws-b", "p-b"),
+        ]);
+      await t.admin.insert(businessRunEvent).values(started("re-b", "ws-b", "re-i-b"));
+    });
+
+    const codeOf = async (run: Promise<unknown>) => {
+      const error = await run.then(
+        () => null,
+        (e: unknown) => e,
+      );
+      return (error as { cause?: { code?: string } } | null)?.cause?.code;
+    };
+
+    it("is a tenant table: the app role inserts and reads its own workspace's rows only", async () => {
+      expect(TENANT_TABLES).toContain("business_run_event");
+      await inWorkspace(t.app, "ws-a", (tx) => tx.insert(businessRunEvent).values(started("re-a")));
+      const rows = await inWorkspace(t.app, "ws-a", (tx) => tx.select().from(businessRunEvent));
+      expect(rows.map((r) => r.id)).toEqual(["re-a"]);
+      expect(await t.app.select().from(businessRunEvent)).toEqual([]);
+      expect(
+        await codeOf(
+          inWorkspace(t.app, "ws-a", (tx) =>
+            tx.insert(businessRunEvent).values(started("re-x", "ws-b", "re-i-b")),
+          ),
+        ),
+      ).toBe("42501");
+    });
+
+    it("refuses an event whose intake sits in another workspace", async () => {
+      expect(
+        await codeOf(t.admin.insert(businessRunEvent).values(started("re-x", "ws-a", "re-i-b"))),
+      ).toBe("23503");
+    });
+
+    it("lets the app role neither change nor delete a row", async () => {
+      expect(
+        await codeOf(
+          inWorkspace(t.app, "ws-a", (tx) => tx.update(businessRunEvent).set({ kind: "stopped" })),
+        ),
+      ).toBe("42501");
+      expect(await codeOf(inWorkspace(t.app, "ws-a", (tx) => tx.delete(businessRunEvent)))).toBe(
+        "42501",
+      );
+    });
+
+    it("holds SELECT and INSERT for the app role and nothing else, row security on, one policy", async () => {
+      const grants = await t.admin.execute<{ grantee: string; privilege_type: string }>(
+        sql`select grantee, privilege_type from information_schema.role_table_grants
+            where table_name = 'business_run_event' and grantee <> current_user`,
+      );
+      expect([...new Set([...grants].map((r) => r.grantee))]).toEqual(["orivilo_app"]);
+      expect([...grants].map((r) => r.privilege_type).sort()).toEqual(["INSERT", "SELECT"]);
+      const on = await t.admin.execute<{ relrowsecurity: boolean }>(
+        sql`select relrowsecurity from pg_class where relname = 'business_run_event'`,
+      );
+      expect([...on].map((r) => r.relrowsecurity)).toEqual([true]);
+      const policies = await t.admin.execute<{ policyname: string }>(
+        sql`select policyname from pg_policies where tablename = 'business_run_event'`,
+      );
+      expect([...policies].map((r) => r.policyname)).toEqual(["workspace_rows"]);
+    });
+
+    // Review SEC-4: the newest switch and the newest claims are found without reading the rest.
+    it("holds the two partial indexes of the newest switch and the newest claims", async () => {
+      const rows = await t.admin.execute<{ indexname: string; indexdef: string }>(
+        sql`select indexname, indexdef from pg_indexes where tablename = 'business_run_event'`,
+      );
+      const defs = new Map([...rows].map((r) => [r.indexname, r.indexdef]));
+      expect(defs.get("business_run_event_switch_idx")).toMatch(
+        /\(intake_id, created_at, id\) WHERE \(kind = ANY \(ARRAY\['started'::text, 'stopped'::text\]\)\)$/,
+      );
+      expect(defs.get("business_run_event_claim_idx")).toMatch(
+        /\(intake_id, step, created_at, id\) WHERE \(kind = 'claimed'::text\)$/,
+      );
+    });
+
+    it("stamps a later row later: clock_timestamp, not the transaction's start", async () => {
+      const [a, b] = await t.admin.transaction(async (tx) => {
+        const one = await tx.insert(businessRunEvent).values(started("re-t1")).returning();
+        await tx.execute(sql`select pg_sleep(0.01)`);
+        const two = await tx.insert(businessRunEvent).values(started("re-t2")).returning();
+        return [one[0], two[0]];
+      });
+      expect(b?.createdAt.getTime()).toBeGreaterThan(a?.createdAt.getTime() ?? Infinity);
+    });
+
+    it("takes one claim of the run per intake and step, and any number of a person's", async () => {
+      await t.admin.insert(businessRunEvent).values(claimed("re-c1"));
+      expect(await codeOf(t.admin.insert(businessRunEvent).values(claimed("re-c2")))).toBe("23505");
+      await t.admin
+        .insert(businessRunEvent)
+        .values([
+          claimed("re-c3", "brand", "person"),
+          claimed("re-c4", "brand", "person"),
+          claimed("re-c5", "logo"),
+          claimed("re-c6", "brand", "run", "re-i-a2"),
+        ]);
+    });
+
+    it("takes one end per claim", async () => {
+      await t.admin.insert(businessRunEvent).values(ended("re-e1", "re-c1", "failed"));
+      expect(await codeOf(t.admin.insert(businessRunEvent).values(ended("re-e2", "re-c1")))).toBe(
+        "23505",
+      );
+    });
+
+    it("keeps each outcome, and a retry time with the rate limit only", async () => {
+      const outcomes = [
+        "done",
+        "ai-failed",
+        "ai-not-configured",
+        "ai-rate-limited",
+        "ai-spend-cap",
+        "failed",
+      ];
+      await t.admin
+        .insert(businessRunEvent)
+        .values(outcomes.map((o) => ended(`re-o-${o}`, `claim-${o}`, o)));
+      await t.admin
+        .insert(businessRunEvent)
+        .values({ ...ended("re-r", "claim-r", "ai-rate-limited"), retryAt: new Date() });
+    });
+
+    it.each<[string, Record<string, unknown>]>([
+      ["an unknown kind", { kind: "paused" }],
+      ["a start with no steps", { kind: "started" }],
+      ["steps that are no list", { kind: "started", steps: { a: 1 } }],
+      ["an empty list of steps", { kind: "started", steps: [] }],
+      ["21 steps", { kind: "started", steps: Array.from({ length: 21 }, () => "s") }],
+      ["steps on a stop", { kind: "stopped", steps: ["brand"] }],
+      ["a claim with no step", { kind: "claimed", by: "run" }],
+      ["a claim with no by", { kind: "claimed", step: "brand" }],
+      ["a step on a stop", { kind: "stopped", step: "brand", by: "run" }],
+      ["an unknown by", { kind: "claimed", step: "brand", by: "cron" }],
+      ["an empty step", { kind: "claimed", step: "", by: "person" }],
+      ["a step past 40 characters", { kind: "claimed", step: "s".repeat(41), by: "person" }],
+      ["an end with no claim", { kind: "ended", outcome: "done" }],
+      ["an end with no outcome", { kind: "ended", claimId: "c" }],
+      ["a claim id on a stop", { kind: "stopped", claimId: "c", outcome: "done" }],
+      ["an empty claim id", { kind: "ended", claimId: "", outcome: "done" }],
+      [
+        "a claim id past 100 characters",
+        { kind: "ended", claimId: "c".repeat(101), outcome: "done" },
+      ],
+      ["an unknown outcome", { kind: "ended", claimId: "c", outcome: "lost" }],
+      [
+        "a retry time on a failure",
+        { kind: "ended", claimId: "c", outcome: "failed", retryAt: new Date() },
+      ],
+      ["a retry time on a stop", { kind: "stopped", retryAt: new Date() }],
+    ])("refuses %s", async (_, row) => {
+      expect(
+        await codeOf(
+          t.admin
+            .insert(businessRunEvent)
+            // Each row is wrong on purpose.
+            .values({ ...base("re-bad"), ...row } as typeof businessRunEvent.$inferInsert),
+        ),
+      ).toBe("23514");
+    });
+
+    it("takes each bounded value at its bound", async () => {
+      await t.admin
+        .insert(businessRunEvent)
+        .values([
+          { ...started("re-max-1"), steps: Array.from({ length: 20 }, () => "s") },
+          { ...started("re-max-2"), steps: ["brand"] },
+          claimed("re-max-3", "s".repeat(40), "person"),
+          claimed("re-max-4", "s", "person"),
+          ended("re-max-5", "c".repeat(100)),
+          ended("re-max-6", "c"),
+        ]);
+    });
+
+    it("keeps one brand draft per intake and basis, and one positioning draft per intake", async () => {
+      const draft = (id: string, job: string, brand: unknown) => ({
+        ...base(id, "ws-a", "re-i-a2"),
+        job,
+        modelId: "m",
+        adapterId: "a",
+        adapterVersion: "1",
+        promptVersion: "p",
+        options: [{}, {}],
+        brand,
+      });
+      const on = (positioning: string | null) => ({ on: { positioning, personality: null } });
+      await t.admin.insert(businessDraft).values(draft("re-bd1", "brand-draft", on(null)));
+      await t.admin.insert(businessDraft).values(draft("re-bd2", "brand-draft", on("one")));
+      expect(
+        await codeOf(
+          t.admin.insert(businessDraft).values(
+            // The same basis with other words beside it, its keys the other way round.
+            draft("re-bd3", "brand-draft", {
+              words: ["x"],
+              on: { personality: null, positioning: "one" },
+            }),
+          ),
+        ),
+      ).toBe("23505");
+      await t.admin.insert(businessDraft).values(draft("re-pd1", "positioning-draft", null));
+      expect(
+        await codeOf(
+          t.admin.insert(businessDraft).values(draft("re-pd2", "positioning-draft", null)),
+        ),
+      ).toBe("23505");
+    });
+  });
   // ORV-112 AC 18: the counter table is the app role's to use and nobody else's.
   describe("rate_limit_counter", () => {
     it("lets the app role select, insert, update and delete", async () => {
@@ -2556,6 +2871,7 @@ describe.runIf(HAS_TEST_DATABASE)("business tables under the host's default priv
     "business_reading",
     "business_positioning_choice",
     "business_foundation_entry",
+    "business_run_event",
     "logo_round",
     "logo_draft",
     "logo_pick",

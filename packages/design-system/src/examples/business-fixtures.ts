@@ -18,6 +18,7 @@ import {
   scoreConfidence,
   settleEdit,
   type StoredChoice,
+  type StoredBrandDraft,
   type StoredDraft,
   type StoredEntry,
   type StoredIntake,
@@ -42,6 +43,7 @@ const view = (
   positioning?: { intakeId: string; choice: StoredChoice | null; draft?: StoredDraft | null },
   foundation?: StoredEntry[],
   logo?: SavedBusiness["logo"],
+  brandDraft?: StoredBrandDraft,
 ): BusinessView =>
   toBusinessView({
     project: { id: "fixture", name, createdAt: SAVED_AT },
@@ -50,6 +52,9 @@ const view = (
     ...(positioning === undefined ? {} : { positioning }),
     ...(foundation === undefined ? {} : { foundation }),
     ...(logo === undefined ? {} : { logo }),
+    ...(brandDraft === undefined
+      ? {}
+      : { brandDraft, draftModels: { [brandDraft.id]: brandDraft.modelId } }),
   });
 
 /** Thai, every field given, a line break inside one answer. */
@@ -442,15 +447,34 @@ const thaiWith = (
   draft: StoredDraft | null = null,
   foundation?: StoredEntry[],
   logo?: SavedBusiness["logo"],
-) => view("คาเฟ่ริมคลอง", THAI_INTAKE, undefined, { intakeId, choice, draft }, foundation, logo);
+  brandDraft?: StoredBrandDraft,
+) =>
+  view(
+    "คาเฟ่ริมคลอง",
+    THAI_INTAKE,
+    undefined,
+    { intakeId, choice, draft },
+    foundation,
+    logo,
+    brandDraft,
+  );
 const englishWith = (
   choice: StoredChoice | null,
   intakeId = NEWEST_INTAKE_ID,
   draft: StoredDraft | null = null,
   foundation?: StoredEntry[],
   logo?: SavedBusiness["logo"],
+  brandDraft?: StoredBrandDraft,
 ) =>
-  view("Canalside Cafe", ENGLISH_INTAKE, undefined, { intakeId, choice, draft }, foundation, logo);
+  view(
+    "Canalside Cafe",
+    ENGLISH_INTAKE,
+    undefined,
+    { intakeId, choice, draft },
+    foundation,
+    logo,
+    brandDraft,
+  );
 
 /** What a person wrote on the gate, in each language: one sentence of their own. */
 export const POSITIONING_STATEMENTS = {
@@ -691,13 +715,14 @@ export const draftedAfter = (locale: "th" | "en"): BusinessView =>
  * A project for the foundation stories (ORV-291): the Positioning gate `open` (Brand personality
  * waits), `skipped`, `agreed` or `stale` (agreed on an older intake), with the foundation entries a
  * story names. The view comes from the engine, so a card shows what the screen gets from a saved
- * project.
+ * project. `brandDraft` adds a stored brand draft (ORV-362), one of `BRAND_DRAFTS`.
  */
 export function foundationProject(
   locale: "th" | "en",
   gate: "open" | "skipped" | "agreed" | "stale",
   entries: StoredEntry[] = [],
   logo?: SavedBusiness["logo"],
+  brandDraft?: StoredBrandDraft,
 ): BusinessView {
   const make = locale === "th" ? thaiWith : englishWith;
   const statement = POSITIONING_STATEMENTS[locale];
@@ -712,5 +737,61 @@ export function foundationProject(
     null,
     entries,
     logo,
+    brandDraft,
   );
 }
+
+// ----- the brand draft (ORV-362) -----
+
+/** The row id of the fixture brand drafts; an entry that came from one names it. */
+export const BRAND_DRAFT_ID = "9a1c2b3d-4e5f-4a6b-8c7d-0e1f2a3b4c5d";
+
+/** A brand draft written by hand for a fixture: no model made it. Three ideas, each with a quote. */
+const brandDraftOf = (
+  answers: Answers,
+  personality: { words: [string, string, string]; never: string },
+  ideas: ReadonlyArray<{ statement: string; quote: readonly [BusinessAnswerKey, string] }>,
+): StoredBrandDraft => ({
+  id: BRAND_DRAFT_ID,
+  job: "brand-draft",
+  intakeId: NEWEST_INTAKE_ID,
+  modelId: DRAFT_MODEL_ID,
+  adapter: { id: "brand-draft", version: "1" },
+  promptVersion: "brand-prompt-2",
+  options: ideas.map((idea) => ({
+    statement: idea.statement,
+    quotes: [quoteOf(answers, ...idea.quote)],
+  })),
+  brand: {
+    personality: {
+      ...personality,
+      axes: { playful: 75, expressive: 25, structured: 50, warm: 100, premium: 0 },
+    },
+    on: { positioning: null, personality: null },
+  },
+});
+
+/** The fixture brand drafts, one in each language. */
+export const BRAND_DRAFTS: Record<"th" | "en", StoredBrandDraft> = {
+  th: brandDraftOf(
+    THAI_INTAKE,
+    { words: ["อบอุ่น", "เรียบง่าย", "ใส่ใจ"], never: "เร่งรีบและวุ่นวาย" },
+    [
+      { statement: "เช้าที่ได้นั่งพักจริง ๆ ริมคลอง", quote: ["value", "ที่นั่งริมคลองที่เงียบ"] },
+      { statement: "กาแฟที่คั่วให้เห็นทุกเช้า", quote: ["value", "คั่วสดทุกเช้า"] },
+      { statement: "ร้านประจำที่ไม่ต้องรอนาน", quote: ["problem", "ไม่ต้องรอนาน"] },
+    ],
+  ),
+  en: brandDraftOf(
+    ENGLISH_INTAKE,
+    { words: ["warm", "plain", "attentive"], never: "rushed and noisy" },
+    [
+      {
+        statement: "A real pause by the canal each morning.",
+        quote: ["value", "a quiet seat by the canal"],
+      },
+      { statement: "Coffee you can watch being roasted.", quote: ["value", "roasted fresh"] },
+      { statement: "The regular's place with no wait.", quote: ["problem", "no wait"] },
+    ],
+  ),
+};

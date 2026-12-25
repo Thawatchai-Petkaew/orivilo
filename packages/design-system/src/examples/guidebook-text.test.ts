@@ -5,11 +5,15 @@ import {
   GUIDEBOOK_NOT_HELD,
   GUIDEBOOK_QUESTIONS,
   GUIDEBOOK_VISUAL,
+  guidebookOf,
   type GuidebookNote,
   PERSONALITY_AXES,
 } from "@orivilo/intent-engine";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { DATE_TAGS, LOCALES } from "../i18n/locale";
+import { LocaleProvider } from "../i18n/LocaleProvider";
 import { messagesFor } from "../i18n/messages/index";
 import {
   axisLegendLine,
@@ -20,6 +24,8 @@ import {
   notHeldLines,
   questionLine,
 } from "./guidebook-text";
+import { ownColour, decided } from "./expression-fixtures";
+import { GuidebookScreen } from "./guidebook";
 
 /**
  * ORV-302 tech notes T19 (spec rows 1 and 14): the guidebook's text helpers look the engine's keys
@@ -33,10 +39,7 @@ const NOTES: GuidebookNote[] = [
   { key: "business.architecture.notInVersion" },
   { key: "business.guidebook.logoMarkOpen" },
   { key: "business.positioning.stale" },
-  { key: "business.color.waitsForLineup" },
   { key: "business.color.needsPersonality" },
-  { key: "business.color.bothCrowded", first: "lime", second: "cyan" },
-  { key: "business.color.notDecided" },
 ];
 
 describe.each(LOCALES)("the guidebook's text helpers in %s", (locale) => {
@@ -88,7 +91,7 @@ describe.each(LOCALES)("the guidebook's text helpers in %s", (locale) => {
 
   it("resolves every question key of the closed table", () => {
     const keys = [...new Set(Object.values(GUIDEBOOK_QUESTIONS).flat())];
-    expect(keys).toHaveLength(8);
+    expect(keys).toHaveLength(7);
     for (const key of keys) {
       const line = questionLine(m, key);
       expect(line).not.toBe("");
@@ -96,18 +99,13 @@ describe.each(LOCALES)("the guidebook's text helpers in %s", (locale) => {
     }
   });
 
-  it("resolves every note, the two families of a crowded colour filled in", () => {
+  it("resolves every note", () => {
     const lines = NOTES.map((note) => noteLine(m, note));
     for (const line of lines) expect(line).not.toBe("");
     expect(new Set(lines).size).toBe(NOTES.length);
     // The Logo mark's open item says where to draw and pick (ORV-339 G2), not the page's title.
     expect(noteLine(m, { key: "business.guidebook.logoMarkOpen" })).toBe(
       m.business.guidebook.logoMarkOpen,
-    );
-    expect(noteLine(m, { key: "business.color.bothCrowded", first: "lime", second: "cyan" })).toBe(
-      m.business.color.bothCrowded
-        .replace("{first}", m.business.color.family.lime)
-        .replace("{second}", m.business.color.family.cyan),
     );
   });
 
@@ -149,5 +147,60 @@ describe.each(LOCALES)("the guidebook's text helpers in %s", (locale) => {
     expect(() => hypothesisLine(m, "business.nope.nope" as never)).toThrow(
       "guidebook: no catalog line for business.nope.nope",
     );
+  });
+});
+
+// ORV-363: a brand with a colour of its own has no rules' signature, so the book names none.
+describe.each(LOCALES)("the colour item in %s", (locale) => {
+  const render = (view: Parameters<typeof guidebookOf>[0]) =>
+    renderToStaticMarkup(
+      createElement(LocaleProvider, {
+        locale,
+        children: createElement(GuidebookScreen, {
+          access: "ready",
+          signInHref: "/sign-in",
+          boardHref: "/b",
+          guidebook: guidebookOf(view),
+        }),
+      }),
+    );
+  const item = (markup: string) =>
+    markup.slice(markup.indexOf('data-item="color"')).split("data-item=")[1];
+
+  // ORV-389 row 12: the colour is named on the page, with who made it.
+  it("names the rules' colour and an own colour, each with who made it", () => {
+    const m = messagesFor(locale);
+    const rules = item(render(decided(locale)));
+    expect(rules).toContain('data-field="colour"');
+    expect(rules).toContain("#D9F66F");
+    expect(rules).toContain(m.business.state.derived);
+    const own = item(render(ownColour(locale)));
+    expect(own).toContain('data-field="colour"');
+    expect(own).toContain("#7A22C7");
+    expect(own).toContain(m.business.state.given);
+    expect(own).toContain('data-field="neutral"');
+    expect(own).not.toContain('data-field="signature"');
+    // The greys and the background are not the person's: the page says who worked them out.
+    expect(own).toContain(m.business.color.rest.replace("\u00a0", "\u00a0").slice(0, 12));
+  });
+
+  // An own colour with the personality skipped or only drafted: the rules decide nothing.
+  it("asks for no personality under an own colour, and shows no signature field", () => {
+    const view = ownColour(locale);
+    const noDecision = {
+      ...view,
+      foundation: view.foundation.map((n) =>
+        n.id === "color"
+          ? {
+              ...n,
+              needsPersonality: true,
+              decisions: { signature: null, neutral: null, canvas: null },
+            }
+          : n,
+      ),
+    };
+    const own = item(render(noDecision));
+    expect(own).not.toContain('data-field="signature"');
+    expect(own).not.toContain(messagesFor(locale).business.color.needsPersonality);
   });
 });

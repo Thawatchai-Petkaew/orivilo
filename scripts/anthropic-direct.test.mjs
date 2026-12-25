@@ -20,12 +20,15 @@ const {
   AI_MODELS,
   BRAND_ANSWER_JSON_SCHEMA,
   BRAND_DRAFT_MAX_TOKENS,
+  COLOR_ANSWER_JSON_SCHEMA,
+  COLOR_DRAFT_MAX_TOKENS,
   BUSINESS_ANSWER_JSON_SCHEMA,
   BUSINESS_READ_MAX_TOKENS,
   LLM_ANSWER_JSON_SCHEMA,
   POSITIONING_ANSWER_JSON_SCHEMA,
   POSITIONING_DRAFT_MAX_TOKENS,
   draftBrand,
+  draftColors,
   draftPositioning,
   interpretBrief,
   llmInterpreter,
@@ -115,6 +118,19 @@ describe("ORV-359 row 1: sends the engine's request", () => {
         const [first] = cases("brand-eval/cases.json");
         return draftBrand(
           { intake: first.answers, intakeId: "a", positioning: first.positioning },
+          { complete: send, model: MODEL },
+        );
+      },
+    },
+    {
+      name: "color-draft",
+      max: COLOR_DRAFT_MAX_TOKENS,
+      expectedMax: 4500,
+      schema: COLOR_ANSWER_JSON_SCHEMA,
+      run: (send) => {
+        const [first] = cases("color-eval/cases.json");
+        return draftColors(
+          { intake: first.answers, intakeId: "a", sources: first },
           { complete: send, model: MODEL },
         );
       },

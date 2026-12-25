@@ -1,3 +1,4 @@
+import { colourCarryOf } from "./brand-color";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -1721,16 +1722,18 @@ describe("a lineup saved again", () => {
     });
 
     it("puts give or change first and giveOwn after it", () => {
-      expect(controlsOf(viewOf([personality(4)]))).toEqual(["give", "giveOwn"]);
+      expect(controlsOf(viewOf([personality(4)]))).toEqual(["give", "giveOwn", "draft", "own"]);
       expect(controlsOf(viewOf([personality(4), lineupAt("l", STAND_IN_LINEUP, at)]))).toEqual([
         "change",
         "giveOwn",
+        "draft",
+        "own",
       ]);
       expect(
         controlsOf(
           viewOf([personality(4), lineupAt("l", STAND_IN_LINEUP, at), ownEntry("#7A22C7")]),
         ),
-      ).toEqual(["change"]);
+      ).toEqual(["change", "draft", "own"]);
     });
   });
 });
@@ -1954,7 +1957,12 @@ describe("logo type rule", () => {
     const decided = logoTypeOf(name, appIcon);
     if (decided === null) return "open(logo-type.app-icon)";
     if (decided.type === "wordmark") return "wordmark";
-    const words = { longName: "long-name", appIcon: "app-icon", wordmark: "wordmark" } as const;
+    const words = {
+      longName: "long-name",
+      appIcon: "app-icon",
+      book: "book",
+      wordmark: "wordmark",
+    } as const;
     return `symbol-plus-name(${decided.reasons.map((r) => words[r]).join(",")})`;
   };
 
@@ -2016,6 +2024,18 @@ describe("logo type rule", () => {
       length: 18,
       max: 12,
     });
+  });
+
+  it("the stand-in gives a symbol for the reason book, and a long name its own reason alone", () => {
+    expect(logoTypeOf(SHORT, "book")).toMatchObject({
+      type: "symbol-plus-name",
+      reasons: ["book"],
+    });
+    expect(logoTypeOf(LONG, "book")).toMatchObject({
+      type: "symbol-plus-name",
+      reasons: ["longName"],
+    });
+    expect(logoTypeOf(null, "book")).toBeNull();
   });
 
   it("a short name with no answer is open: no decision", () => {
@@ -2110,5 +2130,60 @@ describe("no model import", () => {
 
   it("expression.ts imports nothing from suggest.ts", () => {
     expect(suggestImports(expressionSource)).toEqual([]);
+  });
+});
+
+// ORV-368 row 11: `colour-carry-1`, its four lines in order.
+describe("the colour that goes on (colour-carry-2)", () => {
+  const AXES_GIVEN = {
+    playful: 75,
+    expressive: 75,
+    structured: 75,
+    warm: 75,
+    premium: 75,
+  } as const;
+  const PERSONAL = { node: "identity-frame", kind: "given", payload: { axes: AXES_GIVEN } };
+  const OWN = { node: "color", kind: "own", payload: { hex: "#7A22C7" } };
+  const lineupOf = (...hexes: string[]) => ({
+    node: "competitive-frame",
+    kind: "lineup",
+    payload: { lineup: hexes.map((hex, at) => ({ name: `c${at}`, hex })) },
+  });
+  const carriedOf = (entries: Array<Record<string, unknown>>) =>
+    colourCarryOf(
+      colorOf(
+        newestByNode(
+          entries.map((e, at) =>
+            storedEntrySchema.parse({ id: `e${at}`, createdAt: "2026-12-24T00:00:00.000Z", ...e }),
+          ),
+        ),
+      ),
+    );
+  const [first, second] = colorCandidates(AXES_GIVEN) ?? ["lime", "cyan"];
+  const swatch = (family: typeof first): string =>
+    COLOR_SWATCHES.signature[family as "lime" | "cyan" | "magenta"]["brand.signature"]?.light ?? "";
+
+  it("1: takes the person's own colour", () => {
+    expect(carriedOf([PERSONAL, OWN, lineupOf("#FF0000", "#FF1111", "#0000FF")])).toMatchObject({
+      from: "own",
+      family: "violet",
+      hex: "#7A22C7",
+    });
+  });
+
+  it("2: takes the signature the rules decided against the competitors' colours", () => {
+    const carried = carriedOf([PERSONAL, lineupOf("#FF0000", "#FF1111", "#0000FF")]);
+    expect(carried).toMatchObject({ from: "rules", family: first });
+    expect(carried?.hex).toBe(swatch(first));
+  });
+
+  it("3: with no competitors' colours guesses no family from the personality", () => {
+    expect(carriedOf([PERSONAL])).toBeNull();
+  });
+
+  it("4: gives none when both families are crowded, or with no personality", () => {
+    const crowd = [first, first, second, second].map(swatch);
+    expect(carriedOf([PERSONAL, lineupOf(...crowd)])).toBeNull();
+    expect(carriedOf([])).toBeNull();
   });
 });
