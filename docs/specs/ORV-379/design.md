@@ -158,7 +158,7 @@ In React Flow: `panOnDrag`, no `selectionOnDrag`, `paneClickDistance` and `nodeC
 
 The pane no longer changes size when a panel opens, so the part of `BoardFollows` that held the cards in place goes.
 
-**First view.** The framed set is today's: what the next step names with what feeds it, the run's frames, or all 13 cards where they fit at 0.6 or more. It is fitted whole into the free part, in the middle, zoom 1 at most. **A view that asks the person to read never goes under 0.75,** where a card's words are 10.5 px: when the set does not fit at that, it holds fewer cards, the named one first, then what feeds it. Only the end of a run, where the brand is seen as a whole, and the whole board on a press may go down to 0.3. The rule that every other card must be whole or outside goes: it belonged to a box with edges, and here a card that runs under a part or over the window's edge says that the board goes on. So does its search (`wholeCardView`, one pan and zoom at a time). At 1280 x 800 with the list open the zoom rises from 0.62 to 0.78 in the run and from 0.49 to 0.66 at its end.
+**First view.** The framed set is today's: what the next step names with what feeds it, the run's frames, or all 13 cards where they fit at 0.6 or more. It is fitted whole into the free part, in the middle, zoom 1 at most. **A view that asks the person to read never goes under 0.7,** where a card's words are 9.8 px (D9): when the set does not fit at that, it holds fewer cards, the named one first, then what feeds it. Only the end of a run, where the brand is seen as a whole, and the whole board on a press may go down to 0.3. The rule that every other card must be whole or outside goes: it belonged to a box with edges, and here a card that runs under a part or over the window's edge says that the board goes on. So does its search (`wholeCardView`, one pan and zoom at a time). At 1280 x 800 with the list open the zoom rises from 0.62 to 0.78 in the run and from 0.49 to 0.66 at its end.
 
 ## 6. The line
 
@@ -274,21 +274,20 @@ The order in the page is the order of Tab. Every part is a landmark with a name:
 
 **New,** `business.frame.*` and one row word. No middle dot, no long dash, Thai without letter-spacing.
 
-| Key                           | Thai                                      | English                                  |
-| ----------------------------- | ----------------------------------------- | ---------------------------------------- |
-| `otherBrands`                 | แบรนด์อื่นของคุณ                          | Your other brands                        |
-| `allBrands`                   | แบรนด์ทั้งหมด                             | All brands                               |
-| `answers`                     | คำตอบจากแบบฟอร์ม                          | Your answers from the form               |
-| `language`                    | ภาษา                                      | Language                                 |
-| `top`                         | แบรนด์และส่วนของกระดาน                    | Brand and parts of the board             |
-| `part`                        | ไปที่{part} เติมแล้ว {filled} จาก {total} | Go to {part}, {filled} of {total} filled |
-| `tools`                       | ธีมและ Brand Book                         | Theme and Brand Book                     |
-| `toLight`                     | เปลี่ยนเป็นธีมสว่าง                       | Switch to the light theme                |
-| `toDark`                      | เปลี่ยนเป็นธีมมืด                         | Switch to the dark theme                 |
-| `book`                        | Brand Book                                | Brand Book                               |
-| `line`                        | สถานะของงาน                               | Where the work stands                    |
-| `closeSteps`                  | ปิดรายการขั้นตอน                          | Close the list of steps                  |
-| `business.next.rail.answered` | ตอบแล้ว                                   | Answered                                 |
+| Key           | Thai                                      | English                                  |
+| ------------- | ----------------------------------------- | ---------------------------------------- |
+| `otherBrands` | แบรนด์อื่นของคุณ                          | Your other brands                        |
+| `allBrands`   | แบรนด์ทั้งหมด                             | All brands                               |
+| `answers`     | คำตอบจากแบบฟอร์ม                          | Your answers from the form               |
+| `language`    | ภาษา                                      | Language                                 |
+| `top`         | แบรนด์และส่วนของกระดาน                    | Brand and parts of the board             |
+| `part`        | ไปที่{part} เติมแล้ว {filled} จาก {total} | Go to {part}, {filled} of {total} filled |
+| `tools`       | ธีมและ Brand Book                         | Theme and Brand Book                     |
+| `toLight`     | เปลี่ยนเป็นธีมสว่าง                       | Switch to the light theme                |
+| `toDark`      | เปลี่ยนเป็นธีมมืด                         | Switch to the dark theme                 |
+| `book`        | Brand Book                                | Brand Book                               |
+| `line`        | สถานะของงาน                               | Where the work stands                    |
+| `closeSteps`  | ปิดรายการขั้นตอน                          | Close the list of steps                  |
 
 **Changed,** so that one screen has one name for the book (decision D1):
 
@@ -493,7 +492,8 @@ Measures of the prototype that are kept: 12 px edges, 8 px between bars, bars 44
 **Settled on 2026-12-25 (G2: the owner approved the look at 04:44 and handed over the approvals at 04:53, ORV-360 comment 11541).** D1 to D7 as recommended. For D3 the names come with the board's first read only, not with each refresh of a run. The small map keeps its place over the chat's place at 1280 x 800: with the sums of section 2 both fit, so it does not have to step aside while a node is open, as the prototype does.
 
 - **D8. The typeface of the frame's labels.** Added by the main session: one-line labels follow the prototype, Inter with Anuphan (section 14). The drawings in `mock/` still show Sarabun there; place and size are right.
-- **D9. No first view that asks to be read under 0.75** (section 5), from the sign-off of ORV-374, S9.
+- **D9. No first view that asks to be read under 0.7** (section 5), from the sign-off of ORV-374, S9, and as ORV-380 settled it: at 1280 x 800 personality, core idea and Positioning then stand whole (0.74). The set holds fewer cards where it has to, the node it is about first.
+- **D10. Brand Book stands alone,** without the bar's ring round it, as in the prototype. The bar of section 14 is for bars that hold more than one thing or a quiet one.
 
 - **D1. One name for the book.** The approved button says "Brand Book"; four strings on this screen and the page behind it say "คู่มือแบรนด์" / "guidebook". Recommended: change the four now (section 13); the page's title follows with ORV-361.
 - **D2. T0 is shared with ORV-380.** Recommended: it is made on this branch first and ORV-380 merges it before its builder starts. Without it both cards rewrite `business-board.tsx`.
