@@ -218,6 +218,18 @@ describe("the prompt", () => {
     );
   });
 
+  it("gives an empty text its one use, in the line after the one on null", () => {
+    const lines = changeSystemPromptOf("identity-frame").split("\n");
+    const onNull = lines.findIndex((line) => line.includes("Give null for every part"));
+    expect(onNull).toBeGreaterThan(-1);
+    expect(lines[onNull + 1]).toBe(
+      "Give an empty text for `person` or `never` only when `wish` asks to take that part out.",
+    );
+    for (const node of ["positioning", "core-idea"] as const) {
+      expect(changeSystemPromptOf(node)).not.toContain("empty text");
+    }
+  });
+
   it("describes each part in the words of the job that drafts it first", () => {
     const both = (node: ChangeTextNode, source: string, words: string) => {
       expect(source, words).toContain(words);
@@ -294,7 +306,12 @@ describe("the answer's form", () => {
       expect(await valueFrom(answer(` ${"ก".repeat(max)} `), over)).not.toBe("same");
       expect(await refusal(answer("ก".repeat(max + 1)), over)).toBe("length");
       expect(await refusal(answer("😀".repeat(max / 2 + 1)), over)).toBe("length");
-      expect(await refusal(answer("  "), over)).toBe("length");
+    }
+    // Only a statement must say something: an empty part of a personality is taken out.
+    for (const over of [{ now: NOW.positioning }, {}]) {
+      for (const empty of ["", "  "]) {
+        expect(await refusal({ statement: empty }, over)).toBe("length");
+      }
     }
   });
 
@@ -399,6 +416,59 @@ describe("a personality in parts", () => {
     const value = await valueFrom(parts({ scales: { ...NO_SCALES, warm: 1 } }), { now: bare });
     expect(value).toStrictEqual({ ...bare, axes: { ...cx.DRAFT_PERSONALITY.axes, warm: 0 } });
     expect(changeValueSchema.safeParse(value).success).toBe(true);
+  });
+});
+
+describe("a part that is taken out", () => {
+  const { axes, person, never } = cx.DRAFT_PERSONALITY;
+  const NO_PERSON: ChangeValue = { node: "identity-frame", axes, never: never ?? "" };
+  const NO_NEVER: ChangeValue = { node: "identity-frame", axes, person: person ?? "" };
+  const BARE: ChangeValue = { node: "identity-frame", axes };
+  const now = PERSONALITY;
+
+  it("is what an empty text does to `person` or `never`: no key is left of it", async () => {
+    // Empty as an answer's text is read: spaces and line breaks say nothing.
+    for (const empty of ["", "  ", "\n"]) {
+      const of = (over: object) => valueFrom(parts(over), { now });
+      expect(await of({ person: empty }), JSON.stringify(empty)).toStrictEqual(NO_PERSON);
+      expect(await of({ never: empty }), JSON.stringify(empty)).toStrictEqual(NO_NEVER);
+      expect(await of({ person: empty, never: empty })).toStrictEqual(BARE);
+    }
+  });
+
+  it("changes nothing for a part that is not there", async () => {
+    expect(await valueFrom(parts({ person: "", never: "" }), { now: BARE })).toBe("same");
+    const scales = { ...NO_SCALES, warm: 1 };
+    expect(await valueFrom(parts({ person: "", scales }), { now: NO_PERSON })).toStrictEqual({
+      ...NO_PERSON,
+      axes: { ...axes, warm: 0 },
+    });
+  });
+
+  it("is stored in the proposal, and reads back with the part still out", async () => {
+    const result = await run(parts({ never: "" }), { now }).result;
+    const change = result.status === "changed" ? result.change : null;
+    expect(change?.options[0].value).toStrictEqual(NO_NEVER);
+    expect(storedChangeSchema.parse(JSON.parse(JSON.stringify(change)))).toStrictEqual(change);
+  });
+
+  it("stays out when a request goes on from that proposal", async () => {
+    const from = { id: "proposal-1", value: NO_NEVER };
+    const next = run(parts({ scales: { ...NO_SCALES, warm: 1 } }), { now, from });
+    const done = await next.result;
+    expect(done.status === "changed" && done.change.options[0].value).toStrictEqual({
+      ...NO_NEVER,
+      axes: { ...axes, warm: 0 },
+    });
+    expect(JSON.parse(next.requests[0]?.user ?? "")).toMatchObject({ start: { never: null } });
+    // Left as it is, or asked out once more, it says what the proposal said already.
+    expect(await valueFrom(parts(), { now, from })).toBe("same");
+    expect(await valueFrom(parts({ never: "" }), { now, from })).toBe("same");
+  });
+
+  it("is `same` when the proposal had added what the node never had", async () => {
+    const from = { id: "proposal-1", value: PERSONALITY };
+    expect(await valueFrom(parts({ never: "" }), { now: NO_NEVER, from })).toBe("same");
   });
 });
 

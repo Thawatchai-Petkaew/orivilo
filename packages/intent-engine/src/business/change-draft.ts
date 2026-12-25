@@ -52,7 +52,10 @@ const point = z.literal([1, 2, 3, 4, 5]).nullable();
 
 /** The form of an answer. The bounds of its texts are checked after it, each with its own word. */
 const statementAnswer = z.object({ statement: z.string() }).strict();
-/** `null` leaves a part as it is, so what nobody asked to change is never copied by the model. */
+/**
+ * `null` leaves a part as it is, so what nobody asked to change is never copied by the model. An empty
+ * text takes `person` or `never` out.
+ */
 const personalityAnswer = z
   .object({
     person: z.string().nullable(),
@@ -96,6 +99,7 @@ const PARAGRAPH: Record<ChangeTextNode, string[]> = {
   ],
   "identity-frame": [
     "The part is the brand personality, in parts that belong together. Give null for every part that stays as it is. When the wish touches both the texts and the scales, move them together.",
+    "Give an empty text for `person` or `never` only when `wish` asks to take that part out.",
     "`person`: how the brand behaves, not how well it performs. Three words or short phrases that differ, with commas between them, or a sentence or two when `start` has it as sentences. At most 200 characters, but an old text that `wish` holds whole comes back whole.",
     "`never`: one feeling the brand must never give, at most 80 characters.",
     "`scales`: one point from 1 to 5 on each scale, where 1 is the first end, 5 is the second end and 3 is between them:",
@@ -237,7 +241,8 @@ function valueOf(start: ChangeValue, json: unknown): ChangeValue {
   // A part that came back in the same words is left alone too, to the letter.
   const part = (drafted: string | null, held: string | undefined, max: number) => {
     if (drafted === null || sameText(capped(drafted), held)) return held;
-    return checkedText(drafted, max);
+    // An empty text takes the part out: the value then holds no key for it.
+    return plain(drafted) === "" ? undefined : checkedText(drafted, max);
   };
   const texts = {
     person: part(person, start.person, PERSON_MAX),

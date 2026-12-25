@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { AI_IMAGE_PRICES, AI_MODELS } from "../openrouter";
 import { type BoardChange, boardDiff, previewOf, shownOf } from "./board-diff";
-import type { ChangeValue } from "./change";
+import { type ChangeValue, changeValueOf } from "./change";
 import * as cx from "./change-fixtures";
 import { CHAT_NODE_IDS } from "./chat-board";
 import type { PersonalityOn } from "./foundation";
@@ -32,6 +32,17 @@ const POSITIONING: ChangeValue = { node: "positioning", statement: "N" };
 const IDEA: ChangeValue = { node: "core-idea", statement: "four" };
 const SCALES: ChangeValue = { node: "identity-frame", ...OTHER_SCALES };
 const WORD: ChangeValue = { node: "identity-frame", ...OTHER_WORD };
+const { axes: DRAFTED, person: DRAFTED_PERSON, never: DRAFTED_NEVER } = cx.DRAFT_PERSONALITY;
+const NO_PERSON: ChangeValue = {
+  node: "identity-frame",
+  axes: DRAFTED,
+  never: DRAFTED_NEVER ?? "",
+};
+const NO_NEVER: ChangeValue = {
+  node: "identity-frame",
+  axes: DRAFTED,
+  person: DRAFTED_PERSON ?? "",
+};
 const to = (value: ChangeValue): BoardChange => ({ node: value.node, value });
 const unseen = (...nodes: RunNodeId[]): BoardChange[] =>
   nodes.map((node) => ({ node, value: null }));
@@ -46,9 +57,14 @@ const BRAND = RUN_TEXT_ESTIMATES.brand.microUsd;
 /** The board after a real save of the same value. */
 const saveOf = (saved: SavedBusiness, value: ChangeValue): SavedBusiness => {
   if (value.node === "positioning") return cx.chosen(saved, value.statement);
-  if (value.node === "core-idea") return cx.withIdea(saved, value.statement);
-  // The two personalities that are tried.
-  return cx.withPersonality(saved, value === SCALES ? OTHER_SCALES : OTHER_WORD);
+  if ("statement" in value) return cx.withIdea(saved, value.statement);
+  const { axes, person, never } = value;
+  // A part that is taken out is not sent at all.
+  return cx.withPersonality(saved, {
+    axes,
+    ...(person === undefined ? {} : { person }),
+    ...(never === undefined ? {} : { never }),
+  });
 };
 const isChanged = (saved: SavedBusiness) => {
   const v = view(saved);
@@ -69,6 +85,8 @@ describe("what a change of words does", () => {
     "a new core idea": IDEA,
     "a personality on other scales": SCALES,
     "one other word in the personality": WORD,
+    "the personality's person taken out": NO_PERSON,
+    "the personality's never taken out": NO_NEVER,
   };
   const CASES = Object.entries(BOARDS).flatMap(([board, saved]) =>
     Object.entries(VALUES).map(([name, value]) => [`${name}, ${board}`, saved, value] as const),
@@ -117,6 +135,24 @@ describe("what a change of words does", () => {
       outOfDate: ["core-idea"],
       again: { steps: ["brand"], microUsd: BRAND },
     });
+  });
+
+  it("right after a run: a part taken out of the personality is a change like any other word", () => {
+    for (const value of [NO_PERSON, NO_NEVER]) {
+      expect(previewOf(cx.AFTER_RUN, [to(value)])).toEqual({
+        changed: ["identity-frame"],
+        outOfDate: ["core-idea"],
+        again: { steps: ["brand"], microUsd: BRAND },
+      });
+    }
+  });
+
+  it("finds a part that stays out the same as it was", () => {
+    for (const value of [NO_PERSON, NO_NEVER]) {
+      const without = saveOf(cx.ALL_ANSWERED, value);
+      expect(changeValueOf(view(without), "identity-frame")).toStrictEqual(value);
+      expect(previewOf(without, [to(value)]).changed).toEqual([]);
+    }
   });
 
   it("names no node and no cost when nothing rests on the change (spec row 5)", () => {
