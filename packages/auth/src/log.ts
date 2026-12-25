@@ -36,6 +36,7 @@ export const ROUTES = [
   "api/logo-drafts",
   "api/chat",
   "api/board",
+  "api/board-pictures",
   "account/signInWithGoogle",
   "account/signOut",
   "i18n/setLocale",
@@ -135,8 +136,19 @@ export const STEP_OUTCOMES = {
     "spend-cap",
     "unavailable",
   ],
-  // ORV-382: a place or a note that no longer parses; the board opens without it.
+  // ORV-382: a place, a note or a picture that no longer parses; the board opens without it.
   board: ["stored-invalid"],
+  // ORV-383: what happened to a reference picture on its way in, out or to the page, and to the sweep.
+  "board-picture": [
+    "stored",
+    "refused",
+    "full",
+    "put-failed",
+    "get-failed",
+    "integrity",
+    "swept",
+    "sweep-failed",
+  ],
   /**
    * ba-messages-1: the string literals Better Auth 1.7.12 passes to `logger.warn(` or
    * `logger.error(` in `dist/api/routes/callback.mjs` and `dist/oauth2/state.mjs`. A message built

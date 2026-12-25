@@ -72,6 +72,7 @@ describe("the closed lists", () => {
       "api/logo-drafts",
       "api/chat",
       "api/board",
+      "api/board-pictures",
       "account/signInWithGoogle",
       "account/signOut",
       "i18n/setLocale",
@@ -167,6 +168,17 @@ describe("the closed lists", () => {
       ],
       // ORV-382 tech notes section 4: a stored row that no longer parses.
       board: ["stored-invalid"],
+      // ORV-383 tech notes section 4: a reference picture, on its way in, out and to the page.
+      "board-picture": [
+        "stored",
+        "refused",
+        "full",
+        "put-failed",
+        "get-failed",
+        "integrity",
+        "swept",
+        "sweep-failed",
+      ],
       "better-auth": [
         "INVALID_CALLBACK_REQUEST",
         "State not found",

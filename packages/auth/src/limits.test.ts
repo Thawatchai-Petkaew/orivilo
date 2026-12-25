@@ -50,6 +50,19 @@ describe("LIMITS", () => {
   it("board-save is 300 per 10 minutes", () => {
     expect(LIMITS["board-save"].windows).toEqual([{ seconds: 600, max: 300 }]);
   });
+  // ORV-383 tech notes section 4: 40 pictures an hour and 100 a Bangkok day.
+  it("board-upload is 100 per Bangkok day and 40 per hour", () => {
+    expect(LIMITS["board-upload"].windows).toEqual([
+      { seconds: 86_400, max: 100, offsetSeconds: 25_200 },
+      { seconds: 3_600, max: 40 },
+    ]);
+  });
+  it("board-picture-read is 1,200 per hour and 300 per 10 minutes", () => {
+    expect(LIMITS["board-picture-read"].windows).toEqual([
+      { seconds: 3_600, max: 1_200 },
+      { seconds: 600, max: 300 },
+    ]);
+  });
   it("import is 10 per hour", () => {
     expect(LIMITS.import.windows).toEqual([{ seconds: 3_600, max: 10 }]);
   });

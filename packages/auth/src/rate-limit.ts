@@ -66,6 +66,22 @@ export const LIMITS = {
   write: { name: "write", windows: [{ seconds: 600, max: 60 }] },
   // ORV-382: one unit is one save of the board, which its page sends at most every 2 seconds.
   "board-save": { name: "board-save", windows: [{ seconds: 600, max: 300 }] },
+  // ORV-383: one unit is one picture sent, or sent again.
+  "board-upload": {
+    name: "board-upload",
+    windows: [
+      { seconds: 86_400, max: 100, offsetSeconds: BANGKOK_OFFSET_SECONDS },
+      { seconds: 3_600, max: 40 },
+    ],
+  },
+  // ORV-383: one unit is one signed-in read of a picture; a full board reads 20.
+  "board-picture-read": {
+    name: "board-picture-read",
+    windows: [
+      { seconds: 3_600, max: 1_200 },
+      { seconds: 600, max: 300 },
+    ],
+  },
   import: { name: "import", windows: [{ seconds: 3_600, max: 10 }] },
   "signed-out": { name: "signed-out", windows: [{ seconds: 600, max: 30 }] },
 } as const satisfies Record<string, Limit>;

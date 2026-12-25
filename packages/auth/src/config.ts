@@ -51,7 +51,9 @@ export function createAuth(settings: AuthSettings) {
     logger: { log: logBetterAuth },
     advanced: { ipAddress: { ipAddressHeaders: ["x-forwarded-for"] } },
     plugins: [
-      organizationPlugin(),
+      // Nothing deletes a workspace yet. The library would take its rows and leave the files they
+      // name in storage, so its own way is closed (ORV-383 tech notes section 11): it answers 404.
+      organizationPlugin({ disableOrganizationDeletion: true }),
       // `currentURL` is this app's own origin. Without it the proxy takes Vercel's per-deployment
       // URL (sign-in runs in a server action, so there is no request to read the origin from),
       // and production sends the person back to orivilo-<hash>.vercel.app after signing in.
