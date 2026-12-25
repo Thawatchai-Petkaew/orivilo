@@ -1,7 +1,7 @@
 ---
 issue: ORV-377 (https://tpetkaew.atlassian.net/browse/ORV-377)
 spec: docs/specs/ORV-377/spec.md
-version: 1.3
+version: 1.4
 ---
 
 # ORV-377 design: seven pages of the Brand Book, ready to build
@@ -16,7 +16,11 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 
 ## 1. What the seven share
 
-**The frame** is ORV-361's and nothing here changes it: 1280 x 800 units, one sheet on paper, a column under 720 px, the four corners, the type steps, the typefaces, the words of the foot. All seven pages have `section: "inUse"`, chapter 04, and take their ground by the names the record's type has already (ORV-361, ORV-371): `photo` is a picture over the page, `paper` the brand's background, `ink` its dark ground, `violet` its main colour, and `panels` a page of several fields. Nothing is added to those two lists. The one new key of the record is `photos` (below). A box below is `[x y w h]` in units.
+**The frame** is ORV-361's and nothing here changes it: 1280 x 800 units, one sheet on paper, a column under 720 px, the four corners, the type steps, the typefaces, the words of the foot. All seven pages have `section: "inUse"`, chapter 04, and take their ground by the names of ORV-361 and ORV-371: `photo` is a picture over the page, `paper` the brand's background, `ink` its dark ground, `violet` its main colour, and `panels` a page of several fields. `BookSection` with `inUse`, and `BookGround` with `photo`, come with ORV-371. On ORV-361's branch (`b4e4779`, read on 2026-12-25) neither is there, so where ORV-371 is not in the base yet, this card adds the two by the same names. The one new key of the record is `photos` (below).
+
+**Two nodes are not on that base either:** `look-feel` (ORV-370) and `verbal` (ORV-376) are no `BookPageNode` yet. The first PR leaves them out of `nodes`, and page 38 out of the list. The second PR adds them with the names those cards give their nodes. The functions that make a page's value take the pictures and the brand words as arguments that may be null, so the second PR only hands them over.
+
+**Use what is there:** a text and its steps go through `bookSetIn` with a room of `BOOK_PAGE_BOXES`, the line height through `bookLeadOf`, a page through `Frame`, `FootRow` and `Drawn` (`brand-book-page.tsx`, `brand-book-art.tsx`). Where those measure another line height than the tables below, theirs holds. A box below is `[x y w h]` in units.
 
 **Rounded things, square fields.** The book's own fields stay square and touch. What has a corner radius is a thing on the page: a photograph, a phone card, a browser window, a post, a tile, a swatch. The owner's pictures have them so. The radius is 22 for a photograph, a post and a tile, 20 for the window, 16 for a swatch or a typeface card. Only the window has a shadow.
 
@@ -68,7 +72,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 | The line             | `[51.2 118 800 352]`                     | Heading, steps 92 76 62 52 44 36 30, line height 1.44, Latin 1.2                           |
 | Whole logo, one tone | Right edge 1216, bottom 704, 160 wide    | 230 wide when the logo is more than 1.8 times as wide as it is high. The symbol alone: 110 |
 
-- **Paint of the words, the logo and the corners:** section 3, once for the head and once for the foot. With both labels the foot's row starts at about 580, with the logo's alone at about 980.
+- **Paint of the words, the logo and the corners:** section 3, once for the head and once for the foot. With both labels the foot's row starts at about 504, with the logo's alone at about 980.
 - **No mood board:** a deep field with its centre at 72 % and 46 %. The symbol is 800 wide, its right edge at 1490, its top at -225. The line's box is 620 wide, so no letter meets the symbol. With a name alone there is no symbol, the box is 800 wide and the name is 380 wide at the foot.
 - **Phone:** the sheet is 4:5 with the picture over all of it, the line at the top and the logo at the foot. The rule of section 3 is asked again for this crop.
 
@@ -175,7 +179,7 @@ The owner chose the subjects and the look from pictures on 2026-12-24 at 18:11 (
 ### 50, the brand on one page
 
 ```ts
-{ id: "one-page", proto: 50, section: "inUse", ground: "panels",
+{ id: "one-page", proto: 50, section: "inUse", ground: "panels", split: true,
   nodes: ["logo-mark", "color", "typography", "verbal", "core-idea", "identity-frame"],
   asks: "core-idea", art: "logo" }
 // value: colours (4, with their values), faces (heading, body), key { kind: "line" | "idea", text }, personality
@@ -208,7 +212,7 @@ Page 39 needs no such rule, because its words stand on their own card. On page 4
 
 ## 4. Words of ours
 
-From the string files, Thai and English together. The words of the four corners are ORV-361's.
+From the string files, Thai and English together. The pictures in `mock/` show the label `photos` in an earlier, shorter wording; the table holds. The words of the four corners are ORV-361's.
 
 | Key        | Thai                                                                           | English                                                                       |
 | ---------- | ------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |

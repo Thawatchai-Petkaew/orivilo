@@ -1,7 +1,7 @@
 ---
 issue: ORV-377
 lane: M
-version: 1.3
+version: 1.4
 ---
 
 # ORV-377: the last seven pages of the Brand Book tell the customer's story
@@ -30,7 +30,7 @@ The owner wants the customer's Brand Book at the 51 pages of the prototype. Seve
 
 ## Bounds
 
-- **One new key and no other change of a contract.** Each page is one more record in the page list of ORV-361, in a section and on a ground that list has, with one component that draws it. The record gains `photos`, true on a page that shows a photograph from AI. No AI call, no price, no storage, no new dependency: the icons are in `lucide-react`, which the repo has.
+- **One new key and no other change of a contract.** Each page is one more record in the page list of ORV-361, in the section `inUse` and on a ground of that list (this card adds `inUse` and `photo` when ORV-371 has not), with one component that draws it. The record gains `photos`, true on a page that shows a photograph from AI. No AI call, no price, no storage, no new dependency: the icons are in `lucide-react`, which the repo has.
 - **New in the engine,** pure and with tests: what each of the seven pages holds, and `text-on-picture-1` with the case of a black and white checker board.
 - The line follows `book-line-1` of ORV-376. Where a line may end is ORV-361's rule. `cut-1` and `logo-room-1` are for these pages. Where ORV-361 or ORV-375 already has a rule for the same thing, theirs holds.
 - The person's words are text and never markup.
@@ -57,6 +57,7 @@ A site or a post that can be used, a logo as a vector file, icons drawn for the 
 
 ## Changelog
 
+- v1.4 (2026-12-25), after the review ORV-110 comment 11591 and after reading ORV-361's code: the design says which names of the page record this card may have to add, what the first PR leaves out while ORV-370 and ORV-376 are missing, and which functions of the book it uses. The label of AI photographs is the longer one of ORV-370. No row changed.
 - v1.3 (2026-12-25), after the review of the planning documents (ORV-110 comment 11584): row 11, the photographs of the mood board are named as AI's on every page that shows one. `design.md` 1.3 has the place and the words.
 - v1.2 (2026-12-25): the pages were filled with the 20 recorded AI drafts, after the look check of ORV-361 (its comment 11558). Six measures changed, listed in `design.md` section 6, and row 9 names the drafts. The rule `phrase-1` is gone: ORV-361's rule for Thai lines holds.
 - v1.1 (2026-12-25): page 39 answers with the voice sample `doubt`, else `hello`, never `offer`, and its boxes hold the 160 letters of a sample. The look words of page 38 hold five of 40 letters. Both from operations' answer about ORV-376 and ORV-370.
