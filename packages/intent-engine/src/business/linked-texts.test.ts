@@ -20,6 +20,7 @@ describe("linked texts", () => {
       "logo-mark",
       "color",
       "typography",
+      "verbal",
       "look-feel",
     ]);
     for (const from of LINKED_TEXT_NODES) expect(ok([text(from)])).toBe(true);

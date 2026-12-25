@@ -16,16 +16,18 @@ type LinkedTextNode =
       (typeof BUSINESS_NODES)[number] | (typeof FOUNDATION_NODES)[number],
       "competitive-frame"
     >
+  | "verbal"
   | "look-feel";
 
 /**
- * Every node but `competitive-frame`, whose answers name other brands, and `look-feel`, the
- * guidebook's id of the mood board.
+ * Every node but `competitive-frame`, whose answers name other brands, and two ids of the
+ * guidebook: `verbal`, the brand words (ORV-376), and `look-feel`, the mood board.
  */
 export const LINKED_TEXT_NODES: readonly LinkedTextNode[] = [
   ...[...BUSINESS_NODES, ...FOUNDATION_NODES].filter(
-    (node): node is Exclude<LinkedTextNode, "look-feel"> => node !== "competitive-frame",
+    (node): node is Exclude<LinkedTextNode, "verbal" | "look-feel"> => node !== "competitive-frame",
   ),
+  "verbal",
   "look-feel",
 ];
 

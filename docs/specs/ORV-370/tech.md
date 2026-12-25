@@ -300,8 +300,9 @@ All 13 words of the table stand in it. Each frame is what `moodFrameOf` gives fo
 | M1   | `audience`    | คนทำงานในเมืองที่ประชุมต่อกันทั้งวัน ขึ้นดอยในวันหยุดเพื่อนั่งเงียบ ๆ โดยไม่มีใครเร่ง บางคนมาคนเดียว บางคนพาพ่อแม่มาด้วย                                  |
 | M2   | `audience`    | Owners of one-person shops who close up late and still have the day's receipts to sort. They have no bookkeeper and no wish to learn accounting.          |
 | M2   | `positioning` | For people who keep a small shop on their own, this is the bookkeeping that is finished before they go home, because it asks only what they already know. |
+| M2   | `verbal`      | Plain, patient, finished. Speaks in short everyday words, as a neighbour would, and never lectures.                                                       |
 
-M2 has no Brand words text yet: `linkedTextsSchema` takes no `verbal` on this branch.
+All three of M2's texts now stand in `cases.json`: `linkedTextsSchema` takes `verbal`, the brand words of ORV-376.
 
 **Count and cost.** 15 pictures, no retry: 15 x 55,920 = 838,800 millionths, about US$0.84, and about US$0.70 at the mean of the last logo run. No approval covers it yet: the count and the cost go to the owner first. **M1 runs alone first,** three pictures for about US$0.17. The main session looks at them and shows them before the other twelve; they count in the set.
 
