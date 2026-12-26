@@ -532,3 +532,274 @@ test("ORV-138 row 61: a CLAUDE_PROJECT_DIR that is no repository leaves the reco
   blocked(callWith(plain, bash(wt, "git switch x")), /cannot be read/);
   allowed(callWith(plain, bash(wt, "git status")));
 });
+
+// ORV-390 rule stop-1 (docs/specs/ORV-390/spec.md rows 1 to 8). Every command below is text handed to
+// judge(): nothing here runs it.
+
+let stopWorld;
+
+/** The verdicts of one command for the main session and for a subagent, with no envelope anywhere. */
+function verdicts(command) {
+  stopWorld ??= world();
+  const { main } = stopWorld;
+  return [undefined, "asub1"].map((agent) => call(main, bash(main, command, agent)));
+}
+
+/** Each command is refused for both, and the message names `named` and says what to do in its place. */
+function refuses(named, commands) {
+  for (const command of commands) {
+    for (const result of verdicts(command)) {
+      assert.equal(result.code, 2, `not refused: ${command}`);
+      blocked(result, /rule stop-1/, /stop your own process by its id/, /time limit end it/);
+      assert.ok(result.stderr.includes(`\`${named}\``), `${command}: ${result.stderr}`);
+    }
+  }
+}
+
+/** Each command is allowed for both. */
+function passes(commands) {
+  for (const command of commands) {
+    for (const result of verdicts(command)) {
+      assert.deepEqual(result, { code: 0, stderr: "" }, command);
+    }
+  }
+}
+
+test("ORV-390 row 1: pkill and killall are refused with any option, by path, after runners and in every construct", () => {
+  for (const name of ["pkill", "killall"]) {
+    refuses(name, [
+      `${name} cat`,
+      `${name} -f "cat"`,
+      `${name} -9 -u me node`,
+      `/usr/bin/${name} node`,
+      `"${name}" node`,
+      `${name.toUpperCase()} node`,
+      `sudo ${name} node`,
+      `nice -n 5 ${name} node`,
+      `timeout 5 ${name} node`,
+      `nohup env A=1 ${name} node`,
+      `command ${name} node`,
+      `for p in a b; do ${name} $p; done`,
+      `while true; do ${name} node; sleep 1; done`,
+      `(${name} node)`,
+      `{ ${name} node; }`,
+      `echo $(${name} node)`,
+      `echo \`${name} node\``,
+      `cd /tmp && ${name} node`,
+      `ls; ${name} node`,
+      `false || ${name} node`,
+      `ls | ${name} node`,
+      `ls\n${name} node`,
+    ]);
+  }
+});
+
+test("ORV-390 row 2: a kill in a call that looks processes up is refused, whichever tool looks", () => {
+  refuses("kill", [
+    "kill $(pgrep -f vite)",
+    "kill -9 `pidof node`",
+    "P=$(pgrep x); kill $P",
+    "ps aux | grep vite; kill 123",
+    "kill $(lsof -ti :3000)",
+    "fuser 3000/tcp; kill 123",
+    "/bin/kill $(/usr/bin/pgrep x)",
+    "for p in $(pgrep x); do sudo kill $p; done",
+  ]);
+});
+
+test("ORV-390 row 2: a kill handed to xargs is refused, whatever xargs options stand before it", () => {
+  refuses("kill", [
+    "lsof -ti :3000 | xargs kill -9",
+    "cat pids | xargs kill",
+    "cat pids | /usr/bin/xargs /bin/kill",
+    "cat pids | sudo xargs kill",
+    "cat pids | xargs sudo kill",
+    "cat pids | xargs -0 -r kill",
+    "cat pids | xargs -rn1 kill",
+    "cat pids | xargs -n 1 kill",
+    "cat pids | xargs -rn 1 kill",
+    "cat pids | xargs -I {} kill {}",
+    "cat pids | xargs -I{} sh -c 'kill {}'",
+    "cat pids | xargs -a list kill",
+    "cat pids | xargs -d x kill",
+    "cat pids | xargs -E EOF kill",
+    "cat pids | xargs -Ipid kill pid",
+    "cat pids | xargs -J % kill %",
+    "cat pids | xargs -L 1 kill",
+    "cat pids | xargs -P 2 kill",
+    "cat pids | xargs -R 2 kill",
+    "cat pids | xargs -S 255 kill",
+    "cat pids | xargs -s 100 kill",
+    "cat pids | xargs -t -- kill",
+    "cat pids | xargs --arg-file list kill",
+    "cat pids | xargs --delimiter x kill",
+    "cat pids | xargs --max-args 1 kill",
+    "cat pids | xargs --max-procs 2 kill",
+    "cat pids | xargs --max-chars 100 kill",
+    "cat pids | xargs --process-slot-var V kill",
+    "cat pids | xargs --no-run-if-empty kill",
+  ]);
+  refuses("pkill", ["cat names | xargs -n 1 pkill"]);
+  passes([
+    "cat files | xargs grep -n kill",
+    "cat files | xargs -I kill echo kill",
+    "cat files | xargs -n 1 echo pkill",
+    "ls | xargs",
+  ]);
+});
+
+test("ORV-390 row 2: fuser with -k is refused, and without it is allowed", () => {
+  refuses("fuser -k", [
+    "fuser -k 3000/tcp",
+    "fuser -mk /mnt",
+    "fuser -ki 3000/tcp",
+    "fuser -n tcp -k 3000",
+    "fuser --kill 3000/tcp",
+    "sudo fuser -k 3000/tcp",
+  ]);
+  passes(["fuser 3000/tcp", "fuser -v 3000/tcp", "fuser -SIGKILL 3000/tcp", "fuser ./-k"]);
+});
+
+test("ORV-390 row 3: a kill of everything, process -1 or 0, is refused", () => {
+  for (const [named, command] of [
+    ["kill -1", "kill -9 -1"],
+    ["kill -1", "kill -- -1"],
+    ["kill -1", "kill -TERM -1"],
+    ["kill -1", "kill -s KILL -1"],
+    ["kill -1", "kill -9 -- -1"],
+    ["kill -1", 'kill -9 "-1"'],
+    ["kill 0", "kill 0"],
+    ["kill 0", "kill -9 0"],
+    ["kill 0", "kill -- 0"],
+    ["kill 0", "kill 12345 0"],
+    ["kill 0", "kill -n 9 0"],
+    ["kill 0", "sudo /bin/kill --signal KILL 0"],
+  ]) {
+    refuses(named, [command]);
+  }
+});
+
+test("ORV-390 row 4: an app closed by its name through osascript is refused", () => {
+  refuses("osascript", [
+    `osascript -e 'quit app "Notes"'`,
+    `osascript -e 'quit application "Notes"'`,
+    `osascript -e 'tell application "Terminal" to quit'`,
+    `osascript -e 'tell app "Terminal" to quit'`,
+    `osascript -e "tell application \\"Terminal\\" to quit"`,
+    `osascript -e "tell application \\"$APP\\" to quit"`,
+    `osascript -e 'Tell Application "Notes"' -e 'Quit' -e 'end tell'`,
+    `/usr/bin/osascript -e 'quit app "Notes"'`,
+    `osascript <<'EOF'\ntell application "Notes"\n  quit\nend tell\nEOF`,
+    `osascript <<-"EOF"\n\tquit app "Notes"\n\tEOF`,
+    `osascript <<< 'quit app "Notes"'`,
+  ]);
+  passes([
+    `osascript -e 'tell application "Notes" to activate'`,
+    `osascript -e 'display notification "quit"'`,
+    "osascript script.scpt",
+    `cat <<'EOF'\nquit app "Notes"\nEOF`,
+    `cat <<'EOF'\nquit app "Notes"\nEOF\nosascript script.scpt`,
+  ]);
+});
+
+test("ORV-390 row 5: one process by its own number or job is allowed", () => {
+  passes([
+    "kill 12345",
+    "kill -9 12345",
+    "kill -TERM 12345 12346",
+    "kill $!",
+    'kill "$PID"',
+    "kill %1",
+    "kill -- -12345",
+    "kill -1 12345",
+    "kill -0 12345",
+    "kill -s 0 12345",
+    "kill -n 0 12345",
+    "kill --signal 0 12345",
+    'kill "$(cat server.pid)"',
+    'kill "0$N"',
+  ]);
+});
+
+test("ORV-390 row 6: a call that only names them is allowed", () => {
+  passes([
+    "grep -rn pkill docs",
+    'git commit -m "docs: never pkill; killall -9 or kill -9 -1"',
+    "echo pkill -f cat",
+    "echo 'kill $(pgrep x)'",
+    "man killall",
+    "command -v pkill",
+    "which killall",
+    "cat <<'EOF'\npkill -f cat\nkill 0\nEOF",
+    "git status # pkill node",
+    "pgrep -f vite",
+    "ps aux; lsof -i :3000",
+    'while pgrep -f "^node scripts/quality-gate.mjs" >/dev/null; do sleep 15; done',
+  ]);
+});
+
+test("ORV-390 row 7: a refused form as the literal text after -c of sh, bash or zsh is refused", () => {
+  for (const shell of ["sh", "bash", "zsh"]) {
+    refuses("pkill", [
+      `${shell} -c 'pkill node'`,
+      `/bin/${shell} -c "pkill node"`,
+      `${shell} -lc 'pkill node'`,
+      `${shell} -c -x 'pkill node'`,
+      `${shell} -e -c -- 'pkill node'`,
+      `sudo ${shell} -c 'ls && pkill node'`,
+    ]);
+  }
+  refuses("pkill", [
+    "bash -o pipefail -c 'pkill node'",
+    "bash -eo pipefail -c 'pkill node'",
+    "bash +O extglob -c 'pkill node'",
+    "bash --rcfile rc -c 'pkill node'",
+    "bash --init-file rc -c 'pkill node'",
+    "bash --norc -c 'pkill node'",
+  ]);
+  refuses("kill", [
+    "bash -c 'kill $(pgrep x)'",
+    'bash -c "kill \\$(pgrep x)"',
+    "P=$(pgrep x) sh -c 'kill $P'",
+    "kill $(sh -c 'pgrep x')",
+    "sh -c 'cat pids | xargs kill'",
+  ]);
+  passes([
+    "sh -c 'echo pkill'",
+    "sh -c 'kill 12345'",
+    "sh script.sh -c 'pkill node'",
+    "sh -- -c 'pkill node'",
+    "python3 -c 'pkill'",
+    'sh -c "$CMD; pkill node"',
+    'sh -c "pkill $NAME"',
+    "sh -c",
+    "bash 'pkill node'",
+    "bash --norc 'pkill node'",
+    // one level deep, no further
+    `sh -c "sh -c 'pkill node'"`,
+  ]);
+});
+
+test("ORV-390 row 8: a call the reader cannot read keeps the verdict it had", () => {
+  passes(["watch pkill node", "ls a(b|c); pkill node", "sh -c 'watch pkill node'"]);
+  // So deep that the reader throws. A subagent's call was never read before stop-1, so it stays
+  // allowed. (A main-session call of this kind already threw in switch-1.)
+  const { main } = stopWorld;
+  allowed(call(main, bash(main, "$(".repeat(50000), "asub1")));
+});
+
+test("ORV-390 row 8: the earlier rules keep their verdict and their reason, beside stop-1", () => {
+  const { main, wt } = world();
+  bind(main, wt, "ORV-1-bound");
+  const both = call(main, bash(wt, "git switch x; pkill node"));
+  blocked(both, /ORV-1-bound/, /rule stop-1/);
+  const sub = call(main, bash(wt, "git worktree remove x; pkill node", "asub1"));
+  blocked(sub, /must not remove or prune a worktree/, /rule stop-1/);
+  blocked(call(main, bash(wt, "pkill node")), /rule stop-1/);
+  assert.deepEqual(
+    heartbeatLines(main)
+      .filter((b) => b.hook === "worktree-guard")
+      .map((b) => b.decision),
+    ["block", "block", "block"],
+  );
+});

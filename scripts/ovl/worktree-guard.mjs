@@ -1,7 +1,8 @@
 // The worktree-guard check (ORV-89, R89-3). A subagent must not remove a worktree: the session's
 // hook files live in its checkout, and once they are gone no hook can run (a SubagentStop wrapper
 // that cannot be found exits 2 even with stop_hook_active true).
-// Reads PreToolUse(Bash) input. The rule is a fail-closed text rule, not a parser: a call from a
+// Reads PreToolUse(Bash) input. Three rules: this one, switch-1 and stop-1 (stopBlock, ORV-390).
+// The worktree rule is a fail-closed text rule, not a parser: a call from a
 // subagent whose command text, with quote and backslash characters removed and lowercased, holds
 // both "worktree" and "remove" (or "prune") is blocked. That verdict is fixed before any checkout
 // is looked up and never depends on one, and so is every verdict except a main-session branch
@@ -139,7 +140,126 @@ function switchBlock(command, cwd) {
   }
 }
 
-/** Returns {code, stderr}: 2 for a subagent's worktree removal, a main-session branch switch (switch-1), or input that is not a Bash call. */
+/** Commands that end programs by a name or a pattern (rule stop-1). */
+const BY_NAME = new Set(["pkill", "killall"]);
+/** Commands that look processes up: a `kill` in the same call may end what they found. */
+const LOOKUPS = new Set(["pgrep", "pidof", "ps", "lsof", "fuser"]);
+const SHELLS = new Set(["sh", "bash", "zsh"]);
+/** xargs options whose value is the next word, unless it is attached (`-n 1`, not `-n1`). */
+const XARGS_VALUE_LETTERS = "adEIJLnPRSs";
+/** A short option word whose first such letter is its last one: the value is the next word. */
+const XARGS_VALUE_SHORT = new RegExp(`^-[^-${XARGS_VALUE_LETTERS}]*[${XARGS_VALUE_LETTERS}]$`);
+const XARGS_VALUE_LONG = new Set([
+  "--arg-file",
+  "--delimiter",
+  "--max-args",
+  "--max-procs",
+  "--max-chars",
+  "--process-slot-var",
+]);
+/** AppleScript that closes an app: `quit app "X"`, or `tell application "X" ... quit`. */
+const APP_QUIT = [/\bquit\s+app(lication)?\b/i, /\btell\s+app(lication)?\b[\s\S]*?\bquit\b/i];
+
+/** The words of the command that `xargs` runs: what stands after its own options. */
+function xargsCommand(args) {
+  let at = 0;
+  for (; at < args.length && args[at].fixed.startsWith("-"); at++) {
+    const option = args[at].fixed;
+    if (XARGS_VALUE_LONG.has(option) || XARGS_VALUE_SHORT.test(option)) at++;
+  }
+  return args.slice(at);
+}
+
+/** The text after `-c` of a shell, when it is literal text (no expansion); else undefined. */
+function shellText(args) {
+  let takesText = false;
+  for (let at = 0; at < args.length; at++) {
+    const option = args[at].fixed;
+    if (option === "--") return takesText ? literal(args[at + 1]) : undefined;
+    if (option === "--rcfile" || option === "--init-file") at++;
+    else if (/^[-+]/.test(option)) {
+      if (option.startsWith("--")) continue;
+      if (option.includes("c")) takesText = true;
+      if (/[oO]$/.test(option)) at++;
+    } else return takesText ? literal(args[at]) : undefined;
+  }
+  return undefined;
+}
+
+const literal = (word) => (word?.kind === "none" ? word.fixed : undefined);
+
+/**
+ * Every command of the text: the segments shell-1 read, those of the command `xargs` runs (marked
+ * `handed`) and those of the literal `-c` text of a shell, one level deep. Each has the text that
+ * osascript could be given: its words as written, its here-string, and the quoted here-document
+ * bodies when it opens one. A text that shell-1 cannot read gives no command.
+ */
+function commandsOf(text, { handed = false, nested = false } = {}) {
+  const read = readShell(text);
+  if (read.unknown) return [];
+  const bodies = read.heredocBodies.map(({ start, end }) => text.slice(start, end));
+  return read.segments.flatMap((segment) => {
+    const args = segment.commandWords.slice(1);
+    const script = [
+      args.map((word) => word.raw).join(" "),
+      ...segment.redirects.filter((x) => x.op === "<<<").map((x) => x.word?.raw),
+      ...(segment.redirects.some((x) => x.op.startsWith("<<")) ? bodies : []),
+    ].join("\n");
+    const found = [{ name: segment.command, args, script, handed }];
+    if (segment.command === "xargs") {
+      const rest = xargsCommand(args)
+        .map((word) => word.raw)
+        .join(" ");
+      found.push(...commandsOf(rest, { handed: true, nested }));
+    }
+    if (SHELLS.has(segment.command) && !nested) {
+      const inner = shellText(args);
+      if (inner !== undefined) found.push(...commandsOf(inner, { handed, nested: true }));
+    }
+    return found;
+  });
+}
+
+/** What one command ends, as the words the message names, or undefined. */
+function ends({ name, args, script, handed }, lookedUp) {
+  if (BY_NAME.has(name)) return name;
+  if (name === "fuser" && args.some((word) => /^(?:-[^-]*k|--kill$)/.test(word.fixed))) {
+    return "fuser -k";
+  }
+  if (name === "osascript" && APP_QUIT.some((form) => form.test(script))) return "osascript";
+  if (name !== "kill") return undefined;
+  // A first word that starts with "-" is the signal (or "--"), never a target: `kill -1 123`.
+  const first = args[0]?.fixed ?? "";
+  const skip = !first.startsWith("-") ? 0 : ["-s", "-n", "--signal"].includes(first) ? 2 : 1;
+  const all = args.slice(skip).find((word) => ["-1", "0"].includes(literal(word)));
+  if (all !== undefined) return `kill ${all.fixed}`;
+  return handed || lookedUp ? "kill" : undefined;
+}
+
+/**
+ * Rule stop-1 (ORV-390), for the main session and for a subagent: the reason to block a call that
+ * ends programs by a name or a pattern, or undefined. It judges command words, never a word inside
+ * an argument of another command. A call shell-1 cannot read, or that makes it throw, keeps the
+ * verdict it had.
+ */
+function stopBlock(command) {
+  let commands;
+  try {
+    commands = commandsOf(command);
+  } catch {
+    return undefined;
+  }
+  const lookedUp = commands.some(({ name }) => LOOKUPS.has(name));
+  const found = commands.map((c) => ends(c, lookedUp)).find((what) => what !== undefined);
+  if (found === undefined) return undefined;
+  return (
+    `\`${found}\` can end programs that are not yours (rule stop-1, ORV-390). Do not end programs ` +
+    "by a name or a pattern: stop your own process by its id (kill <pid>), or let its time limit " +
+    "end it"
+  );
+}
+
+/** Returns {code, stderr}: 2 for a subagent's worktree removal, a main-session branch switch (switch-1), a call that ends programs by a name or a pattern (stop-1), or input that is not a Bash call. */
 export function judge(raw) {
   let input;
   try {
@@ -159,7 +279,8 @@ export function judge(raw) {
   let reason;
   if (input.agent_id === undefined) reason = switchBlock(command, input.cwd);
   else if (removesWorktree(command)) reason = MESSAGE;
-  const block = reason !== undefined;
+  const reasons = [reason, stopBlock(command)].filter((r) => r !== undefined);
+  const block = reasons.length > 0;
   try {
     const store = recordsRoot(input.cwd);
     if (store === recordsRoot(process.env.CLAUDE_PROJECT_DIR)) {
@@ -169,7 +290,7 @@ export function judge(raw) {
     // No store to write to (cwd outside a checkout, or its worktree is gone): the verdict stands.
   }
   return block
-    ? { code: 2, stderr: `worktree-guard blocked:\n- ${reason}` }
+    ? { code: 2, stderr: `worktree-guard blocked:\n- ${reasons.join("\n- ")}` }
     : { code: 0, stderr: "" };
 }
 
