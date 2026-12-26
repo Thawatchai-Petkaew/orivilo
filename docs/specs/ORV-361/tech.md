@@ -157,10 +157,18 @@ Values the record gained for the screens:
 ## After the second review (ORV-361-review-2) and the run on Linux
 
 - **Line heights** follow the fonts' own measures; `design.md` section 8 lists each. `brand-book-lines.test.ts` holds them without a browser, with the hashes of the four Thai font files.
-- **Ring:** `BookRing.labels[].line` is new, the distance between the lines of a label (17, or 26 with a Thai name).
+- **Ring:** `BookRing.labels[].line` is new, the distance between the lines of a label (17, or 26 with a Thai name or a line that counts the rest, which is Thai on a Thai page).
 - **English:** `book-fit-1` counts a large English line at .945 of its box, the row of words too; `.big` runs past its box only in Thai.
 - **The audit** paints a marked `tspan`, and counts a cut from below as said only on a `-webkit-box` with a line clamp.
 - **Not seen on Linux.** Run here with every letter spaced .03 em wider and every mark's ink 1 px taller each way: one finding stays, the numeral "02" of the logo opener on a phone reads 4.31 to 1. This does not show Linux's own hinting or line breaks.
+
+## After the second sign-off and the third review (ORV-361-signoff-2, ORV-361-review-3)
+
+- **Room for letters 5% wider** (held by stories that draw every letter .03 em wider, and by tests): a row of page 32 fills 868 of its 914 units at most; on page 24 a rule's words run 12 units into the gap and the margin and its name is one line; a Latin name typed on page 14 has the whole cell on a phone and breaks before it passes it.
+- **Page 24's foot and line heights are unchanged**, and so are every `line-height` of `book.css` and the foot: pages built on this book count them.
+- **Moved on a sheet:** reasons 2 and 3 of page 18 and their lines 12 units up; the logos of the last row of page 14 are 88 units high (100 before); the closing line of page 25 stands in the start column, 274 wide.
+- **Ring:** `labels[].line` is 26 also for a label that counts the rest. **`name-keep-2`** has ริม, so "คุณยายริมคลอง" is one group.
+- **Fixtures:** `FIVE_MAKERS` and `SIX_MAKERS`. **Audit:** the note of page 23 stands its line distance under a brief; a word wider than its line is measured with its letter spacing.
 
 ## Impact
 

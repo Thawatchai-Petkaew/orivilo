@@ -102,7 +102,7 @@ const DIGITS = /(\d[\d.,:%]*)/;
 
 /** `name-keep-2`: words a name leans on. A line of the name never ends on one. */
 export const BOOK_NAME_TITLES: readonly string[] =
-  "คุณ ป้า ลุง น้า อา ตา ยาย เจ๊ เฮีย แม่ พ่อ นาย ร้าน บ้าน ครัว ไร่ สวน สาขา".split(" ");
+  "คุณ ป้า ลุง น้า อา ตา ยาย เจ๊ เฮีย แม่ พ่อ นาย ร้าน บ้าน ครัว ไร่ สวน สาขา ริม".split(" ");
 
 /** The parts of a Thai name a line may break between: a title stays with the word after it. */
 function nameGroupsOf(name: string): string[] {

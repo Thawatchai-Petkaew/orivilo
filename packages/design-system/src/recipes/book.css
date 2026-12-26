@@ -791,9 +791,10 @@
   top: calc(var(--u) * 14);
   bottom: auto;
 }
+/* The last row is smaller: the label of the picture stands under it. */
 :where(.bk-page) .cell:nth-child(n + 7) .mid {
-  top: calc(var(--u) * 106);
-  height: calc(var(--u) * 100);
+  top: calc(var(--u) * 100);
+  height: calc(var(--u) * 88);
 }
 :where(.bk-page) .only-words {
   display: flex;
@@ -1122,6 +1123,16 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   column-gap: calc(var(--u) * 28);
+}
+/*
+ * A rule's words may run a little into the gap and the margin, and its name is one line: wider
+ * letters then add no line, and push nothing onto the foot.
+ */
+:where(.bk-page) .rules2 p {
+  margin-inline-end: calc(var(--u) * -12);
+}
+:where(.bk-page) .rules2 .b {
+  white-space: nowrap;
 }
 :where(.bk-page) .rules2 > div {
   min-height: calc(var(--u) * 84);
@@ -1636,6 +1647,10 @@
       height: auto;
       margin: 28px 20px 0;
     }
+    /* A low Latin letter keeps off the marks of the Thai label under it. */
+    :where(.bk-page) .sum figcaption {
+      margin-top: 3px;
+    }
     :where(.bk-page) .sum .op {
       padding: 0;
       font-size: 32px;
@@ -1697,6 +1712,15 @@
     :where(.bk-page) .typed {
       font-size: calc(var(--bk-sp) * 1px);
     }
+    /* A Latin name has the whole cell, and breaks before it passes it. */
+    :where(.bk-page) .typed:lang(en) {
+      inset: 0 -18px;
+      grid-template-columns: minmax(0, 1fr);
+      overflow-wrap: anywhere;
+    }
+    :where(.bk-page) .typed:lang(en) .nb {
+      white-space: normal;
+    }
     :where(.bk-page) .drafts {
       position: relative;
       grid-auto-flow: row;
@@ -1720,15 +1744,16 @@
       position: relative;
       inset: auto;
     }
-    :where(.bk-page) .p-history > :is(.head, h2, .foot, .at.up),
-    .p-history:where(.bk-page) > :is(.head, h2, .foot, .at.up) {
+    /* Dark over the drafts only: a page that asks for them is pale all over. */
+    :where(.bk-page) .p-history:has(.drafts) > :is(.head, h2, .foot, .at.up),
+    .p-history:where(.bk-page):has(.drafts) > :is(.head, h2, .foot, .at.up) {
       --bk-g: var(--bk-dark);
       --bk-i: var(--bk-on-dark);
       --bk-m: var(--bk-grey-on-dark);
       color: var(--bk-i);
     }
-    :where(.bk-page) .p-history > .at.up,
-    .p-history:where(.bk-page) > .at.up {
+    :where(.bk-page) .p-history:has(.drafts) > .at.up,
+    .p-history:where(.bk-page):has(.drafts) > .at.up {
       order: 3;
       margin-top: 20px;
       color: var(--bk-m);
@@ -1896,6 +1921,12 @@
     }
     :where(.bk-page) .rules2 > div {
       min-height: 0;
+    }
+    :where(.bk-page) .rules2 p {
+      margin-inline-end: 0;
+    }
+    :where(.bk-page) .rules2 .b {
+      white-space: normal;
     }
     :where(.bk-page) .para {
       margin-top: 28px !important;

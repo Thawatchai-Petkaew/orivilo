@@ -561,6 +561,12 @@ describe("name-keep-2", () => {
     expect(set.runs.flat()).toEqual([{ text: "ครัวคุณยาย", keep: true }]);
   });
 
+  it("never ends a line of a long name on ริม (ORV-361 S04)", () => {
+    const set = bookSetIn(long, BOOK_PAGE_BOXES.nameRun, long);
+    expect(set.runs.flat().filter((r) => r.keep && r.text.trimEnd().endsWith("ริม"))).toEqual([]);
+    expect(set.runs.flat().some((r) => r.text.includes("ริมคลอง"))).toBe(true);
+  });
+
   it("holds a space after a title in one block", () => {
     const name = "ร้านป้า แมว";
     expect(bookSetIn(name, BOOK_PAGE_BOXES.cover, name).runs).toHaveLength(1);

@@ -255,7 +255,8 @@ function NotTested({ c, value }: { c: PageContext; value: ValueOf<"notTested"> }
           </>
         )}
       </div>
-      <p className="at up t18 b" style={box(51, 704, 1178)}>
+      {/* In the start column, under what is measured: the sources beside it can be six kinds long. */}
+      <p className="at up t18 b" style={box(51, 704, 274)}>
         <Ours text={checks.end} />
       </p>
     </Frame>

@@ -154,8 +154,8 @@ function Why({ c, value }: { c: PageContext; value: ValueOf<"why"> }) {
   );
   const lines = [
     value.first === null ? "" : "M511 190H560V262H606",
-    value.second === null ? "" : "M511 452H560V514H606",
-    value.third === null ? "" : "M511 584H560V640H606",
+    value.second === null ? "" : "M511 440H560V514H606",
+    value.third === null ? "" : "M511 572H560V640H606",
   ].join("");
   const swatch = (hex: BookSwatch) => ({ background: hex.hex, color: hex.ink });
   const ruled = (second: BookWhyReason) => (
@@ -199,8 +199,8 @@ function Why({ c, value }: { c: PageContext; value: ValueOf<"why"> }) {
               </p>
             ),
           )}
-      {value.second === null ? null : reason(452, 2, ruled(value.second))}
-      {value.third === null ? null : reason(584, 3, ruled(value.third))}
+      {value.second === null ? null : reason(440, 2, ruled(value.second))}
+      {value.third === null ? null : reason(572, 3, ruled(value.third))}
       <div
         className={classes("at f g-signature band", swatches.main.boxed && "box")}
         style={box(606, 170, 623, 282)}

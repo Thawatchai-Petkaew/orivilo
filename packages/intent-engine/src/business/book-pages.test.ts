@@ -817,7 +817,7 @@ describe("the parts of the pages", () => {
       e.node === "name" ? { ...e, payload: { name: "ชื่อยาวมาก".repeat(6) } } : e,
     );
     long.foundation = entriesOf(long).filter((e) => e.node !== "core-idea");
-    // With "Aa 123" the sample letters are wider than 900 at 84, so they stand without.
+    // With "Aa 123" the sample letters are wider than 868 at 84, so they stand without.
     expect(value(bookOf(long), "typeSizes").sizes[0]?.text).toBe("กขค อักษรของแบรนด์");
   });
 
@@ -1244,17 +1244,29 @@ describe("P10, S5 and T2: a text that is cut says so at the foot", () => {
       .sizes.slice(4)
       .map((s) => s.text);
 
-  it("takes what they sell for the reading rows when it fits 900 units, else its first phrases", () => {
+  it("takes what they sell for the reading rows when it fits 868 units, else its first phrases", () => {
     expect(offered("ชาจากไร่เดียว")).toEqual(["ชาจากไร่เดียว", "ชาจากไร่เดียว"]);
     const thai = "ชาใบเต็มจากไร่เดียวบนดอย ส่งถึงออฟฟิศในกรุงเทพฯ ทุกเช้าวันจันทร์ "
       .repeat(2)
       .trim();
     const [first] = offered(thai);
     expect(thai.startsWith(`${first} `)).toBe(true);
-    expect(bookWidthOf(must(first), "reading") * 24).toBeLessThanOrEqual(900);
+    expect(bookWidthOf(must(first), "reading") * 24).toBeLessThanOrEqual(868);
     const latin =
       "Fresh tea from one hill, sent to your office every Monday. Packed by hand on the morning it leaves and dated";
     expect(offered(latin)[0]).toBe("Fresh tea from one hill, sent to your office every Monday");
+  });
+
+  it("leaves a reading row the 5 percent that wider letters take (ORV-361 R3-1)", () => {
+    // 914 units hold a row, and a system may draw it 5 percent wider than the font says.
+    const room = 914 / 1.05;
+    const widthOf = (text: string) => bookWidthOf(text, "reading") * 24;
+    const idea = must(
+      Array.from({ length: 200 }, (_, n) => `${"tea, ".repeat(n)}hill`).find(
+        (text) => widthOf(text) > room && widthOf(text) <= 900,
+      ),
+    );
+    for (const text of offered(idea)) expect(widthOf(must(text))).toBeLessThanOrEqual(room);
   });
 
   it("takes the sample letters when no first phrase fits", () => {
@@ -1264,13 +1276,13 @@ describe("P10, S5 and T2: a text that is cut says so at the foot", () => {
     ]);
   });
 
-  it("gives no heading row a text past 900 units, or a piece past the phone's column", () => {
+  it("gives no heading row a text past 868 units, or a piece past the phone's column", () => {
     const long = structuredClone(TEA);
     long.foundation = entriesOf(long)
       .filter((e) => e.node !== "core-idea")
       .map((e) => (e.node === "name" ? { ...e, payload: { name: "ชื่อยาวมาก".repeat(6) } } : e));
     for (const size of value(bookOf(long), "typeSizes").sizes.slice(0, 4)) {
-      expect(bookWidthOf(size.text, "heading") * size.px).toBeLessThanOrEqual(900);
+      expect(bookWidthOf(size.text, "heading") * size.px).toBeLessThanOrEqual(868);
     }
   });
 });
