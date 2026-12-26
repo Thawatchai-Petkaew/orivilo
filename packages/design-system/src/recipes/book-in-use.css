@@ -212,6 +212,11 @@
   gap: calc(var(--u) * 4);
   padding: 0 calc(var(--u) * 32);
 }
+/* The site may be Thai: Sarabun needs 1.68 for its marks. */
+.iu-site {
+  font-size: calc(var(--u) * 21);
+  line-height: 1.7;
+}
 /* The line of the card's edge lies over the dark part too. */
 .iu-share.box::after {
   position: absolute;
@@ -371,6 +376,9 @@
     .iu-under {
       gap: 2px;
       padding: 14px 16px;
+    }
+    .iu-site {
+      font-size: 17px;
     }
     /* The card is type of the page here, so it breaks where the narrow line needs it. */
     .iu-under [data-line]::before {

@@ -262,7 +262,7 @@ function PictureShare({ c, value }: { c: PageContext; value: ValueOf<"picture"> 
             </div>
             <div className={classes("iu-under", !cut && "rule")}>
               <ShareTitle set={held(value.set.title)} />
-              <p className="t21 mute">
+              <p className="iu-site mute">
                 <bdi lang={langOf(site)}>{site}</bdi>
               </p>
             </div>

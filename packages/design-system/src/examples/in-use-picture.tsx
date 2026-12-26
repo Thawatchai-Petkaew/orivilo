@@ -393,7 +393,9 @@ function Phones({ use, words, k, window }: ThingProps) {
                   <p
                     className="iu-line small middle"
                     lang={name.lang}
-                    style={{ "--bk-s": name.size, "--bk-lh": 1.45 } as Vars}
+                    style={
+                      { "--bk-s": name.size, "--bk-lh": name.lang === "th" ? 1.8 : 1.45 } as Vars
+                    }
                   >
                     <bdi>
                       <Blocks blocks={name.runs} />
