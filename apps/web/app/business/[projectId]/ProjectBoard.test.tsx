@@ -228,6 +228,7 @@ type ChatControls = {
     signal: AbortSignal,
   ) => AsyncIterable<{ text: string }>;
   failureLine: (cause: unknown) => string | undefined;
+  canRetry: (cause: unknown) => boolean;
 };
 const BRANDS = [{ id: "b-2", name: "Second brand", href: "/business/b-2" }];
 /** The element `ProjectBoard` returns, with the hooks above: its props are what it asks the screen for. */
@@ -1517,6 +1518,23 @@ describe("the chat", () => {
       expect(elementOf(locale).chat.failureLine(new ChatStopped("RATE_LIMITED", retryAt))).toBe(
         messagesFor(locale).business.chat.errors.limit.replace("{time}", "14:05"),
       );
+  });
+
+  it("offers Send again only where a new try can mend it", () => {
+    const { canRetry } = elementOf("en").chat;
+    for (const code of ["AI_SPEND_CAP", "AI_NOT_SET_UP", "FORBIDDEN", "NOT_FOUND"] as const)
+      expect([code, canRetry(new ChatStopped(code))]).toEqual([code, false]);
+    for (const code of [
+      "TIMEOUT",
+      "UPSTREAM_FAILED",
+      "OFFLINE",
+      "RATE_LIMITED",
+      "SERVICE_UNAVAILABLE",
+      "UNAUTHENTICATED",
+      "OTHER",
+    ] as const)
+      expect([code, canRetry(new ChatStopped(code))]).toEqual([code, true]);
+    expect(canRetry(new Error("x"))).toBe(true);
   });
 
   it("keeps the chat's own line for what it has no words for", () => {

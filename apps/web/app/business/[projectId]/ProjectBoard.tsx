@@ -108,6 +108,14 @@ const CHAT_LINES = {
   OTHER: null,
 } as const satisfies Record<ChatStoppedCode, keyof Messages["business"]["chat"]["errors"] | null>;
 
+/** What no new try can mend: the month's budget, a site with no AI, a project that cannot be opened. */
+const NO_RETRY: ReadonlySet<ChatStoppedCode> = new Set<ChatStoppedCode>([
+  "AI_SPEND_CAP",
+  "AI_NOT_SET_UP",
+  "FORBIDDEN",
+  "NOT_FOUND",
+]);
+
 /** Why there is no answer, in words; a limit names the time, so it is said only when one came. */
 function chatLineOf(m: Messages, locale: Locale, cause: unknown): string | undefined {
   if (!(cause instanceof ChatStopped)) return undefined;
@@ -316,6 +324,7 @@ export function ProjectBoard({
       return chatAsk.current(request, signal);
     },
     failureLine: (cause) => chatLineOf(m, locale, cause),
+    canRetry: (cause) => !(cause instanceof ChatStopped && NO_RETRY.has(cause.code)),
   };
   const onStep = async (step: RunStepId) => {
     if (asking.current) return;

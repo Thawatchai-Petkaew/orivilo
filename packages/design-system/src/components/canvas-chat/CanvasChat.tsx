@@ -52,7 +52,7 @@ import {
   ScopeChip,
   UnfoldButton,
 } from "./box-parts";
-import { newestTop, questionPlace, wordsUnder } from "./log-place";
+import { namesUnder, newestTop, questionPlace, wordsUnder } from "./log-place";
 import { replyTopic } from "./place-reply";
 
 export type { ChatBasis };
@@ -114,6 +114,8 @@ export interface CanvasChatProps {
   onOpenNode?: ((id: string) => void) | undefined;
   /** The line for what `onAsk` threw; `undefined` keeps the chat's own. Never developer text. */
   failureLine?: ((cause: unknown) => string | undefined) | undefined;
+  /** False where no new try can mend what `onAsk` threw: that failure has no "Send again". */
+  canRetry?: ((cause: unknown) => boolean) | undefined;
   /** The host's own starter prompts. The sidebar has three of its own without this; the box none. */
   starters?: readonly string[] | undefined;
   /** `box`, controlled: whether the conversation is open. Folded, a button in the box opens it. */
@@ -218,6 +220,7 @@ export function CanvasChat({
   nodeTitle,
   onOpenNode,
   failureLine,
+  canRetry,
   starters,
   open,
   onOpenChange,
@@ -291,6 +294,8 @@ export function CanvasChat({
   const stood = useRef({ off: 0, size: "" });
   const place = useRef(0);
   const [below, setBelow] = useState(false);
+  // Only the names of an answer lie under the view: the foot fades, with no button (V1).
+  const [more, setMore] = useState(false);
   const [narrow, setNarrow] = useState(false);
   const [tight, setTight] = useState(false);
   const [low, setLow] = useState(false);
@@ -430,6 +435,7 @@ export function CanvasChat({
     atQuestion.current = Math.abs(el.scrollTop - newestTop(el) - stood.current.off) <= 1;
     atEnd.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 1;
     setBelow(wordsUnder(el) > UNDER_SLACK);
+    setMore(namesUnder(el) > UNDER_SLACK);
   };
 
   // Worked out once for a send and again only for a resized chat: a field that grows while the next
@@ -1049,7 +1055,7 @@ export function CanvasChat({
                         <WarningIcon />
                       </span>
                       <p>{ourLine(failureWords(exchange.failure))}</p>
-                      {isLatest ? (
+                      {isLatest && (canRetry?.(exchange.failure?.cause) ?? true) ? (
                         <Button
                           variant="secondary"
                           size="sm"
@@ -1209,7 +1215,11 @@ export function CanvasChat({
               </Tooltip>
             </header>
             {transcript}
-            {below ? toLatestButton : null}
+            {below ? (
+              toLatestButton
+            ) : more ? (
+              <div className="ds-chat__more" aria-hidden="true" />
+            ) : null}
           </Card>
         ) : null}
         {showStarters ? startersList : null}

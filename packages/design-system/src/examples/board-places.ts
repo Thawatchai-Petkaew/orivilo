@@ -93,7 +93,7 @@ export interface Places {
   /** The free part as if the conversation were folded: a view of many cards reads this. */
   still: Box;
   /** Where the view of the whole brand may reach under the free part (ORV-394 design 1.5). */
-  overview: { foot: number; under: Box[] };
+  overview: { foot: number; under: Box[]; box?: Box };
 }
 
 /** The parts by their layer (section 2): the board's own stack, and `layer.float` over it. */
@@ -225,8 +225,12 @@ function lay(input: PlacesInput, mapWanted: boolean): { places: Places; talkRoom
   const base = keys > 0 ? h - keys - GAP : bottom === "raised" ? bar.y - GAP : h - EDGE;
   const placeH = chat?.box ?? PLACE.h;
   const restH = chat?.rest ?? placeH;
+  // With the chat, a box at its full width stands where it would beside the small map, also in a
+  // window too low for one: the end view then has room to pass it (ORV-394 design 1.8).
+  const mapRoom = end - MAP.w - EDGE;
+  const along = chat && bottom === "beside" && mapRoom - from >= PLACE.max ? mapRoom : b;
   const place: Box = {
-    x: Math.round(a + (b - a - placeW) / 2),
+    x: Math.round(a + (along - a - placeW) / 2),
     y: base - placeH,
     w: placeW,
     h: placeH,
@@ -323,9 +327,12 @@ function lay(input: PlacesInput, mapWanted: boolean): { places: Places; talkRoom
       runOnly: input.panel || (cover && (talk !== null || keys > 0)),
       free,
       still: free,
+      // The box is a part of the foot with its own width: cards may stand beside it. Over a phone's
+      // keyboard nothing under the box is seen.
       overview: {
-        foot: chat ? place.y - EDGE : h - OVERVIEW_FOOT,
+        foot: keys > 0 ? place.y - EDGE : h - OVERVIEW_FOOT,
         under: map ? [bar, map] : [bar],
+        ...(chat ? { box: place } : {}),
       },
     },
   };

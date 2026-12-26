@@ -50,3 +50,9 @@ export function wordsUnder(view: HTMLElement): number {
   const ends = [...(words ?? [])].map((el) => el.offsetTop + el.offsetHeight);
   return Math.max(0, ...ends) - view.scrollTop - view.clientHeight;
 }
+
+/** How far the newest reply's names lie under the view. */
+export function namesUnder(view: HTMLElement): number {
+  const names = newest(view)?.querySelector<HTMLElement>(".ds-chat__named");
+  return names ? names.offsetTop + names.offsetHeight - view.scrollTop - view.clientHeight : 0;
+}

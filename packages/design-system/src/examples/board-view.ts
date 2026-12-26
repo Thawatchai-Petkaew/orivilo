@@ -36,6 +36,9 @@ const ALL_AT_END = 0.25;
 export const ALL_READ = 0.6;
 /** What stands under a floating part of the foot: 12 beside it and 4 over it (ORV-394 design 1.5). */
 const GUARD = { beside: 12, over: 4 } as const;
+/** With the chat's box, the most the end view goes up into the room under the line at the top: the
+ * 12 under the line and the 6 between a part's name and a card's (ORV-394 design 1.8). */
+const LIFT = 18;
 /** The zoom an opened node is read at, where it fits. */
 const OPEN = { min: 0.8, max: 1 } as const;
 /** Float noise from a zoom times a position never fails a fit. */
@@ -130,18 +133,20 @@ export interface Overview {
   foot: number;
   /** The floating parts of the foot: no card stands under one, or under what is below it. */
   under: readonly Box[];
+  /** The chat's box, in the middle of the foot: no card stands under it. */
+  box?: Box | undefined;
 }
 
 /**
  * Every card at the end of a run, with the frames of the parts beside them: in the middle of the free
  * part where there is room, else from its top down to the foot, and moved left as far as the frames
- * allow where a card would stand under a floating part. Null where no zoom from 0.25 up keeps them
- * all clear.
+ * allow where a card would stand under a floating part. With the chat's box it may also move right,
+ * past the box, and up by `LIFT`. Null where no zoom from 0.25 up keeps them all clear.
  */
 function overviewOf(
   cards: readonly Card[],
   free: Box,
-  { foot, under }: Overview,
+  { foot, under, box }: Overview,
   name: NameOver,
 ): View | null {
   const hull = hullOf(cards);
@@ -154,28 +159,49 @@ function overviewOf(
       right: (card.x + card.w) * zoom + view.x,
       bottom: (card.y + card.h) * zoom + view.y,
     }));
-    const besides = (card: (typeof onScreen)[number], part: Box) =>
+    const standsUnder = (card: (typeof onScreen)[number], part: Box) =>
       card.bottom > part.y - GUARD.over + EPSILON &&
       card.right > part.x - GUARD.beside + EPSILON &&
       card.left < part.x + part.w + GUARD.beside - EPSILON;
-    const move = Math.max(
+    const parts = box ? [...under, box] : under;
+    const clear = (dx: number, lift: number) =>
+      onScreen.every((card) => {
+        const moved = {
+          left: card.left + dx,
+          right: card.right + dx,
+          bottom: card.bottom - lift,
+        };
+        return moved.bottom <= foot + EPSILON && parts.every((part) => !standsUnder(moved, part));
+      });
+    // The frames keep off the start of the free part, where the list may stand, and off its end.
+    const spare = {
+      start: view.x + (hull.x - PART_ROUND) * zoom - free.x,
+      end: free.x + free.w - view.x - (hull.x + hull.w + PART_ROUND) * zoom,
+    };
+    const left = Math.max(
       0,
       ...under.flatMap((part) =>
         onScreen
-          .filter((card) => besides(card, part))
+          .filter((card) => standsUnder(card, part))
           .map((card) => card.right - (part.x - GUARD.beside)),
       ),
     );
-    // The frames keep off the start of the free part, where the list may stand.
-    if (move > view.x + (hull.x - PART_ROUND) * zoom - free.x + EPSILON) continue;
-    const clear = onScreen.every(
-      (card) =>
-        card.bottom <= foot + EPSILON &&
-        under.every(
-          (part) => !besides({ ...card, left: card.left - move, right: card.right - move }, part),
-        ),
-    );
-    if (clear) return { ...view, x: view.x - move };
+    const moves = left <= spare.start + EPSILON ? [-left] : [];
+    // Past the box the other way: every card as low as it stands after its end.
+    const right = box
+      ? Math.max(
+          0,
+          ...onScreen
+            .filter((card) => card.bottom > box.y - GUARD.over + EPSILON)
+            .map((card) => box.x + box.w + GUARD.beside - card.left),
+        )
+      : 0;
+    if (right > 0 && right <= spare.end + EPSILON) moves.push(right);
+    // Where the height is a few px short, the parts' names come nearer to what stands over them.
+    for (let up = 0; up <= (box ? LIFT : 0); up++) {
+      const dx = moves.find((move) => clear(move, up));
+      if (dx !== undefined) return { zoom, x: view.x + dx, y: view.y - up };
+    }
   }
   return null;
 }

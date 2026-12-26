@@ -495,8 +495,23 @@ describe("ORV-394: what the view of the whole brand keeps clear of", () => {
     expect(open.overview).toEqual(folded.overview);
   });
 
-  it("ends over the chat's place where there is a chat", () => {
+  it("counts the chat's box as a part of the foot with its own width", () => {
     const f = at(1280, 800, chat());
+    expect(f.overview).toEqual({ foot: 776, under: [f.bar, there(f.map)], box: f.place });
+    expect(at(1280, 800).overview.box).toBeUndefined();
+  });
+
+  it("ends over the box where a phone's keyboard hides what is under it", () => {
+    const f = at(1280, 800, chat({ keys: 300 }));
     expect(f.overview.foot).toBe(f.place.y - 12);
+  });
+
+  it.each<[number, number, number, number]>([
+    [1280, 665, 386, 446],
+    [1366, 650, 429, 489],
+    [1280, 720, 386, 386],
+  ])("%i x %i: the box stands where it would beside the map", (w, h, withBox, without) => {
+    expect(at(w, h, { ...list, ...chat() }).place).toMatchObject({ x: withBox, w: 640 });
+    expect(at(w, h, list).place.x).toBe(without);
   });
 });

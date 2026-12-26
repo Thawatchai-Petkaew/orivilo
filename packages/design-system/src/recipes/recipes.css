@@ -7782,11 +7782,39 @@ button.ds-tag__main {
 .ds-chat__foot .ds-button {
   pointer-events: auto;
 }
+/* Only names lie under the view: the foot fades and says that more follows, with no button. */
+.ds-chat__more {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0 var(--cmp-chat-inline-gap);
+  block-size: var(--_fade);
+  --_ground: linear-gradient(to bottom, transparent, var(--cmp-chat-bg));
+  background: var(--_ground);
+  pointer-events: none;
+}
 /* In a low conversation it is its picture alone, in the room an answer leaves free at its end. */
 .ds-chat__conversation[data-low] .ds-chat__foot {
   inset-inline: auto 0;
   padding-block: 0 var(--cmp-chat-composer-pad);
   background: transparent;
+}
+/* With no room over the box the starters are not seen (design section 7). */
+[data-board-place="chat"][data-starters="none"] .ds-chat > .ds-chat__starters {
+  visibility: hidden;
+}
+/* The board with the chat's box (ORV-385 design section 8): the small map and the library's name
+ * ride on the conversation in the time the card comes. */
+[data-board-frame]:has([data-board-place="chat"] .ds-chat)
+  .ds-board
+  :is(.react-flow__minimap, .react-flow__attribution) {
+  transition: bottom var(--ds-motion-overlay-duration) var(--ds-motion-easing);
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-board-frame]:has([data-board-place="chat"] .ds-chat)
+    .ds-board
+    :is(.react-flow__minimap, .react-flow__attribution) {
+    transition: none;
+  }
 }
 /* A finger: 16 px in the field, or iOS zooms the page; every control reaches size.touch. */
 @media (pointer: coarse) {

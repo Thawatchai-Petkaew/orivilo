@@ -1,7 +1,7 @@
 "use client";
 
 import { CHAT_NODE_IDS, type ChatNodeId } from "@orivilo/intent-engine";
-import { type RefCallback, type RefObject, useCallback, useEffect, useState } from "react";
+import { type RefCallback, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { CanvasChat, type CanvasChatProps } from "../components/index";
 import { GLYPHS } from "../components/canvas-node/FramedNode";
 import { useMessages } from "../i18n/LocaleProvider";
@@ -20,6 +20,7 @@ export interface BoardChatControls {
   model?: string | undefined;
   onAsk: CanvasChatProps["onAsk"];
   failureLine?: CanvasChatProps["failureLine"];
+  canRetry?: CanvasChatProps["canRetry"];
 }
 
 /** The node the chat can be asked about, or null. */
@@ -47,16 +48,20 @@ export function BoardChat({
   scope: ChatNodeId | null;
   openNode: ChatNodeId | null;
   onScopeChange: (scope: string | null) => void;
-  onOpenNode: (id: string) => void;
+  /** A name under an answer was pressed; `button` is that name, which closing goes back to. */
+  onOpenNode: (id: string, button: HTMLElement | null) => void;
 }) {
   const m = useMessages();
   const words = m.business.chat;
-  return (
+  // Read from the press itself: Safari gives a pressed button no focus.
+  const pressed = useRef<HTMLElement | null>(null);
+  const chatBox = (
     <CanvasChat
       variant="box"
       basis="ai"
       onAsk={chat.onAsk}
       failureLine={chat.failureLine}
+      canRetry={chat.canRetry}
       model={chat.model}
       scope={scope}
       openNode={openNode}
@@ -66,7 +71,7 @@ export function BoardChat({
         const Glyph = GLYPHS[NODE_GLYPHS[id as ChatNodeId]];
         return <Glyph />;
       }}
-      onOpenNode={onOpenNode}
+      onOpenNode={(id) => onOpenNode(id, pressed.current)}
       starters={(scope === null ? BRAND_STARTERS : NODE_STARTERS).map((key) => words[key])}
       // With no room for the conversation the box shows it as folded (design section 2, rule 4).
       open={open && places.talk !== null}
@@ -75,12 +80,24 @@ export function BoardChat({
       maxRows={places.rows ?? undefined}
     />
   );
+  return (
+    <div
+      className="contents"
+      onClickCapture={(event) => {
+        pressed.current = (event.target as Element).closest("button");
+      }}
+    >
+      {chatBox}
+    </div>
+  );
 }
 
 export interface ChatSize {
   box: number;
   /** The box with nothing typed, which the conversation's top is worked out from. */
   rest: number;
+  /** The starters, while they are drawn. */
+  starters: { w: number; h: number } | null;
 }
 
 /** Measures the box in the chat's place, also when only the chat itself drew again. */
@@ -90,19 +107,41 @@ export function useChatSize(): [RefCallback<HTMLElement>, ChatSize | undefined] 
   const ref = useCallback((el: HTMLElement | null) => setHolder(el), []);
   useEffect(() => {
     const composer = holder?.querySelector<HTMLElement>(".ds-chat__composer");
-    if (!composer) return;
+    if (!holder || !composer) return;
+    let list: HTMLElement | null = null;
     const read = () => {
       const box = composer.offsetHeight;
       if (box === 0) return;
       const empty = composer.querySelector("textarea")?.value === "";
+      const starters = list ? { w: list.offsetWidth, h: list.offsetHeight } : null;
       setSize((was) => {
         const rest = empty ? box : (was?.rest ?? box);
-        return was?.box === box && was.rest === rest ? was : { box, rest };
+        return was?.box === box &&
+          was.rest === rest &&
+          was.starters?.w === starters?.w &&
+          was.starters?.h === starters?.h
+          ? was
+          : { box, rest, starters };
       });
     };
     const watch = new ResizeObserver(read);
     watch.observe(composer);
-    return () => watch.disconnect();
+    // The starters come and go with the field's focus.
+    const find = () => {
+      const now = holder.querySelector<HTMLElement>(".ds-chat > .ds-chat__starters");
+      if (now === list) return;
+      if (list) watch.unobserve(list);
+      list = now;
+      if (list) watch.observe(list);
+      read();
+    };
+    const comes = new MutationObserver(find);
+    comes.observe(holder, { childList: true, subtree: true });
+    find();
+    return () => {
+      watch.disconnect();
+      comes.disconnect();
+    };
   }, [holder]);
   return [ref, size];
 }

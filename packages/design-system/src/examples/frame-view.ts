@@ -201,8 +201,9 @@ export function findView({
       (c.y + c.h) * view.zoom + view.y <= foot + 0.5,
   );
   // What a person sees of them: none that a floating part of the foot stands on.
+  const floating = overview.box ? [...overview.under, overview.box] : overview.under;
   const seen = inside.filter((c) =>
-    overview.under.every(
+    floating.every(
       (part) =>
         (c.x + c.w) * view.zoom + view.x <= part.x ||
         c.x * view.zoom + view.x >= part.x + part.w ||

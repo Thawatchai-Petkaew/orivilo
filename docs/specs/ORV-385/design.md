@@ -75,6 +75,8 @@ The box's layout and the size of the conversation, the panel at its first width:
 
 400 px was chosen by measuring the 22 recorded answers: in a box of 480 px or more, 20 of them stand there with every word in view, most with their names too; the other two are the summaries of 800 and 930 letters. On a phone it is 19 of 22 in 480 px.
 
+**Where the box stands along the foot.** A box at its full width stands where it would beside the small map, also in a window too low for one (at 1280 x 665 it starts at 386, not 446). The end of a run then has room to pass it, and the box does not jump when the window crosses 720 px (ORV-394 design 1.8).
+
 **What stands over the box rides on the conversation.** In the layout "under" the map and "React Flow" stand on the box. When the conversation opens they go up with it and come down when it folds, at the same end edge, so nothing ever lies over their place. If that would leave the conversation less than 240 px, the map gives way first, as in frame design section 3.
 
 **The free part** ends 12 over the conversation. Where the map or the name rides on it, it is the larger of two: over the map, or beside it down to the conversation. Only moves that bring one card into view read it (V1, V2, V4, V5 of frame design section 5). A whole view, the first one, a part of the board or the whole board, reads the free part as if the conversation were folded, or it would shrink to a strip.
@@ -152,7 +154,7 @@ After a send the focus is in the field; after Stop too, but for a finger (sectio
 As soon as the field has the focus, three questions stand over the box, each on a ground of its own: about the open node, or about the brand. They go when a letter is typed, on Escape, and when the focus leaves the chat, and come back with an empty field. A press fills the field, caret at the end, and sends nothing.
 
 - They replace the empty form of the chat design. Its line "ถามเรื่องบนกระดานได้เลย ..." is not shown here.
-- They never push the map up: they end before it and wrap.
+- They never push the map up: they end before it and wrap. Where there is no room for them over the box, under the line at the top, they are not seen.
 - Build trap: a press on a starter must not take the focus from the field (`mousedown` prevented, as the picker of mentions does), or the blur takes the button away before the click. Safari gives a pressed button no focus at all.
 - After the first question they do not come back in this page (D4).
 
@@ -165,6 +167,7 @@ A card like the box, 24 round. Its head is 40 px: "แชตกับ AI", then 
 | Point                                    | Settled                                                                                                                                                                                                                                                                                                                                                             |
 | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **V1**, row 7, and **F13**               | "ไปที่ข้อความล่าสุด" shows while words of the newest answer lie more than 2 px under the view, and only then. Words are its text, its cut line or its failure line. The row with "AI" and Copy and the names do not count. No memory of how the reader came there is kept, so `follow`, `unseen` and `wentToEnd` go from this form. A press goes to the end at once |
+| **Only the names lie below**             | No button, because names are no words. The foot of the view fades over 24 px into the card's ground and says that more follows                                                                                                                                                                                                                                      |
 | Its place                                | On a strip of the card's own ground, 24 px of fade over it, so it lies on no half word and says that more follows. In a conversation under 240 px it is its picture alone, in the 32 px that an answer leaves free at its end                                                                                                                                       |
 | **V2**, a question taller than the view  | The log stands lower by whole lines: the first line in view is whole, with 2 px over it. Under it stay two whole lines of the reply and the strip of the button, 115 px; in a low conversation two lines and the reply's own row                                                                                                                                    |
 | **V3**, Thai that breaks inside a phrase | The lines that are ours (failure, cut, the line about the AI) keep each phrase between two spaces whole, as an inline block of at most the line's width. `text-wrap: balance` stays. Tried with the nine failure lines at 336 to 480 px: each wrapped line breaks at a space                                                                                        |
@@ -174,7 +177,7 @@ A card like the box, 24 round. Its head is 40 px: "แชตกับ AI", then 
 
 An answer's lines end 32 px before the card's end, as a question starts 32 px after its start, so they are never longer than about 90 letters.
 
-**Motion.** The card comes with an opacity of 200 ms (`motion.overlay.duration`), and map and name move in the same time. It folds at once. With reduced motion everything is at once, and the spinner stands still, as today.
+**Motion.** The card comes with an opacity of 200 ms (`motion.overlay.duration`), and map and name move in the same time. It folds at once, and map and name ride back in the same 200 ms. With reduced motion everything is at once, and the spinner stands still, as today.
 
 ## 9. The states of an answer
 
@@ -187,6 +190,8 @@ An answer's lines end 32 px before the card's end, as a question starts 32 px af
 | Cut           | The cut line between "AI" and the names                                                                                                                 | phrases whole                    |
 | Stopped       | The words that came, "AI", "หยุดแล้ว". No Copy, no names                                                                                                | nothing                          |
 | Failed        | Triangle, one line in danger ink that says why and what to do, "ส่งอีกครั้ง". The question stays with what it was about. No name, no word that had come | phrases whole                    |
+
+**No "ส่งอีกครั้ง" where a new try cannot mend it:** the month's budget is used up, AI is not set up here, or the project cannot be opened (`canRetry`). The line stands alone. The budget's line breaks between its two sentences, never after "AI".
 
 The nine lines of failure are those of chat design section 4, word for word (section 15). An answer changes nothing on the board, and no state offers that it does.
 
@@ -234,7 +239,7 @@ The nine lines of failure are those of chat design section 4, word for word (sec
 - The conversation is a named region that takes the focus, so arrows scroll it. Its line and halo are drawn on its card's edge. The field's are drawn on the box's edge.
 - The field is described by what it asks about ("ถามเรื่องจุดยืน", spoken only) and by the line under it.
 - **What is said:** "AI กำลังตอบ" at every send, nothing when an answer ends in view, the cut line, the failure line, "คัดลอกคำตอบแล้ว", as chat design section 5 has it. New: an answer that ends while the conversation is folded says "มีคำตอบใหม่", because its own live text is hidden then.
-- Buttons with a picture only have their name in a `Tooltip`.
+- Buttons with a picture only have their name in a `Tooltip`. The button that opens a folded conversation has one only while its words are not in sight.
 
 ## 14. `CanvasChat`: what stays, what `box` changes, what the board gives
 
@@ -275,6 +280,8 @@ model?: string;
 startersWidth?: number;
 /** How many lines the field grows to, five without it. */
 maxRows?: number;
+/** False where no new try can mend what `onAsk` threw: that failure has no "Send again". */
+canRetry?: (cause: unknown) => boolean;
 
 // ChatReply: the text in pieces, a node where its name stands. A host without nodes gives `text` alone.
 parts?: readonly (string | { node: string })[];

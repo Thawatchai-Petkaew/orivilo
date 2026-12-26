@@ -157,6 +157,7 @@ function boxStory(
     first?: string | null;
     size?: Size;
     failureLine?: CanvasChatProps["failureLine"];
+    canRetry?: CanvasChatProps["canRetry"];
     play: (context: BoxContext) => Promise<void>;
   },
 ): Story {
@@ -173,6 +174,7 @@ function boxStory(
       onOpenNode: fn(),
       onOpenChange: fn(),
       ...(options.failureLine ? { failureLine: options.failureLine } : {}),
+      ...(options.canRetry ? { canRetry: options.canRetry } : {}),
     },
     decorators: [(Story) => <LocaleProvider locale={lang}>{Story()}</LocaleProvider>],
     render: (args) => (
@@ -779,6 +781,35 @@ const failed = (lang: Lang): Story =>
     },
   });
 export const BoxFailed: Story = failed("th");
+
+/** No new try can mend it: the line stands alone. The next failure has its button. */
+export const BoxFailedForGood: Story = boxStory("th", {
+  // eslint-disable-next-line require-yield
+  onAsk: async function* (request) {
+    throw new Error(request.text);
+  },
+  canRetry: (cause) => (cause as Error).message !== "for good",
+  failureLine: () => messagesFor("th").business.chat.errors.cap,
+  play: async (t) => {
+    await t.send("for good");
+    await waitFor(() => expect(t.chat.querySelector(".ds-chat__failure")).not.toBeNull());
+    await expect(t.canvas.queryByRole("button", { name: t.c.retry })).toBeNull();
+    await t.send("again");
+    await t.canvas.findByRole("button", { name: t.c.retry });
+    // The budget's line breaks between its two sentences, never after "AI".
+    const [first, second] = [
+      ...last(t.chat, ".ds-chat__failure p").querySelectorAll<HTMLElement>(".ds-chat__phrase"),
+    ] as [HTMLElement, HTMLElement];
+    await expect(first.textContent).toMatch(/ครบแล้ว$/);
+    for (const width of [640, 596, 366]) {
+      t.place.style.width = `${width}px`;
+      await painted();
+      const line = parseFloat(getComputedStyle(first).lineHeight);
+      near(box(first).height, line, 2, `the first sentence on one line at ${width}`);
+      await expect(box(second).top).toBeGreaterThanOrEqual(box(first).top);
+    }
+  },
+});
 export const BoxFailedEnglish: Story = failed("en");
 
 /**
@@ -869,6 +900,14 @@ export const BoxLatestRule: Story = (() => {
       // Its row and its names lie under the view, and they are no words.
       await expect(box(q(t.chat, ".ds-chat__named")).top).toBeGreaterThan(box(t.log()).bottom);
       await expect(toLatest(t)).toBeNull();
+      // Only the names lie below: the foot fades, over the whole width but the scroll bar.
+      const fade = q(t.chat, ".ds-chat__more");
+      near(box(fade).bottom, box(t.talk()).bottom - 1, 1);
+      near(box(fade).height, 24, 1);
+      await expect(getComputedStyle(fade).backgroundImage).toContain("linear-gradient");
+      t.log().scrollTop = t.log().scrollHeight;
+      await painted();
+      await expect(t.chat.querySelector(".ds-chat__more")).toBeNull();
 
       await t.send(t.f.second);
       await give(most + 1);
@@ -1112,6 +1151,9 @@ const folded = (lang: Lang): Story =>
       await expect(t.talk()).not.toBeVisible();
       await expect(unfold()).toHaveFocus();
       await expect(unfold()).toHaveTextContent(c.unfold);
+      // Its words are in sight, so no tooltip says them again, also with the focus on it.
+      await sleep(400);
+      await expect(document.querySelector("[role='tooltip']")).toBeNull();
       near(box(t.chat).height, 86);
       near(box(t.card()).bottom, box(t.place).bottom);
       await userEvent.click(unfold());
@@ -1144,6 +1186,13 @@ const folded = (lang: Lang): Story =>
         t.place.style.width = `${width}px`;
         await waitFor(() => expect(q(t.chat, ".ds-chat__unfold .sr-only")).not.toBeNull());
         await painted();
+        if (width === 399) {
+          // A picture without words has its tooltip.
+          t.field().focus();
+          q(t.chat, ".ds-chat__unfold").focus();
+          await waitFor(() => expect(document.querySelector("[role='tooltip']")).not.toBeNull());
+          t.field().focus();
+        }
         await expect(t.chat.querySelector(".ds-chat__subject svg:not(button svg)") !== null).toBe(
           picture,
         );

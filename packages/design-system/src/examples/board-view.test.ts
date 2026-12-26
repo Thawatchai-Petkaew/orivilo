@@ -296,3 +296,51 @@ describe("what the board does, V1 to V9", () => {
     expect(boardMove({ kind: "press", card: card("c", 200, 100) }, state)).toBeNull();
   });
 });
+
+// ORV-394 design 1.8: the chat's box is a part of the foot with its own width.
+describe("the end view with the chat's box", () => {
+  const free = { x: 0, y: 0, w: 1000, h: 500 };
+  const box = { x: 300, y: 500, w: 400, h: 86 };
+  const end = (cards: readonly Card[], overview: { foot: number; box?: typeof box }) =>
+    firstView({ cards, framed: ["a"], free, end: true, overview: { under: [], ...overview } });
+
+  it("lets a card stand beside the box, lower than the box's top", () => {
+    const cards = [card("a", 0, 0, 320, 2200), card("b", 2880, 0, 320, 200)];
+    const v = end(cards, { foot: 676, box });
+    expect(v.zoom).toBe(0.3);
+    const tall = on(cards[0] as Card, v);
+    expect(tall.bottom).toBeGreaterThan(box.y);
+    expect(tall.right).toBeLessThanOrEqual(box.x - 12 + 1e-6);
+  });
+
+  it("moves right past the box, never past the end of the free part", () => {
+    // Centred, the low card `b` would stand under the box's end.
+    const cards = [card("a", 0, 0, 320, 200), card("b", 1000, 0, 320, 2200)];
+    const wide = { ...box, w: 300 };
+    const v = end(cards, { foot: 676, box: wide });
+    const [a, b] = cards as [Card, Card];
+    expect(v.zoom).toBeGreaterThanOrEqual(0.25);
+    expect(on(b, v).bottom).toBeGreaterThan(wide.y);
+    expect(on(b, v).left).toBeCloseTo(wide.x + wide.w + 12, 6);
+    expect(on(a, v).right + (b.x + b.w - a.x - a.w) * v.zoom + 40 * v.zoom).toBeLessThanOrEqual(
+      free.x + free.w + 1e-6,
+    );
+  });
+
+  // Under the box at 0.25 and no way past it: 18 px up is the most, 19 is not taken.
+  it.each<[number, number]>([
+    [18, -18],
+    [19, 0],
+  ])("goes up by what is short, %i px", (short, moved) => {
+    const cards = [card("a", 0, 0, 1600, 2000)];
+    const overview = { foot: 676, box: { ...box, x: 0, w: 1000, y: 500 + 4 - short } };
+    const v = viewOrNone({
+      cards,
+      framed: ["a"],
+      free,
+      end: true,
+      overview: { under: [], ...overview },
+    });
+    expect((v?.zoom ?? 0) === 0.25 ? (v?.y ?? 0) : 0).toBeCloseTo(moved, 6);
+  });
+});

@@ -1091,8 +1091,7 @@ function ReadyBoard({
                     scope={chipOff ? null : askableNode(openedId)}
                     openNode={askableNode(openedId)}
                     onScopeChange={(next) => setChipOff(next === null)}
-                    onOpenNode={(id) => {
-                      const pressed = document.activeElement as HTMLElement | null;
+                    onOpenNode={(id, pressed) => {
                       openStep("list")(id);
                       namedFrom.current = pressed;
                     }}

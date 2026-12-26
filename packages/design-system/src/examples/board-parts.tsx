@@ -408,6 +408,7 @@ export function BoardFrame({
                   scrolled: chat.scrolled,
                   box: chatSize?.box ?? 86,
                   rest: chatSize?.rest ?? 86,
+                  starters: chatSize?.starters ?? null,
                 },
               }
             : {}),
@@ -530,6 +531,8 @@ export function BoardFrame({
                   }
                 : places.place,
             )}
+            // Still measured while unseen, so they come back when the window has room again.
+            data-starters={chatSize?.starters && !places.starters ? "none" : undefined}
             aria-hidden={chat ? undefined : true}
             data-board-place="chat"
           >

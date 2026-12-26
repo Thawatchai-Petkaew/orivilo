@@ -236,6 +236,9 @@ async function apartAt(
 export const NothingOpenNothingMeets: Story = {
   play: async ({ canvasElement }) => {
     await ready(canvasElement);
+    // Without the `chat` prop there is no box, and the place where it would stand is empty.
+    await expect(canvasElement.querySelector(".ds-chat")).toBeNull();
+    await expect(chatPlace(canvasElement)).toHaveAttribute("aria-hidden", "true");
     await apartAt(canvasElement, SIZES, async () => {});
   },
 };
@@ -1114,3 +1117,111 @@ export const OverAPhonesKeyboard: Story = {
     });
   },
 };
+
+/** ORV-385 row 1: the end of a run keeps the brand clear of the box in low windows too. */
+async function theEnd(root: HTMLElement, sizes: readonly (readonly [number, number])[]) {
+  await ready(root);
+  for (const [i, [width, height]] of sizes.entries()) {
+    await atWindow(width, height, async () => {
+      // The list hides the start of the board in the lowest window with the map.
+      const hidden = height === 720 ? ["situation"] : [];
+      const covered = () => {
+        const parts = [...root.querySelectorAll(PARTS.join())].map(drawn);
+        return [...root.querySelectorAll<HTMLElement>(".react-flow__node")]
+          .filter((node) => {
+            const at = drawn(node);
+            return (
+              at.bottom > window.innerHeight ||
+              at.right > window.innerWidth ||
+              parts.some(
+                (p) =>
+                  at.left < p.right - 1 &&
+                  p.left < at.right - 1 &&
+                  at.top < p.bottom - 1 &&
+                  p.top < at.bottom - 1,
+              )
+            );
+          })
+          .map((node) => node.dataset.id);
+      };
+      await waitFor(() => expect(covered(), `${width} x ${height}`).toEqual(hidden), {
+        timeout: 4_000,
+      });
+      // A press is the person's move, after which no resize frames again: the last size only.
+      if (i < sizes.length - 1) return;
+      await rest(root);
+      const before = view(root);
+      await userEvent.click(within(root).getByRole("button", { name: /ซูมให้เห็นทั้งกระดาน/ }));
+      await rest(root);
+      await expect(view(root)).toBe(before);
+    });
+  }
+}
+const endStory = (sizes: readonly (readonly [number, number])[]): Story => ({
+  args: { chat: "answers", moment: "done" },
+  beforeEach: () => window.localStorage.setItem("orv-board-steps", "open"),
+  play: ({ canvasElement }) => theEnd(canvasElement, sizes),
+});
+export const TheEndClearsTheBox: Story = endStory([
+  [1280, 800],
+  [1280, 720],
+]);
+export const TheEndClearsTheBoxInALowWindow: Story = endStory([
+  [1280, 665],
+  [1366, 650],
+]);
+
+/** Where there is no room over the box, the starters are not seen. */
+export const NoRoomForTheStarters: Story = chatStory("th", async (root) => {
+  await ready(root);
+  const starters = () => root.querySelector<HTMLElement>(".ds-chat__starters");
+  await atWindow(1280, 800, async () => {
+    await userEvent.click(field(root));
+    await waitFor(() => expect(starters()).toBeVisible());
+  });
+  await atWindow(1280, 230, async () => {
+    field(root).focus();
+    await waitFor(() => expect(starters()).not.toBeNull());
+    await waitFor(() => expect(starters()).not.toBeVisible());
+  });
+});
+
+/** Design section 8: the map and the library's name ride in the time the card comes. */
+export const TheMapRidesWithTheChat: Story = chatStory("th", async (root) => {
+  await ready(root);
+  for (const part of [".react-flow__minimap", ".react-flow__attribution"]) {
+    const style = getComputedStyle(one(root, part));
+    await expect(style.transitionProperty).toBe("bottom");
+    await expect(style.transitionDuration).toBe("0.2s");
+  }
+  if (!inVitest) return;
+  const { cdp } = await import("vitest/browser");
+  const reduced = (value: string) =>
+    (cdp() as { send: (method: string, params: object) => Promise<unknown> }).send(
+      "Emulation.setEmulatedMedia",
+      { features: [{ name: "prefers-reduced-motion", value }] },
+    );
+  await reduced("reduce");
+  try {
+    for (const part of [".react-flow__minimap", ".react-flow__attribution"])
+      await expect(getComputedStyle(one(root, part)).transitionDuration).toBe("0s");
+  } finally {
+    await reduced("no-preference");
+  }
+});
+
+/** Row 4 in Safari, which gives a pressed button no focus: the name is remembered from the press. */
+export const ClosingGoesBackToTheNameWithoutFocus: Story = chatStory("th", async (root) => {
+  await ready(root);
+  await atWindow(1280, 800, async () => {
+    await ask(root, "hello");
+    const name = nameButton(root, "th", "positioning");
+    name.addEventListener("mousedown", (event) => event.preventDefault());
+    (document.activeElement as HTMLElement).blur();
+    await userEvent.click(name);
+    await waitFor(() => expect(panel(root)?.contains(document.activeElement)).toBe(true));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(panel(root)).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(name));
+  });
+});

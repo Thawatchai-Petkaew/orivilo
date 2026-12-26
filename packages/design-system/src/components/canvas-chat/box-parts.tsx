@@ -4,6 +4,7 @@ import {
   Fragment,
   useLayoutEffect,
   useRef,
+  useState,
   type MouseEvent,
   type RefObject,
   type ReactNode,
@@ -129,6 +130,8 @@ export function UnfoldButton({
 }) {
   const m = useMessages();
   const shown = formatNumber(count, useLocale());
+  // A button that shows its words needs no tooltip that says them again (design section 13).
+  const [hint, setHint] = useState(false);
   const words = {
     plain: m.chat.unfold,
     streaming: m.chat.streamingAi,
@@ -136,7 +139,7 @@ export function UnfoldButton({
     failed: m.chat.noAnswer,
   }[state];
   return (
-    <Tooltip content={m.chat.unfold}>
+    <Tooltip content={m.chat.unfold} open={narrow && hint} onOpenChange={setHint}>
       <Button
         variant="secondary"
         size="sm"
