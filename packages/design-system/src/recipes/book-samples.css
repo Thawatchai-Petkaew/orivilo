@@ -11,6 +11,11 @@
   overflow: hidden;
   border-radius: calc(var(--u) * 22);
 }
+/* A line of ours in reading letters at 21: a Thai line of Sarabun asks more room than `.t21` has. */
+:where(.bk-page) .use-says {
+  font-size: calc(var(--u) * 21);
+  line-height: 1.7;
+}
 /* An edge line stands over what fills the thing. */
 :where(.bk-page) :is(.use-thing, .use-field).box {
   box-shadow: none;
@@ -372,7 +377,7 @@
   width: calc(var(--u) * 46);
   height: calc(var(--u) * 46);
 }
-:where(.bk-page) .use-icons-words > .t21 {
+:where(.bk-page) .use-icons-words > .use-says {
   margin-top: calc(var(--u) * 16);
 }
 :where(.bk-page) .use-icons-words > .t18 {
@@ -389,7 +394,7 @@
 :where(.bk-page) .use-brand.use-edge {
   box-shadow: inset calc(var(--u) * -1) 0 0 var(--bk-line);
 }
-:where(.bk-page) .use-one > .t21 {
+:where(.bk-page) .use-one > .use-says {
   margin-top: calc(var(--u) * 4);
 }
 :where(.bk-page) .use-swatches {
@@ -429,6 +434,9 @@
   @container room (width < 720px) {
     :where(.bk-page) .use-whole {
       display: block;
+    }
+    :where(.bk-page) .use-says {
+      font-size: 17px;
     }
     :where(.bk-page) .p-mainPicture,
     .p-mainPicture:where(.bk-page) {

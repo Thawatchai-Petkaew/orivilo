@@ -3214,7 +3214,8 @@ describe("book-samples.css (ORV-377)", () => {
       Number(new RegExp(`${selector} \\{[^}]*line-height: ([\\d.]+);`).exec(bare)?.[1]);
     expect(of("\\.use-sample")).toBeGreaterThanOrEqual(1.462);
     expect(of("\\.use-bubble \\.big")).toBeGreaterThanOrEqual(1.8);
-    expect(bare.match(/line-height:/g)).toHaveLength(2);
+    expect(of("\\.use-says")).toBeGreaterThanOrEqual(1.68);
+    expect(bare.match(/line-height:/g)).toHaveLength(3);
   });
 
   it("is imported once, after the rest of the book", () => {

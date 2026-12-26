@@ -211,7 +211,7 @@ function CustomerMessages({ c, value }: { c: PageContext; value: ValueOf<"custom
           <p className="t18 use-chat-says" data-book-sample-says="">
             <Ours text={samples.talk} />
           </p>
-          <p className={classes("t21 use-bubble asks f g-signature", boxed.asks && "box")}>
+          <p className={classes("use-says use-bubble asks f g-signature", boxed.asks && "box")}>
             <Ours text={asks} />
           </p>
           <div className="use-answer">
@@ -335,7 +335,7 @@ function SocialPosts({ c, value }: { c: PageContext; value: ValueOf<"socialPosts
       <c.Heading className="at hd t40" style={box(51, 98)}>
         {words.page.socialPosts}
       </c.Heading>
-      <p className="at t21 mute" style={box(51, 160, 1178)} data-book-sample-says="">
+      <p className="at use-says mute" style={box(51, 160, 1178)} data-book-sample-says="">
         <Ours text={words.samples.posts} />
       </p>
       <div className="use-posts" style={paintVars(value.paint)}>
@@ -385,7 +385,7 @@ function Icons({ c, value }: { c: PageContext; value: ValueOf<"icons"> }) {
         <c.Heading className="hd t40">
           <Ours text={page.icons} />
         </c.Heading>
-        <p className="t21 mute">
+        <p className="use-says mute">
           <Ours text={samples.icons} />
         </p>
         <p className="t18 mute">
@@ -414,7 +414,7 @@ function OnePage({ c, value }: { c: PageContext; value: ValueOf<"onePage"> }) {
       </div>
       <div className="at use-one" style={box(526, 98, 703)}>
         <c.Heading className="hd t40">{page.onePage}</c.Heading>
-        <p className="t21 mute">
+        <p className="use-says mute">
           <Ours text={samples.one} />
         </p>
         {value.colours.length === 0 ? null : (
