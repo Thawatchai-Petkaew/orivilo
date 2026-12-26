@@ -191,6 +191,9 @@ function ShareTitle({ set }: { set: BookText }) {
   );
 }
 
+/** Close under its picture, so the English line of 45 stands clear of the foot. */
+const CAPTION_TOP = 636;
+
 /** 45. The brand's picture, and the card people see when the site is shared. */
 function PictureShare({ c, value }: { c: PageContext; value: ValueOf<"picture"> }) {
   const use = inUseOf(c, value);
@@ -216,7 +219,7 @@ function PictureShare({ c, value }: { c: PageContext; value: ValueOf<"picture"> 
           />
         </div>
       </div>
-      <div className="at iu-cap" style={box(51, 646, site === null ? 900 : 500)}>
+      <div className="at iu-cap" style={box(51, CAPTION_TOP, site === null ? 900 : 500)}>
         <c.Heading className="b t18">
           {site === null ? null : (
             <>
@@ -264,7 +267,7 @@ function PictureShare({ c, value }: { c: PageContext; value: ValueOf<"picture"> 
               </p>
             </div>
           </div>
-          <div className="at iu-cap" style={box(590, 646, 639)}>
+          <div className="at iu-cap" style={box(590, CAPTION_TOP, 639)}>
             <p className="b t18">
               <Fig c={c} i={2} /> {words.use.share}
             </p>

@@ -204,6 +204,11 @@ export const NightEnglishDrawn = story(IN_USE_NIGHT, DRAWN, "en", "sheet", {
     const foot = held(page.querySelector(".foot .fe") ?? undefined).getBoundingClientRect();
     const unit = page.getBoundingClientRect().width / 1280;
     await expect(foot.top - (number.bottom - 26 * unit)).toBeGreaterThan(8 * unit);
+    // The longest caption of page 45 runs over the start of the foot's end part.
+    const share = held(root.querySelector('[data-book-page="picture"]') ?? undefined);
+    const note = held([...share.querySelectorAll(".iu-cap")].at(-1)).getBoundingClientRect();
+    const source = held(share.querySelector(".foot .fe") ?? undefined).getBoundingClientRect();
+    await expect(source.top - note.bottom).toBeGreaterThan(0);
   },
 });
 export const NightEnglishPhone = story(IN_USE_NIGHT, ALL, "en", "phone");
