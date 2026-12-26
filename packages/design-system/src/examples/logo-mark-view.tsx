@@ -10,7 +10,7 @@ import {
   useRef,
   useState,
 } from "react";
-import { Alert, Button, Panel, Skeleton, SkeletonGroup } from "../components/index";
+import { Alert, Badge, Button, Panel, Skeleton, SkeletonGroup } from "../components/index";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
 import { FIELD_NOTE, phraseParts } from "./business-text";
@@ -214,7 +214,10 @@ export function FrameRows({ frame }: { frame: LogoFrameReady }) {
     <dl className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-3 @[44rem]:grid-cols-2">
       {logoFrameRows(m, frame).map((row) => (
         <div key={row.id} className="flex min-w-0 flex-col gap-1" data-frame-row={row.id}>
-          <dt className={FIELD_NOTE}>{row.label}</dt>
+          <dt className={`${FIELD_NOTE} flex flex-wrap items-center gap-2`}>
+            {row.label}
+            {row.drafted ? <Badge size="sm">{m.business.logoMark.frame.draft}</Badge> : null}
+          </dt>
           <dd className="text-body-md">
             {row.own ? (
               <bdi className="block whitespace-pre-wrap">{row.text}</bdi>
@@ -371,12 +374,16 @@ function PickedPanel({
   );
 }
 
-/** Is the node's own first frame, the ready one, where colour is decided now but the round was one colour? */
+/**
+ * Is colour decided now where the round was one colour? A colour the frame of now still drafts is not
+ * decided (ORV-368 review R2).
+ */
 const colourDecidedSince = (frame: LogoMarkNode["frame"], shown: LogoFrameReady | null) =>
   shown !== null &&
   shown.madeWithout.includes("color") &&
   frame.status === "ready" &&
-  !frame.madeWithout.includes("color");
+  !frame.madeWithout.includes("color") &&
+  frame.drafts?.includes("color") !== true;
 
 export function LogoMarkView({
   node,

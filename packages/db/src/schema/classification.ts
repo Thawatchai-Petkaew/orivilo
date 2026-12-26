@@ -186,6 +186,20 @@ export const CLASSIFICATION = {
     createdBy: "personal", // user-ref
     createdAt: "internal", // record
   },
+  businessRunEvent: {
+    id: "internal", // row-key
+    workspaceId: "internal", // workspace-key
+    intakeId: "internal", // row-key
+    kind: "internal", // record
+    steps: "internal", // record
+    step: "internal", // record
+    by: "internal", // record
+    claimId: "internal", // row-key
+    outcome: "internal", // record
+    retryAt: "internal", // record
+    createdBy: "personal", // user-ref
+    createdAt: "internal", // record
+  },
   businessFoundationEntry: {
     id: "internal", // row-key
     workspaceId: "internal", // workspace-key
@@ -236,6 +250,39 @@ export const CLASSIFICATION = {
     workspaceId: "internal", // workspace-key
     projectId: "internal", // row-key
     draftId: "internal", // row-key
+    createdBy: "personal", // user-ref
+    createdAt: "internal", // record
+  },
+  moodPicture: {
+    id: "internal", // row-key
+    workspaceId: "internal", // workspace-key
+    projectId: "internal", // row-key
+    createdBy: "personal", // user-ref
+    createdAt: "internal", // record
+    shot: "internal", // record
+    alone: "internal", // record
+    frame: "personal", // free-text
+    job: "internal", // record
+    modelId: "internal", // record
+    adapterId: "internal", // record
+    adapterVersion: "internal", // record
+    promptVersion: "internal", // record
+    method: "internal", // record
+    modelSource: "internal", // record
+    labelKey: "internal", // record
+    storageKey: "secret", // credential
+    mediaType: "internal", // record
+    byteCount: "internal", // record
+    sha256: "internal", // record
+    estimateMicroUsd: "internal", // amount
+    costMicroUsd: "internal", // amount
+    currency: "internal", // amount
+  },
+  moodPick: {
+    id: "internal", // row-key
+    workspaceId: "internal", // workspace-key
+    projectId: "internal", // row-key
+    pictureId: "internal", // row-key
     createdBy: "personal", // user-ref
     createdAt: "internal", // record
   },

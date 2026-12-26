@@ -603,7 +603,13 @@ export function ColorView({
         ) : (
           <Panel className={FIELD_WIDE} data-field="signature">
             {heading("signature")}
-            {openLine === null ? empty : <p className={FIELD_NOTE}>{openLine}</p>}
+            {openLine !== null ? (
+              <p className={FIELD_NOTE}>{openLine}</p>
+            ) : node.carried === null ? (
+              // A brand with a colour of its own or with offers has no rules' signature, and that is
+              // no empty field (ORV-363).
+              empty
+            ) : null}
             {bothCrowded && node.own === null ? (
               // `crowded-path-1`: the next step is the control that gives an own colour, so it goes
               // once one is stored (designer's sign-off of PR 264, S2).

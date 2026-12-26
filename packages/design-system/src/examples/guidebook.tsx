@@ -561,34 +561,39 @@ function ColorValue({
   const { decisions, points } = value;
   const { signature, neutral, canvas } = decisions;
   const explain = { points, decisions };
+  // A brand with a colour of its own has no rules' signature (ORV-363): with nothing to say of one,
+  // the field and the line about a colour family are left out.
+  const signatureShown = signature !== null || item.notes.length > 0 || item.questions.length > 0;
   return (
     <>
       <dl className="flex min-w-0 flex-col gap-4" data-value>
-        <div className="flex min-w-0 flex-col gap-1" data-field="signature">
-          <dt className={FIELD_NOTE}>{foundationFieldLabel(m, "signature")}</dt>{" "}
-          {signature === null ? (
-            <>
-              {item.notes.map((note, i) => (
-                <dd key={note.key} className={i === 0 ? "text-body-sm" : "mt-1 text-body-sm"}>
-                  {noteLine(m, note)}
+        {!signatureShown ? null : (
+          <div className="flex min-w-0 flex-col gap-1" data-field="signature">
+            <dt className={FIELD_NOTE}>{foundationFieldLabel(m, "signature")}</dt>{" "}
+            {signature === null ? (
+              <>
+                {item.notes.map((note, i) => (
+                  <dd key={note.key} className={i === 0 ? "text-body-sm" : "mt-1 text-body-sm"}>
+                    {noteLine(m, note)}
+                  </dd>
+                ))}
+                {item.questions.length === 0 ? null : (
+                  <dd className="mt-2">
+                    <Ask questions={item.questions} />
+                  </dd>
+                )}
+              </>
+            ) : (
+              <>
+                <dd className="text-body-lg">{familyWord(m, signature.value)}</dd>
+                <dd className={FIELD_NOTE}>{colorReason(m, explain, signature.because)}</dd>
+                <dd className={`mt-1 ${FIELD_NOTE}`} data-rule>
+                  {decisionRule(m, signature.rule)}
                 </dd>
-              ))}
-              {item.questions.length === 0 ? null : (
-                <dd className="mt-2">
-                  <Ask questions={item.questions} />
-                </dd>
-              )}
-            </>
-          ) : (
-            <>
-              <dd className="text-body-lg">{familyWord(m, signature.value)}</dd>
-              <dd className={FIELD_NOTE}>{colorReason(m, explain, signature.because)}</dd>
-              <dd className={`mt-1 ${FIELD_NOTE}`} data-rule>
-                {decisionRule(m, signature.rule)}
-              </dd>
-            </>
-          )}
-        </div>
+              </>
+            )}
+          </div>
+        )}
         {neutral === null ? null : (
           <div className="flex min-w-0 flex-col gap-1" data-field="neutral">
             <dt className={FIELD_NOTE}>{foundationFieldLabel(m, "neutral")}</dt>
@@ -610,7 +615,13 @@ function ColorValue({
           </div>
         )}
       </dl>
-      <Labels lines={[hypothesis, m.business.color.familyOnly]} />
+      <Labels
+        lines={
+          signatureShown
+            ? [hypothesis, m.business.color.familyOnly]
+            : [neutral === null && canvas === null ? null : hypothesis]
+        }
+      />
     </>
   );
 }

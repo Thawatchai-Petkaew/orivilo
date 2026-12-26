@@ -6,19 +6,29 @@ import {
   businessReadingSchema,
   checkIntake,
   INTAKE_VERSION,
+  moodFactsOf,
+  moodFrameOf,
+  newestByNode,
+  type RunEvent,
   type StoredBrandDraft,
   type StoredChoice,
+  type StoredColorDraft,
   type StoredDraft,
   type StoredEntry,
   type StoredIntake,
   storedIntakeSchema,
+  type StoredVerbalDraft,
 } from "@orivilo/intent-engine";
 import { type AccessDeps, withWorkspace } from "./access.ts";
-import { readBrandDraft, readDraftModels } from "./brand-draft.ts";
+import { brandBasisOf, readBrandDraft, readDraftModels } from "./brand-draft.ts";
+import { colorBasisOf, readColorDraft, readPickedColorDraft } from "./color-draft.ts";
 import { readFoundation } from "./foundation.ts";
 import { logStep } from "./log.ts";
 import { readLogo, type StoredLogo } from "./logo.ts";
+import { readMood, type StoredMood } from "./mood.ts";
 import { readPositioning } from "./positioning.ts";
+import { insertStarted, readRun } from "./run.ts";
+import { readVerbalDraft, verbalBasisOf } from "./verbal-draft.ts";
 
 /**
  * Business projects (ORV-281), every call through the one door (ADR 0002). A project and its
@@ -27,7 +37,7 @@ import { readPositioning } from "./positioning.ts";
  * and replayed on every open, never made again. The stored form of an intake and of a reading is
  * parsed again on every read, so a row changed outside the app never shows as unchecked text: an
  * intake that does not parse fails as `invalid-stored`, a reading that does not parse is shown as no
- * reading. Nothing here reaches a log line but the one closed word of a reading or a brand draft that
+ * reading. Nothing here reaches a log line but the one closed word of a reading or a draft that
  * no longer parses (`stored-invalid`): the callers log closed words only.
  */
 
@@ -97,13 +107,31 @@ export interface OpenedProject {
    */
   positioning: { intakeId: string; choice: StoredChoice | null; draft: StoredDraft | null };
   /**
-   * The brand draft of the newest intake (ORV-362), with its row id, or null when there is none or
-   * the stored one no longer parses. A proposal, as the positioning draft is.
+   * The brand draft of the newest intake (ORV-362), with its row id: the one that rests on what is
+   * now, else the newest (ORV-368). Null when there is none or that one no longer parses. A
+   * proposal, as the positioning draft is.
    */
   brandDraft: StoredBrandDraft | null;
   /** A brand draft of the newest intake is stored and can no longer be read; `brandDraft` is null. */
   brandDraftUnreadable: boolean;
-  /** The model id of each brand draft a saved answer names, by draft id. */
+  /**
+   * The colour draft of the newest intake (ORV-363), with its row id: the one that rests on what is
+   * now, else the newest. Null when there is none or that one no longer parses.
+   */
+  colorDraft: StoredColorDraft | null;
+  /** A colour draft of the newest intake is stored and can no longer be read; `colorDraft` is null. */
+  colorDraftUnreadable: boolean;
+  /** The draft the saved colour was picked from, when it is not `colorDraft`; else null. */
+  pickedColorDraft: StoredColorDraft | null;
+  /**
+   * The draft of the brand words of the newest intake (ORV-376), with its row id: the one that
+   * rests on what is now, else the newest. Null when there is none or that one no longer parses.
+   * No screen shows it yet.
+   */
+  verbalDraft: StoredVerbalDraft | null;
+  /** A verbal draft of the newest intake is stored and can no longer be read; `verbalDraft` is null. */
+  verbalDraftUnreadable: boolean;
+  /** The model id of each brand, colour or verbal draft a saved answer names, by draft id. */
   draftModels: Record<string, string>;
   /**
    * The project's brand foundation entries (ORV-291), newest first, parsed again. Marks and states
@@ -115,6 +143,17 @@ export interface OpenedProject {
    * null for each when there is none. It holds no storage key and no URL.
    */
   logo: StoredLogo;
+  /**
+   * The project's mood pictures that can stand or be put back, and the pictures put back (ORV-370),
+   * each frame parsed again. It holds no storage key and no URL. No screen shows it yet.
+   */
+  mood: StoredMood;
+  /**
+   * The events that decide the run after the form of the newest intake (ORV-368), oldest first, how
+   * many it has in all, and the database's time when they were read: the `run` input of the engine's
+   * view.
+   */
+  run: { events: RunEvent[]; count: number; now: number };
 }
 
 export function businessService(deps: AccessDeps) {
@@ -122,11 +161,14 @@ export function businessService(deps: AccessDeps) {
     /**
      * Saves a project and its first intake in the workspace. `raw` goes through the engine's
      * `checkIntake` again, so this door holds the bounds whatever the caller did before it.
+     * `run: true`, which the form sends only when it showed the cost, writes the run's `started`
+     * event in the same transaction (ORV-368); without it the run never starts by itself.
      */
     async create(
       headers: Headers,
       workspaceId: string,
       raw: unknown,
+      options: { run?: boolean } = {},
     ): Promise<{ projectId: string }> {
       const checked = checkIntake(raw);
       if (!checked.ok) throw new BusinessError("invalid-input");
@@ -139,8 +181,9 @@ export function businessService(deps: AccessDeps) {
         await tx
           .insert(project)
           .values({ id: projectId, workspaceId, name: projectName, createdBy: userId });
+        const intakeId = randomUUID();
         await tx.insert(businessIntake).values({
-          id: randomUUID(),
+          id: intakeId,
           workspaceId,
           projectId,
           version: intake.version,
@@ -153,6 +196,7 @@ export function businessService(deps: AccessDeps) {
           website: intake.website,
           createdBy: userId,
         });
+        if (options.run === true) await insertStarted(tx, { workspaceId, intakeId, userId });
         return { projectId };
       });
     },
@@ -233,6 +277,9 @@ export function businessService(deps: AccessDeps) {
           .limit(1);
         if (!row) throw new BusinessError("not-found");
         const intake = storedIntakeOfRow(row);
+        // Read before what the steps store, so the count never holds the end of a step whose
+        // result the page does not (review S6).
+        const run = await readRun(tx, workspaceId, row.id);
         const [saved] = await tx
           .select()
           .from(businessReading)
@@ -282,9 +329,35 @@ export function businessService(deps: AccessDeps) {
           id: row.id,
           answers: intake,
         });
-        const brandDraft = await readBrandDraft(tx, workspaceId, { id: row.id, answers: intake });
         const foundation = await readFoundation(tx, workspaceId, found.id);
+        const brandDraft = await readBrandDraft(
+          tx,
+          workspaceId,
+          { id: row.id, answers: intake },
+          brandBasisOf(row.id, positioning, foundation),
+        );
+        const read = brandDraft === "unreadable" ? null : brandDraft;
+        const colour = await readColorDraft(
+          tx,
+          workspaceId,
+          { id: row.id, answers: intake },
+          colorBasisOf(row.id, positioning, foundation, read),
+        );
+        const colorDraft = colour === "unreadable" ? null : colour;
+        const newestIntake = { id: row.id, answers: intake };
+        const words = await readVerbalDraft(
+          tx,
+          workspaceId,
+          newestIntake,
+          verbalBasisOf(newestIntake, found.name, positioning, foundation, read),
+        );
         const logo = await readLogo(tx, workspaceId, found.id);
+        const mood = await readMood(
+          tx,
+          workspaceId,
+          found.id,
+          moodFrameOf(moodFactsOf(intake, newestByNode(foundation), read)),
+        );
         return {
           project: found,
           intakeId: row.id,
@@ -292,11 +365,24 @@ export function businessService(deps: AccessDeps) {
           savedAt: row.createdAt,
           reading,
           positioning,
-          brandDraft: brandDraft === "unreadable" ? null : brandDraft,
+          brandDraft: read,
           brandDraftUnreadable: brandDraft === "unreadable",
+          colorDraft,
+          colorDraftUnreadable: colour === "unreadable",
+          pickedColorDraft: await readPickedColorDraft(
+            tx,
+            workspaceId,
+            found.id,
+            foundation,
+            colorDraft,
+          ),
+          verbalDraft: words === "unreadable" ? null : words,
+          verbalDraftUnreadable: words === "unreadable",
           draftModels: await readDraftModels(tx, workspaceId, foundation),
           foundation,
           logo,
+          mood,
+          run,
         };
       });
     },

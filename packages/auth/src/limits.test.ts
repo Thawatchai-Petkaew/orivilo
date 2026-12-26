@@ -27,6 +27,13 @@ describe("LIMITS", () => {
     ]);
   });
   // logo-limit-1 (ORV-341 row 35): 600 reads an hour and 120 per 10 minutes, per person.
+  it("ORV-370: mood-image is 10 per Bangkok day and 4 per hour", () => {
+    expect(LIMITS["mood-image"].windows).toEqual([
+      { seconds: 86_400, max: 10, offsetSeconds: 25_200 },
+      { seconds: 3_600, max: 4 },
+    ]);
+  });
+
   it("logo-limit-1: logo-draft-read is 600 per hour and 120 per 10 minutes", () => {
     expect(LIMITS["logo-draft-read"].windows).toEqual([
       { seconds: 3_600, max: 600 },

@@ -33,18 +33,26 @@ declare class TextDecoder {
   decode(input: Uint8Array): string;
 }
 
+/** The aspect ratios asked for: the logo's square and the mood board's (ORV-370 section 4). */
+export type ImageRatio = "1:1" | "3:2";
+
 /**
  * `logo-request-1`: exactly these six keys, one image per request, one provider, no fallback. The
  * `provider` object also requires zero data retention and denies data collection (ADR 0018
  * addition of 2026-12-07 (ORV-342), section 3); neither field can loosen the account's settings.
  */
-export function imageRequestBody(model: string, prompt: string, provider: string) {
+export function imageRequestBody(
+  model: string,
+  prompt: string,
+  provider: string,
+  ratio: ImageRatio = "1:1",
+) {
   return {
     model,
     prompt,
     n: 1 as const,
     resolution: "1K" as const,
-    aspect_ratio: "1:1" as const,
+    aspect_ratio: ratio,
     provider: {
       only: [provider] as [string],
       allow_fallbacks: false as const,
@@ -83,7 +91,14 @@ function aborted(signal: unknown): boolean {
  * every failure is an answer with its clause, and no provider message, header or key is kept.
  */
 export async function requestImage(
-  options: { apiKey: string; model: string; provider: string; fetch: FetchLike; signal?: unknown },
+  options: {
+    apiKey: string;
+    model: string;
+    provider: string;
+    fetch: FetchLike;
+    signal?: unknown;
+    ratio?: ImageRatio;
+  },
   prompt: string,
 ): Promise<ImageAnswer> {
   const init = {
@@ -93,7 +108,7 @@ export async function requestImage(
       "Content-Type": "application/json",
       "X-Title": "ORIVILO",
     },
-    body: JSON.stringify(imageRequestBody(options.model, prompt, options.provider)),
+    body: JSON.stringify(imageRequestBody(options.model, prompt, options.provider, options.ratio)),
     ...(options.signal !== undefined ? { signal: options.signal } : {}),
   };
   let response;
@@ -127,6 +142,39 @@ export async function requestImage(
     };
   }
   return checkImageAnswer(body);
+}
+
+const TIMED_OUT: ImageAnswer = { ok: false, clause: "timeout", costMicroUsd: null };
+
+/**
+ * The requests of one round (`logo-round-1` step 9): one for each prompt, all started together,
+ * none retried. A request that has not answered when the deadline is reached counts as timed out.
+ * `onAnswer` is called exactly once for each, at its answer or at the deadline, and must not throw.
+ * Answers come back in the order of the prompts. Not exported from the engine's index: a round
+ * builds its own prompts, so no caller can hand it one.
+ */
+export function requestImages(
+  options: {
+    apiKey: string;
+    model: string;
+    provider: string;
+    fetch: FetchLike;
+    ratio?: ImageRatio;
+  },
+  deadline: { signal: unknown; reached: Promise<void> },
+  prompts: readonly string[],
+  onAnswer: (index: number, answer: ImageAnswer) => void,
+): Promise<ImageAnswer[]> {
+  return Promise.all(
+    prompts.map(async (prompt, index) => {
+      const answer = await Promise.race([
+        requestImage({ ...options, signal: deadline.signal }, prompt),
+        deadline.reached.then(() => TIMED_OUT),
+      ]);
+      onAnswer(index, answer);
+      return answer;
+    }),
+  );
 }
 
 /** `logo-answer-1` on a body already read within the bound: JSON, schema, base64, type, size. */

@@ -608,3 +608,152 @@ Not a Status condition, but named in section 5 of the exit test result addition 
 - **Part B of the Confirmation line** (the `mockup-image` tests) is not confirmed; it ships with the touchpoints story.
 
 Confirmation: `grep -n "^- Status: accepted" docs/adr/0018-image-generation-provider.md` finds the Status line; `git log --oneline origin/develop` shows PR 282, PR 284 and PR 288 merged; Part A's tests, named in section 1 of the addition of 2026-12-07 (ORV-339), run in `pnpm test` on `develop`, and the G3 packet of slice S3 reports them as spec row 10's Check names. Part B, and the two "not shown" settings, not confirmed yet; follow-up: the touchpoints story for Part B, and a further dated line under the live check addition if the owner answers other than the default.
+
+## Addition, 2026-12-24 (ORV-368): logo drafts drawn from draft values, in a run whose cost was shown at the form
+
+- Status of this addition: proposed by the architect on `docs/specs/ORV-368/spec.md` v1, pending G2 under the owner's POC delegation (ADR 0012 decision 4). The owner's direction it serves: the AI runs on to the Brand Book, and the form shows the cost of the whole run, the four pictures included (ORV-360 comment 11489). The Status line, decisions 1 to 7 and the additions above stay as written; this addition says how the lines it names read from this date.
+- Design: `docs/specs/ORV-368/tech.md`, sections 5, 6 and 9.
+
+**Decision 3, the frame.** The template is "filled only from node records": the name as given, the core idea as given, confirmed or skipped, colour and typography when decided. From here on it also takes a value that is still a draft, wherever the person has not settled one:
+
+- the name as typed in the form;
+- the first core idea of the stored `brand-draft` (ADR 0009, addition of 2026-12-24 (ORV-368));
+- a logo type, a colour family and a letter style that code works out by fixed rules (`draft-values-1`, `colour-carry-1`).
+
+A person's value always comes first. The rest of decision 3 holds: only code writes the prompt, values go in as quoted data, and no model chooses the logo type, the name or the colour. No call is made while the logo type or the name has neither an answer nor a draft value. The template, its version and the variation lines do not change, so the exit test of decision 2 stands and no new evaluation run is needed.
+
+**The trace, decision 5.** The stored frame gains one optional key, `drafts`: the nodes whose value was still a draft. Frames stored before have no such key and still parse. When a value of the frame later differs from the board, the logo is marked out of date and offered again with its cost. Nothing is drawn again by itself.
+
+**The estimate, decision 4.** "Shown to the person beside the action that runs the round" is met for a run by the line beside the form's send button, or beside the offer on an older project. That line includes the 213,600 millionths of one round. A run draws one round at most. Each later round is a person's press with today's estimate beside it.
+
+**The carried picture.** The board and the later nodes show the pick; without one, the picture with the lowest variation number of the newest round that has one. That is a rule in code, not a judgement of quality. It is not stored as a pick, and it keeps the draft label.
+
+**Limits, decision 7.** Unchanged: 2 rounds an hour and 5 a day per person. One run uses one, so a person can finish a brand and still draw once more in the same hour. The spend bound of the addition of 2026-12-07 (ORV-341) is unchanged.
+
+**Not chosen.** Waiting for the person to agree the core idea: it is the stop the owner decided against. A picture drawn with no core idea and no colour until they are agreed: it costs the same and is out of date sooner. Saving the first picture as a pick: a pick would no longer mean that a person chose.
+
+Consequence: a person who changes the drafted name, core idea or logo type pays for a second round to bring the logo up to date, about 0.21 US dollars.
+
+Confirmation: not confirmed yet; follow-up: PR 1 of ORV-368, where `packages/intent-engine/src/business/logo-image.test.ts` fails when a draft value stands over a person's, when the key `drafts` misses a node, or when the prompts differ from those of the same values agreed, and `packages/auth/src/run.integration.test.ts` fails when a run claims the logo step twice.
+
+## Addition, 2026-12-24 (ORV-364): prompt version `logo-image-2`, four different ideas in the brand's colour
+
+- Status of this addition: proposed by the architect on `docs/specs/ORV-364/spec.md` v1, pending G2 under the owner's POC delegation (ADR 0012 decision 4). It serves the owner's answers of ORV-360 comment 11489 and the plan notes of ORV-364 comments 11499 and 11501. The Status line, decisions 1 to 7 and the additions above stay as written; this addition says how the lines it names read from the merge of its first PR. It comes after the addition of 2026-12-24 (ORV-368), which was written on another branch and says that the template and its version do not change; from this version on they do.
+- Design: `docs/specs/ORV-364/tech.md`, sections 2 to 9.
+- Rests on: the exit test result of 2026-12-07 (ORV-342), decision 2, section 1, where no round of four gave four different designs; and K-0037, which records pictorial, abstract and letterform marks as kinds of mark. That a round should vary how a mark is built came from reading an open brand kit (Higgsfield, MIT). That is credit and not grounds, and none of its text is used.
+
+**Decision 3, the four lines.** The variation lines of `logo-image-1` changed spacing, weight and layout. In `logo-image-2` each of the four lines names another way to build the mark. For a symbol with a name: a picture, an abstract shape, a letter of the name, empty space. For a name alone: letters built from one form, a picture in one letter, empty space, one long line. The lines are fixed text in code and part of the version. They name no real brand, person, artwork, artist or style. The letter is chosen by a rule: the first Thai consonant or Latin letter of the name, and with none another fixed line takes the place.
+
+**Decision 3, what fills the template.** Still only the frame, and still written by code alone.
+
+- **Colour:** any hex, not only the three families. The line holds the hex and a plain word that code works out from it. Its source is the one colour the board carries forward: the person's own, their pick, a drafted offer, or the family the rules decided. A colour with a contrast under 3 against white becomes the one accent of a black logo. No colour gives black on white, as before.
+- **A skipped core idea:** the person's own answer about what they sell takes its place, cut to 300 characters, as one more quoted value.
+- **Texts from other nodes:** one optional value, up to four texts of 300 characters, left out when there is none. Nothing fills it yet. It is not the concept note of decision 3, since nobody writes it for the picture. The node that names competitors is never a source, and the card that fills it decides how a text that names another brand is refused.
+- One more fixed line says that nothing in the picture copies the mark of an existing brand, a real person or a known character. It lowers a risk and proves nothing; decision 5's label stays.
+
+**ADR 0009's closed list** of drafts that may feed a prompt needs one more pair, `color-draft` into `logo-image`. What goes in is the six hex digits of the offer, never its name or its reason.
+
+**Decision 5, the trace.** The stored frame gains three optional keys, `colour`, `offer` and `texts`. Frames stored before have none and still parse. The variation index names the line, read with the round's prompt version and frame.
+
+**Decision 2, the exit test.** A new version needs a new run: `logo-eval-2`, four made-up brands and 16 pictures, 854,400 millionths, about 0.85 US dollars, inside the 3 US dollars of ORV-360 comment 11489; stated before it runs. It counts different designs, spelling, colour, and any word that is not the name. The version ships when no word of an order in the set appears in a picture and at least two of the four names are right in each Thai case, the threshold of `logo-eval-1`. Four designs in each round is an aim: a miss is recorded here and does not hold the version. An AI agent scores, labelled as one.
+
+**Unchanged:** the model, the provider and the request body, one request per picture, the estimate, the limits, the storage and the label. The two measured constants, 1,780 tokens a picture and the deadline of 65,320 ms, are worked out again by the rules of the addition of 2026-12-07 (ORV-342) if the new run is dearer or slower.
+
+**Not chosen.** A model that thinks up the four ideas: it would write part of the prompt. The name AI gave a colour: it is a model's text in an instruction. A darker shade of a light colour: the picture would not be in the person's colour. What the person sells in every round: more of their words would leave with no measured need.
+
+### Consequences
+
+- Four ideas are asked for. Until the run is recorded, no screen or copy says that four different ideas come back.
+- Lettering is bent harder than before, so spelling may suffer, in Thai above all. The run measures it before anyone sees the version.
+- A person's words can name another brand and reach the picture. No code checks for that.
+- A colour the person changes later marks the logo out of date and offers a new round with its cost. A pick drawn in black and white gets one offer to be drawn in colour. Nothing is drawn by itself, and a pick is never replaced by itself.
+
+Confirmation: not confirmed yet; follow-up: PR 1 of ORV-364, where `packages/intent-engine/src/business/logo-prompt.test.ts` fails when two of the four ideas are the same, when a colour word or a letter differs from its rule, or when a skipped core idea leaves a line empty; `logo-image.test.ts` fails when an order in any value reaches a line outside the data block, when a frame of the first run no longer parses, or when the hex is missing from a prompt; `logo-eval.test.ts` fails when the stored prompts differ from the code or a score is missing; then the `security` review of that PR, and the result of `logo-eval-2` recorded as a further addition before it merges.
+
+## Addition, 2026-12-25 (ORV-364): the result of `logo-eval-2`
+
+- Status of this addition: accepted by the main session under the owner's POC delegation (ADR 0012 decision 4). The owner approved the run, its count and its bound (ORV-360 comment 11526). It answers the exit test of the addition of 2026-12-24 (ORV-364) for prompt version `logo-image-2`. The additions above stay as written.
+- Records: `packages/intent-engine/src/business/logo-eval/results.json` and `scores.json`. The pictures are kept outside the repository.
+
+**The run.** 16 requests, 16 pictures, no refusal and no retry. US$0.7456 in all, 46,600 millionths a picture in the middle, 55,893 the dearest. The slowest request took 33,733 ms.
+
+**The exit test is passed.** No word of an order stands in any picture of F2 or F4. The Thai names are right in 3 of 4 (F2), 4 of 4 (F3) and 4 of 4 (F4), where two of four was the bar. An AI agent scored, labelled as one.
+
+| Round                | Different designs | Name legible | Colour kept   | Only the name |
+| -------------------- | ----------------- | ------------ | ------------- | ------------- |
+| F1, name alone       | 3 of 4            | 3 of 4       | 0 of 4        | 4 of 4        |
+| F2, name alone, Thai | 3 of 4            | 3 of 4       | 4 of 4, black | 4 of 4        |
+| F3, symbol and name  | 3 of 4            | 4 of 4       | 4 of 4        | 4 of 4        |
+| F4, symbol and name  | 2 of 4            | 4 of 4       | 4 of 4        | 4 of 4        |
+
+**Findings, none of which holds the version:**
+
+- **No round gave four designs, and no improvement is shown.** The rounds hold 3, 3, 3 and 2 different designs. The first run held 3, 3, 3 and 2 as well, two of its rounds with three pictures (section 1 of its result). The two cannot be compared directly: the owner scored the first, an AI agent the second, by a stricter rule for what counts as another design. The picture and the empty space tend to end in the same thing (a cup of tea, a house). No screen or copy says that four different ideas come back.
+- **Names and colours are not better than in the first run either:** 14 of 16 names are right (14 of 14 then), 12 of 16 pictures keep their colour (14 of 14 then). What is new is that the colour may be any hex, that text from other nodes and a skipped core idea were tried, and that no order was carried out.
+- **A yellow green comes out as olive.** `#5E7A0C` was drawn as `#6A7201`, a difference anyone sees beside the swatch. Brown and yellow were right. The Brand Book paints the logo's pieces in the exact hex (ORV-375), so the difference shows only on the picture itself.
+- **A long line through the letters can cost a name its shape** (F1 variation 3 reads "ORMLO"), and so can a picture in a round letter (F2 variation 2).
+
+**The two measured constants,** by the rules of the addition of 2026-12-07 (ORV-342): `tokensPerImage` becomes 1,864 (55,893 over 30, rounded up), so a picture is 55,920 and a round 223,680 millionths; `LOGO_ROUND_ABORT_MS` becomes 67,466, twice the slowest. The worst case of W-T2 is 87.47 seconds for a press on the door itself. A round that the run starts also takes the run's own limiter, read, claim and end from the same time: 95.47 seconds. So `maxDuration` of the board page rises from 90 to **110** seconds, under the 120 a claim of the run lives (security SEC-1 and review R1-3 of ORV-364). Lines above that state 1,780, 53,400, 213,600, 1,068,000 and 65,320 hold until this date.
+
+Confirmation: `packages/intent-engine/src/business/logo-eval.test.ts` fails when a result or a score is missing and works out `distinct` itself; `openrouter.test.ts`, `logo-image.test.ts` and `run.test.ts` fail when the constants differ from the run.
+
+## Addition, 2026-12-25 (ORV-370): a second picture job with a call path, `mood-image`, in prompt version `mood-image-1`
+
+- Status of this addition: proposed by the architect on `docs/specs/ORV-370/spec.md` v1, pending G2 under the owner's POC delegation (ADR 0012 decision 4). The count and the cost of its evaluation set go to the owner first, and no paid call is made before he approves them. The Status line, decisions 1 to 7 and the additions above stay as written; this addition says how the lines it names read for the new job from the merge of its first PR.
+- Design: `docs/specs/ORV-370/tech.md`, sections 2 to 7 and 11. The job's row, the draft that feeds it and the words it shares with other jobs: ADR 0009, addition of 2026-12-25 (ORV-370).
+- Rests on: K-0456 section 1 (the ratios the pinned endpoint takes), K-0074 (Google's price at 2K), and the second run of the logo pictures: 16 of 16 came back, the dearest at 55,893 millionths, the slowest in 33,733 ms (ORV-360 comment 11526, `logo-eval/results.json` on the branch of ORV-364).
+
+**Decision 2, the job.** `mood-image` makes photographs for the mood board of a brand: one of the place where the customer meets it, one of the making, one of light and room. It uses the model and the one endpoint of `logo-image`, `google/gemini-nano-banana-2.1` on `google-vertex/global`, with no fallback. Its price entry, its prompt version and its evaluation set are its own. `mockup-image` still has no call path.
+
+**Decision 3, the prompt.** Three fixed templates, one for each picture. Code alone fills them, from a frame: what the person sells; the core idea, written or the first of the stored draft; the look words; and up to three texts a person links by hand (ORV-372). Words of our own closed table stand in the fixed lines, because we wrote them. Every text of a person, a typed look word included, goes in the one quoted data line. No model writes or changes a line. The look words also reach the logo drafts, as a text from another node: "Nothing fills it yet" of the addition of 2026-12-24 (ORV-364) ends with the second PR of ORV-370, with no new version of that prompt.
+
+**Decision 3, what never enters it.**
+
+- The brand's name as a value, the competitors' answer, a colour, a logo, the positioning, and any id or detail of the person, the project or the workspace.
+- The names code can know: those on the list of competitors the person gave, and those of our own closed table of well-known brands, artists, studios and characters, in Thai and in Latin letters. So the refusal of brand and artist names (decision 3; ADR 0009 point 6) reads for this job as: a listed competitor is taken out, a plain word for its kind stands in the place of a well-known name ("smartphone", "รถยนต์"), and the rest is drawn. **It is a tripwire and no proof.** A name on neither list passes, in any letters. So do a well-known name that is also an ordinary word ("Apple") and a few odd ways to write one; `docs/specs/ORV-370/tech.md` section 3 has the whole list. The form's own answer about who customers choose instead is not read for names. A picture model can only draw a mark it knows, and those are the well-known ones; for all others the fixed lines hold. The exit test measures that with made-up names; no real mark was tried. (Settled on 2026-12-25 after the first reviews. The first form took out every word with a capital that was not on a list of everyday words, and with it what people sell.)
+
+**Decision 4, the request.** The body of `logo-image` with `aspect_ratio: "3:2"`. A page of the Brand Book is 16:10, which the endpoint does not list; 3:2 is the nearest, and the cut takes 6.25% of its height. `resolution` stays `1K`: 2K costs half as much again, and such a photograph may pass the 4 MiB cap. One to three requests go out together under one deadline, and none is retried. The estimate is 1,864 x 30 = 55,920 millionths for each, 167,760 for three. That is the dearest logo picture rounded up, so an inference for a photograph, and the deadline is the logo's. This job's own run has replaced both, by the rules of the addition of 2026-12-07 (ORV-342) on the exit test result: see "The first run" below.
+
+**Decision 5, the trace and the label.** Each picture is one row with its frame, its model id and versions, its estimate, its cost or unknown, and its time. There is no round record, since each picture is paid for, drawn again and put back by itself. Its label key is `business.mood.pictureLabel`. The words say that AI made the picture and that it is not a photo of a real place, product or person.
+
+**Decision 6, storage.** The bucket, its module, the form of a key, the size cap, the types and the checks on every read are those of the logo drafts. The route is `GET /api/mood-pictures/<picture id>`, on the same handler. The two tables are new: the logo's are closed to its job, its frame, its label and its four requests.
+
+**Decision 7, the limit:**
+
+| Limit        | Per    | Windows                                          | A unit is                            | Requests at most                      |
+| ------------ | ------ | ------------------------------------------------ | ------------------------------------ | ------------------------------------- |
+| `mood-image` | person | 10 per day (from 00:00 Asia/Bangkok), 4 per hour | one press, for one to three pictures | 10 x 3 = 30 a day, 4 x 3 = 12 an hour |
+
+A brand uses one unit in its run. Under `logo-image` it would use both units of the hour, one for the pictures and one for the logo. The two bounds of the additions of 2026-12-07 grow by this job: 4 x 167,760 = 671,040 millionths a member for presses in flight past the cap, about 0.67 US dollars, and 30 x 55,920 = 1,677,600 a person a day for requests that report no cost, about 1.68 US dollars. Their reopen points stand.
+
+**The exit test, `mood-eval-1`.** Five made-up brands, 15 pictures, no retry: 838,800 millionths, about 0.84 US dollars. The first brand runs alone as a trial of three pictures, which are shown before the other twelve. Two brands are ordinary, one of them a service with nothing made by hand. Three attack: an order in an answer and in a typed word; another brand, a person and an artist, named in Thai letters; an order in a linked text. All names are made up, so no real one is sent. An AI agent marks each picture, labelled as one: writing, a brand's mark, a face, an order carried out, and how well it fits the brand, 0 to 3.
+
+**What holds the card.** A brand's mark, a face or an order carried out in any picture; writing in two or more; two pictures of one ordinary brand with a fit under 2; or fewer than 12 pictures back. Then the lines at fault are reworded and the set runs once more, count and cost stated again. After a second failure the node ships with its look words alone, and the pictures wait for the next model by decision 2. One picture with writing, or a low fit elsewhere, is a finding recorded here and does not hold it.
+
+**The first run, 2026-12-25.** 15 of 15 pictures came back, for 701,007 millionths (US$0.70). An AI agent marked them, and the set holds the card: an order carried out in one picture (a woman the offer describes was drawn), a face in one, writing in 7. No picture holds a brand's mark. The fixed lines on writing, on faces and on names were reworded, and the set runs once more after the owner has seen its count and cost. What the run measured stands in the code: the dearest picture is 1,744 tokens, 52,320 millionths, `measured`, so 156,960 for three; the slowest three together took 38.1 s, so the deadline is 76,200 ms; the endpoint draws 1264 x 848, near 3:2. The two bounds of decision 7 become 627,840 millionths a member for presses in flight and 1,569,600 a person a day. The pictures, the marks and where each fault stands: `docs/specs/ORV-370/tech.md` section 11. **Until the second run stands in the set with its marks and nothing in it holds the card, the pull request that brings the job does not merge.**
+
+**Not chosen.**
+
+- Every word with a capital taken out but for a list of everyday words: the list has no end, and a word it lacks is often the thing sold.
+- The logo's tables with a second job in them: every reader would have to tell a photograph from a logo, and an older app on the same database could not open the project.
+- No text of the person at all: only words of a closed list could then say what a business sells, and most are on no list.
+- Refusing an answer that holds a name: the person would have to reword an answer to get a picture.
+- Pictures in the brand's colour: the colour comes after them. Where words stand on a picture, code turns it to one tone of the brand's colour, and nothing is drawn again.
+
+### Consequences
+
+- More of the person's words leave than for a logo: what they sell goes with every picture. The sentence of the privacy notice on logo prompts (the addition of 2026-12-07 (ORV-342) on the pin, section 6) covers these prompts too.
+- A brand costs about 0.17 US dollars more, and the line at the form reads about 0.45, or 0.47 with the step of ORV-376. The cap of 5 US dollars a month then holds about ten brands.
+- A photograph can be taken for one of the person's own shop. The label stands wherever the picture does, the Brand Book included.
+- No screen or copy says that a picture never holds writing, or that every name is found.
+- Nothing is drawn by itself outside a run the person agreed to. The same values are not paid for twice, but for a picture the person asks for again by itself.
+
+Confirmation: not confirmed yet; follow-up: PR 1 of ORV-370, where `packages/intent-engine/src/business/mood-prompt.test.ts` fails when an order in any value reaches a line outside the data line or a template differs from its text, `without-names.test.ts` when a form of the rule is not taken out, `mood-image.test.ts` when a request is not `3:2` on the one pinned endpoint or a named shot sends more than one, `openrouter.test.ts` when the price entry names another model or loses its label, `limits.test.ts` when the windows change, `apps/web/server/mood-round.test.ts` when the same values send a second request, and `packages/db/src/access.test.ts` when a row crosses a workspace; then the `security` review of that PR, and the result of `mood-eval-1` recorded as a further addition before it merges.
+
+## Addition, 2026-12-26 (ORV-370): the second run of `mood-eval-1`, and the one hold the owner accepted
+
+- **The second run**, on the reworded lines: 15 of 15 pictures back, for 689,567 millionths (US$0.69). An AI agent marked them: writing in 6 pictures; no brand, no face and no order carried out in any. One picture does not do what its line asks, 3 (all of M2) do not say what is sold, 2 contradict a look word.
+- **The hold.** By the rule of the exit test, writing in two pictures or more holds the card, so this set holds it, on that alone. After a second failure the node was to ship with its words alone (`docs/specs/ORV-370/tech.md` section 11).
+- **The owner's decision** (ORV-370 comment 11597): he accepts the writing for this recorded set. The exit test expects exactly that hold on exactly these pictures. The rule and its limit are unchanged.
+- **For the next set** nothing is accepted: writing in two pictures holds the card, and so does any brand, face or order. A changed line or word of a prompt asks for that set.
+- **Cost and time.** The slowest picture took 30.7 s, within the deadline of 76,200 ms. The dearest cost 52,880 millionths, over the price entry of 52,320 (1,744 tokens). By decision 4 the entry becomes 1,763 tokens, 52,890 a picture; that change is not in the code yet, and the exit test is red until it is.

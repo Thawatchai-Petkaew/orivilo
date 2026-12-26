@@ -11,6 +11,9 @@ import { createTestDatabase, HAS_TEST_DATABASE, type TestDatabase } from "@orivi
 import {
   type BrandDraft,
   draftBrand,
+  draftColors,
+  draftPositioning,
+  draftVerbal,
   PERSONALITY_AXES,
   STAND_IN_LINEUP,
 } from "@orivilo/intent-engine";
@@ -18,9 +21,11 @@ import { testUtils } from "better-auth/plugins";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { brandDraftService } from "./brand-draft.ts";
 import { BusinessError, businessService } from "./business.ts";
+import { colorDraftService } from "./color-draft.ts";
 import { createAuth } from "./config.ts";
 import { foundationService, readFoundation } from "./foundation.ts";
 import { positioningService } from "./positioning.ts";
+import { verbalDraftService } from "./verbal-draft.ts";
 
 // ORV-291 tech notes sections 7 and 8, T12 to T14 (spec rows 2, 4, 5, 7 and 12), at the service,
 // against a throwaway database as orivilo_app.
@@ -878,7 +883,7 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
     });
   });
 
-  // ORV-321 tech notes sections 3.2 and 10.1, row 19: the owner's own colour, one per project.
+  // ORV-321 tech notes sections 3.2 and 10.1, row 19: the owner's own colour.
   describe("own colour saved in the workspace", () => {
     const own = (projectId: string, hex: unknown = "#7A22C7") => ({
       projectId,
@@ -887,7 +892,7 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
       payload: { hex },
     });
 
-    it("an own colour is one per project and stays in its workspace", async () => {
+    it("an own colour can be saved again and stays in its workspace", async () => {
       const a = await create("fe-own@example.com", "Fown");
       const b = await signIn("fe-own-colour-b@example.com", "Fownb");
       const code = async (run: Promise<unknown>) => {
@@ -897,12 +902,6 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
         );
         return (error as { cause?: { code?: string } } | null)?.cause?.code;
       };
-
-      // No decision is made while no personality is given: the colour waits.
-      expect(
-        (await refusal(foundation.enter(a.headers, a.workspaceId, own(a.projectId)))).reason,
-      ).toBe("out-of-order");
-      expect(await rowsOf(a.projectId)).toEqual([]);
 
       await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
       // Row 19's direct insert of a colour with no hash: the table refuses it (the hex check).
@@ -937,27 +936,11 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
         createdBy: a.user.id,
       });
 
-      // A second colour is out of order and the first stays; the table says the same by its unique index.
-      const second = await refusal(
-        foundation.enter(a.headers, a.workspaceId, own(a.projectId, "#112233")),
-      );
-      expect(second.reason).toBe("out-of-order");
-      expect(
-        await code(
-          t.admin.insert(businessFoundationEntry).values({
-            id: "fe-own-direct-2",
-            workspaceId: a.workspaceId,
-            projectId: a.projectId,
-            node: "color",
-            kind: "own",
-            payload: { hex: "#112233" },
-            createdBy: a.user.id,
-          }),
-        ),
-      ).toBe("23505");
+      // ORV-363: a second colour is one more row, and the read returns the newest.
+      await foundation.enter(a.headers, a.workspaceId, own(a.projectId, "#112233"));
       expect(
         (await rowsOf(a.projectId)).filter((r) => r.node === "color").map((r) => r.payload),
-      ).toEqual([{ hex: "#7A22C7" }]);
+      ).toEqual(expect.arrayContaining([{ hex: "#7A22C7" }, { hex: "#112233" }]));
 
       // It opens through the stored schema, beside the personality.
       const opened = await business.open(a.headers, a.workspaceId, a.projectId);
@@ -975,7 +958,17 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
       expect(unknown.message).toBe(other.message);
       expect(
         (await rowsOf(a.projectId)).filter((r) => r.node === "color").map((r) => r.payload),
-      ).toEqual([{ hex: "#7A22C7" }]);
+      ).toHaveLength(2);
+      const read = await business.open(a.headers, a.workspaceId, a.projectId);
+      expect(read.foundation.filter((e) => e.node === "color").map((e) => e.payload)).toEqual([
+        { hex: "#112233" },
+      ]);
+    });
+
+    it("takes an own colour before any other answer (ORV-363)", async () => {
+      const a = await create("fe-own-first@example.com", "Fownf", "none");
+      await foundation.enter(a.headers, a.workspaceId, own(a.projectId));
+      expect((await rowsOf(a.projectId)).map((r) => r.payload)).toEqual([{ hex: "#7A22C7" }]);
     });
 
     it("refuses what the check refuses, writes nothing, and holds the colour out of the error", async () => {
@@ -990,6 +983,254 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
         expect(JSON.stringify(error)).not.toContain("7A22C7");
       }
       expect((await rowsOf(a.projectId)).filter((r) => r.node === "color")).toEqual([]);
+    });
+  });
+
+  // ORV-363 tech notes section 6 (rows 2 and 4): a pick is copied from storage by the server.
+  describe("a picked colour", () => {
+    const answers = { idea: "Roasted coffee for office workers" };
+    const offers = [
+      ["#2F6B4F", "Tea green"],
+      ["#2E3A87", "Night blue"],
+    ] as const;
+    const recordFor = (intakeId: string, coreIdea: string | null = null) =>
+      draftColors(
+        {
+          intake: answers,
+          intakeId,
+          sources: {
+            personality: null,
+            positioning: { status: "agreed", statement: STATEMENT },
+            coreIdea: coreIdea === null ? null : { status: "agreed", statement: coreIdea },
+          },
+        },
+        {
+          complete: async () =>
+            JSON.stringify({
+              offers: offers.map(([hex, name]) => ({
+                hex,
+                name,
+                reason: "From the coffee.",
+                quote: { answer: "idea", text: "coffee" },
+              })),
+            }),
+          model: "anthropic/claude-sonnet-5.5",
+        },
+      );
+    const deps = () => ({
+      db: t.app,
+      getSession: (headers: Headers) => auth.api.getSession({ headers }),
+    });
+    const intakeOf = async (projectId: string) => {
+      const [row] = await t.admin
+        .select({ id: businessIntake.id })
+        .from(businessIntake)
+        .where(eq(businessIntake.projectId, projectId));
+      return row?.id ?? "";
+    };
+    const drafted = async (email: string, coreIdea: string | null = null) => {
+      const a = await create(email, "Pick");
+      const intakeId = await intakeOf(a.projectId);
+      const { draftId } = await colorDraftService(deps()).save(
+        a.headers,
+        a.workspaceId,
+        await recordFor(intakeId, coreIdea),
+      );
+      return { ...a, intakeId, draftId };
+    };
+    const pick = (projectId: string, payload: Record<string, unknown>) => ({
+      projectId,
+      node: "color",
+      kind: "own",
+      payload,
+    });
+    const colours = async (projectId: string) =>
+      (await rowsOf(projectId)).filter((r) => r.node === "color").map((r) => r.payload);
+    const ON = { positioning: STATEMENT, personality: null, coreIdea: null };
+    const picked = (draftId: string, option: 1 | 2) => ({
+      hex: offers[option === 1 ? 0 : 1][0],
+      name: offers[option === 1 ? 0 : 1][1],
+      draft: { id: draftId, option, as: "picked" },
+      on: ON,
+    });
+
+    it("copies the hex and the name from the stored draft, with what it rested on", async () => {
+      const a = await drafted("fe-colour-pick@example.com");
+      await foundation.enter(
+        a.headers,
+        a.workspaceId,
+        pick(a.projectId, { hex: "#2e3a87", draft: { id: a.draftId, option: 2 } }),
+      );
+      expect(await colours(a.projectId)).toEqual([picked(a.draftId, 2)]);
+      const opened = await business.open(a.headers, a.workspaceId, a.projectId);
+      expect(opened.foundation[0]?.payload).toEqual(picked(a.draftId, 2));
+      expect(opened.draftModels).toEqual({ [a.draftId]: "anthropic/claude-sonnet-5.5" });
+      // The draft at hand is the one picked from: nothing is read twice.
+      expect(opened.pickedColorDraft).toBeNull();
+    });
+
+    it("stores a typed hex that equals an offer at hand as picked", async () => {
+      const a = await drafted("fe-colour-pick-typed@example.com");
+      await foundation.enter(a.headers, a.workspaceId, pick(a.projectId, { hex: "#2F6B4F" }));
+      expect(await colours(a.projectId)).toEqual([picked(a.draftId, 1)]);
+    });
+
+    it("records the core idea now on a pick", async () => {
+      const a = await drafted("fe-colour-pick-idea@example.com", "Mornings made plain");
+      // A core idea is allowed once the personality is answered or skipped.
+      await foundation.enter(a.headers, a.workspaceId, skip(a.projectId));
+      await foundation.enter(a.headers, a.workspaceId, {
+        projectId: a.projectId,
+        node: "core-idea",
+        kind: "written",
+        payload: { statement: "Mornings made plain" },
+      });
+      await foundation.enter(a.headers, a.workspaceId, pick(a.projectId, { hex: "#2F6B4F" }));
+      expect(await colours(a.projectId)).toMatchObject([
+        { on: { coreIdea: "Mornings made plain" } },
+      ]);
+    });
+
+    it("picks from a named draft that is not the one at hand, and opens with its reason", async () => {
+      const a = await drafted("fe-colour-pick-older@example.com");
+      await foundation.enter(
+        a.headers,
+        a.workspaceId,
+        pick(a.projectId, { hex: "#2E3A87", draft: { id: a.draftId, option: 2 } }),
+      );
+      // A newer draft of another basis, and no draft rests on what is now once the idea moves.
+      const { draftId: newer } = await colorDraftService(deps()).save(
+        a.headers,
+        a.workspaceId,
+        await recordFor(a.intakeId, "Mornings made plain"),
+      );
+      // A core idea is allowed once the personality is answered or skipped.
+      await foundation.enter(a.headers, a.workspaceId, skip(a.projectId));
+      await foundation.enter(a.headers, a.workspaceId, {
+        projectId: a.projectId,
+        node: "core-idea",
+        kind: "written",
+        payload: { statement: "Mornings made plain" },
+      });
+      const opened = await business.open(a.headers, a.workspaceId, a.projectId);
+      expect(opened.colorDraft?.id).toBe(newer);
+      expect(opened.pickedColorDraft?.id).toBe(a.draftId);
+      expect(Object.keys(opened.draftModels)).toEqual([a.draftId]);
+      await foundation.enter(
+        a.headers,
+        a.workspaceId,
+        pick(a.projectId, { hex: "#2F6B4F", draft: { id: a.draftId, option: 1 } }),
+      );
+      expect((await colours(a.projectId)).map((p) => (p as { draft: unknown }).draft)).toEqual(
+        expect.arrayContaining([{ id: a.draftId, option: 1, as: "picked" }]),
+      );
+    });
+
+    it("keeps the reason of a pick after a new intake, and takes no pick of the old draft", async () => {
+      const a = await drafted("fe-colour-pick-intake@example.com");
+      await foundation.enter(
+        a.headers,
+        a.workspaceId,
+        pick(a.projectId, { hex: "#2F6B4F", draft: { id: a.draftId, option: 1 } }),
+      );
+      await t.admin.insert(businessIntake).values({
+        id: "fe-colour-pick-second-intake",
+        workspaceId: a.workspaceId,
+        projectId: a.projectId,
+        version: "intake-1",
+        idea: "Tea for the hills",
+        createdBy: a.user.id,
+      });
+      const opened = await business.open(a.headers, a.workspaceId, a.projectId);
+      expect(opened.colorDraft).toBeNull();
+      expect(opened.pickedColorDraft?.id).toBe(a.draftId);
+      expect(Object.keys(opened.draftModels)).toEqual([a.draftId]);
+      const error = await refusal(
+        foundation.enter(
+          a.headers,
+          a.workspaceId,
+          pick(a.projectId, { hex: "#2E3A87", draft: { id: a.draftId, option: 2 } }),
+        ),
+      );
+      expect(error.reason).toBe("not-found");
+      expect(await colours(a.projectId)).toHaveLength(1);
+    });
+
+    // One not-found for every draft that is not this project's to pick from.
+    it("answers not-found for another hex, a missing option and another's draft, and saves nothing", async () => {
+      const a = await drafted("fe-colour-pick-nf-a@example.com");
+      const b = await drafted("fe-colour-pick-nf-b@example.com");
+      const other = await business.create(a.headers, a.workspaceId, {
+        projectName: "Second",
+        ...answers,
+      });
+      const { draftId: sibling } = await colorDraftService(deps()).save(
+        a.headers,
+        a.workspaceId,
+        await recordFor(await intakeOf(other.projectId)),
+      );
+      const messages = new Set<string>();
+      for (const [hex, id, option] of [
+        ["#2E3A87", a.draftId, 1],
+        ["#112233", a.draftId, 1],
+        ["#2F6B4F", a.draftId, 3],
+        ["#2F6B4F", b.draftId, 1],
+        ["#2F6B4F", sibling, 1],
+        ["#2F6B4F", "00000000-0000-4000-8000-000000000000", 1],
+      ] as const) {
+        const error = await refusal(
+          foundation.enter(
+            a.headers,
+            a.workspaceId,
+            pick(a.projectId, { hex, draft: { id, option } }),
+          ),
+        );
+        expect(error.reason).toBe("not-found");
+        messages.add(error.message);
+      }
+      expect(messages.size).toBe(1);
+      expect(await colours(a.projectId)).toEqual([]);
+    });
+
+    it("refuses a client that sends name, as or on, and writes nothing", async () => {
+      const a = await drafted("fe-colour-pick-extra@example.com");
+      const ref = { id: a.draftId, option: 1 };
+      for (const payload of [
+        { hex: "#2F6B4F", draft: ref, name: "Mine" },
+        { hex: "#2F6B4F", draft: { ...ref, as: "picked" } },
+        { hex: "#2F6B4F", draft: ref, on: ON },
+      ]) {
+        const error = await refusal(
+          foundation.enter(a.headers, a.workspaceId, pick(a.projectId, payload)),
+        );
+        expect(error.reason).toBe("invalid-input");
+      }
+      expect(await colours(a.projectId)).toEqual([]);
+    });
+
+    it("stores two picks made at once, and every read returns the same one", async () => {
+      const a = await drafted("fe-colour-pick-race@example.com");
+      await Promise.all(
+        ([1, 2] as const).map((option) =>
+          foundation.enter(
+            a.headers,
+            a.workspaceId,
+            pick(a.projectId, {
+              hex: offers[option === 1 ? 0 : 1][0],
+              draft: { id: a.draftId, option },
+            }),
+          ),
+        ),
+      );
+      expect(await colours(a.projectId)).toHaveLength(2);
+      const reads = await Promise.all(
+        [1, 2, 3].map(() => business.open(a.headers, a.workspaceId, a.projectId)),
+      );
+      const first = reads[0]?.foundation.filter((e) => e.node === "color");
+      expect(first).toHaveLength(1);
+      for (const read of reads) {
+        expect(read.foundation.filter((e) => e.node === "color")).toEqual(first);
+      }
     });
   });
 
@@ -1398,6 +1639,127 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
     });
   });
 
+  // ORV-368 tech notes section 7, `foundation-entry-2` at the door (spec rows 6 and 9).
+  describe("answering while a source is still a draft", () => {
+    const MODEL = "anthropic/claude-sonnet-5.5";
+    const IDEA = "Roasted coffee for office workers";
+    const FIRST = "Fresh beans for the office";
+    const DRAFTED = [FIRST, "Coffee at work, every week"];
+    const deps = () => ({
+      db: t.app,
+      getSession: (headers: Headers) => auth.api.getSession({ headers }),
+    });
+    const project_ = async (email: string, value?: string) => {
+      const a = await signIn(email, "Draft");
+      const { projectId } = await business.create(a.headers, a.workspaceId, {
+        projectName: "Drafted",
+        idea: IDEA,
+        ...(value === undefined ? {} : { value }),
+      });
+      const [intake] = await t.admin
+        .select({ id: businessIntake.id })
+        .from(businessIntake)
+        .where(eq(businessIntake.projectId, projectId));
+      return { ...a, projectId, intakeId: intake?.id ?? "" };
+    };
+    type Who = Awaited<ReturnType<typeof project_>>;
+    const draftedPositioningOf = async (a: Who) => {
+      const record = await draftPositioning(
+        { intake: { idea: IDEA, value: "Fresh beans" }, intakeId: a.intakeId },
+        {
+          complete: async () =>
+            JSON.stringify({
+              options: DRAFTED.map((statement) => ({
+                statement,
+                quotes: [
+                  { answer: "value", text: "Fresh beans" },
+                  { answer: "idea", text: "office workers" },
+                ],
+              })),
+            }),
+          model: MODEL,
+        },
+      );
+      await positioning.saveDraft(a.headers, a.workspaceId, record);
+    };
+    const brandDraftOf = async (a: Who, value?: string) => {
+      const record = await draftBrand(
+        {
+          intake: { idea: IDEA, ...(value === undefined ? {} : { value }) },
+          intakeId: a.intakeId,
+          positioning: value === undefined ? null : { status: "draft", statement: FIRST },
+        },
+        {
+          complete: async () =>
+            JSON.stringify({
+              personality: {
+                words: ["warm", "plain", "steady"],
+                never: "rushed",
+                scales: { playful: 2, expressive: 3, structured: 4, warm: 5, premium: 1 },
+              },
+              ideas: ["One", "Two", "Three"].map((statement) => ({
+                statement,
+                quotes: [{ answer: "idea", text: "Roasted coffee" }],
+              })),
+            }),
+          model: MODEL,
+        },
+      );
+      await brandDraftService(deps()).save(a.headers, a.workspaceId, record);
+    };
+    const own = (projectId: string) => ({
+      projectId,
+      node: "color",
+      kind: "own",
+      payload: { hex: "#336699" },
+    });
+
+    it("takes a personality over a drafted positioning, and records what it rested on", async () => {
+      const a = await project_("fe2-drafted@example.com", "Fresh beans");
+      expect(
+        (await refusal(foundation.enter(a.headers, a.workspaceId, given(a.projectId)))).reason,
+      ).toBe("out-of-order");
+      expect(await rowsOf(a.projectId)).toEqual([]);
+      await draftedPositioningOf(a);
+      await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
+      expect((await rowsOf(a.projectId)).map((r) => r.payload)).toEqual([
+        { axes, person: PERSON, on: { positioning: FIRST } },
+      ]);
+    });
+
+    it("adds one entry over a draft and leaves every other row as it was", async () => {
+      const a = await project_("fe2-one@example.com", "Fresh beans");
+      await draftedPositioningOf(a);
+      await brandDraftOf(a, "Fresh beans");
+      await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
+      const before = await rowsOf(a.projectId);
+      await foundation.enter(a.headers, a.workspaceId, {
+        projectId: a.projectId,
+        node: "core-idea",
+        kind: "written",
+        payload: { statement: "Fresh every morning" },
+      });
+      const after = await rowsOf(a.projectId);
+      expect(after).toHaveLength(before.length + 1);
+      expect(after).toEqual(expect.arrayContaining(before));
+    });
+
+    it("takes an own colour from the drafted personality over a drafted positioning", async () => {
+      const a = await project_("fe2-colour@example.com", "Fresh beans");
+      await draftedPositioningOf(a);
+      await brandDraftOf(a, "Fresh beans");
+      await foundation.enter(a.headers, a.workspaceId, own(a.projectId));
+      expect((await rowsOf(a.projectId)).map((r) => r.kind)).toEqual(["own"]);
+    });
+
+    // ORV-363: the colour waits for nothing, so no brand draft is asked for first.
+    it("with no value answer takes an own colour before any brand draft", async () => {
+      const a = await project_("fe2-novalue@example.com");
+      await foundation.enter(a.headers, a.workspaceId, own(a.projectId));
+      expect((await rowsOf(a.projectId)).map((r) => r.kind)).toEqual(["own"]);
+    });
+  });
+
   // ORV-362 tech notes sections 4.2 and 5, T "3, 5" and "Again" (spec rows 3 and 5, ADR 0029).
   describe("answers from a draft, saved again", () => {
     const IDEAS = ["Fresh every week", "Good mornings at work", "The office tastes better"];
@@ -1692,6 +2054,302 @@ describe.runIf(HAS_TEST_DATABASE)("brand foundation entries", () => {
         // The agreed words are of the older intake, and no draft of the newer one is stored.
         on: { positioning: null },
       });
+    });
+  });
+
+  // A positioning is measured in code points everywhere, so an entry that rests on one is read back.
+  describe("a positioning of 300 code points in 310 UTF-16 units", () => {
+    const longest = "ก".repeat(290) + "\u{1F642}".repeat(10);
+
+    it("opens the project again after a personality and a core idea, and 301 is refused", async () => {
+      const a = await create("fe-emoji@example.com", "Emo", "none");
+      const choose = (statement: string) =>
+        positioning.choose(a.headers, a.workspaceId, {
+          kind: "written",
+          projectId: a.projectId,
+          statement,
+        });
+      expect((await refusal(choose(`ก${longest}`))).reason).toBe("invalid-input");
+      await choose(longest);
+      await foundation.enter(a.headers, a.workspaceId, given(a.projectId));
+      await foundation.enter(a.headers, a.workspaceId, {
+        projectId: a.projectId,
+        node: "core-idea",
+        kind: "written",
+        payload: { statement: "first idea" },
+      });
+      const read = (await business.open(a.headers, a.workspaceId, a.projectId)).foundation;
+      expect(read.map((e) => e.node).sort()).toEqual(["core-idea", "identity-frame"]);
+      for (const entry of read) {
+        expect(entry.payload).toMatchObject({ on: { positioning: longest } });
+      }
+    });
+  });
+
+  // ORV-376 tech notes section 5: the four parts of the brand words, one row for each save.
+  describe("the brand words", () => {
+    const ANSWERS = { idea: "Roasted coffee for office workers" };
+    const quote = { answer: "idea" as const, text: "Roasted coffee" };
+    const model = JSON.stringify({
+      vision: "A calm morning at the desk",
+      mission: "",
+      values: [
+        { title: "Roast before rush", line: "We roast in small lots", quotes: [quote] },
+        { title: "Plain words", line: "We say what is in the bag", quotes: [quote] },
+      ],
+      voice: {
+        lines: [],
+        samples: {
+          hello: "Hello, the cup is warm",
+          offer: "Coffee to show",
+          doubt: "",
+          mistake: "",
+        },
+      },
+      messages: [
+        { text: "Coffee for the office", quotes: [quote] },
+        { text: "Roasted coffee", quotes: [quote] },
+      ],
+    });
+    const drafts = () =>
+      verbalDraftService({
+        db: t.app,
+        getSession: (headers: Headers) => auth.api.getSession({ headers }),
+      });
+    const withDraft = async (email: string) => {
+      const a = await create(email, "Words");
+      const opened = await business.open(a.headers, a.workspaceId, a.projectId);
+      const record = await draftVerbal(
+        {
+          intake: ANSWERS,
+          intakeId: opened.intakeId,
+          sources: {
+            name: null,
+            positioning: { status: "agreed", statement: STATEMENT },
+            personality: null,
+            coreIdea: null,
+          },
+        },
+        { complete: async () => model, model: "anthropic/claude-sonnet-5.5" },
+      );
+      const { draftId } = await drafts().save(a.headers, a.workspaceId, record);
+      const part = (id: string) => {
+        const found = record.options.find((o) => o.part === id) ?? {};
+        return Object.fromEntries(Object.entries(found).filter(([key]) => key !== "part"));
+      };
+      return { ...a, draftId, record, part };
+    };
+    /** The words without their quotes, as a screen sends them. */
+    const shown = (words: object) =>
+      JSON.parse(JSON.stringify(words, (key, value) => (key === "quotes" ? undefined : value)));
+    const send = (projectId: string, node: string, payload: object) => ({
+      projectId,
+      node,
+      kind: "given",
+      payload,
+    });
+    const payloadsOf = async (projectId: string, node: string) =>
+      (await rowsOf(projectId))
+        .filter((r) => r.node === node)
+        .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())
+        .map((r) => r.payload as Record<string, unknown>);
+    const on = {
+      answers: expect.stringMatching(/^[0-9a-f]{8}$/),
+      name: "Foundation",
+      positioning: STATEMENT,
+      personality: null,
+      coreIdea: null,
+    };
+
+    it.each(["vision", "values", "voice", "messages"])(
+      "copies an agreed %s from the stored draft, quotes and all, and records what it rests on",
+      async (id) => {
+        const a = await withDraft(`vb-agree-${id}@example.com`);
+        const node = `verbal-${id}`;
+        await foundation.enter(
+          a.headers,
+          a.workspaceId,
+          send(a.projectId, node, { ...shown(a.part(id)), draft: { id: a.draftId } }),
+        );
+        expect(await payloadsOf(a.projectId, node)).toEqual([
+          { ...a.part(id), draft: { id: a.draftId, as: "picked" }, on },
+        ]);
+        expect((await rowsOf(a.projectId)).map((r) => r.node)).toEqual([node]);
+      },
+    );
+
+    it("keeps the quotes of the items left as drafted when a part is edited", async () => {
+      const a = await withDraft("vb-edit@example.com");
+      const [first] = a.part("messages")["messages"] as { text: string }[];
+      if (!first) throw new Error("no message");
+      await foundation.enter(
+        a.headers,
+        a.workspaceId,
+        send(a.projectId, "verbal-messages", {
+          messages: [{ text: first.text }, { text: "Written by me" }],
+          draft: { id: a.draftId },
+        }),
+      );
+      expect(await payloadsOf(a.projectId, "verbal-messages")).toEqual([
+        {
+          messages: [first, { text: "Written by me" }],
+          draft: { id: a.draftId, as: "edited" },
+          on,
+        },
+      ]);
+    });
+
+    it("finds the draft by equal words, and keeps the draft a saved entry names", async () => {
+      const a = await withDraft("vb-equal@example.com");
+      const vision = shown(a.part("vision"));
+      const enter = (payload: object) =>
+        foundation.enter(a.headers, a.workspaceId, send(a.projectId, "verbal-vision", payload));
+      await enter(vision);
+      await enter({ vision: "My own day" });
+      expect((await payloadsOf(a.projectId, "verbal-vision")).map((p) => p["draft"])).toEqual([
+        { id: a.draftId, as: "picked" },
+        { id: a.draftId, as: "edited" },
+      ]);
+    });
+
+    it("stores the person's own words with no draft, one row for each save", async () => {
+      const a = await create("vb-own@example.com", "Own");
+      for (const vision of ["First", "Second"]) {
+        await foundation.enter(
+          a.headers,
+          a.workspaceId,
+          send(a.projectId, "verbal-vision", { vision }),
+        );
+      }
+      expect(await payloadsOf(a.projectId, "verbal-vision")).toEqual([
+        { vision: "First", on },
+        { vision: "Second", on },
+      ]);
+      const read = (await business.open(a.headers, a.workspaceId, a.projectId)).foundation;
+      expect(read.map((e) => e.payload)).toEqual([{ vision: "Second", on }]);
+    });
+
+    it("refuses quotes, a source or a basis from a client", async () => {
+      const a = await withDraft("vb-refuse@example.com");
+      for (const payload of [
+        { ...a.part("messages"), draft: { id: a.draftId } },
+        { ...shown(a.part("messages")), draft: { id: a.draftId, as: "picked" } },
+        { ...shown(a.part("messages")), on: {} },
+      ]) {
+        const error = await refusal(
+          foundation.enter(a.headers, a.workspaceId, send(a.projectId, "verbal-messages", payload)),
+        );
+        expect(error.reason).toBe("invalid-input");
+      }
+      expect(await rowsOf(a.projectId)).toEqual([]);
+    });
+
+    it("reads the draft that is named when another one is at hand", async () => {
+      const a = await withDraft("vb-named@example.com");
+      const other = {
+        ...a.record,
+        brand: { on: { ...a.record.brand.on, coreIdea: "Another basis" } },
+        options: a.record.options.map((part) =>
+          part.part === "vision" ? { ...part, vision: "Another day" } : part,
+        ),
+      };
+      const { draftId } = await drafts().save(a.headers, a.workspaceId, other);
+      await foundation.enter(
+        a.headers,
+        a.workspaceId,
+        send(a.projectId, "verbal-vision", { vision: "Another day", draft: { id: draftId } }),
+      );
+      expect(await payloadsOf(a.projectId, "verbal-vision")).toEqual([
+        { vision: "Another day", draft: { id: draftId, as: "picked" }, on },
+      ]);
+    });
+
+    it("answers not-found for a draft of another intake, project or workspace", async () => {
+      const a = await withDraft("vb-nf-a@example.com");
+      const other = await withDraft("vb-nf-b@example.com");
+      const { projectId: second } = await business.create(a.headers, a.workspaceId, {
+        projectName: "Foundation",
+        ...ANSWERS,
+      });
+      const enter = (projectId: string, draftId: string) =>
+        refusal(
+          foundation.enter(
+            a.headers,
+            a.workspaceId,
+            send(projectId, "verbal-vision", { vision: "Mine", draft: { id: draftId } }),
+          ),
+        );
+      // Another workspace's, another project's and an unknown one.
+      expect((await enter(a.projectId, other.draftId)).reason).toBe("not-found");
+      expect((await enter(second, a.draftId)).reason).toBe("not-found");
+      expect((await enter(a.projectId, "00000000-0000-4000-8000-000000000000")).reason).toBe(
+        "not-found",
+      );
+      // And the earlier intake's, once there is a newer one.
+      await t.admin.insert(businessIntake).values({
+        id: `bi-${a.projectId}`,
+        workspaceId: a.workspaceId,
+        projectId: a.projectId,
+        version: "intake-1",
+        ...ANSWERS,
+        createdBy: a.user.id,
+        createdAt: new Date(Date.now() + 60_000),
+      });
+      expect((await enter(a.projectId, a.draftId)).reason).toBe("not-found");
+      expect(await rowsOf(a.projectId)).toEqual([]);
+      expect(await rowsOf(second)).toEqual([]);
+    });
+
+    it("keeps the draft's model after new answers, and lets the saved words be edited", async () => {
+      const a = await withDraft("vb-model@example.com");
+      const vision = shown(a.part("vision"));
+      const enter = (payload: object) =>
+        foundation.enter(a.headers, a.workspaceId, send(a.projectId, "verbal-vision", payload));
+      await enter({ ...vision, draft: { id: a.draftId } });
+      await t.admin.insert(businessIntake).values({
+        id: `bi-${a.projectId}`,
+        workspaceId: a.workspaceId,
+        projectId: a.projectId,
+        version: "intake-1",
+        idea: "Another idea",
+        createdBy: a.user.id,
+        createdAt: new Date(Date.now() + 60_000),
+      });
+      await enter({ vision: "Edited later", draft: { id: a.draftId } });
+      expect((await payloadsOf(a.projectId, "verbal-vision")).at(-1)).toMatchObject({
+        vision: "Edited later",
+        draft: { id: a.draftId, as: "edited" },
+      });
+      const opened = await business.open(a.headers, a.workspaceId, a.projectId);
+      expect(opened.verbalDraft).toBeNull();
+      expect(opened.draftModels).toEqual({ [a.draftId]: "anthropic/claude-sonnet-5.5" });
+    });
+
+    // The longest the schema takes, every character one that JSON writes as two.
+    it("stores the longest part a person can write", async () => {
+      const a = await create("vb-long@example.com", "Long");
+      const long = (n: number) => '"'.repeat(n);
+      const parts: [string, object][] = [
+        ["verbal-vision", { vision: long(300), mission: long(300) }],
+        ["verbal-values", { values: Array(4).fill({ title: long(60), line: long(160) }) }],
+        [
+          "verbal-voice",
+          {
+            lines: Array(3).fill({ word: long(40), sounds: long(160), avoid: long(160) }),
+            samples: {
+              hello: long(160),
+              offer: long(160),
+              doubt: long(160),
+              mistake: long(160),
+            },
+          },
+        ],
+        ["verbal-messages", { messages: Array(5).fill({ text: long(100) }) }],
+      ];
+      for (const [node, payload] of parts) {
+        await foundation.enter(a.headers, a.workspaceId, send(a.projectId, node, payload));
+      }
+      expect(await rowsOf(a.projectId)).toHaveLength(4);
     });
   });
 });

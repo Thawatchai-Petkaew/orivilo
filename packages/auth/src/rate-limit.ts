@@ -2,6 +2,7 @@ import { type Db } from "@orivilo/db/client";
 import { sql } from "@orivilo/db";
 import type { BetterAuthRateLimitStorage } from "@better-auth/core";
 import { hashIp } from "./client-ip.ts";
+import { STORE_TIMEOUT_MS } from "./timeouts.ts";
 
 /** One fixed window. It starts at floor((t + offsetSeconds) / seconds) * seconds - offsetSeconds. */
 export interface Window {
@@ -45,12 +46,21 @@ export const LIMITS = {
       { seconds: 3_600, max: 2 },
     ],
   },
-  // ORV-339 logo-limit-1: one unit is one signed-in read of the draft route, 600 an hour and 120 per 10 minutes.
+  // ORV-339 logo-limit-1: one unit is one signed-in read of GET /api/logo-drafts/<draft id>, or of
+  // GET /api/mood-pictures/<picture id> (ORV-370), 600 an hour and 120 per 10 minutes.
   "logo-draft-read": {
     name: "logo-draft-read",
     windows: [
       { seconds: 3_600, max: 600 },
       { seconds: 600, max: 120 },
+    ],
+  },
+  // ORV-370: one unit is one press of one to three mood pictures, 10 a Bangkok day, 4 an hour.
+  "mood-image": {
+    name: "mood-image",
+    windows: [
+      { seconds: 86_400, max: 10, offsetSeconds: BANGKOK_OFFSET_SECONDS },
+      { seconds: 3_600, max: 4 },
     ],
   },
   write: { name: "write", windows: [{ seconds: 600, max: 60 }] },
@@ -153,7 +163,7 @@ export function createRateLimiter(deps: RateLimitDeps): SharedRateLimiter {
   const { db } = deps;
   const now = deps.now ?? Date.now;
   const pruneEveryMs = deps.pruneEveryMs ?? 60_000;
-  const timeoutMs = deps.timeoutMs ?? 2_000;
+  const timeoutMs = deps.timeoutMs ?? STORE_TIMEOUT_MS;
   let lastPrune = -Infinity;
 
   const upsert = (

@@ -4,6 +4,7 @@ import { inWorkspace } from "@orivilo/db/client";
 import type { AiJob } from "@orivilo/intent-engine";
 import { Denied, withWorkspace, type AccessDeps } from "./access.ts";
 import { BANGKOK_OFFSET_SECONDS } from "./rate-limit.ts";
+import { STORE_TIMEOUT_MS } from "./timeouts.ts";
 
 /** One cap for every workspace, over every AI job together (ORV-121 open questions 1 and 6). */
 export const AI_SPEND_CAP_MICRO_USD = 5_000_000; // 5 US dollars
@@ -87,7 +88,7 @@ export function monthOf(nowMs: number): { start: Date; end: Date } {
  */
 export function createSpendCap(deps: SpendCapDeps): SpendCap {
   const now = deps.now ?? Date.now;
-  const timeoutMs = deps.timeoutMs ?? 2_000;
+  const timeoutMs = deps.timeoutMs ?? STORE_TIMEOUT_MS;
   const capMicroUsd = deps.capMicroUsd ?? AI_SPEND_CAP_MICRO_USD;
   /** The charges `check` issued and `record` has not used; nothing else adds to it. */
   const issuedCharges = new WeakSet<Charge>();

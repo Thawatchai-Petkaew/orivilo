@@ -3,8 +3,10 @@ import { and, businessFoundationEntry, businessIntake, desc, eq, project } from 
 import type { Tx } from "@orivilo/db/client";
 import {
   checkEntry,
+  coreIdeaNow,
   entryAllowed,
   foundationState,
+  isVerbalNode,
   personalityNow,
   positioningGate,
   positioningNow,
@@ -14,9 +16,11 @@ import {
   storedPayloadOf,
 } from "@orivilo/intent-engine";
 import { type AccessDeps, withWorkspace } from "./access.ts";
-import { readBrandDraft } from "./brand-draft.ts";
+import { brandBasisOf, readBrandDraft } from "./brand-draft.ts";
 import { BusinessError, storedIntakeOfRow } from "./business.ts";
+import { colorBasisOf, readColorDraft, readNamedColorDraft } from "./color-draft.ts";
 import { readPositioning } from "./positioning.ts";
+import { readNamedVerbalDraft, readVerbalDraft, verbalBasisOf } from "./verbal-draft.ts";
 
 /**
  * The brand foundation entries of a business project (ORV-291 tech notes sections 4 and 8), every
@@ -31,7 +35,7 @@ import { readPositioning } from "./positioning.ts";
 
 /**
  * The most rows `readFoundation` returns. It reads one row per pair (`node`, `kind`) and the table
- * holds ten pairs, so a project yields at most ten rows whatever number of rows it holds
+ * holds fifteen pairs, so a project yields at most fifteen rows whatever number of rows it holds
  * (ADR 0023, ADR 0029): this is a guard against a table changed outside the app, not a page size.
  */
 const READ_LIMIT = 24;
@@ -87,8 +91,8 @@ export function foundationService(deps: AccessDeps) {
     /**
      * Saves one entry for a project of the workspace, in one transaction that locks the project row
      * (so two requests for one project run one after the other and the later one sees the earlier
-     * row), then reads the newest intake, its positioning, its brand draft and the entries, and writes
-     * only what the "Allowed when" column of `foundation-entry-1` allows now. `raw` goes through the
+     * row), then reads the newest intake, its positioning, the entries and its brand draft, and writes
+     * only what the "Allowed when" column of `foundation-entry-2` allows now. `raw` goes through the
      * engine's `checkEntry` again, so this door holds the bounds whatever the caller did before it.
      * A project that is not in the workspace, an unknown id and a project with no intake are one
      * `not-found`; an entry its node's state does not allow is `out-of-order`; an insert the
@@ -97,6 +101,12 @@ export function foundationService(deps: AccessDeps) {
      * whether it was picked or edited; the server alone writes both (`storedPayloadOf`). A save with
      * no draft key keeps the draft the saved answer names. A named draft that is neither the newest
      * intake's, of this project and workspace, nor the saved answer's is `not-found`.
+     * A colour that names a draft of colours is copied from the stored row, read here by its id: a
+     * draft of another intake, project or workspace, or a hex that is not that offer's, is
+     * `not-found` (ORV-363).
+     * A part of the brand words (ORV-376) is stored with what it rests on, and with the quotes of
+     * the draft it came from, which are read from the stored row and never taken from the client. A
+     * named draft of another intake, project or workspace is `not-found`.
      */
     async enter(
       headers: Headers,
@@ -111,7 +121,7 @@ export function foundationService(deps: AccessDeps) {
         // the later time (`clock_timestamp()`), and a skip and a given entry racing on an empty
         // node cannot both pass the check below.
         const [found] = await tx
-          .select({ id: project.id })
+          .select({ id: project.id, name: project.name })
           .from(project)
           .where(and(eq(project.id, entry.projectId), eq(project.workspaceId, workspaceId)))
           .for("update");
@@ -131,9 +141,17 @@ export function foundationService(deps: AccessDeps) {
         const intake = { id: newest.id, answers: storedIntakeOfRow(newest) };
         const { choice, draft } = await readPositioning(tx, workspaceId, found.id, intake);
         const entries = await readFoundation(tx, workspaceId, found.id);
-        // The entry rules read no draft: `awaiting-choice` and `open` count the same.
-        const gate = positioningGate({ newestIntakeId: newest.id, choice, draftOfNewest: false });
-        const state = foundationState(gate, entries);
+        // The stored drafts let a person answer early (`foundation-entry-2`, ORV-368): the
+        // positioning draft in the gate, the brand draft in the state.
+        const gate = positioningGate({
+          newestIntakeId: newest.id,
+          choice,
+          draftOfNewest: draft !== null,
+        });
+        const basis = brandBasisOf(newest.id, { choice, draft }, entries);
+        const read = await readBrandDraft(tx, workspaceId, intake, basis);
+        const brandDraft = read === "unreadable" ? null : read;
+        const state = foundationState(gate, entries, brandDraft);
         if (!entryAllowed(entry, state)) throw new BusinessError("out-of-order");
         // F3, ADR 0023: a lineup equal to the newest one is answered as saved and writes nothing.
         // The `write` limit was spent before this door, as for every call.
@@ -146,13 +164,43 @@ export function foundationService(deps: AccessDeps) {
         ) {
           return { node: entry.node, kind: entry.kind };
         }
-        const read = await readBrandDraft(tx, workspaceId, intake);
-        const brandDraft = read === "unreadable" ? null : read;
+        // Only the colour entry reads the colour drafts.
+        let color;
+        if (entry.node === "color") {
+          const colorBasis = colorBasisOf(newest.id, { choice, draft }, entries, brandDraft);
+          const atHand = await readColorDraft(tx, workspaceId, intake, colorBasis);
+          const named = entry.payload.draft?.id;
+          color = {
+            atHand: atHand === "unreadable" ? null : atHand,
+            named:
+              named === undefined
+                ? null
+                : await readNamedColorDraft(tx, workspaceId, intake, named),
+            coreIdea: coreIdeaNow(state.newest, brandDraft),
+          };
+        }
+        // Only an entry of the brand words reads the verbal drafts.
+        let verbal;
+        if (isVerbalNode(entry.node)) {
+          const now = verbalBasisOf(intake, found.name, { choice, draft }, entries, brandDraft);
+          const atHand = await readVerbalDraft(tx, workspaceId, intake, now);
+          const named = "draft" in entry.payload ? entry.payload.draft?.id : undefined;
+          verbal = {
+            now,
+            atHand: atHand === "unreadable" ? null : atHand,
+            named:
+              named === undefined
+                ? null
+                : await readNamedVerbalDraft(tx, workspaceId, intake, named),
+          };
+        }
         const payload = storedPayloadOf(entry, {
           draft: brandDraft,
           positioning: positioningNow(gate, choice, draft),
           personality: personalityNow(state.newest, brandDraft),
           newest: state.newest,
+          ...(color === undefined ? {} : { color }),
+          ...(verbal === undefined ? {} : { verbal }),
         });
         if (payload === null) throw new BusinessError("not-found");
         const row = {
