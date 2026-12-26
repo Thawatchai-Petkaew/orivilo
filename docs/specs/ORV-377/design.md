@@ -259,7 +259,7 @@ The first PR (be58dd7), agreed on 26 December:
 - The edge of the deep field is the theme's `shade` under white ink and `lit` under dark ink, not `deep`: on a light colour `deep` made words read worse. The window's shadow is in that same colour, not black at 27 %.
 - Page 37: the large symbol fades under the head and the foot, and it is not drawn on a phone.
 - `logo-room-1` is not built. ORV-375's `logoIn` takes the symbol alone where letters would stand under 10 units.
-- The styles are in `book-in-use.css`, a file of their own with a test of its own, because the test of `book.css` refuses rounded corners and shadows.
+- The styles are in `book-samples.css`, a file of their own with a test of its own, because the test of `book.css` refuses rounded corners and shadows.
 - The contents page shows no piece of a logo, so it has no label of the logo. Chapter 04 is its fourth column.
 
 ## 6. What was tried
