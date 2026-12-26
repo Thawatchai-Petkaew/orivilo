@@ -3208,6 +3208,15 @@ describe("book-samples.css (ORV-377)", () => {
     expect(offences(sample)).toEqual([name]);
   });
 
+  it("gives a line of Thai the room its marks need", () => {
+    // In em, as `brand-book-lines.test.ts` measures it: Anuphan over 16 units, Sarabun at 16 px.
+    const of = (selector: string) =>
+      Number(new RegExp(`${selector} \\{[^}]*line-height: ([\\d.]+);`).exec(bare)?.[1]);
+    expect(of("\\.use-sample")).toBeGreaterThanOrEqual(1.462);
+    expect(of("\\.use-bubble \\.big")).toBeGreaterThanOrEqual(1.8);
+    expect(bare.match(/line-height:/g)).toHaveLength(2);
+  });
+
   it("is imported once, after the rest of the book", () => {
     const entry = readFileSync(path.join(here, "../tokens/orivilo.css"), "utf8");
     expect(entry.match(/@import "\.\.\/recipes\/book-samples\.css";/g)).toHaveLength(1);

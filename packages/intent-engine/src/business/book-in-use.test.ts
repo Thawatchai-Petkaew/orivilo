@@ -498,6 +498,11 @@ describe("the recorded drafts", () => {
   });
 });
 
+it("sets the reply so far apart that the marks of Sarabun never meet", () => {
+  // 1.275 em up, .345 down and .06 of room, the measures of `brand-book-lines.test.ts`.
+  expect(BOOK_USE_BOXES.reply.lead).toBeGreaterThanOrEqual(1.68);
+});
+
 /** Spec 1.5, row 9: a page made for a customer has the positioning whole, or does not have it. */
 describe("the recorded positionings", () => {
   const recorded = JSON.parse(

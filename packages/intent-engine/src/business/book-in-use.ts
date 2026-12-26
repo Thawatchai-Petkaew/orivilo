@@ -73,7 +73,7 @@ export const BOOK_USE_BOXES = {
     steps: [27, 24, 21],
     width: 620,
     height: 108,
-    lead: 1.62,
+    lead: 1.7,
     face: "reading",
     phoneSteps: [18, 17, 16],
     phoneWidth: 216,
@@ -113,7 +113,7 @@ export const BOOK_USE_BOXES = {
   },
   third: { steps: [36, 32, 28, 24], width: 307, height: 300, phoneWidth: 240, phoneHeight: 260 },
   /** 50: the line and the personality. */
-  half: { steps: [27, 24, 21], width: 344, height: 122, phoneSteps: [24, 21], phoneHeight: 200 },
+  half: { steps: [27, 24, 21], width: 344, height: 124, phoneSteps: [24, 21], phoneHeight: 200 },
   /** The name where a logo would stand: at a foot, in the middle of a field, and on page 50. */
   nameFoot: {
     steps: [64, 56, 48, 40, 34, 28, 24, 21, 18],
