@@ -1,7 +1,7 @@
 ---
 issue: ORV-372
 lane: L
-version: 2.2
+version: 2.4
 ---
 
 # ORV-372: a person links nodes by hand, and the node it goes into uses it in its next draft
@@ -60,6 +60,8 @@ A link that takes the place of another one, dropping a link on the empty board t
 
 ## Changelog
 
+- v2.4 (2026-12-25): tech notes only: task L11 names its two client files and their tests.
+- v2.3 (2026-12-25): tech notes only, after the first PR (head 2005950): the call that waits for links, one step back for one press, and what that PR settled (section 5).
 - v2.2 (2026-12-25): tech notes only, after the review of the planning documents (ORV-110 comment 11584): what a caller hands a picture door since ORV-388, and why a linked draft goes in without the mark "draft" (sections 4 and 7). No row changed.
 - v2.1 (2026-12-25): the look, `design.md`, drawn on the approved prototype with the links this card allows. The words on a link stand where no card covers them; a refusal names only the nodes that take this source.
 - v2 (2026-12-25): after the review of operations: the colour takes no link, a competitor's name is taken out instead of the link being refused, row 7 moves to the second PR, and what the evaluation sets really hold.
