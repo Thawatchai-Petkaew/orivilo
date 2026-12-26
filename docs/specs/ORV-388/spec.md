@@ -1,7 +1,7 @@
 ---
 issue: ORV-388
 lane: L
-version: 1.2
+version: 1.3
 ---
 
 # ORV-388: ask the chat for a change
@@ -64,7 +64,7 @@ The owner's words of 2026-12-24 (ORV-360 comment 11487): "มันยังไ�
   - 20 changes an hour and 60 a day for each person, beside the 30 and 100 questions of the chat.
 - Words of the screen: `one-word-1` of ORV-366. No middle dot and no long dash.
 - The look rule of ORV-110 comment 11542: use the components we have; where the look falls short, the component changes and not the look.
-- **AI test money: about US$1.20, at most about US$2.50,** for one recorded run of each of the three evaluation sets, or two if the first is not good enough (`tech.md` section 9). No paid run before the owner's yes. Trial runs of the text jobs may use the free Anthropic credit until 2026-12-30 09:28 (+07), with made-up brands only.
+- **AI test money: at most US$2.50 for the three evaluation sets and every run of them,** about US$1.27 for one run of each. The owner approved it for January (ORV-360 comment 11590). What a stop leaves undone waits for the owner (`tech.md` section 9). Trial runs of the text jobs may use the free Anthropic credit until 2026-12-30 09:28 (+07), with made-up brands only.
 - Security review of PR A and PR B: a model call with a person's words in it, and a new door.
 
 ## Rows per PR
@@ -85,6 +85,7 @@ Editing one picture ("this one, but without the leaf"): the picture job draws fr
 
 ## Changelog
 
+- v1.3 (2026-12-26): one bound for the test money, as the owner approved it. No row changed.
 - v1.2 (2026-12-25), after the review of the planning documents (ORV-110 comment 11584): a message counts as the press for a proposal, and rows 1 and 10 and the bounds say what it costs. An open default, item 25 of the Master Plan.
 - v1.1 (2026-12-25): row 15 is new: a yes that is typed, and the old one back. Row 7 says what the card shows while nothing can be drawn. Both came from trying the notes against the pushed code.
 - v1 (2026-12-25): first version, from rows 11 to 13 of ORV-369 and its comments 11517 and 11560.

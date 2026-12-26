@@ -1,7 +1,7 @@
 ---
 issue: ORV-377 (https://tpetkaew.atlassian.net/browse/ORV-377)
 spec: docs/specs/ORV-377/spec.md
-version: 1.4
+version: 1.5
 ---
 
 # ORV-377 design: seven pages of the Brand Book, ready to build
@@ -250,6 +250,17 @@ Each is a choice made for the owner while the owner is away. They stand in secti
 - **Pages 39, 40 and 42** say that they are samples, in the address bar, in the chat and under the title (the card's row 3).
 - **The four corners** are ORV-361's: who made the page, and the label of the AI logo. Beside it stands the label of the AI photographs, which the pictures did not have either.
 - **Page 38 without a mood board** leaves the book, where the card had it stand on the brand's colour. There would be no picture and no word on it.
+
+## 5b. Where the built pages differ from sections 1 and 2
+
+The first PR (be58dd7), agreed on 26 December:
+
+- The ids are `mainPicture`, `customerMessages` and so on, as ORV-361 writes them.
+- The edge of the deep field is the theme's `shade` under white ink and `lit` under dark ink, not `deep`: on a light colour `deep` made words read worse. The window's shadow is in that same colour, not black at 27 %.
+- Page 37: the large symbol fades under the head and the foot, and it is not drawn on a phone.
+- `logo-room-1` is not built. ORV-375's `logoIn` takes the symbol alone where letters would stand under 10 units.
+- The styles are in `book-samples.css`, a file of their own with a test of its own, because the test of `book.css` refuses rounded corners and shadows.
+- The contents page shows no piece of a logo, so it has no label of the logo. Chapter 04 is its fourth column.
 
 ## 6. What was tried
 

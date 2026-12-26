@@ -1,7 +1,7 @@
 ---
 issue: ORV-377
 lane: M
-version: 1.5
+version: 1.6
 ---
 
 # ORV-377: the last seven pages of the Brand Book tell the customer's story
@@ -57,6 +57,7 @@ A site or a post that can be used, a logo as a vector file, icons drawn for the 
 
 ## Changelog
 
+- v1.6 (2026-12-26): the design names where the built pages differ from it (section 5b). No row changed.
 - v1.5 (2026-12-25), after the first PR (head 1c80be6): a positioning stands whole on pages 39 and 40 or not at all (row 9). The titles of pages 37, 39 and 40 in the contents, the typed name at the head of the sample website for a logo that cannot be cut, and the plain circle in the chat are taken as built.
 - v1.4 (2026-12-25), after the review ORV-110 comment 11591 and after reading ORV-361's code: the design says which names of the page record this card may have to add, what the first PR leaves out while ORV-370 and ORV-376 are missing, and which functions of the book it uses. The label of AI photographs is the longer one of ORV-370. No row changed.
 - v1.3 (2026-12-25), after the review of the planning documents (ORV-110 comment 11584): row 11, the photographs of the mood board are named as AI's on every page that shows one. `design.md` 1.3 has the place and the words.
