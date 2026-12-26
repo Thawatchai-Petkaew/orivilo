@@ -450,9 +450,9 @@ describe("the checks of the evaluation files catch a bad file", () => {
 
   it("hold the price entry and the deadline against a whole set, not against a part", () => {
     const at = (over: Partial<Result>) => FULL.map((r, i) => (i === 0 ? { ...r, ...over } : r));
-    expect(measureProblems(at({ costMicroUsd: 52_320, ms: 38_100 }))).toEqual([]);
-    expect(measureProblems(at({ costMicroUsd: 52_321 }))).toEqual([
-      "the price entry is under 52321",
+    expect(measureProblems(at({ costMicroUsd: 52_890, ms: 38_100 }))).toEqual([]);
+    expect(measureProblems(at({ costMicroUsd: 52_891 }))).toEqual([
+      "the price entry is under 52891",
     ]);
     expect(measureProblems(at({ ms: 38_101 }))).toEqual(["the deadline is under twice 38101 ms"]);
     expect(measureProblems(at({ costMicroUsd: 99_999 }).slice(0, 3))).toEqual([]);

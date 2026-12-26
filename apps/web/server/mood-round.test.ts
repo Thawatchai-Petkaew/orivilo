@@ -253,7 +253,7 @@ describe("mood-chain-1", () => {
       "usage",
     ]);
     expect(state.consumed).toEqual(["mood-image:P"]);
-    expect(state.estimates).toEqual([156_960]);
+    expect(state.estimates).toEqual([158_670]);
     expect(state.saved).toHaveLength(1);
     expect(state.saved[0]).toMatchObject({
       workspaceId: "ws-1",
@@ -263,7 +263,7 @@ describe("mood-chain-1", () => {
         frame: frameNow(),
         modelId: "google/gemini-nano-banana-2.1",
         promptVersion: "mood-image-1",
-        estimateMicroUsd: 52_320,
+        estimateMicroUsd: 52_890,
       },
     });
     expect(state.saved[0]?.record.pictures.map((p) => [p.shot, p.costMicroUsd])).toEqual([
@@ -284,7 +284,7 @@ describe("mood-chain-1", () => {
     expect(prompts()).toEqual(
       engine.moodPromptsOf(frameNow(), ["making", "light"]).map((p) => p.prompt),
     );
-    expect(state.estimates).toEqual([104_640]);
+    expect(state.estimates).toEqual([105_780]);
     expect(state.saved[0]?.record.pictures.map((p) => p.shot)).toEqual(["making", "light"]);
   });
 
@@ -293,7 +293,7 @@ describe("mood-chain-1", () => {
     const out = await draw({ projectId: PROJECT, shots: ["making"] });
     expect(out).toMatchObject({ ok: true, value: { status: "drawn" } });
     expect(prompts()).toEqual(engine.moodPromptsOf(frameNow(), ["making"]).map((p) => p.prompt));
-    expect(state.estimates).toEqual([52_320]);
+    expect(state.estimates).toEqual([52_890]);
     expect(state.saved[0]?.record).toMatchObject({ alone: false, pictures: [{ shot: "making" }] });
     expect(state.saved[0]?.record.pressedAt).toBeUndefined();
   });
@@ -327,7 +327,7 @@ describe("mood-chain-1", () => {
     await draw({ projectId: PROJECT, again: "making" });
     expect(prompts()).toEqual(engine.moodPromptsOf(frameNow(), ["making"]).map((p) => p.prompt));
     expect(state.consumed).toEqual(["mood-image:P"]);
-    expect(state.estimates).toEqual([52_320]);
+    expect(state.estimates).toEqual([52_890]);
     expect(state.saved[0]?.record).toMatchObject({
       alone: true,
       pressedAt: state.now,

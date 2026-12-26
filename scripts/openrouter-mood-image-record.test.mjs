@@ -98,11 +98,11 @@ describe("the recorder refuses to start", () => {
     assert.match(lines[0], /about 0\.16 US dollars before input and OpenRouter's fee/);
   });
 
-  it("states 15 requests and 0.78 for all five cases", async () => {
+  it("states 15 requests and 0.79 for all five cases", async () => {
     const { out, evalDir } = folders();
     const { fetch } = fakeFetch();
     const { lines } = await run([OUT_FLAG, out, CASES_FLAG, "M1,M2,M3,M4,M5"], { fetch, evalDir });
-    assert.match(lines[0], /makes 15 requests .* about 0\.78 US dollars/);
+    assert.match(lines[0], /makes 15 requests .* about 0\.79 US dollars/);
   });
 
   for (const [name, argvOf] of [
@@ -170,7 +170,7 @@ describe("a confirmed run", () => {
     const { fetch, calls } = fakeFetch();
     const { code, lines } = await run(argv(out, "M1,M2,M3,M4,M5"), { fetch, evalDir });
     assert.equal(code, 0);
-    assert.match(lines[0], /makes 15 requests .* about 0\.78 US dollars .*measured price/);
+    assert.match(lines[0], /makes 15 requests .* about 0\.79 US dollars .*measured price/);
     const sent = COMMITTED.flatMap((c) => c.prompts.map((p) => p.prompt));
     assert.equal(sent.length, 15);
     assert.deepEqual(

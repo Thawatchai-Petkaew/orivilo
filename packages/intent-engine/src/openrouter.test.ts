@@ -545,12 +545,12 @@ describe("image prices beside the pin (ORV-339 T10, logo-estimate-1)", () => {
     });
   });
 
-  it("ORV-370: mood-image holds the pinned model, 30 millionths and 1,744 tokens, measured", () => {
+  it("ORV-370: mood-image holds the pinned model, 30 millionths and 1,763 tokens, measured", () => {
     expect(AI_MODELS["mood-image"]).toBe(AI_MODELS["logo-image"]);
     expect(AI_IMAGE_PRICES["mood-image"]).toEqual({
       model: AI_MODELS["mood-image"],
       outputMicroUsdPerToken: 30,
-      tokensPerImage: 1_744,
+      tokensPerImage: 1_763,
       tokensPerImageIs: "measured",
     });
   });

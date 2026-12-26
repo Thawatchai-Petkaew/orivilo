@@ -39,7 +39,7 @@ A colour and a logo judged without the feeling behind them are judged by taste. 
 
 - Reuse the logo round's path: the picture job, private storage, the limits, the spend cap and the label (ORV-339, ORV-340).
 - A new pinned job in ADR 0009 with its price entry, and an evaluation set of made-up brands. Its count and cost go to the owner first; the five sets he approved on 2026-12-25 (ORV-360 comment 11526) do not cover it.
-- About US$0.17 a brand: three pictures at the highest measured price of a logo picture, US$0.056.
+- About US$0.16 a brand: three pictures at the highest measured price of a mood picture, US$0.053.
 - In the run it comes after the personality and the core idea and before the colour. A run agreed before this card never pays for it without a press (ORV-368, section 2).
 - Text in Thai and English together. No middle dot and no long dash.
 
@@ -47,7 +47,7 @@ A colour and a logo judged without the feeling behind them are judged by taste. 
 
 - PR 336: rows 1, 5-7
 
-PR 336 is the server side with its evaluation set: these rows as data, nothing on a screen. Row 7 is shown by the second recorded run, so PR 336 waits for it: the first run held the card (`tech.md` section 11). The node, the panel and the words come with the next pull request, which shows all nine. The pages are ORV-377.
+PR 336 is the server side with its evaluation set: these rows as data, nothing on a screen. The second recorded run shows row 7 but for writing, which stands in 6 of its 15 pictures and which the owner accepted for this recorded set (ORV-370 comment 11597). The first run held the card (`tech.md` section 11), so PR 336 waited for the second. The node, the panel and the words come with the next pull request, which shows all nine. The pages are ORV-377.
 
 ## Rows that render nothing
 
@@ -61,6 +61,7 @@ The person's own pictures, a picture library, more than three pictures, choosing
 
 ## Changelog
 
+- v4 (2026-12-26): the second run shows row 7 but for writing in 6 of 15 pictures, which the owner accepted for this recorded set (ORV-370 comment 11597). The cost of a brand follows the measured price. No row changed.
 - v3 (2026-12-25): after the first reviews. Which names never go to the model, and that PR 336 waits for the second recorded run. No row changed.
 - v2 (2026-12-25): which rows PR 336 holds. No row changed.
 - v1 (2026-12-25): first version, from the card.

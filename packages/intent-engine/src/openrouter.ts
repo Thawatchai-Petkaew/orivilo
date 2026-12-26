@@ -54,11 +54,11 @@ export const AI_IMAGE_PRICES = {
     model: AI_MODELS["mood-image"],
     outputMicroUsdPerToken: 30,
     /**
-     * 1,744 tokens per 1K photograph, measured on one run of 15 pictures on 2026-12-25
+     * 1,763 tokens per 1K photograph, measured on the second run of 15 pictures on 2026-12-26
      * (`mood-eval-1`, ORV-370 tech notes section 11): the highest reported cost of one picture,
-     * 52,293, divided by 30 and rounded up. An effective count, as `logo-image`'s is.
+     * 52,880, divided by 30 and rounded up. An effective count, as `logo-image`'s is.
      */
-    tokensPerImage: 1_744,
+    tokensPerImage: 1_763,
     tokensPerImageIs: "measured",
   },
 } as const;

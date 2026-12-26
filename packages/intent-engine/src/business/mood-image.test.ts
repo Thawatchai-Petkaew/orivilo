@@ -238,8 +238,8 @@ describe("the job", () => {
     expect(MOOD_RATIO).toEqual({ asked: "3:2", shown: "16:10" });
     expect(MOOD_ROUND_ABORT_MS).toBe(76_200);
     expect(MOOD_IMAGE_ADAPTER).toEqual({ id: "openrouter-image", version: "1" });
-    expect(estimateRound("mood-image", 1)).toEqual({ ok: true, microUsd: 52_320 });
-    expect(estimateRound("mood-image", 3)).toEqual({ ok: true, microUsd: 156_960 });
+    expect(estimateRound("mood-image", 1)).toEqual({ ok: true, microUsd: 52_890 });
+    expect(estimateRound("mood-image", 3)).toEqual({ ok: true, microUsd: 158_670 });
   });
 });
 
