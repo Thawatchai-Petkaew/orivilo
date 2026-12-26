@@ -178,7 +178,7 @@ export const en: Messages = {
     aboutBrand: "About the whole brand",
     inputAi: "Your question",
     placeholderAi: "Type a question",
-    emptyAi: "Ask anything about your board. AI answers from what is saved.",
+    emptyAi: "Ask anything about your board. AI answers from what is on it.",
     streamingAi: "AI is answering",
     basisAi: "AI",
     named: "Named in this answer",

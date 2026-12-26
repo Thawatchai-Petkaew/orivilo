@@ -18,7 +18,7 @@ vi.stubGlobal("fetch", fetchSpy);
 const { chatBoardFor, streamChatAnswer } = await import("./chat");
 
 const INTAKE_ID = "22222222-2222-4222-8222-222222222222";
-const opened = {
+const opened: OpenedProject = {
   project: { id: "p-1", name: "Shop Name", createdAt: new Date("2026-11-19T03:15:00Z") },
   intakeId: INTAKE_ID,
   intake: { version: "intake-1", idea: "fresh coffee" },
@@ -29,8 +29,9 @@ const opened = {
   brandDraftUnreadable: false,
   draftModels: {},
   foundation: [],
-  logo: { round: null, pick: null },
-} as unknown as OpenedProject;
+  logo: { newest: null, picked: null },
+  run: { events: [], count: 0, now: 0 },
+};
 
 const chunk = (content: string, finish: string | null = null) =>
   `data: ${JSON.stringify({
@@ -61,6 +62,14 @@ describe("chatBoardFor", () => {
     const board = chatBoardFor(opened, null);
     expect(board).toHaveLength(13);
     expect(JSON.stringify(board)).toContain("fresh coffee");
+  });
+
+  it("says making of a node whose step holds a live claim", () => {
+    const events: OpenedProject["run"]["events"] = [
+      { kind: "claimed", id: "c1", step: "brand", by: "person", at: 1_000 },
+    ];
+    const board = chatBoardFor({ ...opened, run: { events, count: 1, now: 2_000 } }, null);
+    expect(board.find((n) => n.id === "core-idea")).toMatchObject({ status: "making" });
   });
 });
 

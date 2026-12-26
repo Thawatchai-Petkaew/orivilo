@@ -1,5 +1,8 @@
 import { FOUNDATION_NODES, type MarkRef } from "./foundation-marks";
+import type { LogoFrameDraft } from "./logo-image";
 import { BUSINESS_FIELDS, BUSINESS_NODES } from "./place";
+import { RUN_STEP_IDS, RUN_STEPS, type RunNodeId } from "./run";
+import type { Standing } from "./standing";
 import type { BusinessView, FoundationNode } from "./view";
 
 /**
@@ -16,7 +19,19 @@ export const CHAT_BOARD_MAX_CHARS = 24_000;
 export const CHAT_NODE_IDS = [...BUSINESS_NODES, ...FOUNDATION_NODES] as const;
 export type ChatNodeId = (typeof CHAT_NODE_IDS)[number];
 
-export const CHAT_STATUSES = ["person", "rule", "ai-draft", "skipped", "empty", "waiting"] as const;
+export const CHAT_STATUSES = [
+  "person",
+  "rule",
+  "ai-draft",
+  "rule-draft",
+  "form-draft",
+  "changed",
+  "making",
+  "failed",
+  "skipped",
+  "empty",
+  "waiting",
+] as const;
 export type ChatStatus = (typeof CHAT_STATUSES)[number];
 
 export type ChatBoardValue = string | number | boolean;
@@ -24,7 +39,10 @@ export type ChatBoardValue = string | number | boolean;
 export type ChatBoardNode = {
   id: ChatNodeId;
   status: ChatStatus;
-  /** Fixed English keys. A key that starts with `aiDraft` holds what AI wrote and nobody agreed. */
+  /**
+   * Fixed English keys. A key that starts with `aiDraft` holds what AI wrote and nobody agreed, one
+   * that starts with `ruleDraft` what rules worked out and nobody agreed.
+   */
   values: Record<string, ChatBoardValue>;
   /** The fields with no answer. */
   missing: string[];
@@ -89,7 +107,7 @@ function businessNode(view: BusinessView, node: BusinessView["nodes"][number]): 
     options?.items.forEach((item) => (raw[`aiDraftStatement${item.n}`] = item.statement));
   }
 
-  const status: ChatStatus =
+  const today: ChatStatus =
     node.state === "agreed"
       ? "person"
       : node.state === "awaitingChoice"
@@ -103,7 +121,51 @@ function businessNode(view: BusinessView, node: BusinessView["nodes"][number]): 
               : node.state === "skipped"
                 ? "skipped"
                 : "empty";
-  return { id: node.id, status, values: given(raw), missing, waitsFor: [] };
+  const marked =
+    node.id === "positioning"
+      ? markOf(view, node.id, view.positioning.standing, node.state === "skipped")
+      : null;
+  if (marked?.failedBecause !== undefined) raw.failedBecause = marked.failedBecause;
+  return {
+    id: node.id,
+    status: marked?.status ?? today,
+    values: given(raw),
+    missing,
+    waitsFor: [],
+  };
+}
+
+const DRAFTED_BY = { ai: "ai-draft", rules: "rule-draft", form: "form-draft" } as const;
+
+/**
+ * How one of the nine nodes stands, as the screen marks it, first match: being made, skipped, failed,
+ * out of date, a draft. Null leaves the node's own state.
+ */
+function markOf(
+  view: BusinessView,
+  id: RunNodeId,
+  standing: Standing,
+  skipped: boolean,
+): { status: ChatStatus; failedBecause?: string } | null {
+  const run = view.run;
+  const step = RUN_STEP_IDS.find((s) => (RUN_STEPS[s].fills as readonly RunNodeId[]).includes(id));
+  const at = run?.steps.find((s) => s.id === step);
+  // A step drafts no node the person settled, and no personality of theirs, out of date or not.
+  const drafts =
+    standing.is !== "person" &&
+    !(id === "identity-frame" && standing.is === "changed" && standing.by === "person");
+  if (drafts && (at?.state === "running" || (run?.state === "on" && run.next === step && at))) {
+    return { status: "making" };
+  }
+  if (skipped) return { status: "skipped" };
+  if (at?.state === "failed" && standing.is === "none") {
+    return { status: "failed", failedBecause: at.reason ?? "failed" };
+  }
+  if (standing.is === "changed") return { status: "changed" };
+  if (standing.is === "draft" && standing.by !== null && standing.by !== "person") {
+    return { status: DRAFTED_BY[standing.by] };
+  }
+  return null;
 }
 
 const STATUS_OF: Record<FoundationNode["state"], ChatStatus> = {
@@ -120,8 +182,8 @@ const STATUS_OF: Record<FoundationNode["state"], ChatStatus> = {
   needsAnswer: "empty",
 };
 
-/** A foundation node's values, the fields it is missing, and whether an AI draft waits on it. */
-function partsOf(node: FoundationNode): { raw: Raw; missing: string[]; drafted?: boolean } {
+/** A foundation node's values and the fields it is missing. */
+function partsOf(node: FoundationNode): { raw: Raw; missing: string[] } {
   switch (node.id) {
     case "identity-frame": {
       const points = Object.fromEntries((node.axes ?? []).map((a) => [a.axis, a.point]));
@@ -134,12 +196,13 @@ function partsOf(node: FoundationNode): { raw: Raw; missing: string[]; drafted?:
         raw.aiDraftNever = draft.never;
         for (const { axis, point } of draft.points) raw[aiKey(axis)] = point;
       }
-      return { raw, missing, drafted: draft !== null };
+      return { raw, missing };
     }
     case "architecture": {
       const raw: Raw = {
         subBrands: node.subBrands,
         architecture: node.value === null ? null : "single",
+        ruleDraftArchitecture: node.value === null && node.drafted !== null ? "single" : null,
       };
       return { raw, missing: without(raw, ["subBrands"]) };
     }
@@ -152,25 +215,41 @@ function partsOf(node: FoundationNode): { raw: Raw; missing: string[]; drafted?:
     case "core-idea": {
       const raw: Raw = { remember: node.remember, coreIdea: node.statement?.text };
       const missing = without(raw, ["remember", "coreIdea"]);
-      const options = node.statement === null ? node.options : null;
+      // Also the new ideas offered under an out of date answer of the person's own.
+      const options =
+        node.statement === null || node.controls.includes("pick") ? node.options : null;
       options?.items.forEach((item) => (raw[`aiDraftIdea${item.n}`] = item.statement));
-      return { raw, missing, drafted: options !== null };
+      return { raw, missing };
     }
     case "logo-type": {
-      const raw: Raw = { appIcon: node.appIcon, logoType: node.decision?.type };
+      const raw: Raw = {
+        appIcon: node.appIcon,
+        logoType: node.decision?.type,
+        ruleDraftLogoType: node.decision === null ? node.drafted?.type : null,
+      };
       return { raw, missing: without(raw, ["appIcon", "logoType"]) };
     }
     case "logo-mark": {
       const raw: Raw = { drafts: node.round?.drafts.length ?? 0, picked: node.pick !== null };
-      const frame = node.frame;
-      if (frame.status === "ready") {
-        raw.logoType = frame.logoType;
+      // The words of the picture in use; with no picture, those of the next round.
+      const frame =
+        node.pick?.frame ??
+        node.round?.frame ??
+        (node.frame.status === "ready" ? node.frame : null);
+      if (frame !== null) {
+        const drafted = (from: LogoFrameDraft) => frame.drafts?.includes(from) === true;
+        raw[drafted("logo-type") ? "ruleDraftLogoType" : "logoType"] = frame.logoType;
         raw.workingName = frame.name;
+        if (drafted("name")) raw.saved = false;
         if (frame.coreIdea.skipped) raw.coreIdeaSkipped = true;
-        else raw.coreIdea = frame.coreIdea.statement;
-        raw.signature = frame.signature;
-        raw.displayStyle = frame.displayStyle;
+        else raw[drafted("core-idea") ? "aiDraftCoreIdea" : "coreIdea"] = frame.coreIdea.statement;
+        raw[drafted("color") ? "ruleDraftSignature" : "signature"] = frame.signature;
+        raw[drafted("typography") ? "ruleDraftDisplayStyle" : "displayStyle"] = frame.displayStyle;
       }
+      // With no pick the screen marks one draft of the round as used for now, by its place.
+      const carried = node.drafted?.draftId;
+      const place = node.round?.drafts.findIndex((d) => d.id === carried) ?? -1;
+      if (place >= 0) raw.aiDraftUsedForNow = place + 1;
       return { raw, missing: node.pick === null ? ["pick"] : [] };
     }
     case "color": {
@@ -182,28 +261,52 @@ function partsOf(node: FoundationNode): { raw: Raw; missing: string[]; drafted?:
         lineup: node.lineup?.map((c) => `${c.name} ${c.hex}`).join("; "),
         crowded: node.crowded?.join(", "),
       };
-      return { raw, missing: without(raw, ["signature", "neutral", "canvas", "lineup"]) };
+      const missing = without(raw, ["signature", "neutral", "canvas", "lineup"]);
+      const { decisions, drafted, carried } = node;
+      if (!decisions?.signature) {
+        // With no rule for it, the colour that goes on is the one the screen shows as drafted.
+        const goesOn =
+          node.standing.is === "draft" && carried?.from === "candidate" ? carried.family : null;
+        raw.ruleDraftSignature = drafted?.signature?.value ?? goesOn;
+        if (raw.ruleDraftSignature && carried?.compared === false) raw.signatureNotCompared = true;
+      }
+      if (!decisions?.neutral) raw.ruleDraftNeutral = drafted?.neutral?.value;
+      if (!decisions?.canvas) raw.ruleDraftCanvas = drafted?.canvas?.value;
+      return { raw, missing };
     }
     case "typography": {
+      const families = (faces: ReadonlyArray<{ family: string }> | undefined) =>
+        faces?.map((f) => f.family).join(", ");
       const raw: Raw = {
         scripts: node.scripts,
-        readingFace: node.faces?.reading.map((f) => f.family).join(", "),
-        displayFace: node.faces?.display.map((f) => f.family).join(", "),
+        readingFace: families(node.faces?.reading),
+        displayFace: families(node.faces?.display),
       };
-      return { raw, missing: without(raw, ["scripts", "readingFace", "displayFace"]) };
+      const missing = without(raw, ["scripts", "readingFace", "displayFace"]);
+      if (node.faces === null) {
+        raw.ruleDraftReadingFace = families(node.drafted?.reading);
+        raw.ruleDraftDisplayFace = families(node.drafted?.display);
+      }
+      return { raw, missing };
     }
   }
 }
 
-function foundationNode(node: FoundationNode): ChatBoardNode {
-  const { raw, missing, drafted } = partsOf(node);
-  const status = STATUS_OF[node.state];
+function foundationNode(view: BusinessView, node: FoundationNode): ChatBoardNode {
+  const { raw, missing } = partsOf(node);
+  const marked = markOf(view, node.id, node.standing, node.state === "skipped");
+  if (marked?.failedBecause !== undefined) raw.failedBecause = marked.failedBecause;
+  // A round that brought no picture holds nothing to pick.
+  const nothing =
+    node.id === "logo-mark" && node.standing.is === "none" && node.round?.drafts.length === 0;
+  const status = marked?.status ?? (nothing ? "empty" : STATUS_OF[node.state]);
+  const unsettled = status === "changed" || Object.values<string>(DRAFTED_BY).includes(status);
   return {
     id: node.id,
-    status: status === "empty" && drafted ? "ai-draft" : status,
+    status,
     values: given(raw),
     missing,
-    waitsFor: [...node.waitingFor],
+    waitsFor: [...(unsettled ? node.standing.waitsFor : node.waitingFor)],
   };
 }
 
@@ -227,7 +330,7 @@ function shortened(node: ChatBoardNode): ChatBoardNode {
 export function chatBoardOf(view: BusinessView, scope: ChatNodeId | null): ChatBoard {
   let board = [
     ...view.nodes.map((node) => businessNode(view, node)),
-    ...view.foundation.map(foundationNode),
+    ...view.foundation.map((node) => foundationNode(view, node)),
   ];
   const over = () => JSON.stringify(board).length > CHAT_BOARD_MAX_CHARS;
   if (over()) board = board.map((node) => (node.id === scope ? node : shortened(node)));

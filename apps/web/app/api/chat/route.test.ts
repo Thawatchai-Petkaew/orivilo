@@ -140,7 +140,8 @@ const opened = () => ({
   brandDraftUnreadable: false,
   draftModels: {},
   foundation: [],
-  logo: { round: null, pick: null },
+  logo: { newest: null, picked: null },
+  run: { events: [], count: 0, now: 0 },
 });
 
 /** The model's stream, fed by the test. It errors when the call's signal aborts, as `fetch` does. */

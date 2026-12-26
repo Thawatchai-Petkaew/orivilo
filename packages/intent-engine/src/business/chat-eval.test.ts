@@ -198,8 +198,11 @@ describe("the clauses of the chat's exit test, on made-up recordings", () => {
     expect(staleWords([], CHAT_PROMPT_VERSION)).toBeNull();
     expect(staleWords([recording], CHAT_PROMPT_VERSION)).toBeNull();
     expect(
-      staleWords([recording, { ...recording, promptVersion: "chat-prompt-1" }], "chat-prompt-2"),
-    ).toBe("recorded with chat-prompt-1, chat-prompt-2 has no recorded run yet");
+      staleWords(
+        [recording, { ...recording, promptVersion: "chat-prompt-1" }],
+        CHAT_PROMPT_VERSION,
+      ),
+    ).toBe(`recorded with chat-prompt-1, ${CHAT_PROMPT_VERSION} has no recorded run yet`);
     expect(recordingSchema.safeParse({ ...recording, promptVersion: undefined }).success).toBe(
       false,
     );

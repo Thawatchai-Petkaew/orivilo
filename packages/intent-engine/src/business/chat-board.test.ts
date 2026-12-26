@@ -13,9 +13,13 @@ import * as fx from "./guidebook-fixtures";
 import { storedIntakeSchema } from "./intake";
 import type { StoredDraft } from "./positioning";
 import { BUSINESS_ANSWER_KEYS, type BusinessReading } from "./reading";
+import type { RunEvent } from "./run";
 import { toBusinessView, type SavedBusiness } from "./view";
 
 // ORV-369 tech notes section 3, `chat-board-1`; section 11 rows 5 and "Bound".
+
+// The stand-in axes as the stored draft types them.
+const AXES_PICKED = fx.AXES as NonNullable<StoredBrandDraft["brand"]["on"]["personality"]>["axes"];
 
 const boardOf = (saved: SavedBusiness, scope: ChatNodeId | null = null): ChatBoard =>
   chatBoardOf(toBusinessView(saved), scope);
@@ -37,8 +41,20 @@ describe("the board", () => {
     expect(chatBoardOf(view, null).map((n) => n.id)).toEqual(ids);
   });
 
-  it("knows six statuses", () => {
-    expect(CHAT_STATUSES).toEqual(["person", "rule", "ai-draft", "skipped", "empty", "waiting"]);
+  it("knows eleven statuses", () => {
+    expect(CHAT_STATUSES).toEqual([
+      "person",
+      "rule",
+      "ai-draft",
+      "rule-draft",
+      "form-draft",
+      "changed",
+      "making",
+      "failed",
+      "skipped",
+      "empty",
+      "waiting",
+    ]);
   });
 
   // Row 5: what each node says is missing when it holds nothing.
@@ -116,12 +132,14 @@ describe("the board", () => {
     expect(node(subBrands, "architecture").status).toBe("person");
   });
 
-  it("says rule of a colour partly decided, and empty of one that needs an answer", () => {
+  it("says rule-draft of a colour partly decided, and of a question rules drafted", () => {
+    // Its candidate was compared with no competitor, so the screen marks it a draft.
     const partly = node(boardOf(fx.SKIPPED_PARTLY), "color");
-    expect(partly.status).toBe("rule");
+    expect(partly.status).toBe("rule-draft");
     expect(partly.missing).toContain("signature");
     const needs = boardOf(fx.project("agreed", [fx.PERSONALITY(), fx.ARCHITECTURE(false)]));
-    expect(node(needs, "typography").status).toBe("empty");
+    // Typography has no answer, and the screen shows the drafted faces.
+    expect(node(needs, "typography").status).toBe("rule-draft");
   });
 
   it("says ai-draft of a business node that holds a reading alone", () => {
@@ -156,6 +174,7 @@ describe("the board", () => {
     };
     const logo = node(boardOf(saved), "logo-mark");
     expect(logo.status).toBe("ai-draft");
+    expect(logo.values.aiDraftUsedForNow).toBe(1);
     expect(logo.values).toMatchObject({
       drafts: ROUND.drafts.length,
       picked: false,
@@ -182,7 +201,10 @@ const positioningDraft = (statement: string): StoredDraft => ({
   options: [1, 2, 3].map((n) => ({ statement: `${n}${statement}`, quotes: [span("quoted")] })),
 });
 
-const brandDraft = (statement: string): StoredBrandDraft => ({
+const brandDraft = (
+  statement: string,
+  on: StoredBrandDraft["brand"]["on"] = { positioning: null, personality: null },
+): StoredBrandDraft => ({
   id: uuid(2),
   job: BRAND_DRAFT_JOB,
   intakeId: fx.NEWEST,
@@ -196,7 +218,7 @@ const brandDraft = (statement: string): StoredBrandDraft => ({
       never: "draftnever",
       axes: { playful: 0, expressive: 25, structured: 50, warm: 75, premium: 100 },
     },
-    on: { positioning: null, personality: null },
+    on,
   },
 });
 
@@ -244,7 +266,7 @@ describe("AI text on the board", () => {
       reading: reading(["business-core.why"], "because"),
     };
     const board = boardOf(saved);
-    expect(node(board, "positioning")).toMatchObject({ status: "ai-draft" });
+    expect(node(board, "positioning")).toMatchObject({ status: "changed" });
     expect(node(board, "positioning").values).toMatchObject({
       aiDraftStatement1: "1pos",
       earlierStatement: fx.STATEMENT,
@@ -259,7 +281,7 @@ describe("AI text on the board", () => {
   it("is ai-draft where nobody answered and a draft waits", () => {
     const saved: SavedBusiness = {
       ...fx.project("agreed", [], { idea: "i", value: "v" }),
-      brandDraft: brandDraft("idea"),
+      brandDraft: brandDraft("idea", { positioning: fx.STATEMENT, personality: null }),
     };
     const board = boardOf(saved);
     expect(node(board, "identity-frame")).toMatchObject({ status: "ai-draft" });
@@ -272,6 +294,221 @@ describe("AI text on the board", () => {
       aiDraftWarm: 4,
       aiDraftPremium: 5,
     });
+  });
+});
+
+// What the screen shows of a value nobody agreed, and of a node that is not settled.
+const FINISHED: SavedBusiness = {
+  ...fx.project("open", [], fx.GIVEN_INTAKE),
+  positioning: { intakeId: fx.NEWEST, choice: null, draft: positioningDraft("pos") },
+  brandDraft: brandDraft("idea", { positioning: "1pos", personality: null }),
+};
+const FINISHED_ROUND = fx.logoRound(fx.readyFrameOf(FINISHED));
+const onOld = { positioning: "OLD POSITION", personality: null };
+const OUT_OF_DATE: SavedBusiness = fx.project("agreed", [
+  fx.entry({
+    id: "p",
+    node: "identity-frame",
+    kind: "given",
+    payload: { axes: fx.AXES, person: "MINE", on: { positioning: "OLD POSITION" } },
+    createdAt: fx.at,
+  }),
+  fx.ARCHITECTURE(false),
+  fx.NAME(),
+  fx.entry({
+    id: "i",
+    node: "core-idea",
+    kind: "written",
+    payload: { statement: "MY IDEA", on: onOld },
+    createdAt: fx.at,
+  }),
+  ...fx.VISUAL,
+]);
+const statusesOf = (board: ChatBoard) => Object.fromEntries(board.map((n) => [n.id, n.status]));
+
+describe("the logo part", () => {
+  it("gives the words of a picture drawn from drafts under draft keys", () => {
+    const logo = node(
+      boardOf({ ...FINISHED, logo: { newest: FINISHED_ROUND, picked: null } }),
+      "logo-mark",
+    );
+    expect(logo.values).toMatchObject({
+      aiDraftCoreIdea: "1idea",
+      ruleDraftLogoType: "symbol-plus-name",
+      ruleDraftSignature: "magenta",
+      ruleDraftDisplayStyle: "loopless",
+      workingName: "คลินิกฟัน",
+      saved: false,
+      aiDraftUsedForNow: 1,
+    });
+    for (const key of ["coreIdea", "logoType", "signature", "displayStyle"]) {
+      expect(logo.values, key).not.toHaveProperty(key);
+    }
+  });
+
+  it("gives the words the picked picture was drawn from, not the ones of the next round", () => {
+    const round = fx.logoRound(fx.readyFrameOf(fx.DONE));
+    const saved = { ...OUT_OF_DATE, logo: { newest: round, picked: fx.logoPick(round) } };
+    const logo = node(boardOf(saved), "logo-mark");
+    expect(logo.values.coreIdea).toBe(fx.IDEA_TEXT);
+    expect(logo.values).not.toHaveProperty("aiDraftUsedForNow");
+  });
+});
+
+describe("the logo part with a newer round", () => {
+  it("keeps the picked picture's words over the newer round's", () => {
+    const frame = fx.readyFrameOf(fx.DONE);
+    const newer = fx.logoRound(
+      { ...frame, coreIdea: { skipped: false, statement: "NEWER" } },
+      4,
+      "round-2",
+    );
+    const saved = { ...fx.DONE, logo: { newest: newer, picked: fx.logoPick(fx.logoRound(frame)) } };
+    expect(node(boardOf(saved), "logo-mark").values.coreIdea).toBe(fx.IDEA_TEXT);
+  });
+});
+
+describe("a value rules drafted", () => {
+  it("stands under a ruleDraft key, and the field stays missing", () => {
+    const board = boardOf(FINISHED);
+    expect(node(board, "architecture").values).toEqual({ ruleDraftArchitecture: "single" });
+    expect(node(board, "logo-type").values).toEqual({ ruleDraftLogoType: "symbol-plus-name" });
+    expect(node(board, "logo-type").missing).toEqual(["appIcon", "logoType"]);
+    expect(node(board, "typography").values).toMatchObject({
+      ruleDraftReadingFace: expect.stringContaining("Sarabun"),
+      ruleDraftDisplayFace: expect.any(String),
+    });
+    expect(node(board, "color").values).toEqual({
+      ruleDraftSignature: "magenta",
+      signatureNotCompared: true,
+      ruleDraftNeutral: "warm",
+      ruleDraftCanvas: "soft",
+    });
+    expect(node(board, "color").missing).toContain("signature");
+  });
+
+  it("is the colour that goes on where the answers leave the signature open", () => {
+    const saved = fx.project("agreed", [fx.PERSONALITY(), fx.ARCHITECTURE(false)]);
+    const color = node(boardOf(saved), "color");
+    expect(color.values).toMatchObject({
+      ruleDraftSignature: "lime",
+      signatureNotCompared: true,
+    });
+    expect(color.values).not.toHaveProperty("signature");
+    expect(color.missing).toContain("signature");
+  });
+});
+
+describe("the status by standing", () => {
+  it("says who drafted what nobody agreed", () => {
+    expect(statusesOf(boardOf(FINISHED))).toMatchObject({
+      positioning: "ai-draft",
+      "identity-frame": "ai-draft",
+      architecture: "rule-draft",
+      name: "form-draft",
+      "core-idea": "ai-draft",
+      "logo-type": "rule-draft",
+      color: "rule-draft",
+      typography: "rule-draft",
+    });
+  });
+
+  it("says what a drafted part waits for", () => {
+    const board = boardOf({ ...FINISHED, logo: { newest: FINISHED_ROUND, picked: null } });
+    expect(node(board, "logo-mark")).toMatchObject({
+      status: "ai-draft",
+      waitsFor: ["positioning", "core-idea"],
+    });
+    expect(node(board, "identity-frame").waitsFor).toEqual(["positioning"]);
+  });
+
+  it("says changed of an out of date answer, the person's and AI's", () => {
+    const round = fx.logoRound(fx.readyFrameOf(fx.DONE));
+    const saved = { ...OUT_OF_DATE, logo: { newest: round, picked: fx.logoPick(round) } };
+    expect(statusesOf(boardOf(saved))).toMatchObject({
+      "identity-frame": "changed",
+      "core-idea": "changed",
+      "logo-mark": "changed",
+    });
+    expect(node(boardOf(fx.STALE), "positioning").status).toBe("changed");
+    const moved = { ...fx.project("agreed", []), brandDraft: brandDraft("idea") };
+    expect(node(boardOf(moved), "identity-frame").status).toBe("changed");
+  });
+
+  it("says empty of a logo round with no picture", () => {
+    const none = { ...fx.logoRound(fx.readyFrameOf(fx.DONE)), returned: 0, drafts: [] };
+    const saved = { ...fx.DONE, logo: { newest: none, picked: null } };
+    expect(node(boardOf(saved), "logo-mark").status).toBe("empty");
+  });
+
+  it("gives the new ideas under an own answer that is out of date", () => {
+    const saved: SavedBusiness = {
+      ...OUT_OF_DATE,
+      brandDraft: brandDraft("idea", {
+        positioning: fx.STATEMENT,
+        personality: { person: "MINE", axes: AXES_PICKED },
+      }),
+    };
+    const idea = node(boardOf(saved), "core-idea");
+    expect(idea.status).toBe("changed");
+    expect(idea.values).toEqual({
+      coreIdea: "MY IDEA",
+      aiDraftIdea1: "1idea",
+      aiDraftIdea2: "2idea",
+      aiDraftIdea3: "3idea",
+    });
+  });
+});
+
+describe("a part the run is at", () => {
+  const AT = Date.parse(fx.at);
+  const started: RunEvent = { kind: "started", steps: ["positioning", "brand", "logo"], at: AT };
+  const claim: RunEvent = { kind: "claimed", id: "c1", step: "brand", by: "person", at: AT };
+  const failed: RunEvent = {
+    kind: "ended",
+    claimId: "c1",
+    outcome: "ai-spend-cap",
+    retryAt: null,
+    at: AT,
+  };
+  const chosen = fx.project("agreed", [], { idea: "i", value: "v" });
+  const at = (events: RunEvent[], saved: SavedBusiness = chosen) =>
+    boardOf({ ...saved, run: { events, count: events.length, now: AT + 1_000 } });
+
+  it("says making while its step runs, and when the run takes it next", () => {
+    for (const events of [[claim], [started]]) {
+      expect(statusesOf(at(events))).toMatchObject({
+        "identity-frame": "making",
+        "core-idea": "making",
+        "logo-type": "rule-draft",
+      });
+    }
+  });
+
+  it("does not say making of what the person settled", () => {
+    expect(statusesOf(at([claim], fx.DONE))).toMatchObject({
+      "identity-frame": "person",
+      "core-idea": "person",
+    });
+  });
+
+  it("says making of a skipped part being drafted, and skipped of one whose try failed", () => {
+    // No "value" answer: the card reads skipped, and nobody has settled the positioning.
+    const skipped = fx.project("open", [], { idea: "i" });
+    const press: RunEvent = { ...claim, step: "positioning" };
+    expect(node(at([press], skipped), "positioning").status).toBe("making");
+    expect(node(at([press, failed], skipped), "positioning").status).toBe("skipped");
+  });
+
+  it("says failed with the closed reason, and sends no id, count or time", () => {
+    const board = at([claim, failed]);
+    for (const id of ["identity-frame", "core-idea"] as const) {
+      expect(node(board, id)).toMatchObject({
+        status: "failed",
+        values: { failedBecause: "ai-spend-cap" },
+      });
+    }
+    expect(JSON.stringify(board)).not.toMatch(/c1|1\d{12}|retryAt/);
   });
 });
 
@@ -292,7 +529,11 @@ const largest = (): SavedBusiness => ({
     choice: { ...fx.choice("written", fx.OLDER), statement: full(300) } as never,
     draft: positioningDraft(full(299)),
   },
-  brandDraft: brandDraft(full(299)),
+  // An idea of the person's gone out of date, with new ideas of AI under it.
+  brandDraft: brandDraft(full(299), {
+    positioning: `1${full(299)}`,
+    personality: { person: full(2000), never: full(2000), axes: AXES_PICKED },
+  }),
   foundation: [
     fx.entry({
       id: "p",
@@ -301,17 +542,15 @@ const largest = (): SavedBusiness => ({
       payload: { axes: fx.AXES, person: full(2000), never: full(2000) },
       createdAt: fx.at,
     }),
-    fx.ARCHITECTURE(false),
     fx.NAME(full(60)),
     fx.entry({
       id: "i",
       node: "core-idea",
       kind: "written",
-      payload: { statement: full(300), remember: full(2000) },
+      payload: { statement: full(300), remember: full(2000), on: onOld },
       createdAt: fx.at,
     }),
     fx.LINEUP(lineup),
-    ...fx.VISUAL.slice(1),
   ],
   logo: { newest: ROUND, picked: null },
 });
@@ -320,6 +559,20 @@ describe("the bound", () => {
   it("is needed: the largest project's text alone is over it", () => {
     const given = largest().intake;
     expect(JSON.stringify(given).length).toBeGreaterThan(24_000);
+  });
+
+  it("holds drafts of rules and new ideas under an own answer", () => {
+    const keys = boardOf(largest()).flatMap((n) => Object.keys(n.values));
+    expect(keys).toEqual(
+      expect.arrayContaining([
+        "coreIdea",
+        "aiDraftIdea3",
+        "ruleDraftArchitecture",
+        "ruleDraftLogoType",
+        "ruleDraftReadingFace",
+        "ruleDraftDisplayFace",
+      ]),
+    );
   });
 
   it.each<ChatNodeId | null>([null, "audience", "identity-frame", "color"])(

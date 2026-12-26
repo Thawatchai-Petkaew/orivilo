@@ -57,20 +57,20 @@ The look stays calm: the answer is plain text on the panel, the question is a gr
 
 Keys the component reads (`chat.*`). The `ai` words are new keys; the words of the rule-based and mock chat stay.
 
-| Key             | Thai                                                | English                                                                                   |
-| --------------- | --------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `scopeNode`     | ถามเรื่อง{title}                                    | Asking about {title}                                                                      |
-| `scopeBrand`    | ถามภาพรวมทั้งแบรนด์                                 | Asking about the whole brand                                                              |
-| `aboutNode`     | เรื่อง{title}                                       | About {title}                                                                             |
-| `aboutBrand`    | ภาพรวมทั้งแบรนด์                                    | About the whole brand                                                                     |
-| `inputAi`       | คำถามของคุณ                                         | Your question                                                                             |
-| `placeholderAi` | พิมพ์คำถาม                                          | Type a question                                                                           |
-| `emptyAi`       | ถามเรื่องบนกระดานได้เลย AI ตอบจากสิ่งที่บันทึกไว้   | Ask anything about your board. AI answers from what is saved.                             |
-| `streamingAi`   | AI กำลังตอบ                                         | AI is answering                                                                           |
-| `basisAi`       | AI                                                  | AI                                                                                        |
-| `named`         | เรื่องที่พูดถึงในคำตอบ                              | Named in this answer                                                                      |
-| `cut`           | คำตอบนี้ยาวเกินไป ตอนท้ายจึงถูกตัด ลองถามให้แคบลง   | This answer was too long, so its end was cut. Ask for something narrower.                 |
-| `noticeAi`      | AI อาจผิดได้ ตรวจก่อนใช้ บทสนทนานี้อยู่แค่ในหน้านี้ | AI can be wrong, so check before you use it. This conversation is kept in this page only. |
+| Key             | Thai                                                 | English                                                                                   |
+| --------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `scopeNode`     | ถามเรื่อง{title}                                     | Asking about {title}                                                                      |
+| `scopeBrand`    | ถามภาพรวมทั้งแบรนด์                                  | Asking about the whole brand                                                              |
+| `aboutNode`     | เรื่อง{title}                                        | About {title}                                                                             |
+| `aboutBrand`    | ภาพรวมทั้งแบรนด์                                     | About the whole brand                                                                     |
+| `inputAi`       | คำถามของคุณ                                          | Your question                                                                             |
+| `placeholderAi` | พิมพ์คำถาม                                           | Type a question                                                                           |
+| `emptyAi`       | ถามเรื่องบนกระดานได้เลย AI ตอบจากสิ่งที่อยู่บนกระดาน | Ask anything about your board. AI answers from what is on it.                             |
+| `streamingAi`   | AI กำลังตอบ                                          | AI is answering                                                                           |
+| `basisAi`       | AI                                                   | AI                                                                                        |
+| `named`         | เรื่องที่พูดถึงในคำตอบ                               | Named in this answer                                                                      |
+| `cut`           | คำตอบนี้ยาวเกินไป ตอนท้ายจึงถูกตัด ลองถามให้แคบลง    | This answer was too long, so its end was cut. Ask for something narrower.                 |
+| `noticeAi`      | AI อาจผิดได้ ตรวจก่อนใช้ บทสนทนานี้อยู่แค่ในหน้านี้  | AI can be wrong, so check before you use it. This conversation is kept in this page only. |
 
 A node button shows the node's title. Its name for a screen reader is the key that exists, `business.next.open`: "ไปที่จุดยืน" / "Open Positioning".
 

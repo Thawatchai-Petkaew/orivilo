@@ -41,6 +41,7 @@ export function chatBoardFor(opened: OpenedProject, scope: ChatInput["scope"]): 
     draftModels: opened.draftModels,
     foundation: opened.foundation,
     logo: opened.logo,
+    run: opened.run,
   });
   return chatBoardOf(view, scope);
 }

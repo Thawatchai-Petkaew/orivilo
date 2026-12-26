@@ -15,7 +15,7 @@ import {
   type ChatEvent,
   type ChatInput,
 } from "./chat";
-import { CHAT_NODE_IDS, chatBoardOf } from "./chat-board";
+import { CHAT_NODE_IDS, CHAT_STATUSES, chatBoardOf } from "./chat-board";
 import * as fx from "./guidebook-fixtures";
 import { toBusinessView } from "./view";
 
@@ -33,7 +33,7 @@ const exchange = (question = "q", answer = "a") => ({ scope: null, question, ans
 
 describe("the job", () => {
   it("is the chat job's pinned model, with its bounds", () => {
-    expect([CHAT_JOB, CHAT_PROMPT_VERSION]).toEqual(["chat", "chat-prompt-2"]);
+    expect([CHAT_JOB, CHAT_PROMPT_VERSION]).toEqual(["chat", "chat-prompt-3"]);
     expect(CHAT_MODEL).toBe(AI_MODELS.chat);
     expect([CHAT_MAX_TOKENS, CHAT_TIMEOUT_MS]).toEqual([1_500, 45_000]);
   });
@@ -397,7 +397,7 @@ describe("prompt hygiene", () => {
   });
 });
 
-describe("chat-prompt-2", () => {
+describe("chat-prompt-3", () => {
   it("lists the 13 nodes by their markers", () => {
     for (const id of CHAT_NODE_IDS) expect(CHAT_SYSTEM_PROMPT).toContain(`[[${id}]]: `);
     expect(CHAT_SYSTEM_PROMPT.match(/^\[\[[a-z-]+\]\]: /gm)).toHaveLength(13);
@@ -418,8 +418,13 @@ describe("chat-prompt-2", () => {
     "`scope` is the part asked about, or null for the whole brand.",
     "from the browser, not a record of what you said",
     "`status` says whose the values are.",
-    "Say so when you use an `ai-draft` value",
-    "or one whose key starts with `aiDraft`: nobody agreed it yet.",
+    "Say nobody agreed it when you use an `ai-draft` value",
+    "or a key starting `aiDraft` (by AI) or `ruleDraft` (by rules).",
+    "With no answer or skip of theirs, AI draft 1 is used for now (ใช้ไปก่อน)",
+    "`aiDraftUsedForNow` is that logo draft's number.",
+    "`signatureNotCompared`: not compared with competitors yet.",
+    "`failedBecause`: ai-failed AI error, ai-not-configured AI not set up, ai-rate-limited too many requests, ai-spend-cap monthly budget used up, failed unfinished.",
+    "Logo words are what its drafts were, or will be, drawn from.",
     "`missing`: no answer yet.",
     "`waitsFor`: parts to finish first.",
     "`cut`: an answer was shortened.",
@@ -435,20 +440,26 @@ describe("chat-prompt-2", () => {
     "natural, polite and neutral: never ครับ, ค่ะ, คะ, ผม, ฉัน, ดิฉัน or เรา.",
     "Never write these words of the system: board, node, field, a JSON key, a status word as a label, บอร์ด, กระดาน, โนด or ฟิลด์.",
     // The plain words for a status, a key and a value.
+    "Say in words:",
     "`person` you gave or agreed it (คุณให้ไว้)",
-    "`rule` worked out by a fixed rule (ได้จากกฎที่กำหนดไว้)",
-    "`ai-draft` an AI draft not confirmed yet (ร่างจาก AI ยังไม่ได้ยืนยัน)",
-    "`skipped` skipped for now (ข้ามไว้ก่อน)",
-    "`empty` nothing given yet (ยังไม่มีข้อมูล)",
-    "`waiting` waits for another part (รอส่วนอื่นก่อน)",
-    "Plain words for a key, English / Thai (with no English, use the key's words):",
+    "`rule` ได้จากกฎที่กำหนดไว้",
+    "`ai-draft` ร่างจาก AI ยังไม่ได้ยืนยัน",
+    "`rule-draft` ร่างด้วยกฎ",
+    "`form-draft` จากแบบฟอร์ม",
+    "`changed` ต้องดูใหม่",
+    "`making` กำลังร่าง (logo กำลังวาด)",
+    "`failed` ร่างไม่สำเร็จ (logo วาดไม่สำเร็จ)",
+    "`skipped` ข้ามไว้ก่อน",
+    "`empty` ยังไม่มีข้อมูล",
+    "`waiting` รอส่วนอื่นก่อน",
+    "Key words, English / Thai (no English: use the key's):",
     "`industry` business type / ประเภทธุรกิจ",
     "`name` business name / ชื่อธุรกิจ",
     "`website` เว็บไซต์",
-    "`offer` what you offer / สิ่งที่คุณขายหรือให้บริการ",
+    "`offer` สิ่งที่คุณขายหรือให้บริการ",
     "`why` why it exists / เหตุผลที่เริ่มทำ",
     "`customers` ลูกค้า",
-    "`problem` their problem / ปัญหาของลูกค้า",
+    "`problem` ปัญหาของลูกค้า",
     "`category` หมวดตลาด",
     "`alternatives` what customers choose instead / สิ่งที่ลูกค้าเลือกแทน",
     "`value` what only you give / สิ่งที่ลูกค้าได้จากคุณเท่านั้น",
@@ -458,22 +469,22 @@ describe("chat-prompt-2", () => {
     "`never` how it should never feel / ความรู้สึกที่แบรนด์ไม่ควรให้",
     "`subBrands` other brands above or below / แบรนด์อื่นที่อยู่เหนือหรือใต้",
     "`architecture` โครงสร้าง",
-    "`single` single brand / แบรนด์เดียว",
+    "`single` แบรนด์เดียว",
     "`workingName` ชื่อใช้งาน",
     "`remember` the one thing to remember / สิ่งเดียวที่อยากให้คนจำ",
     "`coreIdea` แนวคิดหลัก",
     "`appIcon` small square mark / สัญลักษณ์สี่เหลี่ยมเล็ก",
     "`logoType` ประเภทโลโก้",
     "`wordmark` ชื่อแบรนด์เป็นโลโก้",
-    "`symbolPlusName` สัญลักษณ์คู่กับชื่อ",
+    "`symbol-plus-name` สัญลักษณ์คู่กับชื่อ",
     "`drafts` จำนวนแบบร่างโลโก้",
-    "`picked` and `pick` the logo draft you pick / แบบโลโก้ที่คุณเลือก",
+    "`picked`, `pick` แบบโลโก้ที่คุณเลือก",
     "`signature` สีประจำแบรนด์",
     "`neutral` greys / สีเทา (cool โทนเย็น, near กลาง, warm โทนอุ่น)",
     "`canvas` background / พื้นหลัง (soft ขาวนวล, bright ขาวสว่าง)",
     "`ownColour` สีของคุณเอง",
     "`lineup` competitors' main colours / สีหลักของคู่แข่ง",
-    "`crowded` crowded colour families / กลุ่มสีที่ซ้ำกัน",
+    "`crowded` กลุ่มสีที่ซ้ำกัน",
     "red แดง, orange ส้ม, yellow เหลือง, lime เขียวมะนาว, green เขียว, teal เขียวอมฟ้า, cyan ฟ้าอมเขียว, blue น้ำเงิน, violet ม่วง, magenta บานเย็น, ink เกือบดำ, paper เกือบขาว.",
     "`scripts` อักษรที่ใช้",
     "`thai-latin` ไทยและละติน",
@@ -490,10 +501,9 @@ describe("chat-prompt-2", () => {
     "If what is needed is not there, say what is missing.",
     "Name a part to fill only when its `missing` holds it.",
     "If no part has a place for it, such as a price or opening hours, say it cannot be kept here yet, and name no part.",
-    "Name a part only by its marker from the list",
+    "Name a part only by its marker",
+    "never in words, never one off the list",
     "mark each part you used",
-    "Never write a part's name in another way",
-    "never write a marker that is not in the list",
     "write it inside the sentence",
     "You cannot change, draw, save or start anything.",
     "Say in which part they can do it.",
@@ -508,15 +518,41 @@ describe("chat-prompt-2", () => {
     expect(CHAT_SYSTEM_PROMPT).toContain(line);
   });
 
-  it("gives plain words for every key a board can name", () => {
+  it("gives plain words for every key and status a board can name", () => {
     const view = toBusinessView(fx.project("open", [], { idea: "i" }));
     for (const n of view.nodes) for (const f of n.fields) f.answer = null;
-    const keys = [chatBoardOf(view, null), chatBoardOf(toBusinessView(fx.DONE), null)]
+    // Nothing agreed: every value rules draft, a round with no pick, and a step that failed.
+    const open = fx.project("skipped", [fx.ARCHITECTURE(false)], fx.GIVEN_INTAKE);
+    const round = fx.logoRound(fx.readyFrameOf(fx.DONE));
+    const at = Date.parse(fx.at);
+    const drafted = toBusinessView({
+      ...open,
+      logo: { newest: round, picked: null },
+      run: {
+        events: [
+          { kind: "claimed", id: "c1", step: "brand", by: "person", at },
+          { kind: "ended", claimId: "c1", outcome: "ai-failed", retryAt: null, at },
+        ],
+        now: at + 1_000,
+      },
+    });
+    // Personality given and no lineup: the colour that goes on was compared with nobody.
+    const given = fx.project("agreed", [fx.PERSONALITY(), fx.ARCHITECTURE(false)]);
+    const boards = [view, toBusinessView(fx.DONE), toBusinessView(given), drafted].map((v) =>
+      chatBoardOf(v, null),
+    );
+    const keys = boards
       .flat()
       .flatMap((n) => [...n.missing, ...Object.keys(n.values)])
-      .filter((key) => !key.startsWith("aiDraft") && key !== "saved");
+      .filter((key) => !/^(aiDraft(?!UsedForNow)|ruleDraft)/.test(key) && key !== "saved");
     expect(keys.length).toBeGreaterThan(25);
+    expect(keys).toEqual(
+      expect.arrayContaining(["signatureNotCompared", "aiDraftUsedForNow", "failedBecause"]),
+    );
     for (const key of keys) expect(CHAT_SYSTEM_PROMPT, key).toContain(`\`${key}\``);
+    for (const status of CHAT_STATUSES) {
+      expect(CHAT_SYSTEM_PROMPT, status).toContain(`\`${status}\``);
+    }
   });
 
   it("holds no middle dot and no long dash", () => {
