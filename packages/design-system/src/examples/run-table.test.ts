@@ -97,13 +97,38 @@ const TABLE: Row[] = [
     fixture: "stoppedAsked",
     node: "core-idea",
     beside: "positioning",
-    region: ["asked", drafting(BOTH), run.go],
+    region: ["asked", drafting(BOTH), run.goRest, run.restStopped],
     line: drafting(BOTH),
     row: rail.drafting,
     card: mark.making,
     slot: [],
     alerts: [],
-    never: [run.stopping, run.stoppingLine],
+    never: [run.stopping, run.stoppingLine, run.go, run.title],
+  },
+  {
+    moment: "asked by the person, run on with steps left",
+    fixture: "retriedRunOn",
+    node: "core-idea",
+    beside: "positioning",
+    region: ["on", drafting(BOTH), run.stop],
+    line: "AI กำลังร่าง เติมแล้ว 4 จาก 9",
+    row: rail.drafting,
+    card: mark.making,
+    slot: [],
+    alerts: [],
+  },
+  {
+    moment: "go on beside the person's own retry",
+    fixture: "goOnRetried",
+    node: "core-idea",
+    beside: "positioning",
+    region: ["on", drafting(BOTH), run.stop],
+    line: "AI กำลังร่าง เติมแล้ว 4 จาก 9",
+    row: rail.drafting,
+    card: mark.making,
+    slot: [],
+    alerts: [],
+    never: [run.goRest],
   },
   {
     moment: "stopping",
@@ -259,7 +284,8 @@ const TABLE: Row[] = [
     line: notDrafted(CORE),
     row: mark.changed,
     card: mark.draftAgain,
-    slot: [m.business.panel.sourceChanged, m.business.panel.keeps, notDrafted(CORE), run.failed],
+    // The reason under the red line already says what is safe.
+    slot: [m.business.panel.sourceChanged, notDrafted(CORE), run.failed],
     alerts: [notDrafted(CORE)],
   },
   {
@@ -272,6 +298,31 @@ const TABLE: Row[] = [
     card: mark.look,
     slot: [m.business.panel.sourceChanged, m.business.panel.keeps],
     alerts: [notDrafted(CORE)],
+  },
+  {
+    moment: "a failure the person has answered since, out of date after another positioning",
+    fixture: "answeredAfterFailure",
+    node: "core-idea",
+    beside: "positioning",
+    region: null,
+    line: null,
+    row: mark.changed,
+    card: mark.draftAgain,
+    slot: [m.business.panel.sourceChanged, m.business.panel.keeps],
+    alerts: [],
+    never: [notDrafted(CORE), run.failed],
+  },
+  {
+    moment: "a logo round that failed",
+    fixture: "logoFailed",
+    node: "logo-mark",
+    beside: "positioning",
+    region: ["part"],
+    line: run.notDrawn,
+    row: rail.notDrawn,
+    card: "",
+    slot: [run.failed],
+    alerts: [run.notDrawn],
   },
   {
     moment: "over a picked logo, drawing",
@@ -415,6 +466,14 @@ function column(row: Row, held: RunHeld): string {
 }
 
 describe("every moment against every surface (ORV-374 design section 11)", () => {
+  // ORV-374 sign-off S1, as the sign-off wrote them.
+  it("says what is still wrong after a stop lost with nothing under way", () => {
+    expect([run.notStoppedIdleLine, run.lineNotStoppedIdle]).toEqual([
+      "หน้านี้จะไม่เริ่มขั้นใหม่ แต่คำสั่งหยุดยังไม่ถูกบันทึก ลองกดหยุดอีกครั้ง",
+      "ยังหยุดไม่ได้ แต่หน้านี้จะไม่เริ่มขั้นใหม่",
+    ]);
+  });
+
   it.each(TABLE.map((row) => [row.moment, row] as const))("%s", (_, row) => {
     const held = row.held ?? free;
     const marks = heldForMarks(held, held.stopLost);

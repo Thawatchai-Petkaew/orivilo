@@ -511,6 +511,8 @@ const RUN_KEYS = [
   "business.run.stopped",
   "business.run.kept",
   "business.run.go",
+  "business.run.goRest",
+  "business.run.restStopped",
   "business.run.doneTitle",
   "business.run.partTitle",
   "business.run.doneLine",
@@ -584,6 +586,7 @@ const RUN_KEYS = [
   "business.next.rail.drafting",
   "business.next.rail.drawing",
   "business.next.rail.notDrafted",
+  "business.next.rail.notDrawn",
   "business.next.checkPersonality",
   "business.next.confirmName",
 ];

@@ -289,7 +289,11 @@ function Region({
           line: fill(words.doneLine, { node: nodeTitle(m, state.node) }),
         }
       : state.kind === "on" || state.kind === "asked"
-        ? { eyebrow: words.title, headline: count, line: made }
+        ? {
+            eyebrow: state.kind === "asked" && state.go ? words.restStopped : words.title,
+            headline: count,
+            line: made,
+          }
         : state.kind === "notStopped"
           ? { eyebrow: words.notStopped, headline: count, line: made ?? "" }
           : state.kind === "stopping"
@@ -372,7 +376,9 @@ function Region({
               ? words.stop
               : act === "retry"
                 ? words.retry
-                : words.go}
+                : state.kind === "asked"
+                  ? words.goRest
+                  : words.go}
         </Button>
         {act === "open" || act === "stop" || open === null ? null : (
           <Button
@@ -468,7 +474,7 @@ export function RunLine({
       loading={act === "retry" ? held.looking : held.pending === "go"}
       onClick={() => press(onGo)}
     >
-      {act === "retry" ? words.retry : words.go}
+      {act === "retry" ? words.retry : state?.kind === "asked" ? words.goRest : words.go}
     </Button>
   );
   const made = makingLine(m, locale, view, heldForMarks(held, held.stopLost));

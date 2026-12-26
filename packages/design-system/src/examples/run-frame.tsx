@@ -133,9 +133,12 @@ export function RunFrame({
     };
     let from: { x: number; y: number } | null = null;
     const down = (event: PointerEvent) => {
-      // A press on the dock's buttons zooms or fits.
-      if ((event.target as Element).closest(".react-flow__panel button")) mine();
       from = { x: event.clientX, y: event.clientY };
+    };
+    // A press on the dock's buttons zooms or fits, by pointer or by key. It can cut a glide off,
+    // which then never ends, so the compare below would not see it.
+    const click = (event: MouseEvent) => {
+      if ((event.target as Element).closest(".react-flow__panel button")) mine();
     };
     const move = (event: PointerEvent) => {
       if (from === null || event.buttons === 0) return;
@@ -155,6 +158,9 @@ export function RunFrame({
     dom.addEventListener("pointermove", move, options);
     dom.addEventListener("keydown", key, options);
     dom.addEventListener("focusin", focus, options);
+    dom.addEventListener("click", click, options);
+    // A double click zooms, and cuts a glide off the same way.
+    dom.addEventListener("dblclick", mine, options);
     return () => listening.abort();
   }, [dom, theirs]);
 
