@@ -175,6 +175,9 @@ const MODES = ["light", "dark"] as const;
 /** The 16 positions of a box below a whole CSS pixel, 0, 1/16, ..., 15/16 (ORV-199 field-sm-sweep-1). */
 const SWEEP = Array.from({ length: 16 }, (_, k) => k);
 
+/** The sweep in two columns of 8 rows: 768 px each, inside the viewport, so one picture reads 8 rows. */
+const SWEEP_COLUMNS = [SWEEP.slice(0, 8), SWEEP.slice(8)];
+
 /** The Thai value with every stack of marks, for the clip box of the trigger's value (ORV-199 row 6). */
 const markStack = "ฟื้ปี๊ปุ่มสั่งซื้อฟูปู่";
 
@@ -197,28 +200,32 @@ export const LabelCentre: Story = {
         <DesignProfileBoundary key={mode} mode={mode} profile="neutral">
           <div
             data-testid={`label-centre-${mode}`}
-            className="flex flex-col bg-surface-canvas px-4 py-4"
+            className="flex gap-4 bg-surface-canvas px-4 py-4"
           >
-            {SWEEP.map((k) => (
-              <div
-                key={k}
-                className="box-border flex h-24 flex-col items-stretch gap-3"
-                style={{ paddingTop: `${k / 16}px` }}
-              >
-                {[
-                  { value: "th", label: fixtures.thai },
-                  { value: "en", label: fixtures.latin },
-                ].map(({ value, label }) => (
-                  <Select
-                    key={value}
-                    size="sm"
-                    options={[
+            {SWEEP_COLUMNS.map((column) => (
+              <div key={column[0]} data-sweep-column className="flex min-w-0 flex-1 flex-col">
+                {column.map((k) => (
+                  <div
+                    key={k}
+                    className="box-border flex h-24 flex-col items-stretch gap-3"
+                    style={{ paddingTop: `${k / 16}px` }}
+                  >
+                    {[
                       { value: "th", label: fixtures.thai },
                       { value: "en", label: fixtures.latin },
-                    ]}
-                    defaultValue={value}
-                    aria-label={label}
-                  />
+                    ].map(({ value, label }) => (
+                      <Select
+                        key={value}
+                        size="sm"
+                        options={[
+                          { value: "th", label: fixtures.thai },
+                          { value: "en", label: fixtures.latin },
+                        ]}
+                        defaultValue={value}
+                        aria-label={label}
+                      />
+                    ))}
+                  </div>
                 ))}
               </div>
             ))}
@@ -245,12 +252,16 @@ export const LabelCentre: Story = {
         await expect(t.top).toBeGreaterThanOrEqual(box.top + 16);
         await expect(t.bottom).toBeLessThanOrEqual(box.bottom - 16);
       }
-      // The cell is 1568 px tall, past the viewport a screenshot clips to, so each 96 px row is read on its own.
-      for (let row = 0; row < SWEEP.length; row++) {
-        const thaiTrigger = triggers[row * 2];
-        const rowEl = thaiTrigger?.parentElement;
-        if (!thaiTrigger || !rowEl) throw new Error(`the sweep row ${row} holds no trigger`);
-        await expectInkCentred(rowEl, [thaiTrigger], { measure: "body" });
+      // A cell of all 16 rows would pass the viewport a screenshot clips to, so each column of 8 is read on
+      // its own: two pictures for its 8 Thai triggers, whole ink and body, not two for each row.
+      const columns = cell.querySelectorAll("[data-sweep-column]");
+      await expect(columns).toHaveLength(SWEEP_COLUMNS.length);
+      for (const column of columns) {
+        const thai = within(column as HTMLElement)
+          .getAllByRole("combobox")
+          .filter((_, i) => i % 2 === 0);
+        await expect(thai).toHaveLength(SWEEP.length / SWEEP_COLUMNS.length);
+        await expectInkCentred(column, thai, { measure: "body" });
       }
       // The English trigger of row 0 has 44 px of its row above it, so the 8 px reach of the check stays inside the row.
       const value = triggers[1]?.firstElementChild;
