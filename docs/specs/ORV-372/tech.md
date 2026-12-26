@@ -1,9 +1,9 @@
 ---
 issue: ORV-372
-spec: docs/specs/ORV-372/spec.md v2.2
+spec: docs/specs/ORV-372/spec.md v2.4
 design: docs/specs/ORV-372/design.md
 adr: docs/adr/0009-ai-through-openrouter.md and docs/adr/0018-image-generation-provider.md, one addition each, proposed in section 7
-version: 2.2
+version: 2.4
 author: architect
 date: 2026-12-25
 ---
@@ -180,10 +180,13 @@ The last row also covers a text with nothing left after the cleaning: an audienc
   - the entry of `look-feel` by ORV-370's rule: a result that was made without one is never marked for it;
   - all other entries by this card's: an absent key counts as no entry, so a link into a logo that was drawn before marks it, and no result is marked by the release alone.
 - **The mood board's comparison is already built** and reads an absent key as none (`mood-image.ts`, ORV-370). Only its input is filled.
-- `drawnDiffers` in `standing.ts` gains the comparison for the logo. `again`, the offer with its cost, the picks and "keep the old one" stay as ORV-364, 368 and 370 have them.
+- `drawnDiffers` in `standing.ts` gains the comparison for the logo. `again`, the offer with its cost, the picks and "ใช้ตามเดิม" stay as ORV-364, 368, 370, 374 and 381 have them. The same comparison needs its line in `keptFrameOf` (`keep-1`, ORV-381), so that a logo a person kept is not marked for a link that was there when they kept it.
 - **What rests on the target** (row 4) is marked when the target's own value changes, as after every other change since ORV-368. A mood board that is out of date but not drawn again still has the words the logo was drawn from. The choice of ORV-381 names those nodes with their costs before the press.
 - **A link drawn before the first draft** is used by the run too (ORV-374). The run's order holds, because every source in the list is made before its target. The cost line does not change.
 - **Before every step that drafts, a waiting `link` or `unlink` goes out first and its answer is awaited,** also before the steps the run starts by itself. Otherwise four pictures could be drawn and paid for without the link, and be out of date at once. Places and notes hold nothing up. The page does it in the `runStep` that it hands to `useBrandRun` and to every button. When the save has no answer it throws, which both read as a call without an answer: nothing is drafted, and the run tries again after 3 seconds and stops after three, as it does today.
+- **The queue gains the call for that in the third PR,** `linksSaved(): Promise<boolean>` in `board-queue.ts`. With no `link` or `unlink` waiting or on its way it is true at once. Else the queue sends now, without its pause, together with whatever else waits, and the promise answers when the last of those links has its answer: true when each is stored or refused, because a refused link has left the board and a draft without it is what the person sees; false when the send ends with no answer within the queue's own 20 seconds, on a 422, or after `Retry-After`. On false `runStep` throws. A link drawn after the call does not hold it up. A test for each of the three ways to false, and one that a waiting note alone gives true with no request.
+- **One press is one step back.** A press that removes notes and links together makes one step of the history, so L11 gives `board-history.ts` one function for both. The first PR has one for each.
+- **What the first PR settled** (head 2005950): `exists` and `empty` are the page's own words and no answers of the server. The queue takes the stored links as a third argument. A refused link leaves the board whatever the reason. A stored pair that left the list does not count towards the three, and can be taken away.
 - **The page holds its links itself,** as it holds places and notes (`docs/specs/ORV-382/tech.md` section 6). Only the marks come with the next view, so a saved list that holds a link refreshes the page once.
 
 ## 6. The board and the panel
@@ -265,11 +268,11 @@ PR 2, the drafts, after ORV-363, ORV-364, ORV-370 and ORV-376.
 
 PR 3, the board and the panel, after ORV-382's board PR.
 
-| Task | Files                                                                                                                                                             | Test files                                                             | Overlaps         |
-| ---- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- | ---------------- |
-| L9   | `canvas-board/CanvasBoard.tsx`, `graph.ts`, `canvas-edge/CanvasEdge.tsx`, `catalog/commands/canvas.yaml`, its generated module, both catalog entries, the stories | `CanvasBoard.test.ts`, `graph.test.ts`, `tests/check-commands.test.ts` | ORV-382          |
-| L10  | The panel's part, its stories, the messages of both languages                                                                                                     | Its story tests, the strings test of `arrange`                         | None             |
-| L11  | The board page: the ports and the links in the graph, `canConnect`, `onLink`, the `runStep` that saves links first                                                | `ProjectBoard.test.tsx`: rows 1, 2, 3, 4, 6 and 10                     | ORV-382, ORV-383 |
+| Task | Files                                                                                                                                                                                                                                                                                                            | Test files                                                                                                                                                                         | Overlaps         |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| L9   | `canvas-board/CanvasBoard.tsx`, `graph.ts`, `canvas-edge/CanvasEdge.tsx`, `catalog/commands/canvas.yaml`, its generated module, both catalog entries, the stories                                                                                                                                                | `CanvasBoard.test.ts`, `graph.test.ts`, `tests/check-commands.test.ts`                                                                                                             | ORV-382          |
+| L10  | The panel's part, its stories, the messages of both languages                                                                                                                                                                                                                                                    | Its story tests, the strings test of `arrange`                                                                                                                                     | None             |
+| L11  | `apps/web/client/board-queue.ts` (`linksSaved`), `apps/web/client/board-history.ts` (one step for notes and links together); the board page: the ports and the links in the graph, `canConnect`, `onLink`, the `runStep` that saves links first (`linksSaved`, section 5), one step of the history for one press | `board-queue.test.ts`: the three ways to false, and a waiting note alone. `board-history.test.ts`: the one step there and back. `ProjectBoard.test.tsx`: rows 1, 2, 3, 4, 6 and 10 | ORV-382, ORV-383 |
 
 ## 9. Tests and reviews
 

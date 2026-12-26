@@ -181,6 +181,21 @@ const viewportOf = (root: HTMLElement) =>
 
 /** The viewer is portaled to the body, so it is looked up there. */
 const dialogNamed = (name: string) => within(document.body).findByRole("dialog", { name });
+/**
+ * A step takes the focus into its body a frame after it opens beside the board. Nothing in it is
+ * pressed before that: the late focus takes it off the field a press has opened, and what is pasted
+ * next is lost.
+ */
+const stepNamed = async (name: string) => {
+  const step = await dialogNamed(name);
+  await waitFor(() =>
+    expect(step.querySelector('[role="region"]')?.contains(document.activeElement)).toBe(true),
+  );
+  return step;
+};
+/** An editor a press has opened holds the focus: only then is text pasted into it. */
+const fieldTook = (kind: typeof HTMLTextAreaElement | typeof HTMLInputElement) =>
+  waitFor(() => expect(document.activeElement).toBeInstanceOf(kind));
 const noDialog = () =>
   waitFor(() => expect(document.body.querySelector('[role="dialog"]')).toBeNull());
 const focusOn = (root: HTMLElement, id: string) =>
@@ -1636,7 +1651,7 @@ async function readingsPlay(canvasElement: HTMLElement, m: Messages, view: Busin
   }
   for (const id of BUSINESS_NODES) {
     await userEvent.click(nodeEl(canvasElement, id));
-    const dialog = await dialogNamed(nodeTitle(m, id));
+    const dialog = await stepNamed(nodeTitle(m, id));
     await expectStateLine(dialog, m, viewNode(view, id).state);
     await expectReadings(dialog, m, view, id);
     if (id === "audience") await expectQuoteCard(dialog, m, view);
@@ -1938,7 +1953,7 @@ const positioningOf = (root: HTMLElement, m: Messages) =>
   (async () => {
     await boardReady(root);
     await userEvent.click(nodeEl(root, "positioning"));
-    return dialogNamed(nodeTitle(m, "positioning"));
+    return stepNamed(nodeTitle(m, "positioning"));
   })();
 const sectionOf = (dialog: HTMLElement) => fieldOf(dialog, "positioning.statement");
 const sectionButtons = (section: HTMLElement) => [
@@ -3661,7 +3676,7 @@ async function savedPlay(root: HTMLElement, m: Messages) {
   await boardReady(root);
   resetNextSpies();
   await userEvent.click(controlOf(root));
-  const dialog = await dialogNamed(nodeTitle(m, "identity-frame"));
+  const dialog = await stepNamed(nodeTitle(m, "identity-frame"));
   await userEvent.click(within(dialog).getByRole("button", { name: m.business.identity.describe }));
   for (const axis of PERSONALITY_AXES) {
     const scale = dialog.querySelector(`[data-scale="${axis}"]`) as HTMLElement;
@@ -4816,7 +4831,7 @@ async function swapPlay(root: HTMLElement, m: Messages) {
   await boardReady(root);
   resetNextSpies();
   await userEvent.click(nodeEl(root, "situation"));
-  const dialog = await dialogNamed(nodeTitle(m, "situation"));
+  const dialog = await stepNamed(nodeTitle(m, "situation"));
   const button = within(pointerBox(dialog) as HTMLElement).getByRole("button", {
     name: fill(m.business.next.inView, { node: nodeTitle(m, "identity-frame") }),
   });
@@ -5040,7 +5055,7 @@ const atSide = (play: () => Promise<void>) => {
 async function panelSwapPlay(root: HTMLElement, m: Messages) {
   await boardReady(root);
   await userEvent.click(controlOf(root));
-  await dialogNamed(nodeTitle(m, "identity-frame"));
+  await stepNamed(nodeTitle(m, "identity-frame"));
   await expect(panelOf()).not.toHaveAttribute("aria-modal");
   await expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
   await expectCardInFreePart(root, "identity-frame");
@@ -5060,7 +5075,7 @@ async function panelSwapPlay(root: HTMLElement, m: Messages) {
   await userEvent.click(commandOf(root, "board.zoom-to-fit"));
   await settled(root);
   await userEvent.click(nodeEl(root, "positioning"));
-  await dialogNamed(nodeTitle(m, "positioning"));
+  await stepNamed(nodeTitle(m, "positioning"));
   await expect(selectedIds(root)).toEqual(["positioning"]);
   const note = nodeEl(root, "identity-frame").querySelector("[data-unsaved]") as HTMLElement;
   await expect(textOf(note)).toBe(m.business.panel.unsavedCard);
@@ -5071,7 +5086,7 @@ async function panelSwapPlay(root: HTMLElement, m: Messages) {
   const row = root.querySelector('[data-path-node="identity-frame"] .ds-row__end') as HTMLElement;
   await expect(textOf(row)).toBe(m.business.panel.unsavedRail);
   await userEvent.click(root.querySelector('[data-path-node="identity-frame"]') as HTMLElement);
-  await dialogNamed(nodeTitle(m, "identity-frame"));
+  await stepNamed(nodeTitle(m, "identity-frame"));
   await expect(personField().value).toBe(TYPED);
   // Cancel clears it.
   await userEvent.click(panelOf()?.querySelector('[data-choice="cancel"]') as HTMLElement);
@@ -5138,7 +5153,7 @@ async function panelWidthsPlay(root: HTMLElement, m: Messages) {
   await atWindow(1024, 800, async () => {
     await boardReady(root);
     await userEvent.click(controlOf(root));
-    await dialogNamed(nodeTitle(m, "identity-frame"));
+    await stepNamed(nodeTitle(m, "identity-frame"));
     await waitFor(() => expect(width()).toBe(400));
     const board = within(root).getByRole("region", { name: m.business.board.label });
     await expect(board.getBoundingClientRect().width).toBeGreaterThanOrEqual(552 - 0.5);
@@ -5149,14 +5164,14 @@ async function panelWidthsPlay(root: HTMLElement, m: Messages) {
   // One pixel under it, the same step covers the board and keeps the text.
   await atWindow(1023, 800, async () => {
     await waitFor(() => expect(panelOf()).toBeNull());
-    const dialog = await dialogNamed(nodeTitle(m, "identity-frame"));
+    const dialog = await stepNamed(nodeTitle(m, "identity-frame"));
     await expect(dialog.matches('.ds-dialog[data-size="viewer"]')).toBe(true);
     await expect(personField().value).toBe(TYPED);
     await userEvent.click(within(dialog).getByRole("button", { name: m.business.panel.back }));
     await noDialog();
     await focusOn(root, "identity-frame");
     await userEvent.keyboard("{Enter}");
-    await dialogNamed(nodeTitle(m, "identity-frame"));
+    await stepNamed(nodeTitle(m, "identity-frame"));
   });
   await atWindow(1600, 900, async () => {
     await waitFor(() => expect(panelOf()).not.toBeNull());
@@ -5192,7 +5207,7 @@ async function panelViewerPlay(root: HTMLElement, m: Messages) {
     await userEvent.keyboard("{Escape}");
     await waitFor(() => expect(viewers()).toHaveLength(open));
     await waitFor(() => expect(document.activeElement).toBe(picture));
-    await dialogNamed(nodeTitle(m, "logo-mark"));
+    await stepNamed(nodeTitle(m, "logo-mark"));
   };
   forgetWidth();
   await atWindow(1280, 800, async () => {
@@ -5206,7 +5221,7 @@ async function panelViewerPlay(root: HTMLElement, m: Messages) {
   });
   await atWindow(360, 800, async () => {
     await waitFor(() => expect(panelOf()).toBeNull());
-    await dialogNamed(nodeTitle(m, "logo-mark"));
+    await stepNamed(nodeTitle(m, "logo-mark"));
     await escapeViewer(1);
   });
 }
@@ -5259,7 +5274,7 @@ export const PanelSavedElsewhere: Story = {
       landing.mockImplementation(() => new Promise<void>((done) => (finish = done)));
       await boardReady(canvasElement);
       await userEvent.click(controlOf(canvasElement));
-      await dialogNamed(nodeTitle(th, "identity-frame"));
+      await stepNamed(nodeTitle(th, "identity-frame"));
       await userEvent.click(describeButton(th));
       for (const axis of PERSONALITY_AXES) {
         const scale = panelOf()?.querySelector(`[data-scale="${axis}"]`) as HTMLElement;
@@ -5315,7 +5330,7 @@ export const PanelFailedElsewhere: Story = {
       failing.mockImplementation(() => new Promise<void>((done) => (finish = done)));
       await boardReady(canvasElement);
       await userEvent.click(controlOf(canvasElement));
-      await dialogNamed(nodeTitle(th, "identity-frame"));
+      await stepNamed(nodeTitle(th, "identity-frame"));
       await userEvent.click(describeButton(th));
       for (const axis of PERSONALITY_AXES) {
         const scale = panelOf()?.querySelector(`[data-scale="${axis}"]`) as HTMLElement;
@@ -5348,7 +5363,7 @@ export const PanelFailedElsewhere: Story = {
 // ----- ORV-367 sign-off F1 to F3: what the person has to read is in view -----
 
 const openDialog = (m: Messages, id: BusinessNodeId | FoundationNodeId) =>
-  dialogNamed(nodeTitle(m, id));
+  stepNamed(nodeTitle(m, id));
 const regionIn = (dialog: ParentNode) => dialog.querySelector('[role="region"]') as HTMLElement;
 /** The whole box of `el` stands inside the body's scroll region and above the window's lower edge. */
 async function expectInBody(dialog: ParentNode, el: () => Element, what: string) {
@@ -5430,6 +5445,7 @@ export const PositioningFailureInView: Story = {
             await userEvent.click(
               kind === "own" ? choiceButton(dialog, "writeOwn") : choiceButton(dialog, "edit", 1),
             );
+            await fieldTook(HTMLTextAreaElement);
             if (kind === "own") await userEvent.paste(TYPED);
             button = choiceButton(dialog, "save");
           }
@@ -5491,6 +5507,7 @@ async function positioningReopened(root: HTMLElement, m: Messages, lang: Lang) {
     if (kind === "skip") return userEvent.click(choiceButton(dialog, "skip"));
     if (dialog.querySelector('[data-choice="save"]') === null) {
       await userEvent.click(choiceButton(dialog, "writeOwn"));
+      await fieldTook(HTMLTextAreaElement);
       await userEvent.paste(TYPED);
     }
     await userEvent.click(choiceButton(dialog, "save"));
@@ -6239,6 +6256,7 @@ export const PositioningFailureLands: Story = {
             ),
         );
         await userEvent.click(choiceButton(dialog, "writeOwn"));
+        await fieldTook(HTMLTextAreaElement);
         await userEvent.paste(TYPED);
         await userEvent.click(choiceButton(dialog, "save"));
         return () => finish();
@@ -6403,6 +6421,7 @@ export const OwnColorFailureReopened: Story = {
       await userEvent.click(controlOf(canvasElement));
       const dialog = await openDialog(en, "color");
       await userEvent.click(choiceButton(dialog, "giveOwn"));
+      await fieldTook(HTMLInputElement);
       await userEvent.paste("#7A22C7");
       await userEvent.click(choiceButton(dialog, "saveOwn"));
       await closeStep();

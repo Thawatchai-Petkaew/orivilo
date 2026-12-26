@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import http from "node:http";
 import https from "node:https";
 import net, { isIP, type AddressInfo, type Socket } from "node:net";
-import { tmpdir } from "node:os";
+import { constants, tmpdir } from "node:os";
 import { join } from "node:path";
 import tls from "node:tls";
 import { gzipSync } from "node:zlib";
@@ -163,6 +163,7 @@ const base = (path: string, over: Partial<Parameters<ReadPorts["request"]>[0]> =
   ...over,
 });
 
+const nextTick = () => new Promise<void>((done) => process.nextTick(done));
 const text = (b: Uint8Array) => new TextDecoder().decode(b);
 
 describe("createReadPorts, the socket pinned to the checked address", () => {
@@ -194,9 +195,11 @@ describe("createReadPorts, the socket pinned to the checked address", () => {
     ) => void;
     const all = vi.fn();
     lookup("whatever.invalid", { all: true }, all);
+    await nextTick();
     expect(all).toHaveBeenCalledWith(null, [{ address: "127.0.0.1", family: 4 }]);
     const plain = vi.fn();
     lookup("whatever.invalid", {}, plain);
+    await nextTick();
     expect(plain).toHaveBeenCalledWith(null, "127.0.0.1", 4);
     const six = vi.fn();
     const sixOptions = { ...base("/ok"), address: "::1" };
@@ -205,8 +208,39 @@ describe("createReadPorts, the socket pinned to the checked address", () => {
     const sixLookup = (spy.mock.calls[0]?.[1] as http.RequestOptions)
       .lookup as unknown as typeof lookup;
     sixLookup("whatever.invalid", { all: true }, six);
+    await nextTick();
     expect(six).toHaveBeenCalledWith(null, [{ address: "::1", family: 6 }]);
   });
+
+  // ORV-386 row 1. Break it: call the lookup's callback in the same tick. The stub is the handle
+  // under the socket, so Node's own code builds the error and destroys the socket, as on a machine
+  // with no route. The capture callback takes what would otherwise end the process.
+  it.each(["http", "https"])(
+    "a connect error that comes back at once is network, with nothing left uncaught (%s)",
+    async (scheme) => {
+      const { TCP } = (
+        process as unknown as {
+          binding(name: "tcp_wrap"): { TCP: { prototype: { connect: () => number } } };
+        }
+      ).binding("tcp_wrap");
+      const connect = vi
+        .spyOn(TCP.prototype, "connect")
+        .mockReturnValue(-constants.errno.ENETUNREACH);
+      const uncaught: unknown[] = [];
+      process.setUncaughtExceptionCaptureCallback((error) => uncaught.push(error));
+      try {
+        const answer = await createReadPorts().request(
+          base("/ok", { url: `${scheme}://does-not-exist.invalid:${port}/ok` }),
+        );
+        await new Promise((done) => setImmediate(done));
+        expect(connect).toHaveBeenCalledTimes(1);
+        expect(uncaught).toEqual([]);
+        expect(answer).toEqual({ ok: false, error: "network" });
+      } finally {
+        process.setUncaughtExceptionCaptureCallback(null);
+      }
+    },
+  );
 
   // P3. Break it: follow `location` in the port.
   it("P3 hands a 302 back as an answer and the server counts one request", async () => {

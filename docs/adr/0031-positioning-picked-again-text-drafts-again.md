@@ -6,6 +6,7 @@
 - Amends:
   - ADR 0029: the positioning joins the answers that can be saved again. That ends "one agreed choice per intake" (ORV-285 tech notes, D4) and "Changing an agreed positioning is out of scope" (ORV-285 spec, `positioning-choice-1`)
   - ADR 0009: "one draft per intake" in the additions for `positioning-draft` (2026-11-19, ORV-292, "Limits") and `brand-draft` (2026-12-24, ORV-362, "Retention, no fallback, limits"), its reading as "one draft per intake and basis" (2026-12-24, ORV-368, where `positioning-draft` stays at one per intake), and the same clause where the additions of ORV-363 and ORV-376 repeat it for their jobs. From here on they read as decisions 3 and 4 below. "Making anything again always takes a press" (ORV-368) stands
+  - ADR 0018: in the addition of 2026-12-24 (ORV-368), "When a value of the frame later differs from the board, the logo is marked out of date". A logo that the person kept is held against the frame of the day it was kept (decision 6)
 
 Number 0030 belongs to ORV-363 (`0030-signature-colour-proposed-by-ai.md`), which was not in `develop` when this was written.
 
@@ -38,4 +39,4 @@ They do not hold for `node-change` (ORV-388), whose proposals are rows of the sa
 - The number of draft rows on one set of answers is held by the `ai-read` limit and no longer by the database, so the read takes the 20 newest at most.
 - An older set of drafts stays in the database and is not shown. Comparing sets comes after the MVP.
 
-Confirmation: not confirmed yet; follow-up: the tests named in `docs/specs/ORV-381/tech.md` section 15 for rows 11 and 12, and the `security` review of the PR that brings the migration.
+Confirmation: not confirmed yet; follow-up: the tests named in `docs/specs/ORV-381/tech.md` section 15 for rows 11, 12 and 13, and the `security` review of the PR that brings the migration.
