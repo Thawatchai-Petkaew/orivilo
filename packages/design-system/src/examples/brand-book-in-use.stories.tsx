@@ -195,7 +195,17 @@ export const NightEnglishScenes = story(IN_USE_NIGHT, SCENES, "en", "sheet", {
     ]);
   },
 });
-export const NightEnglishDrawn = story(IN_USE_NIGHT, DRAWN, "en");
+export const NightEnglishDrawn = story(IN_USE_NIGHT, DRAWN, "en", "sheet", {
+  also: async (root) => {
+    // The large 04 of the contents stands clear of the foot, here of three lines. Under the digits
+    // the box of the number holds 26 units of nothing.
+    const page = held(root.querySelector('[data-book-page="contents"]') ?? undefined);
+    const number = held([...page.querySelectorAll(".num")].at(-1)).getBoundingClientRect();
+    const foot = held(page.querySelector(".foot .fe") ?? undefined).getBoundingClientRect();
+    const unit = page.getBoundingClientRect().width / 1280;
+    await expect(foot.top - (number.bottom - 26 * unit)).toBeGreaterThan(8 * unit);
+  },
+});
 export const NightEnglishPhone = story(IN_USE_NIGHT, ALL, "en", "phone");
 export const StallThaiScenes = story(IN_USE_STALL, SCENES, "th", "sheet", { also: noVioletOfOurs });
 export const StallThaiDrawn = story(IN_USE_STALL, DRAWN);

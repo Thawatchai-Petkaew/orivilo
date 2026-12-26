@@ -166,6 +166,10 @@
 .over-photo .g-deep {
   --bk-m: var(--bk-on-dark);
 }
+/* 2 the fourth column has a number too, and the foot under it may run to three lines */
+.bk-page[data-book-page="contents"] .col > .num {
+  translate: 0 calc(var(--u) * -22);
+}
 /* 35 the opener's list has names that are longer than those of the other chapters */
 .bk-page[data-book-page="inUseOpener"] .list {
   width: calc(var(--u) * 500);
@@ -317,6 +321,9 @@
     }
     .bk-page > .iu-cap + .iu-pic {
       margin-top: 16px;
+    }
+    .bk-page[data-book-page="contents"] .col > .num {
+      translate: none;
     }
     .bk-page[data-book-page="inUseOpener"] .list {
       width: auto;
