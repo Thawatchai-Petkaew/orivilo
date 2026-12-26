@@ -5,6 +5,7 @@
  */
 
 import type { Box } from "./board-places";
+import { PART_ROUND } from "./next-step";
 
 /** Where the board stands: the pan in screen px and the zoom. */
 export interface View {
@@ -29,8 +30,10 @@ const BOARD_ZOOM = { min: 0.25, max: 2 } as const;
 const READ = { min: 0.7, max: 1 } as const;
 /** A view of the brand or the board as a whole. */
 const WHOLE = { min: 0.3, max: 1 } as const;
-/** The end of a run takes every card from this zoom up. */
-const ALL_AT_END = 0.6;
+/** The end of a run takes every card from this zoom up: names read there, cards do not. */
+const ALL_AT_END = 0.25;
+/** What stands under a floating part of the foot: 12 beside it and 4 over it (ORV-394 design 1.5). */
+const GUARD = { beside: 12, over: 4 } as const;
 /** The zoom an opened node is read at, where it fits. */
 const OPEN = { min: 0.8, max: 1 } as const;
 /** Float noise from a zoom times a position never fails a fit. */
@@ -119,6 +122,48 @@ export function zoomRound(view: View, factor: number, free: Box): View {
   return { x: x - (x - view.x) * by, y: y - (y - view.y) * by, zoom };
 }
 
+/** Where the cards of the whole brand may stand under the free part (`placesOf`). */
+export interface Overview {
+  /** The lowest a card may reach. */
+  foot: number;
+  /** The floating parts of the foot: no card stands under one, or under what is below it. */
+  under: readonly Box[];
+}
+
+/**
+ * Every card at the end of a run, with the frames of the parts beside them: in the middle of the free
+ * part where there is room, else from its top down to the foot. Null where no zoom from 0.25 up
+ * keeps them all clear.
+ */
+function overviewOf(
+  cards: readonly Card[],
+  free: Box,
+  { foot, under }: Overview,
+  name: NameOver,
+): View | null {
+  const hull = hullOf(cards);
+  for (let hundredths = READ.max * 100; hundredths >= ALL_AT_END * 100; hundredths--) {
+    const zoom = hundredths / 100;
+    if ((hull.w + 2 * PART_ROUND) * zoom > free.w + EPSILON) continue;
+    const view = centred(cards, free, zoom, name);
+    const clear = cards.every((card) => {
+      const right = (card.x + card.w) * zoom + view.x;
+      const bottom = (card.y + card.h) * zoom + view.y;
+      return (
+        bottom <= foot + EPSILON &&
+        under.every(
+          (part) =>
+            right <= part.x - GUARD.beside + EPSILON ||
+            card.x * zoom + view.x >= part.x + part.w + GUARD.beside - EPSILON ||
+            bottom <= part.y - GUARD.over + EPSILON,
+        )
+      );
+    });
+    if (clear) return view;
+  }
+  return null;
+}
+
 export interface FirstViewInput {
   cards: readonly Card[];
   /** The ids of the framed set, the named card first, then what feeds it. */
@@ -129,6 +174,8 @@ export interface FirstViewInput {
   all?: boolean;
   /** The end of a run: the brand is seen as a whole, and nothing asks to be read. */
   end?: boolean;
+  /** Where the cards may stand at the end; absent, the free part alone. */
+  overview?: Overview | undefined;
 }
 
 /**
@@ -143,10 +190,14 @@ export function firstView({
   name = noName,
   all = true,
   end = false,
+  overview = { foot: free.y + free.h, under: [] },
 }: FirstViewInput): View | null {
   if (cards.length === 0 || !hasRoom(free)) return null;
-  if (all) {
-    const zoom = fitZoom(cards, free, { min: end ? ALL_AT_END : READ.min, max: READ.max }, name);
+  if (all && end) {
+    const view = overviewOf(cards, free, overview, name);
+    if (view !== null) return view;
+  } else if (all) {
+    const zoom = fitZoom(cards, free, READ, name);
     if (zoom !== null) return centred(cards, free, zoom, name);
   }
   const set = framed.flatMap((id) => cards.find((c) => c.id === id) ?? []);

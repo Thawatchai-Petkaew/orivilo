@@ -6,6 +6,7 @@ import { type RefObject, useEffect, useLayoutEffect, useRef } from "react";
 import { BUSINESS_POSITIONS } from "./business-graph";
 import { findView, useFontCount, useHandTrace, usePersonMoves, whenHandsFree } from "./frame-view";
 import type { Box } from "./board-places";
+import type { Overview } from "./board-view";
 import { brandFrameIds, type DraftedNextStep, WHOLE_NARROW_BELOW } from "./next-step";
 import { type RunHeld, stepsUnderWay } from "./node-mark";
 
@@ -99,10 +100,13 @@ export function RunFrame({
   end,
   failed,
   free,
+  overview,
   screen,
 }: {
   /** What no floating part covers: read when a view is set, never a reason to set one. */
   free: Box;
+  /** Where the whole brand may reach under it, read the same way. */
+  overview: Overview;
   /** The screen `free` was worked out for: no view is set until the board has that size too. */
   screen: { w: number; h: number };
   phase: RunStepId;
@@ -141,10 +145,13 @@ export function RunFrame({
   const left = useRef<{ view: View; ended: boolean } | null>(null);
   const waiting = useRef<{ aim: string; stop: () => void } | null>(null);
   const ids = brand ?? runFrameIds(stuck ?? phase, narrow);
-  const latest = useRef({ aim, ids, mayMove, free, whole: brand !== null });
+  const size = [width, height, narrow, fonts].join("|");
+  const pane = `${width}x${height}`;
+  const now = { aim, ids, mayMove, free, overview, size, pane, whole: brand !== null };
+  const latest = useRef(now);
   useLayoutEffect(() => {
     instance.current = flow;
-    latest.current = { aim, ids, mayMove, free, whole: brand !== null };
+    latest.current = now;
   });
 
   useHandTrace();
@@ -170,8 +177,6 @@ export function RunFrame({
   );
 
   const initialized = flow.viewportInitialized;
-  const size = [width, height, narrow, fonts].join("|");
-  const pane = `${width}x${height}`;
   useEffect(() => {
     if (!ready || !initialized || !dom || width === 0 || height === 0) return;
     if (width !== screen.w || height !== screen.h) return;
@@ -186,9 +191,15 @@ export function RunFrame({
         theirs.current = true;
         return;
       }
-      const found = findView({ store, free: now.free, ids: now.ids, end: now.whole });
+      const found = findView({
+        store,
+        free: now.free,
+        overview: now.overview,
+        ids: now.ids,
+        end: now.whole,
+      });
       if (found === null) return;
-      framed.current = { size, pane, aim: now.aim, all: found.all };
+      framed.current = { size: now.size, pane: now.pane, aim: now.aim, all: found.all };
       const to = { view: found.view, ended: false };
       left.current = to;
       // Ended when the board says so: in a hidden tab no frame comes while the clock runs on.
@@ -203,20 +214,27 @@ export function RunFrame({
         });
     };
     // The first view, and a pane of another size, take their place at once. So does a font or a dock
-    // of another size, unless a card is in the person's hands.
-    if (framed.current === null || framed.current.size !== size) {
-      const resized = framed.current?.pane !== pane;
+    // of another size, unless a card is in the person's hands. A font that comes with a new step
+    // waits with that step: its card has not been measured at its new height yet (ORV-394 row 4).
+    const resized = framed.current?.pane !== pane;
+    const grown = framed.current?.size !== size;
+    if (resized || (grown && framed.current?.aim === aim)) {
       let stop = () => {};
-      const frame = requestAnimationFrame(() => {
-        if (resized) show(0);
-        else stop = whenHandsFree(dom, GLIDE_AFTER_MS, () => show(0));
+      // Two frames: a card a font made higher is measured after the first.
+      let frame = requestAnimationFrame(() => {
+        frame = requestAnimationFrame(() => {
+          if (resized) show(0);
+          else stop = whenHandsFree(dom, GLIDE_AFTER_MS, () => show(0));
+        });
       });
       return () => {
         cancelAnimationFrame(frame);
         stop();
       };
     }
-    if (framed.current.all || framed.current.aim === aim || waiting.current?.aim === aim) return;
+    const at = framed.current;
+    if (at === null || (!grown && (at.all || at.aim === aim)) || waiting.current?.aim === aim)
+      return;
     waiting.current?.stop();
     let stop = () => {};
     const timer = setTimeout(() => {

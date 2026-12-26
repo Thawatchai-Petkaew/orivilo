@@ -4069,12 +4069,13 @@ async function stagesPlay(root: HTMLElement, locale: Locale) {
     await expect(at.top).toBeGreaterThanOrEqual(g.top);
     for (const id of want.nodes)
       await expect(at.bottom).toBeLessThanOrEqual(cardWithLabel(nodeEl(root, id)).top + 0.5);
+    // A long name from far may cross the line at a side (ORV-394 design 2.4): the card may not.
     for (const id of want.nodes) {
-      const card = cardWithLabel(nodeEl(root, id));
+      const card = edgesOf(nodeEl(root, id).getBoundingClientRect());
       await expect(
         card.left >= g.left - 0.5 &&
           card.right <= g.right + 0.5 &&
-          card.top >= g.top - 0.5 &&
+          cardWithLabel(nodeEl(root, id)).top >= g.top - 0.5 &&
           card.bottom <= g.bottom + 0.5,
         `${id} lies inside the ground of ${want.id}`,
       ).toBe(true);
@@ -6185,5 +6186,22 @@ export const AMoveOfTheirOwnDropsAWaitingFirstView: Story = nextStory("N1", "th"
     await new Promise((done) => setTimeout(done, GLIDE_AFTER_MS + 300));
     await expect(viewportOf(root)).toBe(left);
     await expect(zoomed(), "their zoom stands").toBe(theirs);
+  });
+});
+
+/** On a board with no run a font that arrives takes no view the person chose (ORV-394, R5-2). */
+export const AFontLeavesThePersonsView: Story = nextStory("N4", "th", async (root) => {
+  await boardReady(root);
+  await atWindow(1280, 800, async () => {
+    await settled(root);
+    await document.fonts.ready;
+    const first = zoomOf(root);
+    await userEvent.click(root.querySelector('[data-command="board.zoom-in"]') as HTMLElement);
+    await waitFor(() => expect(zoomOf(root)).toBeGreaterThan(first));
+    await settled(root);
+    const theirs = zoomOf(root);
+    document.fonts.dispatchEvent(new Event("loadingdone"));
+    await new Promise((done) => setTimeout(done, 500));
+    await expect(zoomOf(root)).toBeCloseTo(theirs, 3);
   });
 });

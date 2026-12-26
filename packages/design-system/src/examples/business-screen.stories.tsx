@@ -681,7 +681,8 @@ export const ALowerWindowAfterTheListClosed: Story = {
       await rest(canvasElement);
       const node = card(canvasElement, "positioning");
       const foot = () => one(canvasElement, '[data-board-place="chat"]').getBoundingClientRect().y;
-      scroll(canvasElement, 0, foot() - 12 - node.getBoundingClientRect().bottom);
+      // With a little sideways, or a long straight turn is read as a mouse wheel and zooms.
+      scroll(canvasElement, 1, foot() - 12 - node.getBoundingClientRect().bottom);
       await rest(canvasElement);
       if (!inVitest) return;
       const { page } = await import("vitest/browser");

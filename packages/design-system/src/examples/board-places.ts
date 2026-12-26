@@ -92,6 +92,8 @@ export interface Places {
   free: Box;
   /** The free part as if the conversation were folded: a view of many cards reads this. */
   still: Box;
+  /** Where the view of the whole brand may reach under the free part (ORV-394 design 1.5). */
+  overview: { foot: number; under: Box[] };
 }
 
 /** The parts by their layer (section 2): the board's own stack, and `layer.float` over it. */
@@ -126,6 +128,8 @@ const MAP_FROM = { w: 1180, h: 720 } as const;
 const TALK = { max: 400, cover: 480, min: 240, least: 120, card: 200 } as const;
 /** A smaller height is the browser's own bars, not a keyboard. */
 const KEYS_OVER = 120;
+/** The view of the whole brand ends this far over the window's foot. */
+const OVERVIEW_FOOT = 24;
 /** One line of the field, and where the field is 16 px on a phone. */
 const LINE_H = 23.8;
 const TOUCH_LINE_H = 27.2;
@@ -321,6 +325,10 @@ function lay(input: PlacesInput, mapWanted: boolean): { places: Places; talkRoom
       runOnly: input.panel || (cover && (talk !== null || keys > 0)),
       free,
       still: free,
+      overview: {
+        foot: chat ? place.y - EDGE : h - OVERVIEW_FOOT,
+        under: map ? [bar, map] : [bar],
+      },
     },
   };
 }

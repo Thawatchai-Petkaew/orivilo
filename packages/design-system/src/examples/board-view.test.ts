@@ -97,20 +97,54 @@ describe("the first view", () => {
     expect(whole(tall, v, FREE, 24)).toBe(true);
   });
 
-  // The end of a run is seen as a whole: all cards from 0.6, else its set down to 0.3.
-  it.each<[number, number]>([
-    [680, 0.6],
-    [682, 1],
-  ])("takes all cards at the end of a run from 0.6: a far card at %i", (x, zoom) => {
+  // ORV-394 1.5: the end shows every card down to 0.25, with a part's frame of 40 at each side.
+  it.each<[number, number, boolean]>([
+    [2000, 0.25, true],
+    [2001, 0.3, false],
+  ])("takes all cards at the end of a run from 0.25: a far card at %i", (x, zoom, all) => {
     const cards = [card("a", 0, 0), card("b", x, 0)];
-    expect(firstView({ cards, framed: ["a"], free: FREE, end: true }).zoom).toBe(zoom);
+    const v = firstView({ cards, framed: ["a", "b"], free: FREE, end: true });
+    expect(v.zoom).toBe(zoom);
+    expect(cards.every((c) => whole(c, v))).toBe(all);
   });
 
-  it("goes down to 0.3 at the end of a run and on the whole board", () => {
-    const cards = [card("a", 0, 0), card("b", 1400, 0)];
+  // Where they do not all fit, the framed set from 0.3, as before.
+  it("goes down to 0.3 for the framed set and on the whole board", () => {
+    const cards = [card("a", 0, 0), card("b", 1400, 0), card("c", 9000, 0)];
     expect(firstView({ cards, framed: ["a", "b"], free: FREE, end: true }).zoom).toBe(0.34);
-    expect(wholeView(cards, FREE).zoom).toBe(0.34);
+    expect(wholeView(cards.slice(0, 2), FREE).zoom).toBe(0.34);
     expect(wholeView([card("a", 0, 0), card("b", 9000, 0)], FREE).zoom).toBe(0.3);
+  });
+
+  // The foot may stand lower than the free part, and nothing stands under the small map: it is
+  // guarded 4 over its top and 12 beside its start, and every px under that.
+  const MAP = { x: 500, y: 600, w: 200, h: 124 };
+  const column = (h: number) => [card("a", 0, 0, 320, h), card("b", 1000, 0, 320, 200)];
+  const OVERVIEW = { foot: 776, under: [MAP] };
+
+  it("starts at the top where the middle of the free part has no room", () => {
+    const cards = column(2400);
+    const v = firstView({ cards, framed: ["a"], free: FREE, end: true, overview: OVERVIEW });
+    expect(v.zoom).toBe(0.29);
+    expect(on(cards[0] as Card, v).top).toBeCloseTo(FREE.y, 6);
+    expect(on(cards[0] as Card, v).bottom).toBeLessThanOrEqual(OVERVIEW.foot);
+  });
+
+  it("stands in the middle of the free part where it has room", () => {
+    const cards = column(200);
+    const v = firstView({ cards, framed: ["a"], free: FREE, end: true, overview: OVERVIEW });
+    const box = on(cards[0] as Card, v);
+    expect(box.top - FREE.y).toBeCloseTo(FREE.y + FREE.h - box.bottom, 6);
+  });
+
+  it.each<[string, readonly (typeof MAP)[], number]>([
+    ["with no map", [], 0.35],
+    ["with the map", [MAP], 0.27],
+  ])("keeps a card out from under the small map: %s", (_, under, zoom) => {
+    const cards = [card("a", 0, 0), card("b", 1280, 0, 320, 1900)];
+    const overview = { foot: 776, under };
+    const v = firstView({ cards, framed: ["a"], free: FREE, end: true, overview });
+    expect(v.zoom).toBe(zoom);
   });
 
   it("has nothing to frame without cards or room", () => {

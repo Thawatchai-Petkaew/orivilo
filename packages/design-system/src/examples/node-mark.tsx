@@ -908,10 +908,6 @@ export function retryLabel(m: Messages, locale: Locale, step: RunStepId): string
   return amount === null ? null : fill(m.business.run.retryCost, { amount });
 }
 
-/** On a phone the status is a box of its own, 12 px over the button (ORV-374 S4). */
-const BELOW_STATUS =
-  "contents max-sm:mb-2 max-sm:flex max-sm:w-full max-sm:min-w-0 max-sm:flex-col max-sm:gap-1";
-
 /**
  * Between a step's title block and its body, in the side panel and the dialog (design section 7):
  * the node's state line, and for a node out of date or not made, why and the button that does it.
@@ -920,8 +916,6 @@ const BELOW_STATUS =
 export type SlotPress = {
   step: RunStepId;
   label: string;
-  /** It stood under the words on a narrow screen, so it stays there while its step runs. */
-  under?: boolean;
 };
 
 export function NodeSlot({
@@ -1049,11 +1043,7 @@ export function NodeSlot({
   const made = tried?.state === "running" && !held.refused;
   const waiting = pressed !== null && (busy === pressed.step || made);
   if (waiting && pressed.step === stepId) action = pressed;
-  // Beside the words of a try that gave nothing, its priced button leaves them a few words a line.
-  const under = over || mark.kind === "failed" || (waiting && pressed.under === true);
   const offline = mark.kind === "offline" || lost;
-  // The words' node has its own place for the button (ORV-376 sign-off V5).
-  const below = under && id !== "verbal";
   const keep =
     own && onKeep !== undefined ? (
       <Button size="sm" loading={keeping} data-slot-keep="" data-slot-action="" onClick={onKeep}>
@@ -1066,7 +1056,7 @@ export function NodeSlot({
         size="sm"
         loading={waiting || busy === action.step}
         data-slot-action=""
-        onClick={() => action && onRun({ ...action, under })}
+        onClick={() => action && onRun(action)}
       >
         {action.label}
       </Button>
@@ -1074,10 +1064,9 @@ export function NodeSlot({
   return (
     <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-3 gap-y-1" data-node-slot="">
       {/* The pill and the button share the first row, and the sentences stand under both over the
-          whole width. The button goes under the pill only where the two do not fit, so the status
-          gives its two halves to this row. On a phone, a try that gave nothing on any node but the
-          words puts its button under the words instead (ORV-374 S4), so the status keeps a box. */}
-      <div role="status" className={below ? BELOW_STATUS : "contents"}>
+          whole width, on every node (ORV-394 design 3.1). The button goes under the pill only where
+          the two do not fit, so the status gives its two halves to this row. */}
+      <div role="status" className="contents">
         {/* The card's own pill, its spinner with it. The line keeps its height in every state, so
             the body under it stands still. */}
         <div

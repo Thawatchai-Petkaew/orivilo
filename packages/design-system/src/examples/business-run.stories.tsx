@@ -667,8 +667,8 @@ export const TheMapsButtonIsNoMove: Story = {
       const toggle = document.createElement("button");
       toggle.dataset["command"] = "board.toggle-minimap";
       dock.append(toggle);
-      toggle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-      toggle.click();
+      // Twice quickly, with the double click a real press of that kind makes (ORV-394 row 5).
+      await userEvent.dblClick(toggle);
       toggle.remove();
       const first = viewport(canvasElement);
       await advance(canvasElement);
@@ -1928,38 +1928,113 @@ export const NoButtonDrawsOnAfterTheConnectionIsLost: Story = {
   },
 };
 
-/** On a phone the priced button of a try that gave nothing stands under its words (ORV-374 S4). */
-async function wordsKeepTheWidth(root: HTMLElement, words: Messages) {
-  await atWindow(360, 640, async () => {
-    await ready(root);
-    await userEvent.click(card(root, "logo-mark"));
-    const dialog = await waitFor(() => {
-      const found = document.querySelector<HTMLElement>('[role="dialog"]');
-      expect(found).not.toBeNull();
-      return found as HTMLElement;
+/**
+ * One place for the button on a phone, the same for every step that failed (ORV-394 design 3.1):
+ * beside the state on one middle line, the sentences under both over the whole width.
+ */
+const failedSlot = (moment: RunMoment, id: string, english = false): Story => ({
+  args: { moment },
+  ...(english ? { decorators: [inEnglish] } : {}),
+  play: async ({ canvasElement: root }) => {
+    await atWindow(360, 640, async () => {
+      await ready(root);
+      await userEvent.click(card(root, id));
+      const slot = await waitFor(() => {
+        const found = document.querySelector<HTMLElement>('[role="dialog"] [data-node-slot]');
+        expect(found?.querySelector("[data-slot-action]")).not.toBeNull();
+        return found as HTMLElement;
+      });
+      const state = part(slot, "[data-node-mark]").getBoundingClientRect();
+      const said = part(slot, "[data-slot-lines]").getBoundingClientRect();
+      const button = part(slot, "[data-slot-action]").getBoundingClientRect();
+      const box = slot.getBoundingClientRect();
+      await expect(
+        Math.abs((button.top + button.bottom) / 2 - (state.top + state.bottom) / 2),
+        "one middle line",
+      ).toBeLessThanOrEqual(0.5);
+      await expect(Math.abs(said.width - box.width)).toBeLessThanOrEqual(0.5);
+      await expect(said.top).toBeGreaterThanOrEqual(button.bottom - 0.5);
+      await expect(button.right).toBeLessThanOrEqual(box.right + 0.5);
     });
-    const slot = part(dialog, "[data-node-slot]");
-    await expect(textOf(slot)).toContain(words.business.run.failed);
-    const said = part(slot, '[role="status"]').getBoundingClientRect();
-    const button = part(slot, "[data-slot-action]").getBoundingClientRect();
-    const box = slot.getBoundingClientRect();
-    await expect(Math.abs(said.width - box.width)).toBeLessThanOrEqual(0.5);
-    await expect(button.top).toBeGreaterThanOrEqual(said.bottom - 0.5);
-    await expect(button.right).toBeLessThanOrEqual(box.right + 0.5);
+  },
+});
+
+export const AStaleLogoThatGaveNothingOnAPhone = failedSlot("staleRedrawFailed", "logo-mark", true);
+export const AFailedLogoOnAPhone = failedSlot("logoFailed", "logo-mark");
+export const AFailedCoreIdeaOnAPhone = failedSlot("limit", "core-idea", true);
+export const AFailedColourSlotOnAPhone = failedSlot("colorFailed", "color");
+
+// ----- the end of a run shows the whole brand, named (ORV-394 rows 1 and 2) -----
+
+/** The fourteen names whole, the three parts named in one row, and "whole board" the same view. */
+async function endShowsTheBrand(root: HTMLElement) {
+  await ready(root);
+  await framed(root);
+  const pane = part(root, ".react-flow").getBoundingClientRect();
+  const floating = [...root.querySelectorAll(FLOATING)].map((el) => el.getBoundingClientRect());
+  const under = (a: DOMRect) =>
+    floating.some(
+      (b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom,
+    );
+  const hidden: string[] = [];
+  const cut: string[] = [];
+  for (const node of root.querySelectorAll<HTMLElement>(".react-flow__node")) {
+    const id = node.getAttribute("data-id") ?? "";
+    const box = node.getBoundingClientRect();
+    const outside =
+      box.left < pane.left ||
+      box.right > pane.right ||
+      box.top < pane.top ||
+      box.bottom > pane.bottom;
+    if (outside || under(box)) hidden.push(id);
+    const label = part(node, ".ds-node__far").getBoundingClientRect();
+    const name = part(node, ".ds-node__far-name");
+    const words = name.getBoundingClientRect();
+    if (getComputedStyle(name).overflow !== "visible") cut.push(`${id}: cut`);
+    if (words.left < label.left - 0.5 || words.right > label.right + 0.5) cut.push(`${id}: wider`);
+  }
+  await expect(cut).toEqual([]);
+  await expect(hidden).toEqual([]);
+  await waitFor(() => {
+    const names = [...root.querySelectorAll<HTMLElement>("[data-stage-name]")];
+    expect(names.filter((n) => getComputedStyle(n).visibility === "visible")).toHaveLength(3);
+    const tops = names.map((n) => Math.round(n.getBoundingClientRect().top));
+    expect(new Set(tops).size, `the names in one row: ${tops.join()}`).toBe(1);
   });
+  const end = viewport(root);
+  await userEvent.click(part(root, '[data-command="board.zoom-in"]'));
+  await waitFor(() => expect(viewport(root)).not.toBe(end));
+  await userEvent.click(part(root, '[data-command="board.zoom-to-fit"]'));
+  await waitFor(() => expect(viewport(root)).toBe(end), { timeout: 4_000 });
 }
 
-export const AStaleLogoThatGaveNothingOnAPhone: Story = {
-  args: { moment: "staleRedrawFailed" },
-  decorators: [inEnglish],
-  play: async ({ canvasElement: root }) => {
-    await wordsKeepTheWidth(root, en);
+const endStory = (width: number, height: number, english = false): Story => ({
+  args: { moment: "done" },
+  ...(english ? { decorators: [inEnglish] } : {}),
+  play: async ({ canvasElement }) => {
+    await atWindow(width, height, () => endShowsTheBrand(canvasElement));
   },
-};
+});
 
-export const AFailedLogoOnAPhone: Story = {
-  args: { moment: "logoFailed" },
-  play: async ({ canvasElement: root }) => {
-    await wordsKeepTheWidth(root, th);
+export const TheEndShowsTheWholeBrand: Story = endStory(1280, 800);
+export const TheEndShowsTheWholeBrandEnglish: Story = endStory(1440, 900, true);
+
+// ----- a font that comes with a step cuts no card (ORV-394 row 4) -----
+
+/** A font arrives as the words step starts: the card is measured at its new height before the view. */
+export const AFontThatArrivesWithAStepCutsNoCard: Story = {
+  args: { moment: "brand", then: ["words"], narrow: true },
+  play: async ({ canvasElement }) => {
+    await atWindow(360, 640, async () => {
+      await ready(canvasElement);
+      await framed(canvasElement);
+      await document.fonts.ready;
+      await new Promise((done) => setTimeout(done, 300));
+      document.fonts.dispatchEvent(new Event("loadingdone"));
+      part(canvasElement, "[data-advance]").click();
+      await new Promise((done) => setTimeout(done, GLIDE_AFTER_MS + GLIDE_MS + 500));
+      await framed(canvasElement);
+      await expect(seen(canvasElement, "verbal"), "the words card is whole").toBe(true);
+    });
   },
 };

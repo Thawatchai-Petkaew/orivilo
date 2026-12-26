@@ -3503,8 +3503,8 @@
  * selector starts at `.ds-board` and names `[data-frame]`; nodes without it are not reached. The
  * card keeps `.ds-node`'s width, radius, rim and type. ------------------------------------------ */
 .ds-board {
-  /* What is drawn at one size on screen grows by 1 / zoom, up to 3 (zoom 0.333). */
-  --_shown: min(3, max(1, var(--_zi, 1)));
+  /* What is drawn at one size on screen grows by 1 / zoom, up to 3.5 (zoom 0.286). */
+  --_shown: min(3.5, max(1, var(--_zi, 1)));
 }
 /* The board's own ground under framed nodes: on the page's ground the tray would read as a hole. */
 .ds-board[data-variant="present"][data-framed]:not([data-ground="none"]) {
@@ -3886,6 +3886,36 @@
 .ds-node__far .ds-badge.ds-node__state[data-turn] {
   background: var(--cmp-node-turn-bg);
   color: var(--cmp-node-turn-fg);
+}
+/* On the board as the window's ground a long name takes two even lines in place of an ellipsis, the
+   mark beside the first, and the ground stands behind the letters only, so no link or frame beside
+   the name is cut (ORV-394 design 1.1 to 1.4). */
+.ds-board[data-ground="window"][data-far] .ds-node__far {
+  display: block;
+  padding-inline: var(--cmp-badge-height-sm) 0;
+  background: transparent;
+  max-inline-size: calc(
+    (
+        max(100%, var(--cmp-node-width-md)) + 4 * var(--ds-space-grid-gap) -
+          var(--ds-space-inline-sm)
+      ) /
+      var(--_shown)
+  );
+  white-space: normal;
+  text-wrap: balance;
+  line-height: var(--cmp-badge-height-sm);
+}
+.ds-board[data-ground="window"] .ds-node__far .ds-badge.ds-node__state {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 0;
+}
+.ds-board[data-ground="window"] .ds-node__far-name {
+  overflow: visible;
+  margin: 0;
+  padding: 0 var(--ds-space-inline-sm);
+  background: var(--cmp-board-bg);
+  box-decoration-break: clone;
 }
 .ds-board[data-far] .ds-node__bar .ds-node__who,
 .ds-board[data-far] .ds-node__bar .ds-node__state,

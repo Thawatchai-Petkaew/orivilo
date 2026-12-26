@@ -27,6 +27,7 @@ import {
   type Graph,
   PageHeader,
 } from "../components/index";
+import { type WholeView, WholeViewContext } from "../components/canvas-board/context";
 import { CheckIcon, FillEmptyIcon, MinusIcon, RadioDotIcon } from "../components/icons";
 import type { Locale } from "../i18n/locale";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
@@ -78,7 +79,9 @@ import {
   type PathState,
   pathStateOf,
   WHOLE_NARROW_BELOW,
+  brandFrameIds,
 } from "./next-step";
+import type { Overview } from "./board-view";
 import { useOnePress } from "./one-press";
 import {
   NodeDraft,
@@ -1063,71 +1066,92 @@ function ReadyBoard({
         }
       >
         {(places, size) => {
-          const { free, credit } = places;
+          const { free, credit, overview } = places;
+          // "Whole board" gives the view of the end of a run (ORV-394 design 1.7). A phone, where the
+          // end is one card, keeps the board's own fit of every card.
+          const wholeBoard: WholeView = (store) =>
+            store.getState().width < WHOLE_NARROW_BELOW
+              ? null
+              : (findView({
+                  store,
+                  free,
+                  overview,
+                  ids: brandFrameIds(step, false, true) ?? [],
+                  end: true,
+                })?.view ?? null);
           return (
             <div ref={board} data-board-box="" className="size-full wrap-anywhere">
-              <CanvasBoard
-                variant="present"
-                ground="window"
-                className="size-full"
-                minimap={mapFits(size.w, size.h)}
-                corner={{
-                  end: size.w - credit.x - credit.w,
-                  bottom: size.h - credit.y - credit.h,
-                }}
-                free={{
-                  top: free.y,
-                  start: free.x,
-                  end: size.w - free.x - free.w,
-                  bottom: size.h - free.y - free.h,
-                }}
-                fitView={false}
-                graph={selected}
-                onChange={(next) => setHeld({ source: built, graph: next })}
-                label={m.business.board.label}
-                renderBody={renderBody}
-                onNodeOpen={openStep("node")}
-                // A jump from a node's menu is the person's move: no frame takes the view back.
-                onNodeJump={() => {
-                  moved.current = true;
-                  setFraming(false);
-                }}
-              >
-                <TrueHandles />
-                <StageLayer />
-                <PortNamesInside />
-                {/* The first view runs until a step is first opened; after that the view is the
-                    person's. While the run has the say, its own frames stand in for it. */}
-                {runPhase !== null ? (
-                  <RunFrame
-                    phase={runPhase}
-                    step={step}
-                    working={underWay !== undefined}
-                    marks={marks}
-                    theirs={moved}
-                    mayMove={framing}
-                    end={view.run?.state === "ended"}
-                    failed={view.run?.steps.find((s) => s.state === "failed")?.id}
-                    free={free}
-                    screen={size}
-                  />
-                ) : framing ? (
-                  <FrameWhole step={step} graph={frameGraph} free={free} screen={size} />
-                ) : null}
-                <BoardFollows
-                  aim={open}
-                  part={part}
-                  free={free}
-                  list={side && listShown}
-                  quiet={quietFocus}
-                  covered={!side}
-                  moving={movingToCard}
-                  onPart={() => {
+              <WholeViewContext value={wholeBoard}>
+                <CanvasBoard
+                  variant="present"
+                  ground="window"
+                  className="size-full"
+                  minimap={mapFits(size.w, size.h)}
+                  corner={{
+                    end: size.w - credit.x - credit.w,
+                    bottom: size.h - credit.y - credit.h,
+                  }}
+                  free={{
+                    top: free.y,
+                    start: free.x,
+                    end: size.w - free.x - free.w,
+                    bottom: size.h - free.y - free.h,
+                  }}
+                  fitView={false}
+                  graph={selected}
+                  onChange={(next) => setHeld({ source: built, graph: next })}
+                  label={m.business.board.label}
+                  renderBody={renderBody}
+                  onNodeOpen={openStep("node")}
+                  // A jump from a node's menu is the person's move: no frame takes the view back.
+                  onNodeJump={() => {
                     moved.current = true;
                     setFraming(false);
                   }}
-                />
-              </CanvasBoard>
+                >
+                  <TrueHandles />
+                  <StageLayer />
+                  <PortNamesInside />
+                  {/* The first view runs until a step is first opened; after that the view is the
+                      person's. While the run has the say, its own frames stand in for it. */}
+                  {runPhase !== null ? (
+                    <RunFrame
+                      phase={runPhase}
+                      step={step}
+                      working={underWay !== undefined}
+                      marks={marks}
+                      theirs={moved}
+                      mayMove={framing}
+                      end={view.run?.state === "ended"}
+                      failed={view.run?.steps.find((s) => s.state === "failed")?.id}
+                      free={free}
+                      overview={overview}
+                      screen={size}
+                    />
+                  ) : framing ? (
+                    <FrameWhole
+                      step={step}
+                      graph={frameGraph}
+                      free={free}
+                      overview={overview}
+                      screen={size}
+                    />
+                  ) : null}
+                  <BoardFollows
+                    aim={open}
+                    part={part}
+                    free={free}
+                    list={side && listShown}
+                    quiet={quietFocus}
+                    covered={!side}
+                    moving={movingToCard}
+                    onPart={() => {
+                      moved.current = true;
+                      setFraming(false);
+                    }}
+                  />
+                </CanvasBoard>
+              </WholeViewContext>
             </div>
           );
         }}
@@ -1193,12 +1217,15 @@ function FrameWhole({
   step,
   graph,
   free,
+  overview,
   screen,
 }: {
   step: DraftedNextStep;
   graph: FrameGraph;
   /** What no floating part covers: read when a view is set, never a reason to set one. */
   free: Box;
+  /** Where the whole brand may reach under it, read the same way. */
+  overview: Overview;
   /** The screen `free` was worked out for: no view is set until the board has that size too. */
   screen: { w: number; h: number };
 }) {
@@ -1220,9 +1247,9 @@ function FrameWhole({
   // leave the person's own pan and zoom alone (ORV-355 R-S3).
   const idsKey = ids.join();
   const stepKey = `${step.kind}:${step.state}:${step.kind === "done" ? "" : step.node}`;
-  const latest = useRef({ ids, free });
+  const latest = useRef({ ids, free, overview });
   useEffect(() => {
-    latest.current = { ids, free };
+    latest.current = { ids, free, overview };
   });
   const fonts = useFontCount();
   // `setViewport` does nothing before the pane's zoom handler exists.
@@ -1238,6 +1265,8 @@ function FrameWhole({
   const paneFor = useRef("");
   // A first view that waits for a card in hand is dropped once the person moves the board.
   const moves = useRef(0);
+  /** The step the view on screen was framed for. */
+  const framedStep = useRef("");
   const waited = useRef({ key: "", moves: 0 });
   useHandTrace();
   usePersonMoves(dom, () => {
@@ -1250,9 +1279,11 @@ function FrameWhole({
     if (width !== screen.w || height !== screen.h) return;
     if (framedFor.current === key) return;
     const pane = `${width}x${height}`;
+    const aim = `${stepKey}|${idsKey}`;
     const move = () => {
       framedFor.current = key;
       paneFor.current = pane;
+      framedStep.current = aim;
       const found = findView({ store, ...latest.current, end: whole });
       if (found !== null) void instance.current.setViewport(found.view, { duration: 0 });
     };
@@ -1269,6 +1300,12 @@ function FrameWhole({
           framedFor.current = key;
           paneFor.current = pane;
         }
+        return;
+      }
+      // A view the person moved stays until the step changes: a font or a card that grew is no
+      // reason to take it from them.
+      if (moves.current > 0 && framedStep.current === aim) {
+        framedFor.current = key;
         return;
       }
       stop = whenHandsFree(dom, GLIDE_AFTER_MS, () => {

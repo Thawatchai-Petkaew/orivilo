@@ -1,5 +1,6 @@
 "use client";
 
+import type { useStoreApi, Viewport } from "@xyflow/react";
 import { createContext, useContext, type ReactNode } from "react";
 import type { CommandId } from "../../commands/index";
 import type { BoardNode, Graph, PortRef } from "./graph";
@@ -86,3 +87,12 @@ export const BoardContext = createContext<BoardContextValue>({
 export function useBoard(): BoardContextValue {
   return useContext(BoardContext);
 }
+
+/** The view a host gives "whole board", or null where the board's own fit of every card stands. */
+export type WholeView = (store: ReturnType<typeof useStoreApi>) => Viewport | null;
+
+/**
+ * For a board that stands under floating parts and frames itself (ORV-394 design 1.7): read by the
+ * board's one runner, so the button, the key and the menu all give the host's view.
+ */
+export const WholeViewContext = createContext<WholeView | null>(null);

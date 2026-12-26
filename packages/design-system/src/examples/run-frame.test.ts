@@ -196,6 +196,7 @@ describe("the camera leaves a person's view alone (ORV-374 D37)", () => {
           end: false,
           failed: undefined,
           free: { x: 0, y: 0, w: 1000, h: 700 },
+          overview: { foot: 776, under: [] },
           screen: { w: board.width, h: 700 },
         }),
       ),
@@ -221,7 +222,8 @@ describe("the camera leaves a person's view alone (ORV-374 D37)", () => {
     theirs.current = false;
     root = createRoot(container as unknown as Element);
     frame("positioning");
-    await wait(20);
+    // Two frames of 16 ms: a card is measured after the first.
+    await wait(40);
   });
   afterEach(() => {
     act(() => root.unmount());
@@ -248,7 +250,7 @@ describe("the camera leaves a person's view alone (ORV-374 D37)", () => {
     // A pane of another size takes its place at once, inside the glide.
     board.width = 900;
     frame("brand");
-    await wait(20);
+    await wait(40);
     expect(theirs.current).toBe(false);
     expect(board.set.map((v) => v.x)).toEqual([500, 300, 300]);
   });

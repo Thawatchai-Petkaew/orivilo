@@ -93,8 +93,8 @@ describe("ORV-379 section 2: the foot", () => {
     const unnamed = Object.entries(laid).filter(
       ([name, part]) => part !== null && typeof part === "object" && !named.includes(name),
     );
-    // `free` and `still` are room, not parts.
-    expect(unnamed.map(([name]) => name)).toEqual(["free", "still"]);
+    // `free`, `still` and `overview` are room, not parts.
+    expect(unnamed.map(([name]) => name)).toEqual(["free", "still", "overview"]);
   });
 
   it("has a map button only where the map fits", () => {
@@ -477,4 +477,18 @@ describe("the sweep both designs name", () => {
     },
     HEAVY_TIMEOUT,
   );
+});
+
+// The view of the whole brand stands over these (ORV-394 design 1.5).
+describe("ORV-394: what the view of the whole brand keeps clear of", () => {
+  it("ends 24 over the window's foot, clear of the zoom bar and the small map", () => {
+    const f = at(1280, 800, list);
+    expect(f.overview).toEqual({ foot: 776, under: [f.bar, there(f.map)] });
+    expect(at(1100, 800).overview.under).toEqual([at(1100, 800).bar]);
+  });
+
+  it("ends over the chat's place where there is a chat", () => {
+    const f = at(1280, 800, chat());
+    expect(f.overview.foot).toBe(f.place.y - 12);
+  });
 });

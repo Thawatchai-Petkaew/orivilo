@@ -368,5 +368,10 @@ export function frameIdsOf(step: DraftedNextStep, graph: FrameGraph, narrow: boo
 /** The screen px a card's name takes over it from far (ORV-380): the label of every box. */
 export const FAR_NAME = 24;
 
+/** How far a part's line stands round its cards, in board px (ORV-394 design 2.4). */
+export const PART_ROUND = 40;
+/** The room a part's name has over the names of its cards: in board px, and at least on screen. */
+export const PART_OVER = { board: 84, screen: 32 } as const;
+
 /** Under this pane width the first view frames the next node alone. */
 export const WHOLE_NARROW_BELOW = 640;

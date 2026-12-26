@@ -26,6 +26,7 @@ import {
   type MouseEvent as ReactMouseEvent,
   type ReactNode,
   useCallback,
+  useContext,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -83,6 +84,7 @@ import {
 import {
   BoardContext,
   type BoardContextValue,
+  WholeViewContext,
   type BoardTool,
   type CommandContext,
   type JumpOptions,
@@ -493,6 +495,7 @@ function Board({
   const flow = useReactFlow<BoardNode, BoardEdge>();
   const wrapper = useRef<HTMLElement>(null);
   const store = useStoreApi();
+  const wholeView = useContext(WholeViewContext);
   const framed = graph.nodes.some((n) => nodeFrameOf(n.data) !== undefined);
   // `--_zi` (1 / zoom) lives on the root, so an edge keeps its width and dash length on screen at
   // every zoom (ORV-274). It is written from the store, not from render: the board does not render
@@ -1136,14 +1139,17 @@ function Board({
         zoomStep(1, (duration) => void flow.zoomTo(1, { duration }));
         setMessage(m.board.zoom100);
         return true;
-      case "board.zoom-to-fit":
-        void flow.fitView({ padding: freePadding(0.15), duration: moveMs(200), ...capped });
+      case "board.zoom-to-fit": {
+        const whole = wholeView?.(store);
+        if (whole) void flow.setViewport(whole, { duration: moveMs(200), interpolate: "linear" });
+        else void flow.fitView({ padding: freePadding(0.15), duration: moveMs(200), ...capped });
         setMessage(
           g.nodes.length === 1
             ? m.board.fitAllOne
             : fill(m.board.fitAll, { count: g.nodes.length }),
         );
         return true;
+      }
       case "board.zoom-to-selection":
         void flow.fitView({
           nodes: picked.map((n) => ({ id: n.id })),

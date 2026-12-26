@@ -6,28 +6,20 @@ import { createPortal } from "react-dom";
 import { FAR_ZOOM } from "../components/canvas-board/CanvasBoard";
 import { useMessages } from "../i18n/LocaleProvider";
 import { BUSINESS_STAGES } from "./business-graph";
-import { FAR_NAME } from "./next-step";
+import { FAR_NAME, PART_OVER, PART_ROUND } from "./next-step";
 
 // ----- the three parts of the board (ORV-379 design section 5) -----
 
-/** How far a part's line stands round its cards, and over them for its name, in board px. */
-const ROUND = 40;
-/**
- * The room after the last card from far, where a long name over a card is wider than the card. Kept
- * under the 96 between two columns, so the line never reaches the next part's cards.
- */
-const FAR_END = 92;
-const OVER = 84;
 /** The name's place inside the line's top corner, and its least size on the screen. */
 const NAME_AT = { x: 32, y: 24 } as const;
+/** From far the name's inset from the top of its line, on screen (ORV-394 design 2.5). */
+const FAR_INSET = 4;
 const NAME_SIZE = { board: 20, screen: 13 } as const;
 /** What floats over the board; a line's card with no words takes no place. */
 export const FLOATING =
   '.ds-card[data-variant="float"]:not([data-line-empty]), .ds-controls, .react-flow__minimap';
 /** A part's name this near a floating part, or nearer, is not drawn, nor one over the window's edge. */
 const CLEAR = 12;
-/** The least room over the cards on the screen, for a name on a small board. */
-const OVER_SCREEN = 48;
 
 /** The portal of the board whose store this is, as `orivilo-canvas.tsx` takes it: a nested live board has its own. */
 const ownPortal = (domNode: HTMLDivElement | null) =>
@@ -83,6 +75,11 @@ export function StageLayer() {
       }),
     [placed],
   );
+  // One height for all three lines, over the highest card of the board: their names stand in one
+  // row and no link runs through one (ORV-394 design 2.3).
+  const sized = boxes.filter((b) => b.w > 0);
+  const top =
+    Math.min(...sized.map((b) => b.y)) - label - Math.max(PART_OVER.board, PART_OVER.screen / zoom);
   const [names, setNames] = useState<HTMLElement | null>(null);
   // A floating part that comes or goes moves no card, so the names are read again after a render and
   // when anything is added to the screen or leaves it: a list that opens too.
@@ -110,10 +107,9 @@ export function StageLayer() {
       {BUSINESS_STAGES.map((stage, index) => {
         const own = boxes.filter((b) => stage.nodes.includes(b.id as never) && b.w > 0);
         if (own.length === 0) return null;
-        const left = Math.min(...own.map((b) => b.x)) - ROUND;
-        const top = Math.min(...own.map((b) => b.y)) - label - Math.max(OVER, OVER_SCREEN / zoom);
-        const right = Math.max(...own.map((b) => b.x + b.w)) + (label ? FAR_END : ROUND);
-        const bottom = Math.max(...own.map((b) => b.y + b.h)) + ROUND;
+        const left = Math.min(...own.map((b) => b.x)) - PART_ROUND;
+        const right = Math.max(...own.map((b) => b.x + b.w)) + PART_ROUND;
+        const bottom = Math.max(...own.map((b) => b.y + b.h)) + PART_ROUND;
         return (
           <div
             key={stage.id}
@@ -129,7 +125,9 @@ export function StageLayer() {
                 top,
                 width: right - left,
                 height: bottom - top,
-                borderColor: "var(--cmp-board-grid)",
+                // 1 px on the screen at every zoom.
+                borderWidth: "calc(1px * var(--_zi, 1))",
+                borderColor: "var(--ds-border-control-hover)",
                 borderRadius: "calc(2 * var(--ds-shape-container-radius))",
               }}
             />
@@ -138,7 +136,7 @@ export function StageLayer() {
               className="pointer-events-none absolute -z-1 flex items-center text-heading-sm whitespace-nowrap text-text-primary"
               style={{
                 left: left + NAME_AT.x,
-                top: top + NAME_AT.y,
+                top: top + (label ? FAR_INSET / zoom : NAME_AT.y),
                 // In the letters' own measure, so the number keeps off the name on a small board.
                 gap: "0.4em",
                 fontSize: Math.max(NAME_SIZE.board, NAME_SIZE.screen / zoom),

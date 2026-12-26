@@ -4,8 +4,8 @@ import { useStoreApi } from "@xyflow/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FAR_ZOOM } from "../components/canvas-board/CanvasBoard";
 import type { Box } from "./board-places";
-import { type Card, firstView, type View } from "./board-view";
-import { FAR_NAME } from "./next-step";
+import { type Card, firstView, type Overview, type View } from "./board-view";
+import { FAR_NAME, PART_OVER, WHOLE_NARROW_BELOW } from "./next-step";
 
 /**
  * What the two framers of the board read from the drawn board (ORV-346 design 3.4, ORV-368 design
@@ -121,8 +121,12 @@ export function usePersonMoves(dom: HTMLElement | null, moved: () => void) {
     dom.addEventListener("pointermove", move, options);
     dom.addEventListener("keydown", key, options);
     dom.addEventListener("click", click, options);
-    // A double click zooms, and cuts a glide off the same way.
-    dom.addEventListener("dblclick", mine, options);
+    // A double click on the canvas zooms nothing here, but its press cuts a glide off the same way.
+    // One on a floating part's button is two presses of it, which the click above already reads.
+    const twice = (event: MouseEvent) => {
+      if (!(event.target as Element).closest(".react-flow__panel")) mine();
+    };
+    dom.addEventListener("dblclick", twice, options);
     return () => listening.abort();
   }, [dom]);
 }
@@ -159,6 +163,7 @@ export function findView({
   free,
   ids,
   end = false,
+  overview,
 }: {
   store: ReturnType<typeof useStoreApi>;
   /** What no part covers, in px of the board (`placesOf`). */
@@ -167,23 +172,32 @@ export function findView({
   ids: readonly string[];
   /** The run is over: the brand is seen as a whole. */
   end?: boolean | undefined;
+  /** Where the whole brand may reach under the free part, at the end. */
+  overview: Overview;
 }): { view: View; all: boolean } | null {
   const cards = cardsOf(store);
   const view = firstView({
     cards,
     framed: ids,
     free,
-    // From far a card keeps its name over it, at one size on screen.
-    name: (zoom) => (zoom < FAR_ZOOM ? FAR_NAME : 0),
+    // From far a card keeps its name over it, at one size on screen. At the end the names of the
+    // parts stand over those (ORV-394 design 2.6).
+    name: (zoom) =>
+      (zoom < FAR_ZOOM ? FAR_NAME : 0) +
+      (end ? Math.max(PART_OVER.screen, PART_OVER.board * zoom) : 0),
     end,
+    // A phone shows one card.
+    all: !end || store.getState().width >= WHOLE_NARROW_BELOW,
+    overview,
   });
   if (view === null) return null;
+  const foot = end ? overview.foot : free.y + free.h;
   const all = cards.every(
     (c) =>
       c.x * view.zoom + view.x >= free.x - 0.5 &&
       (c.x + c.w) * view.zoom + view.x <= free.x + free.w + 0.5 &&
       c.y * view.zoom + view.y >= free.y - 0.5 &&
-      (c.y + c.h) * view.zoom + view.y <= free.y + free.h + 0.5,
+      (c.y + c.h) * view.zoom + view.y <= foot + 0.5,
   );
   return { view, all };
 }
