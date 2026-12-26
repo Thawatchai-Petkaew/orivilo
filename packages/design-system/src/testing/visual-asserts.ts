@@ -190,19 +190,21 @@ export async function realUser() {
 
 /**
  * A real finger: `times` taps on the middle of `el`, through the browser's own touch input. The
- * point is worked out in the top page, where the test frame may stand moved and scaled. Vitest only.
+ * point is worked out in the top page, where the test frame may stand moved and scaled. Each tap is
+ * a touch start and a touch end sent as input events, because `Input.synthesizeTapGesture` gave no
+ * click on GitHub's Linux runner (ORV-369 R4-1). Vitest only.
  */
 export async function realTap(el: Element, times = 1) {
   const { cdp } = await import("vitest/browser");
   const rect = el.getBoundingClientRect();
   const frame = window.frameElement?.getBoundingClientRect();
   const scale = frame ? frame.width / window.innerWidth : 1;
-  await cdp().send("Input.synthesizeTapGesture", {
-    x: (frame?.left ?? 0) + (rect.left + rect.width / 2) * scale,
-    y: (frame?.top ?? 0) + (rect.top + rect.height / 2) * scale,
-    tapCount: times,
-    gestureSourceType: "touch",
-  });
+  const x = (frame?.left ?? 0) + (rect.left + rect.width / 2) * scale;
+  const y = (frame?.top ?? 0) + (rect.top + rect.height / 2) * scale;
+  for (let tap = 0; tap < times; tap += 1) {
+    await cdp().send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    await cdp().send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  }
 }
 
 /**
