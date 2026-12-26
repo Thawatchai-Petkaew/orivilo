@@ -38,7 +38,10 @@ const NAME_UNITS = 14.4;
 /** A label names two at most; the rest are counted. */
 const LABEL_NAMES = 2;
 const LINE = 17;
-/** Two lines of which one is Thai stand as far apart as the marks of Sarabun ask. */
+/**
+ * Two lines of which one is Thai stand as far apart as the marks of Sarabun ask. The line that counts
+ * the rest is one: on a Thai page it is Thai, whatever the names, and the record knows no language.
+ */
 const THAI_LINE = 26;
 const THAI = /[\u0E00-\u0E7F]/;
 /** A system may draw a name this much wider than the font says; its room is counted shorter. */
@@ -149,7 +152,7 @@ function labelOf(group: readonly Placed[]) {
     const names = group.slice(0, shown).map((o) => fitted(o.name, room / WIDER));
     const more = group.length - names.length;
     const lines = names.length + (more > 0 ? 1 : 0);
-    const line = names.some((name) => THAI.test(name)) ? THAI_LINE : LINE;
+    const line = more > 0 || names.some((name) => THAI.test(name)) ? THAI_LINE : LINE;
     const rise = up > AWAY ? lines - 1 : up < -AWAY ? 0 : (lines - 1) / 2;
     const y = round(point.y - rise * line);
     return { names, more, line, y, bottom: y + (lines - 1) * line + LINE / 2 };

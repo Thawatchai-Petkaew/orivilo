@@ -295,6 +295,8 @@ function widerThanLine(block: Element, word: string, form: Form): boolean {
   const size = parseFloat(style.fontSize);
   const least = block.matches(".big") && form === "phone" ? Math.min(size, PHONE_FLOOR) : size;
   context.font = `${style.fontStyle} ${style.fontWeight} ${least}px ${style.fontFamily}`;
+  // The word as it is drawn, with the space between its letters.
+  if (style.letterSpacing !== "normal") context.letterSpacing = style.letterSpacing;
   const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
   return context.measureText(word).width > block.getBoundingClientRect().width - padding - 1;
 }
@@ -408,6 +410,31 @@ function lowest(image: ImageData, frame: DOMRect, rects: DOMRect[], colour: Rgb)
   return low;
 }
 
+/**
+ * The note under the columns of the drafts is a text of its own: it starts at least its own line
+ * distance under the last line of the brief over it, or it reads as more of that brief.
+ */
+function crowdedNote(page: Element, form: Form): string[] {
+  const note = page.querySelector('.p-history > .at.up, [data-book-page="history"] > .at.up');
+  if (form !== "sheet" || note === null) return [];
+  const linesIn = (el: Element) => {
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    return [...range.getClientRects()].filter((r) => r.width > 1);
+  };
+  const middle = (r: DOMRect) => (r.top + r.bottom) / 2;
+  const first = linesIn(note).sort((a, b) => a.top - b.top)[0];
+  const apart = parseFloat(getComputedStyle(note).lineHeight);
+  if (first === undefined) return [];
+  return [...page.querySelectorAll(".draft .told")].flatMap((told) => {
+    const over = linesIn(told).filter((r) => r.left < first.right && first.left < r.right);
+    const gap = middle(first) - Math.max(...over.map(middle));
+    return gap >= apart - 0.5
+      ? []
+      : [`the note stands ${gap.toFixed(1)} under a brief, under its ${apart.toFixed(1)}`];
+  });
+}
+
 export async function findingsOf(page: Element, form: Form): Promise<string[]> {
   const out: string[] = [];
   const id = page.getAttribute("data-book-page");
@@ -453,7 +480,12 @@ export async function findingsOf(page: Element, form: Form): Promise<string[]> {
     }
   }
   for (const pair of await touching(page, image, close)) stands(pair);
-  const read = [...partedWords(page, form), ...linesOffRecord(page, form), ...unsaidCuts(page)];
+  const read = [
+    ...partedWords(page, form),
+    ...linesOffRecord(page, form),
+    ...unsaidCuts(page),
+    ...crowdedNote(page, form),
+  ];
   for (const what of read) say(what);
   return [...new Set(out)];
 }

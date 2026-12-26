@@ -6,9 +6,12 @@ import { BOOK_PAGE_BOXES, bookLeadOf, bookRingOf, bookSetIn } from "@orivilo/int
 import { describe, expect, it } from "vitest";
 
 /**
- * A line of Thai keeps its own marks: two lines of one style, or two texts one over the other, never
- * meet, however a system rounds a letter's bounds (ORV-361). Each style of the book needs the
- * highest tone mark of its face over its lowest vowel, and a little room.
+ * A line of Thai keeps its own marks, however a system rounds a letter's bounds (ORV-361). Held here,
+ * without a browser: two lines of one style (each line height of `book.css` needs the highest tone
+ * mark of its face over its lowest vowel, and a little room), the lines of large Thai the record
+ * sets, the lines of a label of the ring, and the brand's name under the row at the foot. Every
+ * other pair of texts, one over the other, is held by the audit of the drawn pages
+ * (`brand-book-audit.ts`) on the pages its stories draw, and by nothing on a brand they do not.
  */
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -30,6 +33,13 @@ const NEEDS = {
   reading: MARKS.reading.up + MARKS.reading.down + ROOM,
   smallHeading: MARKS.heading.up + MARKS.heading.down + SMALL_ROOM,
   smallReading: MARKS.reading.up + MARKS.reading.down + SMALL_ROOM,
+  /**
+   * The row at the foot (16) and the label of a picture (14), under the small measure on purpose:
+   * their words are the book's own and model ids, never a text of the person's but the name, which
+   * has its own check below, and no two of them come near in the audit. Their line heights are
+   * also what pages built on this book count the foot by.
+   */
+  foot: MARKS.reading.up + MARKS.reading.down + ROOM,
 };
 type Face = keyof typeof NEEDS;
 const needOf = (face: Face) => NEEDS[face];
@@ -64,8 +74,8 @@ const STYLES: Record<string, Face | { why: string }> = {
   ".ans.hd": "smallHeading",
   ".num": { why: "figures" },
   ".head": "reading",
-  ".foot": "reading",
-  ".foot .made-by": "reading",
+  ".foot": "foot",
+  ".foot .made-by": "foot",
   ".sum .op": { why: "a sign" },
   ".bar .leans, .bar .even": "heading",
   ".typed": "smallReading",
@@ -178,14 +188,25 @@ describe("the line heights of the book (ORV-361)", () => {
     expect((label?.line ?? 0) / 14.4).toBeGreaterThanOrEqual(needOf("smallReading"));
   });
 
+  it("sets the count under a label of the ring as far apart, for it is Thai on a Thai page", () => {
+    const ring = bookRingOf("Morning Mist", "#3F7D4E", [
+      { name: "Morning Warehouse", hex: "#C98A4B" },
+      { name: "Corner Cafe", hex: "#C98A4B" },
+      { name: "Uncle Milk Tea", hex: "#C98A4B" },
+    ]);
+    const [label] = ring.labels;
+    expect(label?.more).toBeGreaterThan(0);
+    expect((label?.line ?? 0) / 14.4).toBeGreaterThanOrEqual(needOf("smallReading"));
+  });
+
   it("draws no large size of its own without the heading face", () => {
-    // `.t27` to `.t52` are Anuphan, so each carries `hd`: a Thai line of them needs no more.
+    // `.t21` to `.t52` are Anuphan, so each carries `hd`: a Thai line of them needs no more.
     const loose = readdirSync(here)
       .filter((file) => file.startsWith("brand-book") && /(?<!\.stories)\.tsx$/.test(file))
       .flatMap((file) =>
         [
           ...readFileSync(path.join(here, file), "utf8").matchAll(
-            /"([^"\n]*\bt(?:27|33|40|52)\b[^"\n]*)"/g,
+            /"([^"\n]*\bt(?:21|27|33|40|52)\b[^"\n]*)"/g,
           ),
         ]
           .map((found) => found[1] ?? "")

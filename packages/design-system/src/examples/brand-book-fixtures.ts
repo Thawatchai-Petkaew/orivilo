@@ -60,7 +60,7 @@ export type BrandSpec = {
   canvas: "soft" | "bright";
   hex: string;
   /** A colour picked from an offer, with its name, reason and the words it starts from. */
-  offered?: { name: string; reason: string; quote: string };
+  offered?: { name: string; reason: string; quote: string } | undefined;
   rivals: Array<[string, string]>;
   wordmark?: true;
   drawn: [string, string?];
@@ -629,3 +629,33 @@ export const NAME_IN_IDEA = brandFixture("tea", {
     statement: "Riverside Bookkeeping helps small families in Bangkok start each day calm",
   },
 });
+
+/** The model ids of the product's jobs, so page 25 is as long as a real book makes it. */
+const WRITER = "anthropic/claude-sonnet-5.5";
+const DRAWER = "google/gemini-nano-banana-2.1";
+
+/**
+ * Every kind of maker the sources of page 25 can name at once (ORV-361 F02): own words, an own
+ * colour, a picked logo, a core idea and a personality still drafted by AI, and the rules. A sixth
+ * kind where the name is still the one from the form.
+ */
+const makers = (projectName?: string) =>
+  brandFixture("tea", {
+    with: { offered: undefined },
+    ...(projectName === undefined ? {} : { projectName }),
+    change: (view) => {
+      for (const id of ["core-idea", "identity-frame"] as const) {
+        const found = node(view, id);
+        found.standing = { ...found.standing, by: "ai", is: "draft" };
+      }
+      const idea = node(view, "core-idea").statement;
+      if (idea !== null) idea.modelId = WRITER;
+      const identity = node(view, "identity-frame");
+      identity.by = { ...held(identity.by ?? undefined), modelId: WRITER };
+      const logo = node(view, "logo-mark");
+      const mark = logo.pick ?? logo.drafted;
+      if (mark !== null) mark.modelId = DRAWER;
+    },
+  });
+export const FIVE_MAKERS = makers();
+export const SIX_MAKERS = makers("หมอกเช้า");
