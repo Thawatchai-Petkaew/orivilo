@@ -61,3 +61,4 @@ export {
   mediaTypeOf,
 } from "./openrouter-image";
 export * from "./business/logo-image";
+export * from "./business/logo-kit";
