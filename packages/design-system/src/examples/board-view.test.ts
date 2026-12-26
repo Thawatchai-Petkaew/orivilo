@@ -111,7 +111,8 @@ describe("the first view", () => {
   // Where they do not all fit, the framed set from 0.3, as before.
   it("goes down to 0.3 for the framed set and on the whole board", () => {
     const cards = [card("a", 0, 0), card("b", 1400, 0), card("c", 9000, 0)];
-    expect(firstView({ cards, framed: ["a", "b"], free: FREE, end: true }).zoom).toBe(0.34);
+    // At the end the set keeps the frames of its parts off the start too: 0.33 for the press's 0.34.
+    expect(firstView({ cards, framed: ["a", "b"], free: FREE, end: true }).zoom).toBe(0.33);
     expect(wholeView(cards.slice(0, 2), FREE).zoom).toBe(0.34);
     expect(wholeView([card("a", 0, 0), card("b", 9000, 0)], FREE).zoom).toBe(0.3);
   });
@@ -145,6 +146,38 @@ describe("the first view", () => {
     const overview = { foot: 776, under };
     const v = firstView({ cards, framed: ["a"], free: FREE, end: true, overview });
     expect(v.zoom).toBe(zoom);
+  });
+
+  // ORV-394 design 1.5: the middle first, then moved left until the small map is clear.
+  it("moves left to clear the small map, never past the start of the free part", () => {
+    const free = { x: 100, y: 0, w: 700, h: 700 };
+    const map = { x: 600, y: 500, w: 200, h: 124 };
+    const cards = [card("a", 0, 0, 320, 200), card("b", 1280, 0, 320, 1900)];
+    const overview = { foot: 700, under: [map] };
+    const v = firstView({ cards, framed: ["a"], free, end: true, overview });
+    const [a, b] = cards as [Card, Card];
+    expect(v.zoom).toBe(0.29);
+    expect(on(b, v).right).toBeCloseTo(map.x - 12, 6);
+    expect(on(a, v).left - 40 * v.zoom).toBeGreaterThanOrEqual(free.x - 1e-6);
+  });
+
+  // ORV-394 design 1.6: where the fourteen do not fit, the framed set goes down to 0.25, clear of
+  // the map, its height counted from the board's highest card.
+  it("takes the framed set down to 0.25 clear of the map, under the board's highest card", () => {
+    const cards = [
+      card("top", 0, 0),
+      card("a", 0, 600),
+      card("b", 1280, 600, 320, 1500),
+      card("c", 9000, 0),
+    ];
+    const map = { x: 500, y: 450, w: 300, h: 250 };
+    const overview = { foot: 700, under: [map] };
+    const free = { x: 0, y: 100, w: 800, h: 600 };
+    const v = firstView({ cards, framed: ["a", "b"], free, end: true, overview });
+    expect(v.zoom).toBeGreaterThanOrEqual(0.25);
+    expect(v.zoom).toBeLessThan(0.3);
+    expect(on(cards[2] as Card, v).right).toBeLessThanOrEqual(map.x - 12 + 1e-6);
+    expect(on(cards[0] as Card, v).top).toBeGreaterThanOrEqual(free.y - 1e-6);
   });
 
   it("has nothing to frame without cards or room", () => {

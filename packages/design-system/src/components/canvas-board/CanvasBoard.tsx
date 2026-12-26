@@ -1141,13 +1141,11 @@ function Board({
         return true;
       case "board.zoom-to-fit": {
         const whole = wholeView?.(store);
-        if (whole) void flow.setViewport(whole, { duration: moveMs(200), interpolate: "linear" });
+        if (whole)
+          void flow.setViewport(whole.view, { duration: moveMs(200), interpolate: "linear" });
         else void flow.fitView({ padding: freePadding(0.15), duration: moveMs(200), ...capped });
-        setMessage(
-          g.nodes.length === 1
-            ? m.board.fitAllOne
-            : fill(m.board.fitAll, { count: g.nodes.length }),
-        );
+        const fitted = whole?.count ?? g.nodes.length;
+        setMessage(fitted === 1 ? m.board.fitAllOne : fill(m.board.fitAll, { count: fitted }));
         return true;
       }
       case "board.zoom-to-selection":

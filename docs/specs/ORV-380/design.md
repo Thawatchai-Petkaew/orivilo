@@ -69,15 +69,15 @@ Measured in `mock/frame.png`; ours beside the prototype's in `mock/beside-protot
 
 `CanvasBoard` writes `data-far` on its root while the zoom is under 0.65 and the board holds a framed node. At 0.65 the name of 14 px is 9.1 px on screen; under that it is not read.
 
-| On the card            | From 0.65 up         | Under 0.65                                                                    |
-| ---------------------- | -------------------- | ----------------------------------------------------------------------------- |
-| Kind                   | tile in the header   | the same place, no tile, glyph 24: 10 px on screen at 0.43, 6.5 at 0.27       |
-| Name                   | in the header        | over the card, 13 px on screen down to zoom 0.333, 10.6 at 0.273, 9.8 at 0.25 |
-| State                  | mark and word        | the mark alone in a round of 20 px on screen, before the name                 |
-| Whose turn it is       | the `primary` action | that mark on `action.primary` with `text.on-action`                           |
-| Menu, header text      | shown                | hidden; the card is one press target                                          |
-| Tray and footer        | shown                | shown, as a picture of the content; nothing is only there                     |
-| Ring, open edge, lines | their own width      | their width on screen                                                         |
+| On the card            | From 0.65 up         | Under 0.65                                                                |
+| ---------------------- | -------------------- | ------------------------------------------------------------------------- |
+| Kind                   | tile in the header   | the same place, no tile, glyph 24: 10 px on screen at 0.43, 6.5 at 0.27   |
+| Name                   | in the header        | over the card, 13 px on screen down to zoom 0.286, 11.4 at 0.25 (ORV-394) |
+| State                  | mark and word        | the mark alone in a round of 20 px on screen, before the name             |
+| Whose turn it is       | the `primary` action | that mark on `action.primary` with `text.on-action`                       |
+| Menu, header text      | shown                | hidden; the card is one press target                                      |
+| Tray and footer        | shown                | shown, as a picture of the content; nothing is only there                 |
+| Ring, open edge, lines | their own width      | their width on screen                                                     |
 
 - The size over the card is `scale(min(3, max(1, 1 / zoom)))` from the `--_zi` the board writes today. The label may run over the lane beside its card and ends 8 px before the next column, then an ellipsis.
 - The kind reads from its glyph and its name, the state from the shape of its mark: dashed circle, turning ring, pencil, check, clock with an arrow, triangle, lock. No two share a shape, so neither needs its colour (spec row 3).
@@ -619,4 +619,4 @@ Read against its design of 2026-12-25, 06:16.
 - **Buttons name their card.** The main action reads "{action}: {title}" to a screen reader, and the card whose turn it is ends its name with "your turn".
 - **Hands on a card.** The board never moves by itself while a card's menu is open or a card holds the key focus (ORV-379 design section 5).
 - **The end** is ORV-379 design section 5: the brand whole, with the card whose turn it is.
-- **First views** come from `firstView` (ORV-379 design section 5): 0.7 or more, 0.6 for all cards at the end of a run. The whole-or-outside search and its check (`cutCards`) are gone.
+- **First views** come from `firstView` (ORV-379 design section 5): 0.7 or more; at the end of a run all cards from 0.25 (ORV-394 design 1.5). The whole-or-outside search and its check (`cutCards`) are gone.

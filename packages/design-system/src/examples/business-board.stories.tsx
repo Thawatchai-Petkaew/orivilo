@@ -6189,6 +6189,67 @@ export const AMoveOfTheirOwnDropsAWaitingFirstView: Story = nextStory("N1", "th"
   });
 });
 
+/** A board with no run whose next step changes under the person, with no step ever opened. */
+function StepMovesOnHost() {
+  const [view, setView] = useState(() => nextStepView("N4", "th"));
+  return (
+    <Under profile="neutral" mode="light">
+      <button
+        type="button"
+        className="sr-only"
+        data-arrive=""
+        onClick={() => setView(nextStepView("N5", "th"))}
+      >
+        Next step arrives
+      </button>
+      <BusinessBoardScreen
+        access="ready"
+        signInHref="/account"
+        listHref="/business"
+        view={view}
+        positioning={{ pending: null, onDraft: draftAsked, onChoose: nextSpies.onChoose }}
+        foundation={{ pending: null, onEnter: entered }}
+        logo={{ sources: sourcesOf(view), onDraw: nextSpies.onDraw, onPick: nextSpies.onPick }}
+      />
+    </Under>
+  );
+}
+
+/**
+ * A move of the person holds only until the step changes: the board frames the new step itself, and
+ * frames it again when its cards grow, as they do under a font that arrives late (ORV-394 row 4).
+ */
+export const CardsThatGrowAfterANewStepAreFramedAgain: Story = {
+  render: () => <StepMovesOnHost />,
+  play: async ({ canvasElement: root }) => {
+    await boardReady(root);
+    await atWindow(1280, 800, async () => {
+      await settled(root);
+      const first = viewportOf(root);
+      await userEvent.click(root.querySelector('[data-command="board.zoom-in"]') as HTMLElement);
+      await waitFor(() => expect(viewportOf(root)).not.toBe(first));
+      await settled(root);
+      const theirs = viewportOf(root);
+      (root.querySelector("[data-arrive]") as HTMLElement).click();
+      await waitFor(() => expect(viewportOf(root), "the new step").not.toBe(theirs));
+      await settled(root);
+      const framedAt = viewportOf(root);
+      const grown = document.createElement("style");
+      // A block at each card's end: React Flow measures a card again when its content grows.
+      grown.textContent =
+        '.react-flow__node::after { content: ""; display: block; block-size: 40px }';
+      document.head.append(grown);
+      try {
+        await waitFor(() => expect(viewportOf(root), "grown cards").not.toBe(framedAt), {
+          timeout: 4_000,
+        });
+      } finally {
+        grown.remove();
+      }
+    });
+  },
+};
+
 /** On a board with no run a font that arrives takes no view the person chose (ORV-394, R5-2). */
 export const AFontLeavesThePersonsView: Story = nextStory("N4", "th", async (root) => {
   await boardReady(root);

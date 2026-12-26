@@ -32,6 +32,8 @@ const READ = { min: 0.7, max: 1 } as const;
 const WHOLE = { min: 0.3, max: 1 } as const;
 /** The end of a run takes every card from this zoom up: names read there, cards do not. */
 const ALL_AT_END = 0.25;
+/** From this zoom a view of all the cards reads: a run that goes on is not followed (ORV-368). */
+export const ALL_READ = 0.6;
 /** What stands under a floating part of the foot: 12 beside it and 4 over it (ORV-394 design 1.5). */
 const GUARD = { beside: 12, over: 4 } as const;
 /** The zoom an opened node is read at, where it fits. */
@@ -132,8 +134,9 @@ export interface Overview {
 
 /**
  * Every card at the end of a run, with the frames of the parts beside them: in the middle of the free
- * part where there is room, else from its top down to the foot. Null where no zoom from 0.25 up
- * keeps them all clear.
+ * part where there is room, else from its top down to the foot, and moved left as far as the frames
+ * allow where a card would stand under a floating part. Null where no zoom from 0.25 up keeps them
+ * all clear.
  */
 function overviewOf(
   cards: readonly Card[],
@@ -146,20 +149,33 @@ function overviewOf(
     const zoom = hundredths / 100;
     if ((hull.w + 2 * PART_ROUND) * zoom > free.w + EPSILON) continue;
     const view = centred(cards, free, zoom, name);
-    const clear = cards.every((card) => {
-      const right = (card.x + card.w) * zoom + view.x;
-      const bottom = (card.y + card.h) * zoom + view.y;
-      return (
-        bottom <= foot + EPSILON &&
+    const onScreen = cards.map((card) => ({
+      left: card.x * zoom + view.x,
+      right: (card.x + card.w) * zoom + view.x,
+      bottom: (card.y + card.h) * zoom + view.y,
+    }));
+    const besides = (card: (typeof onScreen)[number], part: Box) =>
+      card.bottom > part.y - GUARD.over + EPSILON &&
+      card.right > part.x - GUARD.beside + EPSILON &&
+      card.left < part.x + part.w + GUARD.beside - EPSILON;
+    const move = Math.max(
+      0,
+      ...under.flatMap((part) =>
+        onScreen
+          .filter((card) => besides(card, part))
+          .map((card) => card.right - (part.x - GUARD.beside)),
+      ),
+    );
+    // The frames keep off the start of the free part, where the list may stand.
+    if (move > view.x + (hull.x - PART_ROUND) * zoom - free.x + EPSILON) continue;
+    const clear = onScreen.every(
+      (card) =>
+        card.bottom <= foot + EPSILON &&
         under.every(
-          (part) =>
-            right <= part.x - GUARD.beside + EPSILON ||
-            card.x * zoom + view.x >= part.x + part.w + GUARD.beside - EPSILON ||
-            bottom <= part.y - GUARD.over + EPSILON,
-        )
-      );
-    });
-    if (clear) return view;
+          (part) => !besides({ ...card, left: card.left - move, right: card.right - move }, part),
+        ),
+    );
+    if (clear) return { ...view, x: view.x - move };
   }
   return null;
 }
@@ -203,7 +219,15 @@ export function firstView({
   const set = framed.flatMap((id) => cards.find((c) => c.id === id) ?? []);
   const [named] = set;
   if (named === undefined) return null;
-  if (end) return centred(set, free, fitZoom(set, free, WHOLE, name) ?? WHOLE.min, name);
+  if (end && !all) return centred(set, free, fitZoom(set, free, WHOLE, name) ?? WHOLE.min, name);
+  if (end) {
+    // The frames start at the board's highest card, so the set's height is counted from there.
+    const reach = [...set, { ...named, y: hullOf(cards).y, w: 0, h: 0 }];
+    return (
+      overviewOf(reach, free, overview, name) ??
+      centred(reach, free, fitZoom(reach, free, WHOLE, name) ?? WHOLE.min, name)
+    );
+  }
   const held = [named];
   for (const card of set.slice(1)) {
     if (fitZoom([...held, card], free, READ, name) !== null) held.push(card);

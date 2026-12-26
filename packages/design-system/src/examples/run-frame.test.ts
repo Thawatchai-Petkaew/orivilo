@@ -14,10 +14,10 @@ const board = vi.hoisted(() => ({
   /** No animation frame comes, as in a hidden tab: a glide stays where it is and never ends. */
   frozen: false,
   hidden: false,
-  focusin: null as null | (() => void),
+  focusin: null as null | ((event: unknown) => void),
 }));
 const domNode = vi.hoisted(() => ({
-  addEventListener: (type: string, heard: () => void) => {
+  addEventListener: (type: string, heard: (event: unknown) => void) => {
     if (type === "focusin") board.focusin = heard;
   },
   removeEventListener: () => {},
@@ -279,8 +279,17 @@ describe("the camera leaves a person's view alone (ORV-374 D37)", () => {
     board.frozen = true;
     frame("brand");
     await wait(2_000);
-    board.focusin?.();
+    board.focusin?.({ target: { closest: () => null } });
     expect(theirs.current).toBe(true);
+  });
+
+  // ORV-394 row 5: the map's button stands on a floating part.
+  it("keeps its say when a control of a floating part takes the focus during a glide", async () => {
+    board.frozen = true;
+    frame("brand");
+    await wait(2_000);
+    board.focusin?.({ target: { closest: (s: string) => s === ".react-flow__panel" || null } });
+    expect(theirs.current).toBe(false);
   });
 
   it.each([

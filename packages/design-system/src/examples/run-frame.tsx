@@ -161,7 +161,9 @@ export function RunFrame({
   // Tab to a card pans the board and cuts a glide off, which then never ends.
   useEffect(() => {
     if (!dom) return;
-    const focus = () => {
+    const focus = (event: FocusEvent) => {
+      // A control of a floating part moves no board: a press on the map's button leaves the run's say.
+      if ((event.target as Element).closest(".react-flow__panel")) return;
       if (left.current?.ended === false) theirs.current = true;
     };
     dom.addEventListener("focusin", focus, true);

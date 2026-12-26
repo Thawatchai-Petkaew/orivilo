@@ -125,8 +125,9 @@ export function StageLayer() {
                 top,
                 width: right - left,
                 height: bottom - top,
-                // 1 px on the screen at every zoom.
-                borderWidth: "calc(1px * var(--_zi, 1))",
+                // 1 px on the screen at every zoom: the browser rounds a border down to whole board
+                // px before it scales it, so it is rounded up first (ORV-394 design 2.1).
+                borderWidth: "round(up, calc(1px * var(--_zi, 1)), 1px)",
                 borderColor: "var(--ds-border-control-hover)",
                 borderRadius: "calc(2 * var(--ds-shape-container-radius))",
               }}

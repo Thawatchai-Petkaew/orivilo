@@ -88,8 +88,13 @@ export function useBoard(): BoardContextValue {
   return useContext(BoardContext);
 }
 
-/** The view a host gives "whole board", or null where the board's own fit of every card stands. */
-export type WholeView = (store: ReturnType<typeof useStoreApi>) => Viewport | null;
+/**
+ * The view a host gives "whole board" and the number of nodes it frames, or null where the board's
+ * own fit of every card stands.
+ */
+export type WholeView = (
+  store: ReturnType<typeof useStoreApi>,
+) => { view: Viewport; count: number } | null;
 
 /**
  * For a board that stands under floating parts and frames itself (ORV-394 design 1.7): read by the

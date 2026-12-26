@@ -4,7 +4,7 @@ import { useStoreApi } from "@xyflow/react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FAR_ZOOM } from "../components/canvas-board/CanvasBoard";
 import type { Box } from "./board-places";
-import { type Card, firstView, type Overview, type View } from "./board-view";
+import { ALL_READ, type Card, firstView, type Overview, type View } from "./board-view";
 import { FAR_NAME, PART_OVER, WHOLE_NARROW_BELOW } from "./next-step";
 
 /**
@@ -156,7 +156,7 @@ export function cardsOf(store: ReturnType<typeof useStoreApi>): Card[] {
 /**
  * The first view (`firstView` of `board-view.ts`, ORV-379 design section 5), from the boxes as they
  * are measured now, in the part of the board that no floating part covers. `all` says that it shows
- * every card.
+ * every card at a size that reads, and `count` how many cards stand whole and clear in it.
  */
 export function findView({
   store,
@@ -174,8 +174,10 @@ export function findView({
   end?: boolean | undefined;
   /** Where the whole brand may reach under the free part, at the end. */
   overview: Overview;
-}): { view: View; all: boolean } | null {
+}): { view: View; all: boolean; count: number } | null {
   const cards = cardsOf(store);
+  // A phone shows one card, with no part's name over it (ORV-394 design 1.6 and 2.6).
+  const wide = store.getState().width >= WHOLE_NARROW_BELOW;
   const view = firstView({
     cards,
     framed: ids,
@@ -184,20 +186,32 @@ export function findView({
     // parts stand over those (ORV-394 design 2.6).
     name: (zoom) =>
       (zoom < FAR_ZOOM ? FAR_NAME : 0) +
-      (end ? Math.max(PART_OVER.screen, PART_OVER.board * zoom) : 0),
+      (end && wide ? Math.max(PART_OVER.screen, PART_OVER.board * zoom) : 0),
     end,
-    // A phone shows one card.
-    all: !end || store.getState().width >= WHOLE_NARROW_BELOW,
+    all: !end || wide,
     overview,
   });
   if (view === null) return null;
   const foot = end ? overview.foot : free.y + free.h;
-  const all = cards.every(
+  const inside = cards.filter(
     (c) =>
       c.x * view.zoom + view.x >= free.x - 0.5 &&
       (c.x + c.w) * view.zoom + view.x <= free.x + free.w + 0.5 &&
       c.y * view.zoom + view.y >= free.y - 0.5 &&
       (c.y + c.h) * view.zoom + view.y <= foot + 0.5,
   );
-  return { view, all };
+  // What a person sees of them: none that a floating part of the foot stands on.
+  const seen = inside.filter((c) =>
+    overview.under.every(
+      (part) =>
+        (c.x + c.w) * view.zoom + view.x <= part.x ||
+        c.x * view.zoom + view.x >= part.x + part.w ||
+        (c.y + c.h) * view.zoom + view.y <= part.y,
+    ),
+  );
+  return {
+    view,
+    all: inside.length === cards.length && view.zoom >= ALL_READ,
+    count: seen.length,
+  };
 }

@@ -165,6 +165,7 @@ async function ready(root: HTMLElement) {
 
 const viewport = (root: HTMLElement) =>
   (root.querySelector(".react-flow__viewport") as HTMLElement).style.transform;
+const zoomOf = (root: HTMLElement) => new DOMMatrix(viewport(root)).a;
 
 /** The board's view has been moved off its first place and has stayed there. */
 async function framed(root: HTMLElement) {
@@ -654,25 +655,63 @@ export const ThePersonsView: Story = {
   },
 };
 
-/** A press on the small map's button moves no board, so the run keeps its say over the view. */
+/**
+ * Two quick presses on the small map's button while the board glides move nothing of the person's:
+ * the glide goes on, and the run keeps its say over the view (ORV-394 row 5).
+ */
 export const TheMapsButtonIsNoMove: Story = {
   args: { moment: "start", then: ["brand", "logo", "done"] },
   play: async ({ canvasElement }) => {
     await atWindow(1280, 800, async () => {
       await ready(canvasElement);
       await framed(canvasElement);
-      // This board draws no small map yet: the button stands in for the zoom bar's.
-      const dock = canvasElement.querySelector('[data-command="board.zoom-in"]')
-        ?.parentElement as HTMLElement;
-      const toggle = document.createElement("button");
-      toggle.dataset["command"] = "board.toggle-minimap";
-      dock.append(toggle);
-      // Twice quickly, with the double click a real press of that kind makes (ORV-394 row 5).
-      await userEvent.dblClick(toggle);
-      toggle.remove();
+      const map = part(canvasElement, '[data-command="board.toggle-minimap"]');
+      const before = viewport(canvasElement);
+      await advance(canvasElement);
+      await waitFor(() => expect(viewport(canvasElement)).not.toBe(before), {
+        timeout: 4_000,
+        interval: 10,
+      });
+      await userEvent.dblClick(map);
+      await expect(document.activeElement).toBe(map);
+      await framed(canvasElement);
       const first = viewport(canvasElement);
       await advance(canvasElement);
       await waitFor(() => expect(viewport(canvasElement)).not.toBe(first), { timeout: 4_000 });
+    });
+  },
+};
+
+/**
+ * A run that goes on from the end view is followed again: the end stands under a size that reads,
+ * so all cards in view stop no glide there (ORV-394, ORV-368 design section 4).
+ */
+export const ARunThatGoesOnFromTheEndIsFollowed: Story = {
+  args: { moment: "failed", then: ["retriedRunOn"] },
+  play: async ({ canvasElement }) => {
+    await atWindow(1440, 900, async () => {
+      await ready(canvasElement);
+      await framed(canvasElement);
+      await expect(zoomOf(canvasElement)).toBeLessThan(0.6);
+      await advance(canvasElement);
+      await waitFor(() => expect(zoomOf(canvasElement)).toBeGreaterThanOrEqual(0.7), {
+        timeout: 5_000,
+      });
+    });
+  },
+};
+
+/** Where the fourteen do not fit, "whole board" says the number it frames (ORV-394). */
+export const TheWholeBoardSaysWhatItFrames: Story = {
+  args: { moment: "done" },
+  play: async ({ canvasElement }) => {
+    await atWindow(1180, 800, async () => {
+      await ready(canvasElement);
+      await framed(canvasElement);
+      await userEvent.click(part(canvasElement, '[data-command="board.zoom-to-fit"]'));
+      await waitFor(() =>
+        expect(textOf(canvasElement)).toContain(fill(th.board.fitAll, { count: 10 })),
+      );
     });
   },
 };
@@ -2001,6 +2040,11 @@ async function endShowsTheBrand(root: HTMLElement) {
     const tops = names.map((n) => Math.round(n.getBoundingClientRect().top));
     expect(new Set(tops).size, `the names in one row: ${tops.join()}`).toBe(1);
   });
+  // The line round a part is at least 1 px on the screen (ORV-394 design 2.1).
+  const line = part(root, "[data-stage-ground]");
+  await expect(
+    parseFloat(getComputedStyle(line).borderTopWidth) * zoomOf(root),
+  ).toBeGreaterThanOrEqual(1 - 1e-3);
   const end = viewport(root);
   await userEvent.click(part(root, '[data-command="board.zoom-in"]'));
   await waitFor(() => expect(viewport(root)).not.toBe(end));
@@ -2018,6 +2062,8 @@ const endStory = (width: number, height: number, english = false): Story => ({
 
 export const TheEndShowsTheWholeBrand: Story = endStory(1280, 800);
 export const TheEndShowsTheWholeBrandEnglish: Story = endStory(1440, 900, true);
+/** A common laptop: the fourteen are moved left to stand clear of the small map. */
+export const TheEndShowsTheWholeBrandOnALowLaptop: Story = endStory(1366, 768, true);
 
 // ----- a font that comes with a step cuts no card (ORV-394 row 4) -----
 

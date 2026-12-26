@@ -1072,13 +1072,13 @@ function ReadyBoard({
           const wholeBoard: WholeView = (store) =>
             store.getState().width < WHOLE_NARROW_BELOW
               ? null
-              : (findView({
+              : findView({
                   store,
                   free,
                   overview,
                   ids: brandFrameIds(step, false, true) ?? [],
                   end: true,
-                })?.view ?? null);
+                });
           return (
             <div ref={board} data-board-box="" className="size-full wrap-anywhere">
               <WholeViewContext value={wholeBoard}>
@@ -1265,6 +1265,8 @@ function FrameWhole({
   const paneFor = useRef("");
   // A first view that waits for a card in hand is dropped once the person moves the board.
   const moves = useRef(0);
+  /** The moves as they stood when the view was last set: more since then make it the person's. */
+  const framedMoves = useRef(0);
   /** The step the view on screen was framed for. */
   const framedStep = useRef("");
   const waited = useRef({ key: "", moves: 0 });
@@ -1284,6 +1286,7 @@ function FrameWhole({
       framedFor.current = key;
       paneFor.current = pane;
       framedStep.current = aim;
+      framedMoves.current = moves.current;
       const found = findView({ store, ...latest.current, end: whole });
       if (found !== null) void instance.current.setViewport(found.view, { duration: 0 });
     };
@@ -1295,7 +1298,7 @@ function FrameWhole({
       // A window of another size is framed at once, but for a view the person moved, which stays
       // (V8); anything else waits for a card in hand.
       if (paneFor.current !== pane) {
-        if (paneFor.current === "" || moves.current === 0) move();
+        if (paneFor.current === "" || moves.current === framedMoves.current) move();
         else {
           framedFor.current = key;
           paneFor.current = pane;
@@ -1304,13 +1307,16 @@ function FrameWhole({
       }
       // A view the person moved stays until the step changes: a font or a card that grew is no
       // reason to take it from them.
-      if (moves.current > 0 && framedStep.current === aim) {
+      if (moves.current > framedMoves.current && framedStep.current === aim) {
         framedFor.current = key;
         return;
       }
       stop = whenHandsFree(dom, GLIDE_AFTER_MS, () => {
         if (moves.current === since) move();
-        else framedFor.current = key;
+        else {
+          framedFor.current = key;
+          framedStep.current = aim;
+        }
       });
     });
     return () => {
