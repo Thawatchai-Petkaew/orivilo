@@ -221,6 +221,14 @@ describe("refused answers", () => {
     ["U+0000 in never", withPersonality({ never: "a\u0000b" }), "schema"],
     ["U+0000 in a statement", withFirstIdea({ statement: "a\u0000b" }), "schema"],
     ["U+0000 in a quote", withFirstQuotes(q("idea", "a\u0000b")), "schema"],
+    [
+      "half a surrogate pair in a word",
+      withPersonality({ words: ["a\ud83d", "ข", "ค"] }),
+      "schema",
+    ],
+    ["half a surrogate pair in never", withPersonality({ never: "\udc00b" }), "schema"],
+    ["half a surrogate pair in a statement", withFirstIdea({ statement: "a\ud83d" }), "schema"],
+    ["half a surrogate pair in a quote", withFirstQuotes(q("idea", "\ud83d")), "schema"],
     ["a quote of the positioning", withFirstQuotes(q("positioning", "กาแฟ")), "schema"],
     ["a quote not in the answer it names", withFirstQuotes(q("value", "ร้านกาแฟคั่วเอง")), "quote"],
     [
@@ -239,6 +247,11 @@ describe("refused answers", () => {
 
   it.each(CASES)("refuses the whole answer for %s", async (_name, answer, clause) => {
     expect(await refusedWith(answer)).toBe(clause);
+  });
+
+  it("takes a whole surrogate pair, which jsonb holds", async () => {
+    const draft = await run(withPersonality({ never: "loud \u{1F4E3}" })).result;
+    expect(draft.brand.personality.never).toBe("loud \u{1F4E3}");
   });
 
   it("refuses a quote naming an answer that is not given", async () => {
@@ -505,6 +518,15 @@ describe("the stored record", () => {
   it("accepts a record that rested on a settled personality, or names none", async () => {
     expect(await bad((d) => set(d.brand.on, "personality", SETTLED))).toBe(true);
     expect(await bad((d) => set(d.brand.on, "personality", undefined))).toBe(true);
+  });
+
+  // The length of a positioning is counted as the choice counts it, in code points.
+  it("accepts a statement rested on of 300 code points in 310 UTF-16 units, and refuses 301", async () => {
+    const emoji = "\u{1F642}".repeat(10);
+    const longest = "ก".repeat(290) + emoji;
+    expect([[...longest].length, longest.length]).toEqual([300, 310]);
+    expect(await bad((d) => (d.brand.on.positioning = longest))).toBe(true);
+    expect(await bad((d) => (d.brand.on.positioning = `ก${longest}`))).toBe(false);
   });
 
   it("accepts a record that rested on nothing", async () => {

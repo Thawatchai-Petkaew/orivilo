@@ -384,13 +384,17 @@ function Page({ lang, width, photograph }: { lang: Locale; width: number; photog
         {narrow ? null : (
           <div className="min-w-0">
             <Frame width={frameWidth} height={500} design={1280}>
-              <BusinessBoardScreen
-                access="ready"
-                view={lang === "en" ? ENGLISH_VIEW : THAI_VIEW}
-                signInHref="#"
-                listHref="#"
-                guidebookHref="#"
-              />
+              {/* The board screen fills the box it is given: the frame's height at its own size,
+                  inset so the frame's round corner clips none of the board's parts. */}
+              <div className="p-8" style={{ height: (500 * 1280) / frameWidth }}>
+                <BusinessBoardScreen
+                  access="ready"
+                  view={lang === "en" ? ENGLISH_VIEW : THAI_VIEW}
+                  signInHref="#"
+                  listHref="#"
+                  guidebookHref="#"
+                />
+              </div>
             </Frame>
             <p className="m-0 mt-3 text-body-sm text-text-secondary">{t.appNote}</p>
           </div>

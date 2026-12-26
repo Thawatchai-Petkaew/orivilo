@@ -11,11 +11,13 @@ import {
 import { foundationProject, SAVED_AT } from "./business-fixtures";
 import { doneEntries, foundationOf, visualOf } from "./guidebook-fixtures";
 import {
+  answeredEntry,
   coreIdeaSkippedEntry,
   FIXTURE_NAME,
   HOSTILE_NAME,
   logoTypeEntry,
   scriptsEntry,
+  skippedEntry,
 } from "./foundation-fixtures";
 
 /**
@@ -38,15 +40,24 @@ const entriesOf = (locale: Locale, project: LogoProject): StoredEntry[] => {
   switch (project) {
     case "ready":
       return doneEntries(locale);
-    // `DONE` without `LINEUP`: no colour decided, so the frame is one colour.
+    // `DONE` without `LINEUP` and with the personality skipped: no colour is decided and none is
+    // carried from a personality (ORV-368 `colour-carry-1`), so the frame is one colour.
     case "one-colour":
-      return [...foundationOf(locale), scriptsEntry("thai-latin"), logoTypeEntry(false)];
+      return [
+        skippedEntry,
+        ...foundationOf(locale).slice(1),
+        scriptsEntry("thai-latin"),
+        logoTypeEntry(false),
+      ];
     // `DONE` with the core idea skipped.
     case "skipped":
       return [...foundationOf(locale).slice(0, 3), coreIdeaSkippedEntry, ...visualOf()];
-    // `DONE` without `LOGO_TYPE`.
+    // `DONE` without `LOGO_TYPE`, with sub-brands answered yes: a missing logo type alone no longer
+    // waits, because a stand-in draws it (ORV-368 `draft-values-1`).
     case "waiting-type":
-      return doneEntries(locale).slice(0, -1);
+      return doneEntries(locale)
+        .slice(0, -1)
+        .map((e) => (e.node === "architecture" ? answeredEntry(true) : e));
     // `DONE` without `IDEA`.
     case "waiting-idea":
       return [...foundationOf(locale).slice(0, 3), ...visualOf()];
@@ -76,7 +87,7 @@ export const roundOf = (
   id,
   createdAt: SAVED_AT,
   modelId: LOGO_MODEL,
-  promptVersion: "logo-image-1",
+  promptVersion: "logo-image-2",
   frame,
   requested: 4,
   returned,
@@ -204,3 +215,30 @@ export const sourcesOf = (view: BusinessView): Record<string, string> => {
 
 /** The name the fixture projects carry, for the plays that read the alt text. */
 export const LOGO_NAME = FIXTURE_NAME;
+
+/**
+ * The view with its stored round drawn black on white, as a round from before the colour rules was,
+ * while the frame of now keeps its drafted colour (ORV-374 D16).
+ */
+export const blackRoundOf = (view: BusinessView): BusinessView => ({
+  ...view,
+  foundation: view.foundation.map((node) => {
+    if (node.id !== "logo-mark" || node.round === null) return node;
+    const frame = { ...node.round.frame };
+    delete frame.colour;
+    const left = (frame.drafts ?? []).filter((id) => id !== "color");
+    delete frame.drafts;
+    return {
+      ...node,
+      round: {
+        ...node.round,
+        frame: {
+          ...frame,
+          signature: null,
+          madeWithout: ["color"],
+          ...(left.length > 0 ? { drafts: left } : {}),
+        },
+      },
+    };
+  }),
+});

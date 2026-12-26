@@ -13,6 +13,9 @@ import {
   elapsedSince,
   feedsRunning,
   type Graph,
+  groupSizeOf,
+  nodeFrameOf,
+  nodeRuns,
   neighbours,
   nodeLabel,
   nodeOpenLabel,
@@ -21,6 +24,7 @@ import {
   selectAll,
   setEdgeMeaning,
 } from "./graph";
+import { wayPath } from "../canvas-edge/CanvasEdge";
 
 const node = (id: string, x: number, data: Partial<BoardNode["data"]> = {}): BoardNode => ({
   id,
@@ -340,5 +344,70 @@ describe("NodeContent.basis (ORV-106)", () => {
     expect(saved).toEqual({ nodes: [withBasis, without], edges: [] });
     expect(saved.nodes[0]?.data.basis).toBe("rules");
     expect("basis" in (saved.nodes[1]?.data ?? {})).toBe(false);
+  });
+});
+
+/** The framed node (ORV-380): its name, what says it runs, and the way of its links. */
+describe("the framed node", () => {
+  const framed = node("framed", 0, {
+    title: "จุดยืน",
+    kind: "direction",
+    frame: { glyph: "target", state: "waiting", word: "รอให้คุณเลือก" },
+  });
+  const group = node("group", 0, { kind: "group", frame: { width: 320, height: 200 } });
+
+  it("reads a frame apart from a group's saved size", () => {
+    expect(nodeFrameOf(framed.data)?.state).toBe("waiting");
+    expect(groupSizeOf(framed.data)).toBeUndefined();
+    expect(nodeFrameOf(group.data)).toBeUndefined();
+    expect(groupSizeOf(group.data)).toEqual({ width: 320, height: 200 });
+  });
+
+  it("names title, kind and state, with or without a page count, in both languages", () => {
+    expect(nodeLabel(framed.data)).toBe("จุดยืน, ทิศทาง, รอให้คุณเลือก");
+    expect(nodeOpenLabel({ ...framed.data, open: { count: 3 } })).toBe(
+      "จุดยืน, ทิศทาง, รอให้คุณเลือก",
+    );
+    expect(nodeLabel(framed.data, "en")).toBe("จุดยืน, direction, รอให้คุณเลือก");
+  });
+
+  it("says in its name whose turn it is (ORV-380 R6)", () => {
+    const turn = {
+      ...framed.data,
+      frame: {
+        glyph: "target",
+        state: "waiting",
+        word: "รอให้คุณเลือก",
+        action: { label: "เปิด", turn: true },
+      },
+    } as const;
+    expect(nodeLabel(turn)).toBe("จุดยืน, ทิศทาง, รอให้คุณเลือก, ถึงตาคุณ");
+    expect(nodeLabel(turn, "en")).toBe("จุดยืน, direction, รอให้คุณเลือก, your turn");
+  });
+
+  it("runs while its status is running or its frame is drafting", () => {
+    const drafting = { glyph: "target", state: "drafting", word: "กำลังร่าง" } as const;
+    expect(nodeRuns(framed.data)).toBe(false);
+    expect(nodeRuns({ ...framed.data, frame: drafting })).toBe(true);
+    expect(nodeRuns({ ...group.data, status: "running" })).toBe(true);
+    const edge: BoardEdge = {
+      id: "e",
+      source: "group",
+      target: "framed",
+      data: { meaning: "input" },
+    };
+    const nodes = [group, { ...framed, data: { ...framed.data, frame: drafting } }];
+    expect(feedsRunning({ nodes, edges: [edge] }, edge)).toBe(true);
+    expect(feedsRunning({ nodes: [group, framed], edges: [edge] }, edge)).toBe(false);
+  });
+
+  it("draws a way as curves to each level stretch and into the target", () => {
+    expect(wayPath({ x: 0, y: 0 }, { x: 400, y: 80 }, [{ x1: 100, x2: 200, y: 40 }])).toBe(
+      "M0 0 C50 0 50 40 100 40 L200 40 C300 40 300 80 400 80",
+    );
+    expect(wayPath({ x: 0, y: 8 }, { x: 300, y: 8 }, [{ x1: 100, x2: 200, y: 8 }])).toBe(
+      "M0 8 L100 8 L200 8 L300 8",
+    );
+    expect(wayPath({ x: 0, y: 0 }, { x: 100, y: 0 }, [])).toBe("M0 0 L100 0");
   });
 });

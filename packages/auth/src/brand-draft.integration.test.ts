@@ -12,6 +12,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { brandDraftService } from "./brand-draft.ts";
 import { BusinessError, businessService } from "./business.ts";
 import { createAuth } from "./config.ts";
+import { foundationService } from "./foundation.ts";
 import { captureLines, expectLineShape } from "./log-testing.ts";
 import { positioningService } from "./positioning.ts";
 
@@ -31,12 +32,16 @@ const typed = JSON.stringify({
   ),
 });
 
-const recordFor = (intakeId: string, personality: PersonalityOn | null = null) =>
+const recordFor = (
+  intakeId: string,
+  personality: PersonalityOn | null = null,
+  statement = STATEMENT,
+) =>
   draftBrand(
     {
       intake: ANSWERS,
       intakeId,
-      positioning: { status: "agreed", statement: STATEMENT },
+      positioning: { status: "agreed", statement },
       personality,
     },
     { complete: async () => typed, model: MODEL },
@@ -203,11 +208,148 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
     expect((await open(a)).brandDraft?.brand).toEqual(record.brand);
   });
 
-  it("keeps one brand draft per intake: a second save is not-saved and the first stays", async () => {
+  it("keeps one brand draft per basis: a second save of one is not-saved and the first stays", async () => {
     const a = await create("br-twice@example.com");
     const { draftId } = await save(a);
     expect(await reasonOf(save(a))).toBe("not-saved");
     expect((await rowsOf(a.intakeId)).map((r) => r.id)).toEqual([draftId]);
+  });
+
+  // A positioning is measured in code points everywhere, so no draft is paid for and then refused.
+  it("saves and opens a draft that rests on a positioning of 300 code points in 310 UTF-16 units, not 301", async () => {
+    const a = await create("br-emoji@example.com");
+    const statement = "ก".repeat(290) + "\u{1F642}".repeat(10);
+    const choose = (text: string) =>
+      positioning.choose(a.headers, a.workspaceId, {
+        kind: "written",
+        projectId: a.projectId,
+        statement: text,
+      });
+    expect(await reasonOf(choose(`ก${statement}`))).toBe("invalid-input");
+    await choose(statement);
+    expect(brandDraftFits({ status: "agreed", statement }, null)).toBe(true);
+    const record = await recordFor(a.intakeId, null, statement);
+    const tooLong = structuredClone(record);
+    tooLong.brand.on.positioning = `ก${statement}`;
+    expect(await reasonOf(brand.save(a.headers, a.workspaceId, tooLong))).toBe("invalid-input");
+    const { draftId } = await brand.save(a.headers, a.workspaceId, record);
+    const opened = await open(a);
+    expect(opened.brandDraft).toEqual({ ...record, id: draftId });
+    expect(opened.brandDraft?.brand.on.positioning).toBe(statement);
+  });
+
+  // ORV-368 tech notes section 4: one draft per basis, and the one of the basis now is read.
+  describe("made more than once", () => {
+    const P1: PersonalityOn = {
+      axes: { playful: 0, expressive: 25, structured: 50, warm: 75, premium: 100 },
+      person: "calm, plain, kind",
+    };
+    const P2: PersonalityOn = { ...P1, person: "bold, loud, quick" };
+    const agreed = async (email: string) => {
+      const a = await create(email);
+      await positioning.choose(a.headers, a.workspaceId, {
+        kind: "written",
+        projectId: a.projectId,
+        statement: STATEMENT,
+      });
+      return a;
+    };
+    const saveOn = async (a: Who, on: PersonalityOn | null) =>
+      (await brand.save(a.headers, a.workspaceId, await recordFor(a.intakeId, on))).draftId;
+    const give = (a: Who, { axes, person, never }: PersonalityOn) =>
+      foundationService({
+        db: t.app,
+        getSession: (headers: Headers) => auth.api.getSession({ headers }),
+      }).enter(a.headers, a.workspaceId, {
+        projectId: a.projectId,
+        node: "identity-frame",
+        kind: "given",
+        payload: { axes, person, ...(never === undefined ? {} : { never }) },
+      });
+    const shown = async (a: Who) => (await open(a)).brandDraft?.id;
+
+    it("reads the draft of the basis now, the earlier one again on going back, else the newest", async () => {
+      const a = await agreed("br-basis@example.com");
+      const first = await saveOn(a, null);
+      expect(await shown(a)).toBe(first);
+      await give(a, P1);
+      expect(await shown(a)).toBe(first);
+      const onP1 = await saveOn(a, P1);
+      expect(await shown(a)).toBe(onP1);
+      await give(a, P2);
+      // No draft rests on this one: the newest is read.
+      expect(await shown(a)).toBe(onP1);
+      const onP2 = await saveOn(a, P2);
+      expect(await shown(a)).toBe(onP2);
+      await give(a, P1);
+      expect(await shown(a)).toBe(onP1);
+      expect(await rowsOf(a.intakeId)).toHaveLength(3);
+    });
+
+    it("reads the draft that rested on the positioning now, over a newer one that did not", async () => {
+      const a = await create("br-basis-positioning@example.com");
+      const other = "Coffee that reaches the desk";
+      const { draftId: older } = await brand.save(
+        a.headers,
+        a.workspaceId,
+        await recordFor(a.intakeId, null, other),
+      );
+      const newer = await saveOn(a, null);
+      expect(await shown(a)).toBe(newer);
+      await positioning.choose(a.headers, a.workspaceId, {
+        kind: "written",
+        projectId: a.projectId,
+        statement: other,
+      });
+      expect(await shown(a)).toBe(older);
+    });
+
+    it("reads as unreadable when the row of the basis now no longer parses, and another does", async () => {
+      const a = await agreed("br-basis-bad@example.com");
+      const first = await saveOn(a, null);
+      await saveOn(a, P1);
+      await t.admin
+        .update(businessDraft)
+        .set({ options: [{}, {}] })
+        .where(eq(businessDraft.id, first));
+      expect(await open(a)).toMatchObject({ brandDraft: null, brandDraftUnreadable: true });
+    });
+
+    // Review R5: a draft made with no personality rests on its own.
+    it("finds the first draft again on going back to the drafted personality, word for word", async () => {
+      const a = await agreed("br-own@example.com");
+      const first = await saveOn(a, null);
+      const own: PersonalityOn = {
+        axes: { playful: 25, expressive: 50, structured: 75, warm: 100, premium: 0 },
+        person: "warm, plain, steady",
+        never: "rushed",
+      };
+      await give(a, P2);
+      const onP2 = await saveOn(a, P2);
+      expect(await shown(a)).toBe(onP2);
+      await give(a, own);
+      expect(await shown(a)).toBe(first);
+    });
+
+    // Review S3: a row that no longer parses stops the door on its own basis only.
+    it("reads the newest draft that parses, or none, when the bad row rests on another basis", async () => {
+      const a = await agreed("br-other-bad@example.com");
+      const first = await saveOn(a, null);
+      const onP1 = await saveOn(a, P1);
+      await give(a, P2);
+      const spoil = (id: string) =>
+        t.admin
+          .update(businessDraft)
+          .set({ options: [{}, {}] })
+          .where(eq(businessDraft.id, id));
+      await spoil(onP1);
+      expect(await open(a)).toMatchObject({
+        brandDraft: { id: first },
+        brandDraftUnreadable: false,
+      });
+      await spoil(first);
+      expect(await open(a)).toMatchObject({ brandDraft: null, brandDraftUnreadable: false });
+    });
   });
 
   it("refuses a record the schema refuses or whose quotes are not in the saved answers, and writes nothing", async () => {
@@ -282,7 +424,12 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
 
   // A proposal must not close the project: unlike a positioning draft, it reads as none.
   it.each([
-    ["a brand column that no longer parses", "br-t1@example.com", () => ({ brand: {} })],
+    [
+      "a brand column that no longer parses",
+      "br-t1@example.com",
+      // What it rested on still reads, so it is still the draft of the basis now.
+      () => ({ brand: { on: { positioning: STATEMENT, personality: null } } }),
+    ],
     [
       "options that no longer parse",
       "br-t2@example.com",
@@ -302,6 +449,11 @@ describe.runIf(HAS_TEST_DATABASE)("the brand draft", () => {
     "opens a project with %s, with no brand draft and one warn line",
     async (_name, email, change) => {
       const a = await create(email);
+      await positioning.choose(a.headers, a.workspaceId, {
+        kind: "written",
+        projectId: a.projectId,
+        statement: STATEMENT,
+      });
       await save(a);
       const where = eq(businessDraft.intakeId, a.intakeId);
       const [row] = await rowsOf(a.intakeId);

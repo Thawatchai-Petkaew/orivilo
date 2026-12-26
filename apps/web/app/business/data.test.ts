@@ -29,11 +29,18 @@ const state = vi.hoisted(() => ({
   /** The stored brand draft of the newest intake (ORV-362). */
   brandDraft: null as unknown,
   draftModels: {} as Record<string, string>,
+  /** The stored colour draft at hand and the one a pick names (ORV-363). */
+  colorDraft: null as unknown,
+  pickedColorDraft: null as unknown,
   /** Every call that reads or writes beside `open`: a limit, the cap, a save of a choice or a draft. */
   beside: [] as string[],
   foundation: [] as unknown[],
   /** The stored logo round and pick `open` answers with (ORV-339). */
   logo: { newest: null, picked: null } as unknown,
+  /** What `list` answers, the workspaces it was asked for, and what it throws (ORV-379). */
+  projects: [] as Array<{ id: string; name: string; createdAt: Date }>,
+  listed: [] as string[],
+  listThrows: null as unknown,
   /** Every write a service was asked for; opening a project asks for none. */
   writes: [] as string[],
   limitsConsumed: 0,
@@ -76,6 +83,11 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
       },
     }),
     businessService: () => ({
+      async list(_h: Headers, workspaceId: string) {
+        state.listed.push(workspaceId);
+        if (state.listThrows !== null) throw state.listThrows;
+        return state.projects;
+      },
       async create() {
         state.writes.push("business.create");
       },
@@ -98,6 +110,8 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
           brandDraft: state.brandDraft,
           brandDraftUnreadable: false,
           draftModels: state.draftModels,
+          colorDraft: state.colorDraft,
+          pickedColorDraft: state.pickedColorDraft,
           foundation: state.foundation,
           logo: state.logo,
         };
@@ -118,7 +132,7 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
   };
 });
 
-const { loadProject, logoDraftSrc, logoImagesOf } = await import("./data");
+const { loadOtherBrands, loadProject, logoDraftSrc, logoImagesOf } = await import("./data");
 
 const record = async () => {
   const { items } = await readBusiness(
@@ -157,6 +171,9 @@ beforeEach(() => {
   state.beside = [];
   state.foundation = [];
   state.logo = { newest: null, picked: null };
+  state.projects = [];
+  state.listed = [];
+  state.listThrows = null;
   state.writes = [];
   state.limitsConsumed = 0;
   fetchSpy.mockClear();
@@ -492,6 +509,50 @@ describe("foundation replay", () => {
     });
   });
 
+  // ORV-363 row 1: the stored colour draft reaches the page, and the draft a pick names gives its
+  // reason once another one is at hand.
+  it("gives the stored colour draft and the picked one's reason to the Colour node", async () => {
+    const offer = (hex: string, name: string, reason: string) => ({
+      hex,
+      name,
+      reason,
+      quote: { answer: "idea", start: 0, end: 7, text: "Roasted" },
+    });
+    const draftOf = (id: string, first: ReturnType<typeof offer>) => ({
+      id,
+      intakeId: INTAKE,
+      modelId: `${id}/model`,
+      options: [first, offer("#A65A3A", "Clay orange", "Second.")],
+      brand: { on: { positioning: agreed.statement, personality: null, coreIdea: null } },
+    });
+    state.choice = agreed;
+    state.colorDraft = draftOf("co-new", offer("#2E3A87", "Night blue", "At hand."));
+    state.pickedColorDraft = draftOf("co-old", offer("#2F6B4F", "Tea green", "Picked earlier."));
+    state.foundation = [
+      {
+        id: "e-1",
+        createdAt: "2026-11-18T05:00:00.000Z",
+        node: "color",
+        kind: "own",
+        payload: {
+          hex: "#2F6B4F",
+          name: "Tea green",
+          draft: { id: "co-old", option: 1, as: "picked" },
+          on: { positioning: agreed.statement, personality: null, coreIdea: null },
+        },
+      },
+    ];
+    const loaded = await loadProject(PROJECT);
+    state.colorDraft = null;
+    state.pickedColorDraft = null;
+    state.foundation = [];
+    if (loaded.access !== "ready") throw new Error("not ready");
+    expect(loaded.view.foundation.find((n) => n.id === "color")).toMatchObject({
+      offers: { draftId: "co-new", items: [{ hex: "#2E3A87" }, { hex: "#A65A3A" }] },
+      carried: { from: "picked", reason: "Picked earlier.", modelId: "co-old/model" },
+    });
+  });
+
   it("gives Brand personality both controls once positioning is agreed and no entry exists", async () => {
     state.choice = agreed;
     const loaded = await loadProject(PROJECT);
@@ -663,7 +724,7 @@ describe("expression replay", () => {
       id: "color",
       lineup,
       // A stored lineup can be changed (`lineup-change-1`), and the owner's colour can be given.
-      controls: ["change", "giveOwn"],
+      controls: ["change", "giveOwn", "draft", "own"],
       needsPersonality: false,
       decisions: { neutral: expect.anything(), canvas: expect.anything() },
     });
@@ -715,7 +776,7 @@ describe("expression replay", () => {
       id: "color",
       lineup: six,
       lineupThin: null,
-      controls: ["change", "giveOwn"],
+      controls: ["change", "giveOwn", "draft", "own"],
     });
     const text = JSON.stringify(colour);
     for (const gone of ["stand-in-b", "stand-in-c", "#6E4AE8", "#7B5CF0"]) {
@@ -885,7 +946,7 @@ describe("expression replay", () => {
     if (loaded.access !== "ready") throw new Error("not ready");
     expect(loaded.view.foundation.find((node) => node.id === "color")).toMatchObject({
       lineup: null,
-      controls: ["give", "giveOwn"],
+      controls: ["give", "giveOwn", "draft", "own"],
     });
   });
 });
@@ -931,6 +992,15 @@ describe("the logo images", () => {
   });
   const logoOf = (newest: unknown, picked: unknown) =>
     ({ newest, picked }) as Parameters<typeof logoImagesOf>[0];
+
+  it("opens a stored logo-image-1 round with its family and no key added", async () => {
+    const old = { ...round("r-old"), frame: { ...FRAME, signature: "lime", madeWithout: [] } };
+    state.logo = { newest: old, picked: null };
+    const loaded = await loadProject(PROJECT);
+    if (loaded.access !== "ready") throw new Error("not ready");
+    const node = loaded.view.foundation.find((n) => n.id === "logo-mark");
+    expect(node).toMatchObject({ round: { promptVersion: "logo-image-1", frame: old.frame } });
+  });
 
   it("builds the path of a draft from its id, encoded, in the one function", () => {
     expect(logoDraftSrc("round-1-draft-0")).toBe("/api/logo-drafts/round-1-draft-0");
@@ -1003,5 +1073,47 @@ describe("the logo images", () => {
     expect(state.beside).toEqual([]);
     expect(state.limitsConsumed).toBe(0);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+// ORV-379 design section 20, T4 (spec row 9): the brand's menu gets the person's other brands through
+// the list page's own service call and access check.
+describe("loadOtherBrands", () => {
+  const brand = (id: string, name: string) => ({ id, name, createdAt: SAVED });
+  const others = Array.from({ length: 7 }, (_, i) =>
+    brand(`0000000${i}-0000-4000-8000-00000000000a`, `Brand ${i}`),
+  );
+
+  it("asks the session's workspace and gives ids and names, newest first, five at most", async () => {
+    state.projects = others;
+    expect(await loadOtherBrands(PROJECT)).toEqual(
+      others.slice(0, 5).map(({ id, name }) => ({ id, name })),
+    );
+    expect(state.listed).toEqual(["ws-a"]);
+  });
+
+  it("leaves this brand out before it counts to five, also with the address in capitals", async () => {
+    const here = "abcdef00-0000-4000-8000-000000000000";
+    state.projects = [brand(here, "Here"), ...others];
+    const found = await loadOtherBrands(here.toUpperCase());
+    expect(found.map((b) => b.name)).toEqual(others.slice(0, 5).map((b) => b.name));
+  });
+
+  it("reads nothing for a person who is not on the approved list", async () => {
+    vi.stubEnv("READ_ALLOWED_EMAILS", "someone@example.com");
+    state.projects = others;
+    expect(await loadOtherBrands(PROJECT)).toEqual([]);
+    expect(state.listed).toEqual([]);
+  });
+
+  it("gives none when the read fails, with one error line that holds no name", async () => {
+    state.projects = others;
+    state.listThrows = new Error("connection lost");
+    expect(await loadOtherBrands(PROJECT)).toEqual([]);
+    const lines = capture.lines.map((line) => expectLineShape(line));
+    expect(lines).toMatchObject([
+      { route: "business/listProjects", level: "error", outcome: "failed" },
+    ]);
+    expect(JSON.stringify(capture.lines.map((l) => l.args))).not.toContain("Brand 0");
   });
 });

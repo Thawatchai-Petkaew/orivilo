@@ -1,9 +1,11 @@
 import { MissingEnvError } from "@orivilo/db";
 import { BusinessIntakeScreen, type BusinessAccess } from "@orivilo/design-system/examples";
+import type { Viewport } from "next";
 import { headers } from "next/headers";
 import { getWebMessages } from "../../../i18n/locale";
 import { auth } from "../../../server/auth";
 import { mayRead } from "../../../server/read-access";
+import { canvasViewport } from "../../canvas-viewport";
 import { IntakeForm } from "./IntakeForm";
 
 export const dynamic = "force-dynamic";
@@ -13,6 +15,10 @@ export const dynamic = "force-dynamic";
  * called from this page only (ORV-266 tech notes, D4; ORV-281 tech notes section 6.1).
  */
 export const maxDuration = 60;
+
+export function generateViewport(): Promise<Viewport> {
+  return canvasViewport("surface.canvas");
+}
 
 /**
  * The session and the approved list: nothing is read from the database here, and the action checks

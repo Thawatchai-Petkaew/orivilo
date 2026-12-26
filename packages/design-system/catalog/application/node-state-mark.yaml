@@ -1,0 +1,23 @@
+name: NodeStateMark
+tier: application
+status: draft
+since: ORV-380
+import: "@orivilo/design-system"
+story: application-node-state-mark
+useWhen:
+  - "The state of a node, on its card, in a list of steps or in the panel of that node"
+avoidWhen:
+  - "Any other status (use Badge)"
+contract: NodeStateMarkProps
+variants: [default]
+sizes: []
+states: [empty, drafting, waiting, done, changed, failed, locked]
+recipes: [neutral, professional, friendly]
+examples: []
+rules:
+  - "Props: state, word (left out, the mark stands alone), turn (the one node whose turn it is, from far)"
+  - "A Badge sm with one mark a state, each its own shape, so none needs its colour"
+  - "The spinner takes the AI gradient where a board is in the page, else the word's ink"
+a11y:
+  - "The mark is decoration beside its word; a mark alone says nothing to a screen reader, so its caller names the state"
+  - "Not a control: no focus and no hover"

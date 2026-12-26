@@ -5,7 +5,6 @@ import {
   type PointerEvent,
   type ReactNode,
   useCallback,
-  useEffect,
   useId,
   useLayoutEffect,
   useRef,
@@ -38,6 +37,11 @@ export interface ResizableProps {
   collapsible?: boolean | undefined;
   /** Start collapsed when nothing is saved. */
   defaultCollapsed?: boolean | undefined;
+  /**
+   * The panel floats (ORV-379): the handle stands in the space beside it, takes none of its width
+   * and draws its line on hover, focus and drag only, short of both ends.
+   */
+  floating?: boolean | undefined;
   className?: string | undefined;
   children: ReactNode;
 }
@@ -94,6 +98,7 @@ export function Resizable({
   maxSize,
   collapsible = true,
   defaultCollapsed = false,
+  floating = false,
   className,
   children,
 }: ResizableProps) {
@@ -108,7 +113,6 @@ export function Resizable({
   });
   const [dragging, setDragging] = useState(false);
   const drag = useRef<{ x: number; size: number } | null>(null);
-  const loaded = useRef(false);
 
   // Tokens and the saved state are read after mount, so server and first client render agree.
   useLayoutEffect(() => {
@@ -119,23 +123,26 @@ export function Resizable({
     const first = defaultSize ?? tokenPx(root, "--cmp-resizable-default", 320);
     const saved = readSaved(storageKey);
     setBounds({ min, max });
+    // The person's own width, kept as it is: the bounds hold it where it is drawn, not in storage.
     setState({
-      size: clampSize(saved?.size ?? first, min, max),
+      size: saved?.size ?? first,
       collapsed: collapsible && (saved?.collapsed ?? defaultCollapsed),
     });
-    loaded.current = true;
   }, [storageKey, defaultSize, minSize, maxSize, collapsible, defaultCollapsed]);
 
-  useEffect(() => {
-    if (loaded.current) writeSaved(storageKey, state);
-  }, [storageKey, state]);
-
-  const resize = useCallback(
-    (size: number) => setState((s) => ({ ...s, size: clampSize(size, bounds.min, bounds.max) })),
-    [bounds],
+  /** What the person set, on screen and in storage. Nothing else is ever saved. */
+  const set = useCallback(
+    (change: Partial<Saved>) => {
+      const next = { ...state, ...change };
+      setState(next);
+      writeSaved(storageKey, next);
+    },
+    [state, storageKey],
   );
 
-  const setCollapsed = (collapsed: boolean) => setState((s) => ({ ...s, collapsed }));
+  const width = clampSize(state.size, bounds.min, bounds.max);
+  const resize = (size: number) => set({ size: clampSize(size, bounds.min, bounds.max) });
+  const setCollapsed = (collapsed: boolean) => set({ collapsed });
 
   // Moving the handle toward the board widens the panel; on the end side that is leftward.
   const towardBoard = side === "start" ? 1 : -1;
@@ -145,11 +152,11 @@ export function Resizable({
     switch (event.key) {
       case "ArrowRight":
       case "PageDown":
-        resize(state.size + step * towardBoard);
+        resize(width + step * towardBoard);
         break;
       case "ArrowLeft":
       case "PageUp":
-        resize(state.size - step * towardBoard);
+        resize(width - step * towardBoard);
         break;
       case "Home":
         resize(bounds.min);
@@ -172,7 +179,7 @@ export function Resizable({
     event.preventDefault();
     event.currentTarget.setPointerCapture(event.pointerId);
     event.currentTarget.focus();
-    drag.current = { x: event.clientX, size: state.size };
+    drag.current = { x: event.clientX, size: width };
     setDragging(true);
   };
 
@@ -231,7 +238,8 @@ export function Resizable({
       className={cx("ds-resizable", className)}
       data-side={side}
       data-dragging={dragging ? "" : undefined}
-      style={{ inlineSize: state.size }}
+      data-floating={floating ? "" : undefined}
+      style={{ inlineSize: width }}
     >
       <section id={panelId} className="ds-resizable__panel" aria-label={label}>
         {children}
@@ -244,10 +252,10 @@ export function Resizable({
         aria-orientation="vertical"
         aria-controls={panelId}
         aria-label={fill(m.resizable.handle, { panel: label })}
-        aria-valuenow={state.size}
+        aria-valuenow={width}
         aria-valuemin={bounds.min}
         aria-valuemax={bounds.max}
-        aria-valuetext={fill(m.resizable.width, { px: String(state.size) })}
+        aria-valuetext={fill(m.resizable.width, { px: String(width) })}
         aria-keyshortcuts={collapsible ? "Enter" : undefined}
         onKeyDown={onKeyDown}
         onPointerDown={onPointerDown}

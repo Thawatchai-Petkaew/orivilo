@@ -2,7 +2,7 @@
 
 import { useMessages } from "@orivilo/design-system";
 import { BusinessIntakeScreen } from "@orivilo/design-system/examples";
-import type { Intake } from "@orivilo/intent-engine";
+import { type Intake, RUN_STEP_IDS, runEstimate } from "@orivilo/intent-engine";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import type { WebMessages } from "../../../i18n/messages";
@@ -35,15 +35,14 @@ const isRefusal = (outcome: Saved): outcome is IntakeRefused =>
 /**
  * The line for a call that did not save, or undefined. The state keeps the outcome and not this
  * text, so a language switch redraws the line too. A refusal of the intake shows on its fields and
- * has no line of its own.
+ * has no line of its own, and a lost answer is the screen's own alert.
  */
 function failureOf(
   last: Last | null,
   labels: Labels,
   m: ReturnType<typeof useMessages>,
 ): string | undefined {
-  if (last === null) return undefined;
-  if (last.kind === "rejected") return labels.errors.failed;
+  if (last === null || last.kind === "rejected") return undefined;
   const { outcome } = last;
   if (outcome.ok || isRefusal(outcome)) return undefined;
   switch (outcome.error) {
@@ -68,7 +67,11 @@ function failureOf(
  * before it calls out, so a missing name, a missing idea and an answer over its bound make no
  * server call, and it owns the field text, so it stays after any outcome. On a saved project it
  * goes to the board and stays disabled until the page changes, so a second press never saves a
- * second project. Its `errors`, `wait` and `failure` come from the page.
+ * second project. Its `errors`, `wait` and `failure` come from the page. A send with no answer may
+ * have been saved, so the screen is told it is lost, until the next send (ORV-374 D25).
+ *
+ * The cost of the run after the form stands beside the button (ORV-374 row 1), and the save says it
+ * was shown, which starts the run. With no price there is no line, no consent and no run.
  */
 export function IntakeForm({ errors, wait, failure }: Labels) {
   const m = useMessages();
@@ -76,14 +79,22 @@ export function IntakeForm({ errors, wait, failure }: Labels) {
   const [last, setLast] = useState<Last | null>(null);
   const [pending, startTransition] = useTransition();
 
-  const save = (intake: Intake) =>
+  const estimate = runEstimate(RUN_STEP_IDS, { formRead: true });
+  const runCents = estimate.ok ? estimate.cents : undefined;
+
+  const save = (intake: Intake) => {
+    // Before the transition, so the last send's line or alert leaves at this press.
+    setLast(null);
     startTransition(async () => {
-      const next = await settle(() => createProject(intake));
+      const next = await settle(() =>
+        runCents === undefined ? createProject(intake) : createProject(intake, { run: true }),
+      );
       setLast(next);
       if (next.kind === "answer" && next.outcome.ok) {
         router.push(`/business/${next.outcome.value.projectId}`);
       }
     });
+  };
 
   const saved = last?.kind === "answer" && last.outcome.ok;
   const refusal = last?.kind === "answer" && isRefusal(last.outcome) ? last.outcome : undefined;
@@ -94,7 +105,9 @@ export function IntakeForm({ errors, wait, failure }: Labels) {
       listHref="/business"
       pending={pending || saved}
       problems={refusal?.problems}
+      runCents={runCents}
       failure={failureOf(last, { errors, wait, failure }, m)}
+      lost={last?.kind === "rejected"}
       onSubmit={save}
     />
   );

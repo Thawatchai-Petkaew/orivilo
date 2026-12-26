@@ -1,8 +1,9 @@
 import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
 import postgres from "postgres";
 import { describe, expect, it } from "vitest";
-import { runMigrations } from "./migrate.ts";
-import { HAS_TEST_DATABASE, TEST_DATABASE_URL } from "./testing/database.ts";
+import { MIGRATIONS, runMigrations } from "./migrate.ts";
+import { createTestDatabase, HAS_TEST_DATABASE, TEST_DATABASE_URL } from "./testing/database.ts";
 
 // Hosted Postgres (Supabase) runs migrations as an owner that is not a superuser. The first run
 // against staging failed because 0001 named SUPERUSER, which only a superuser may do. This test
@@ -44,6 +45,36 @@ describe.runIf(HAS_TEST_DATABASE)("migrations as a hosted owner", () => {
       await root.unsafe(`drop database if exists ${name} with (force)`);
       await root.unsafe(`drop role if exists ${owner}`);
       await root.end();
+    }
+  }, 60_000);
+});
+
+// The migrator runs only what is later than the newest row it has, and says nothing of the rest
+// (ORV-382 tech notes section 2). Every test database starts empty, so only this one can skip.
+describe.runIf(HAS_TEST_DATABASE)("a migration the migrator skips", () => {
+  it("fails the run and names each missing tag, and nothing else", async () => {
+    const { entries } = JSON.parse(readFileSync(`${MIGRATIONS}/meta/_journal.json`, "utf8")) as {
+      entries: { when: number; tag: string }[];
+    };
+    const [middle, last] = [entries[1], entries.at(-1)];
+    if (!TEST_DATABASE_URL || !middle || !last) throw new Error("no database or no journal");
+    const t = await createTestDatabase();
+    try {
+      const url = new URL(TEST_DATABASE_URL);
+      url.pathname = new URL(t.appUrl).pathname;
+      await expect(runMigrations(url.toString())).resolves.toBeUndefined();
+      await t.admin.$client`delete from drizzle.__drizzle_migrations
+        where created_at in (${middle.when}, ${last.when})`;
+      // Another branch's migration, later than the whole journal.
+      await t.admin.$client`insert into drizzle.__drizzle_migrations (hash, created_at)
+        values ('later', ${last.when + 1})`;
+
+      await expect(runMigrations(url.toString())).rejects.toHaveProperty(
+        "message",
+        `migrations not applied: ${middle.tag}, ${last.tag}`,
+      );
+    } finally {
+      await t.drop();
     }
   }, 60_000);
 });

@@ -27,13 +27,18 @@ export const ROUTES = [
   "business/choosePositioning",
   "business/draftPositioning",
   "business/draftBrand",
+  "business/draftColors",
   "business/enterFoundation",
   "business/drawLogoDrafts",
   "business/pickLogoDraft",
+  "business/runStep",
+  "business/setRun",
+  "business/readRun",
   "api/logo-drafts",
   "account/signInWithGoogle",
   "account/signOut",
   "i18n/setLocale",
+  "canvas/keepCanvasTheme",
   "api/auth",
 ] as const;
 export type Route = (typeof ROUTES)[number];
@@ -93,6 +98,28 @@ export const STEP_OUTCOMES = {
     "unavailable",
     "save-failed",
     "stored-invalid",
+  ],
+  // ORV-363: what happened to the draft of three colours, in the same words.
+  "color-draft": [
+    "drafted",
+    "refused",
+    "failed",
+    "not-configured",
+    "limited",
+    "spend-cap",
+    "unavailable",
+    "save-failed",
+    "stored-invalid",
+  ],
+  // ORV-368: how a claimed step of the run ended, and an end that could not be saved.
+  "brand-run": [
+    "done",
+    "ai-failed",
+    "ai-not-configured",
+    "ai-rate-limited",
+    "ai-spend-cap",
+    "failed",
+    "save-failed",
   ],
   // ORV-339: what happened to a round of logo drafts, after the frame was read.
   "logo-round": [

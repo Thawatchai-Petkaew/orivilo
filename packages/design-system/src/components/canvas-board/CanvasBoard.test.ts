@@ -5,7 +5,7 @@ import { CanvasBoard } from "./CanvasBoard";
 
 const MESSAGE =
   "CanvasBoard: ground none is for a present board; an edit board's status line is its live region (ORV-347 D5)";
-const board = (variant: "edit" | "present", ground?: "board" | "none") =>
+const board = (variant: "edit" | "present", ground?: "board" | "none" | "window") =>
   createElement(CanvasBoard, {
     graph: { nodes: [], edges: [] },
     label: "board",
@@ -62,5 +62,18 @@ describe("the board option ground (ORV-347)", () => {
       expect(html).toContain("ds-board__status");
     }
     expect(renderToStaticMarkup(board("edit"))).toContain("ds-board__status");
+  });
+});
+
+/** ORV-379 design 14: the window's own ground is a present board. */
+describe("the board option ground window (ORV-379)", () => {
+  const message = "CanvasBoard: ground window is for a present board (ORV-379)";
+
+  it("refuses ground window on an edit board", () => {
+    expect(() => renderToStaticMarkup(board("edit", "window"))).toThrow(message);
+  });
+
+  it("renders it on a present board", () => {
+    expect(renderToStaticMarkup(board("present", "window"))).toContain('data-ground="window"');
   });
 });

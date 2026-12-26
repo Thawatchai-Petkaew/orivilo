@@ -63,13 +63,18 @@ describe("the closed lists", () => {
       "business/choosePositioning",
       "business/draftPositioning",
       "business/draftBrand",
+      "business/draftColors",
       "business/enterFoundation",
       "business/drawLogoDrafts",
       "business/pickLogoDraft",
+      "business/runStep",
+      "business/setRun",
+      "business/readRun",
       "api/logo-drafts",
       "account/signInWithGoogle",
       "account/signOut",
       "i18n/setLocale",
+      "canvas/keepCanvasTheme",
       "api/auth",
     ]);
     expect(BOUNDARY_OUTCOMES).toEqual(["ok", "refused", "limited", "unavailable", "failed"]);
@@ -113,7 +118,29 @@ describe("the closed lists", () => {
         "save-failed",
       ],
       // ORV-362 tech notes section 9: the eight of a drafted positioning and `stored-invalid`.
+      // ORV-368 tech notes section 10: how a claimed step ended, and an end that could not be saved.
+      "brand-run": [
+        "done",
+        "ai-failed",
+        "ai-not-configured",
+        "ai-rate-limited",
+        "ai-spend-cap",
+        "failed",
+        "save-failed",
+      ],
       "brand-draft": [
+        "drafted",
+        "refused",
+        "failed",
+        "not-configured",
+        "limited",
+        "spend-cap",
+        "unavailable",
+        "save-failed",
+        "stored-invalid",
+      ],
+      // ORV-363 tech notes section 10: the closed words of a drafted personality.
+      "color-draft": [
         "drafted",
         "refused",
         "failed",

@@ -687,9 +687,12 @@ export const TRANSLUCENT_RULES: readonly TranslucentRule[] = [
     member: "MiniMap",
     // The node, selected node, viewport and group marks: its content, held at 3.0 on its solid ground.
     fg: [
-      ["border.strong", UI],
+      ["text.primary", UI],
       ["canvas.selection", UI],
       ["text.tertiary", UI],
+      ["status.running", UI],
+      ["status.stale", UI],
+      ["feedback.danger.fg", UI],
     ],
     surface: "surface.card",
     opacity: "elevation.glass.dock-opacity",

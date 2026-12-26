@@ -1,8 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type Box,
   gapBetween,
   hiddenPills,
+  layoutPills,
   type PillItem,
   type PillTier,
   pillTier,
@@ -135,5 +136,43 @@ describe("hiddenPills (rows 20 and 21)", () => {
   it("reads each solid, not only the first", () => {
     const hidden = hiddenPills([pill(0, 3, box(0, 0))], [box(0, 200), box(50, 10)], 4);
     expect([...hidden]).toEqual([0]);
+  });
+});
+
+describe("layoutPills and a framed node (ORV-380)", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  /** A port pill of a node nobody points at, on top of its twin; `framed` sits in `.ds-node__dots`. */
+  const portPill = (owner: string, framed: boolean) => {
+    const marks = new Set<string>();
+    const node = { matches: () => false, dataset: { id: owner } };
+    return {
+      marks,
+      el: {
+        getBoundingClientRect: () => ({ ...box(0, 0), width: 100, height: 20 }),
+        closest: (selector: string) =>
+          selector === ".ds-node__dots" ? (framed ? {} : null) : node,
+        setAttribute: (name: string) => marks.add(name),
+        removeAttribute: (name: string) => marks.delete(name),
+        hasAttribute: (name: string) => marks.has(name),
+      },
+    };
+  };
+
+  const run = (framed: boolean) => {
+    vi.stubGlobal("getComputedStyle", () => ({ visibility: "visible" }));
+    const pills = [portPill("a", framed), portPill("b", framed)];
+    layoutPills({
+      querySelectorAll: (selector: string) =>
+        selector.includes(".ds-port__label") ? pills.map((p) => p.el) : [],
+    } as unknown as HTMLElement);
+    return pills.map((p) => p.marks.has("data-hidden"));
+  };
+
+  it("hides the second of two pills that meet, and never a framed node's port name", () => {
+    expect(run(false)).toEqual([false, true]);
+    expect(run(true)).toEqual([false, false]);
   });
 });

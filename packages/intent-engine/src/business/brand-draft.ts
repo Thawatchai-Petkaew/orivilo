@@ -34,13 +34,16 @@ const QUOTES_MAX = 6;
 
 /** Length in UTF-16 units, as a saved entry counts it; zod's own `max` counts code points. */
 const within = (max: number) => z.string().refine((s) => s.length <= max);
-/** A text of the model: trimmed, never empty, and U+0000 (which jsonb cannot hold) refused. */
+/**
+ * A text of the model: trimmed and never empty. U+0000 and half of a surrogate pair are refused,
+ * since jsonb holds neither and the save would fail after the paid call.
+ */
 const modelText = (max: number) =>
   z
     .string()
     .trim()
     .min(1)
-    .refine((s) => s.length <= max && !s.includes("\u0000"));
+    .refine((s) => s.length <= max && !s.includes("\u0000") && !/\p{Cs}/u.test(s));
 
 /** One object keyed by the five personality axes, each holding `value`. */
 const perAxis = <T extends z.ZodType>(value: T) =>
@@ -149,6 +152,8 @@ export class BrandDraftRefused extends Error {
 const distinct = (texts: readonly string[]) => new Set(texts).size === texts.length;
 
 const storedText = (max: number) => z.string().min(1).pipe(within(max));
+// Accepted by the choice in code points, so zod's `max` here too: `within` would refuse a saved one.
+const storedPositioning = z.string().min(1).max(POSITIONING_STATEMENT_MAX).nullable();
 
 const optionRecord = z
   .object({
@@ -199,7 +204,7 @@ export const brandDraftSchema = z
           .strict(),
         on: z
           .object({
-            positioning: storedText(POSITIONING_STATEMENT_MAX).nullable(),
+            positioning: storedPositioning,
             /** A record with no key rested on none. */
             personality: storedPersonality.nullable().optional(),
           })

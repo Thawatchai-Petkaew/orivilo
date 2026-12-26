@@ -57,7 +57,10 @@ export const LANE = 96;
  * takes a port's height moves a step, so a card can stand 64 under a line.
  */
 export const GAP = 72;
-/** Between a card, or a passing line, and the passing line under it: 16 after that same step. */
+/**
+ * Between a card, or a passing line, and the passing line under it. After that same step it is 16
+ * under a card, and two passing lines that both take a port's height can stand 8 apart.
+ */
 export const LINE_GAP = 24;
 /** The first port under the card's top. */
 export const PORT_TOP = 32;
@@ -68,7 +71,8 @@ const STRAIGHT = 8;
 const NEAR = 12;
 const SIFT_ROUNDS = 8;
 /**
- * The most pairs of line pieces the search for the order compares, whatever the links are. It counts
+ * The most pairs of line pieces the search for the order compares, whatever the links are, on a board of up to
+ * 63 nodes (from 64 with every pair linked, the one count kept back is over it by itself). It counts
  * work and no time: about 0.3 s on the machine it was tried on.
  */
 export const MOST_COMPARISONS = 17_000_000;
@@ -218,7 +222,7 @@ function orderColumns(items: readonly Item[], laid: readonly Laid[], count: numb
   const pairs = pieces.map((list) => (list.length * (list.length - 1)) / 2);
   // Kept back: one count of every column, for the order the ceiling cuts the search off in.
   let limit = MOST_COMPARISONS - pairs.reduce((sum, n) => sum + n, 0);
-  /** Takes comparisons before they are made, so the ceiling is never passed. */
+  /** Takes comparisons before they are made, so the ceiling is not passed up to 63 nodes. */
   const spend = (n: number) => {
     if (work.comparisons + n > limit) throw SPENT;
     work.comparisons += n;

@@ -30,7 +30,7 @@ ORV-141 is slice 1 of this story: the request id (the proxy and its matcher), th
 
 ## The set this covers
 
-Server actions are the exports of the three files with `"use server"` at the top in `apps/web` (found with `grep -rl '^"use server"' apps/web --include=*.ts` outside `node_modules` and `.next`); route handlers are the `route.ts` files under `apps/web/app`. Today that is 10 server actions and 1 route handler file with 2 methods:
+Server actions are the exports of the three files with `"use server"` at the top in `apps/web` (found with `grep -rl '^"use server"' apps/web --include=*.ts` outside `node_modules` and `.next`); route handlers are the `route.ts` files under `apps/web/app`. At ORV-141 that was 10 server actions and 1 route handler file with 2 methods; ORV-379 added the row for `keepCanvasTheme`:
 
 <!-- prettier-ignore -->
 | File | Entry | `route` value (`orv141-routes`) |
@@ -45,9 +45,12 @@ Server actions are the exports of the three files with `"use server"` at the top
 | `apps/web/app/account/actions.ts` | `signInWithGoogle` | `account/signInWithGoogle` |
 | same | `signOut` | `account/signOut` |
 | `apps/web/i18n/actions.ts` | `setLocale` | `i18n/setLocale` |
+| `apps/web/app/canvas-theme-action.ts` | `keepCanvasTheme` | `canvas/keepCanvasTheme` |
 | `apps/web/app/api/auth/[...all]/route.ts` | `GET`, `POST` (through `authRoute`) | `api/auth` |
 
 A server action or route handler added later joins this table and `orv141-routes` in the same PR.
+
+`keepCanvasTheme` (ORV-379 design section 21, 1) needs no session, so anyone who can reach the app may call it, and it has no rate limit. It takes `dark` or `light`, sets the `orv-canvas-theme` cookie and reads no data. Each call writes one boundary line and never the value sent: `ok` at `info`; `refused` with `reason: "invalid-input"` at `info` for any other value; `failed` with `reason: "unexpected"` and `errorName` at `error` when setting the cookie throws.
 
 ## Call sites to move
 

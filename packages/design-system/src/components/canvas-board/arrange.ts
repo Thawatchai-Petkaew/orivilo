@@ -6,7 +6,7 @@
  * compares nodes works in absolute coordinates and converts back.
  */
 import { tokens } from "../../tokens/index";
-import { type BoardEdge, type BoardNode, type Graph, removeFromGraph } from "./graph";
+import { type BoardEdge, type BoardNode, type Graph, groupSizeOf, removeFromGraph } from "./graph";
 
 export interface Rect {
   x: number;
@@ -324,7 +324,7 @@ export function toggleCollapseSelected(graph: Graph): Graph {
             data: { ...n.data, collapsed: true, frame: size },
           };
         }
-        const frame = n.data.frame ?? size;
+        const frame = groupSizeOf(n.data) ?? size;
         const data = { ...n.data, collapsed: false };
         delete data.frame;
         return { ...n, height: frame.height, width: frame.width, data };
