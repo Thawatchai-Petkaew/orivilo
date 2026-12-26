@@ -3675,8 +3675,8 @@ const RAIL_NODES = [
   "name",
   "core-idea",
   "logo-type",
-  "logo-mark",
   "color",
+  "logo-mark",
   "typography",
 ] as const;
 

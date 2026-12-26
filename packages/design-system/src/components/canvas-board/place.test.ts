@@ -138,45 +138,45 @@ describe("placeBoard on today's 13 nodes", () => {
   // With the rooms measured on the built bodies (2026-12-25).
   it("puts each node where the rule puts it", () => {
     expect(placed.at).toEqual({
-      situation: { x: 0, y: 896 },
-      "business-core": { x: 416, y: 1104 },
-      audience: { x: 416, y: 672 },
-      "competitive-frame": { x: 416, y: 352 },
-      positioning: { x: 832, y: 728 },
-      "identity-frame": { x: 1248, y: 312 },
-      architecture: { x: 1248, y: 1064 },
-      name: { x: 1664, y: 920 },
-      "core-idea": { x: 1664, y: 480 },
-      "logo-type": { x: 2080, y: 984 },
-      "logo-mark": { x: 2496, y: 832 },
+      situation: { x: 0, y: 904 },
+      "business-core": { x: 416, y: 1112 },
+      audience: { x: 416, y: 680 },
+      "competitive-frame": { x: 416, y: 360 },
+      positioning: { x: 832, y: 736 },
+      "identity-frame": { x: 1248, y: 328 },
+      architecture: { x: 1248, y: 1080 },
+      name: { x: 1664, y: 936 },
+      "core-idea": { x: 1664, y: 496 },
+      "logo-type": { x: 2080, y: 1000 },
+      "logo-mark": { x: 2496, y: 848 },
       color: { x: 2080, y: 0 },
-      typography: { x: 2080, y: 392 },
+      typography: { x: 2080, y: 416 },
     });
   });
 
   it("puts each of the 20 where the rule puts it", () => {
     const at = placeBoard(BOARD_20).at;
     expect(Object.entries(at).map(([id, p]) => `${id} ${p.x} ${p.y}`)).toEqual([
-      "situation 0 1136",
-      "business-core 416 1344",
-      "audience 416 912",
-      "competitive-frame 416 592",
-      "positioning 832 976",
-      "identity-frame 1248 552",
-      "architecture 1248 1312",
-      "name 1664 1176",
-      "core-idea 1664 664",
-      "wording 2080 936",
-      "mood-board 2496 792",
-      "logo-type 2496 1248",
-      "logo-mark 2912 680",
+      "situation 0 1144",
+      "business-core 416 1352",
+      "audience 416 920",
+      "competitive-frame 416 600",
+      "positioning 832 992",
+      "identity-frame 1248 568",
+      "architecture 1248 1328",
+      "name 1664 1192",
+      "core-idea 1664 680",
+      "wording 2080 952",
+      "mood-board 2496 816",
+      "logo-type 2496 1272",
+      "logo-mark 2912 696",
       "color 2496 376",
       "typography 2496 0",
-      "in-use 3328 568",
-      "book 3984 880",
-      "book-brand 3984 1368",
-      "book-logo 3984 1704",
-      "book-colour 3984 2040",
+      "in-use 3328 576",
+      "book 3984 896",
+      "book-brand 3984 1384",
+      "book-logo 3984 1720",
+      "book-colour 3984 2056",
     ]);
   });
 
@@ -209,16 +209,16 @@ describe("placeBoard on today's 13 nodes", () => {
     const heights = Object.entries(placed.ways).map(([link, ways]) => [link, ways.map((w) => w.y)]);
     // A card of 240 in a column of 320 has a first stretch of its own, at its port's height.
     expect(Object.fromEntries(heights)).toEqual({
-      "situation>architecture": [1488, 1488],
-      "positioning>name": [952],
-      "architecture>name": [1096],
-      "positioning>core-idea": [832],
-      "architecture>logo-type": [1096, 1248],
-      "core-idea>logo-mark": [864],
-      "logo-type>logo-mark": [1016],
+      "situation>architecture": [1496, 1496],
+      "positioning>name": [968],
+      "architecture>name": [1112],
+      "positioning>core-idea": [848],
+      "architecture>logo-type": [1112, 1264],
+      "core-idea>logo-mark": [880],
+      "logo-type>logo-mark": [1032],
       "competitive-frame>color": [32, 32, 32],
-      "identity-frame>color": [344],
-      "identity-frame>typography": [376],
+      "identity-frame>color": [360],
+      "identity-frame>typography": [400],
     });
   });
 

@@ -20,8 +20,8 @@ export const PATH_NODES = [
   "name",
   "core-idea",
   "logo-type",
-  "logo-mark",
   "color",
+  "logo-mark",
   "typography",
 ] as const satisfies readonly ("positioning" | FoundationNodeId)[];
 

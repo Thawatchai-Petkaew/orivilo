@@ -2741,12 +2741,13 @@ describe("the recipe rules of ORV-322 round 3 (tech notes 54.4)", () => {
     );
   });
 
-  it("the swatch edge: four selectors draw the inset edge, and no rule reads the dropped swatch border", () => {
+  it("the swatch edge: five selectors draw the inset edge, and no rule reads the dropped swatch border", () => {
     const own = rules.find((r) => decl(r.body, "--_swatch-edge") !== undefined);
     expect(parts(own?.selector ?? "")).toEqual([
       ".ds-node__swatch",
       '.ds-panel [data-swatch]:not([data-swatch="none"])',
       '.ds-row [data-swatch]:not([data-swatch="none"])',
+      '.ds-node__tray [data-swatch="role"]',
       ".ds-panel [data-strip]",
     ]);
     expect(decl(own?.body ?? "", "box-shadow")).toBe("var(--_swatch-edge)");

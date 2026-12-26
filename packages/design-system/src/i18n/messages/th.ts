@@ -881,6 +881,13 @@ export const th = {
         ink: "เกือบดำ",
         paper: "เกือบขาว",
       },
+      on: { dark: "บนพื้นเข้ม" },
+      part: {
+        text: "ตัวอักษร",
+        greyShort: "สีเทา",
+        lines: "เส้น",
+        background: "พื้นหลัง",
+      },
       neutral: {
         cool: "เทาโทนเย็น",
         near: "เทากลาง",

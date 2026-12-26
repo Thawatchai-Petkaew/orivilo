@@ -190,11 +190,18 @@ function questionOpen(node: FoundationNode | undefined): boolean {
     case "typography":
       return node.scripts === null && node.controls.includes("answer");
     case "color":
-      return node.lineup === null && node.controls.includes("give");
+      // With a colour on the node the competitors' colours are no question (ORV-363 F1).
+      return node.carried?.hex == null && node.lineup === null && node.controls.includes("give");
     default:
       return false;
   }
 }
+
+/** A colour AI drafted that the person has not taken: it waits for their choice. */
+const isDraftColour = (view: BusinessView, id: string): boolean => {
+  const node = foundationOf(view, id);
+  return node?.id === "color" && node.carried?.hex != null && node.carried.from === "draft";
+};
 
 /** What a draft waits for, first match. `full` spells a gate out, where there is room. */
 function waitsLine(
@@ -208,7 +215,8 @@ function waitsLine(
   const gates = standingOf(view, id)?.waitsFor ?? [];
   if (gates.length > 0)
     return fill(full ? words.waitsFull : words.waits, { gates: listOfNodes(m, locale, gates) });
-  if (id === "positioning" || id === "core-idea" || id === "logo-mark") return words.choose;
+  if (id === "positioning" || id === "core-idea" || id === "logo-mark" || isDraftColour(view, id))
+    return words.choose;
   if (id === "identity-frame") return words.check;
   if (id === "name") return words.confirm;
   return questionOpen(foundationOf(view, id)) ? m.business.state.needsAnswer : words.before;
@@ -450,6 +458,7 @@ function workedStands(
     if (id === "identity-frame") return waiting(words.check, words.look);
     if (id === "name") return waiting(words.confirm, words.openConfirm);
     if (questionOpen(found)) return answer(m.business.state.needsAnswer, made);
+    if (isDraftColour(view, id)) return waiting(words.choose, words.open);
     return waiting(rail.drafted, words.open, words.before);
   }
   const state = nodeState(view, id);

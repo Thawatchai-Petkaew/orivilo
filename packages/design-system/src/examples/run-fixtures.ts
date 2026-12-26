@@ -31,6 +31,7 @@ import {
   lineupEntry,
   logoTypeEntry,
   scriptsEntry,
+  ownColorEntry,
 } from "./foundation-fixtures";
 import { STAND_IN } from "./expression-fixtures";
 import { pickOf, roundOf } from "./logo-mark-fixtures";
@@ -521,7 +522,39 @@ const MOMENTS: Record<RunMoment, Spec> = {
   },
 };
 
-export function runFixture(locale: Locale, moment: RunMoment): BusinessView {
+/**
+ * What the person did about the colour: took offer 2, typed their own, or took offer 2 on a
+ * positioning that no longer goes on, which leaves it out of date.
+ */
+export type ColourChoice = "picked" | "own" | "stale";
+
+export const OWN_COLOUR = "#E53935";
+
+function colourEntryOf(choice: ColourChoice, draft: StoredColorDraft): StoredEntry {
+  if (choice === "own") return ownColorEntry(OWN_COLOUR);
+  const offer = draft.options[1];
+  if (offer === undefined) throw new Error("the colour draft has no second offer");
+  const on =
+    choice === "stale" ? { ...draft.brand.on, positioning: "An earlier one." } : draft.brand.on;
+  return {
+    id: "entry-picked-colour",
+    createdAt: SAVED_AT,
+    node: "color",
+    kind: "own",
+    payload: {
+      hex: offer.hex,
+      name: offer.name,
+      draft: { id: draft.id, option: 2, as: "picked" },
+      on,
+    },
+  };
+}
+
+export function runFixture(
+  locale: Locale,
+  moment: RunMoment,
+  choiceOfColour?: ColourChoice,
+): BusinessView {
   const spec = MOMENTS[moment];
   const intake = INTAKES[locale];
   const { value, ...rest } = intake.answers;
@@ -587,7 +620,12 @@ export function runFixture(locale: Locale, moment: RunMoment): BusinessView {
     colorDraft,
     draftModels: { [BRAND_DRAFT_ID]: DRAFT_MODEL_ID },
     // Answered when the business was saved: after the run's own claims, before a later press.
-    foundation: spec.entries?.(locale).map((entry) => ({ ...entry, createdAt: SAVED_AT })) ?? [],
+    foundation: [
+      ...(spec.entries?.(locale).map((entry) => ({ ...entry, createdAt: SAVED_AT })) ?? []),
+      ...(choiceOfColour === undefined
+        ? []
+        : [colourEntryOf(choiceOfColour, colorDraftOf(locale, onColor()))]),
+    ],
     run: { events: spec.events, now: AT + 1_000 },
   };
   if (!spec.logo) return toBusinessView(saved);

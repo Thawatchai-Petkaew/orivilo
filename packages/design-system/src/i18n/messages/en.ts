@@ -889,6 +889,13 @@ export const en: Messages = {
         ink: "Near black",
         paper: "Near white",
       },
+      on: { dark: "On dark" },
+      part: {
+        text: "Text",
+        greyShort: "Grey",
+        lines: "Lines",
+        background: "Background",
+      },
       neutral: {
         cool: "Cool greys",
         near: "Near neutral greys",
