@@ -655,33 +655,23 @@ export const LogoMarkPartialEnglish: Story = {
 
 // ----- row 24: stopped -----
 
-/** The time the map reads: 13:00 in Bangkok, so an hour's wait ends at 14:00 (row 24). */
-const NOW = Date.parse("2026-12-07T06:00:00.000Z");
-
 /**
- * The six answers of row 24, each as `drawLogoDrafts` gives it and with the alert it must show. The
- * play runs each through `logoDrawAnswerOf`, the map the board runs, so `ai-failed` reaches the view as
- * the unavailable line and not as a counted round.
+ * The answers of row 24 a draw call can still give, each with the alert it must show. The play runs
+ * each through `logoDrawAnswerOf`, the map the board runs, so a refusal the map does not name reaches
+ * the view as the unavailable line and not as a counted round.
  */
 const STOPS = (m: Messages) => {
   const errors = m.business.logoMark.errors;
-  const stop = (
-    outcome: LogoDrawOutcome,
-    variant: "danger" | "info",
-    title: string,
-    description = "",
-  ) => ({ outcome, variant, title, description });
+  const stop = (outcome: LogoDrawOutcome, title: string, description = "") => ({
+    outcome,
+    title,
+    description,
+  });
   return [
-    stop({ ok: false, error: "failed" }, "danger", errors.aiFailed, m.business.logoMark.counted),
-    stop({ ok: false, error: "ai-not-configured" }, "info", errors.aiNotConfigured),
-    stop(
-      { ok: false, error: "ai-rate-limited", retryAfter: 3600 },
-      "info",
-      fill(errors.aiRateLimited, { time: "14:00" }),
-    ),
-    stop({ ok: false, error: "ai-spend-cap" }, "info", errors.aiSpendCap),
-    stop({ ok: false, error: "unavailable" }, "danger", errors.unavailable),
-    stop({ ok: false, error: "ai-failed" }, "danger", errors.unavailable),
+    stop({ ok: true, value: { status: "failed" } }, errors.aiFailed, m.business.logoMark.counted),
+    stop({ ok: false, error: "failed" }, errors.unavailable),
+    stop({ ok: false, error: "unavailable" }, errors.unavailable),
+    stop({ ok: false, error: "rate-limited" }, errors.unavailable),
   ];
 };
 
@@ -707,27 +697,25 @@ async function stoppedPlay(canvasElement: HTMLElement, m: Messages) {
   const v = rootOf(canvasElement);
   const locale = localeOf(m);
   const stops = STOPS(m);
-  await expect(stops).toHaveLength(6);
-  for (const { outcome, variant, title, description } of stops) {
+  await expect(stops).toHaveLength(4);
+  for (const { outcome, title, description } of stops) {
     draw.mockReset();
-    draw.mockResolvedValue(logoDrawAnswerOf(outcome, NOW));
+    draw.mockResolvedValue(logoDrawAnswerOf(outcome));
     const before = draw.mock.calls.length;
     await userEvent.click(drawButton(v, m));
     await waitFor(() => expect(draw.mock.calls.length).toBe(before + 1));
     await waitFor(() => expect(v.querySelector(".ds-alert__title")?.textContent).toBe(title));
     const alert = must(v.querySelector<HTMLElement>(".ds-alert"), "alert");
     await expect(v.querySelectorAll(".ds-alert")).toHaveLength(1);
-    await expect(alert).toHaveAttribute("data-variant", variant);
+    await expect(alert).toHaveAttribute("data-variant", "danger");
     await expect(textOf(must(alert.querySelector(".ds-alert__title"), "title"))).toBe(title);
     await expect(textOf(must(alert.querySelector(".ds-alert__description"), "description"))).toBe(
       description,
     );
-    // The counted line is said for the round that was counted and for no other: not for `ai-failed`.
+    // The counted line is said for the round that was counted and for no other.
     await expect(textOf(v).includes(m.business.logoMark.counted)).toBe(description !== "");
-    // Danger in the alert region, info in the status region; neither alert speaks by itself.
-    await expect(alert.parentElement?.parentElement?.getAttribute("role")).toBe(
-      variant === "danger" ? "alert" : "status",
-    );
+    // In the alert region; the alert does not speak by itself.
+    await expect(alert.parentElement?.parentElement?.getAttribute("role")).toBe("alert");
     await expect(alert).not.toHaveAttribute("role");
     // The title is set in phrases: one phrasing element holding the parts (design R5, P3).
     const heading = must(alert.querySelector(".ds-alert__title"), "title");
@@ -736,21 +724,8 @@ async function stoppedPlay(canvasElement: HTMLElement, m: Messages) {
     const parts = [...(heading.firstElementChild?.children ?? [])];
     await expect(parts.length).toBeGreaterThan(1);
     for (const part of parts) await expect(getComputedStyle(part).display).toBe("inline-block");
-    // P3 (a, d): the rate-limited title with its time, and the counted line under the failed round's
-    // title, are whole at four windows; in Thai the time stays with its unit inside one phrase.
-    const rateLimited = outcome.ok === false && outcome.error === "ai-rate-limited";
-    if (rateLimited || description !== "") {
-      await expectPhrasesAtEveryWidth(v, description === "" ? [title] : [title, description]);
-    }
-    if (rateLimited && locale === "th") {
-      // C7: "หลังเวลา 14:00 น." is one phrase, so the unit never stands alone on a line.
-      await expectOnePhrase(
-        heading,
-        unitPartOf(m.business.logoMark.errors.aiRateLimited, /\S+\u00a0\{time\}\u00a0\S+/, {
-          time: "14:00",
-        }),
-      );
-    }
+    // P3 (a, d): the counted line under the failed round's title is whole at four windows.
+    if (description !== "") await expectPhrasesAtEveryWidth(v, [title, description]);
     // No image, no label line, and the button is still offered.
     await expect(v.querySelectorAll("img")).toHaveLength(0);
     await expect(v.querySelectorAll("[data-draft-label], [data-draft-model]")).toHaveLength(0);

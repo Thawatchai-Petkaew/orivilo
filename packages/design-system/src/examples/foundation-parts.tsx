@@ -1,5 +1,6 @@
 "use client";
 
+import type { FoundationNode } from "@orivilo/intent-engine";
 import { Panel } from "../components/index";
 import type { Messages } from "../i18n/messages/index";
 import { FIELD_NOTE } from "./business-text";
@@ -51,14 +52,50 @@ export function FailureRegion({ line }: { line: string | undefined }) {
   );
 }
 
-/** A proxy answer: the person's words as text with the label that says so, or the fallback line. */
+/**
+ * The saved answer of a step that can be changed again, as one string; null before an answer. An editor
+ * remembers the one it opened on, so a save that landed is told apart from a save that is allowed.
+ */
+export function savedAnswerOf(node: FoundationNode): string | null {
+  if (node.id === "name") return node.name;
+  if (node.id === "identity-frame")
+    return node.axes === null
+      ? null
+      : JSON.stringify([node.person, node.never, node.axes, node.by?.label]);
+  if (node.id === "core-idea")
+    return node.statement === null
+      ? null
+      : JSON.stringify([node.statement.text, node.statement.label, node.remember]);
+  return null;
+}
+
+/**
+ * Whether an open editor has nothing left to do: its text was sent and the saved answer is another one
+ * now, with no refusal. An answer that arrives any other way, as from another tab, leaves what was
+ * typed on screen.
+ */
+export const editorDone = (
+  editor: { from?: string | undefined; sent?: boolean | undefined },
+  answer: string | null,
+  failed: boolean,
+) => editor.sent === true && !failed && (editor.from ?? null) !== answer;
+
+/** A tab in pasted text becomes a space (ORV-362 comment 11502). */
+export const untabbed = (text: string) => text.replaceAll("\t", " ");
+
+/**
+ * A proxy answer: the person's words as text with the label that says so, or the fallback line.
+ * `by` replaces "your words" where the answer came from a draft.
+ */
 export function AnswerField({
   field,
   title,
   text,
   fallback,
   m,
+  by,
 }: {
+  by?: string | undefined;
   field: "person" | "never" | "remember";
   title: string;
   text: string | null;
@@ -75,9 +112,25 @@ export function AnswerField({
           <p className="whitespace-pre-wrap">
             <bdi>{text}</bdi>
           </p>
-          <p className={FIELD_NOTE}>{m.business.label.yourWords}</p>
+          <p className={FIELD_NOTE}>{by ?? m.business.label.yourWords}</p>
         </>
       )}
     </Panel>
   );
+}
+
+/**
+ * Gives the focus to what a draft filled, only when nobody is using it (ORV-373): it stands on
+ * nothing, on a frame around the target (the page, the step's body or its dialog), or on the button
+ * that asked. A card, a row or a text box keeps it.
+ */
+export function focusArrived(target: HTMLElement | null | undefined) {
+  if (!target) return;
+  const held = document.activeElement;
+  if (
+    held === null ||
+    held.contains(target) ||
+    held.matches('[data-choice="draft"], [data-choice="draw"], [data-slot-action]')
+  )
+    target.focus();
 }

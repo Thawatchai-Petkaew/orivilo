@@ -6,6 +6,7 @@ import { Button, Field, Panel, RadioGroup, RadioGroupItem } from "../components/
 import { useMessages } from "../i18n/LocaleProvider";
 import { FIELD_NOTE } from "./business-text";
 import { FailureRegion, FIELD_GRID, markFirstRadio } from "./foundation-parts";
+import { AssumedNote } from "./expression-parts";
 import type { FoundationControls } from "./foundation-view";
 
 /**
@@ -141,6 +142,11 @@ export function ArchitectureView({
           <>
             <p>{m.business.architecture.single}</p>
             <p className={FIELD_NOTE}>{m.business.architecture.because}</p>
+          </>
+        ) : node.drafted !== null ? (
+          <>
+            <p data-value>{m.business.architecture.single}</p>
+            <AssumedNote answered={node.subBrands !== null} />
           </>
         ) : node.subBrands === true ? (
           <p className={FIELD_NOTE}>{m.business.architecture.notInVersion}</p>

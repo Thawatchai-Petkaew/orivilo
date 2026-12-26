@@ -52,6 +52,16 @@ const push = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 const createProject = vi.hoisted(() => vi.fn());
 vi.mock("../actions", () => ({ createProject }));
+/** True makes the estimate fail closed, as it does with no price for the logo's model. */
+const price = vi.hoisted(() => ({ missing: false }));
+vi.mock("@orivilo/intent-engine", async (importOriginal) => {
+  const engine = await importOriginal<typeof import("@orivilo/intent-engine")>();
+  return {
+    ...engine,
+    runEstimate: (...args: Parameters<typeof engine.runEstimate>) =>
+      price.missing ? { ok: false, reason: "no-price" } : engine.runEstimate(...args),
+  };
+});
 
 const { IntakeForm } = await import("./IntakeForm");
 
@@ -87,13 +97,16 @@ const submit = (locale: "en" | "th", intake: unknown = INTAKE) =>
   (elementOf(locale).props["onSubmit"] as (i: unknown) => void)(intake);
 const text = (markup: string) => markup.replace(/<[^>]*>/g, "");
 const submitButton = (html: string) => /<button[^>]*type="submit"[^>]*>/.exec(html)?.[0] ?? "";
-const alertOf = (html: string) => /<div role="alert"[^>]*>(.*?)<\/div>/s.exec(html)?.[1] ?? "";
+/** What the alerts say: the empty ones are on the page all the time. */
+const alertOf = (html: string) =>
+  [...html.matchAll(/<div role="alert"[^>]*>(.*?)<\/div>/gs)].map((found) => found[1]).join("");
 
 beforeEach(() => {
   seed.locale = "en";
   seed.last = null;
   seed.pending = false;
   seed.running = Promise.resolve();
+  price.missing = false;
   createProject.mockReset();
   push.mockReset();
 });
@@ -108,14 +121,48 @@ describe("a save that is running", () => {
       submit(locale);
       const html = markupOf(locale);
       expect(submitButton(html)).toContain("disabled");
-      expect(text(html)).toContain(messagesFor(locale).business.intake.pending);
-      expect(createProject).toHaveBeenCalledExactlyOnceWith(INTAKE);
+      expect(text(html)).toContain(messagesFor(locale).business.intake.pendingRun);
+      expect(createProject).toHaveBeenCalledExactlyOnceWith(INTAKE, { run: true });
       expect(push).not.toHaveBeenCalled();
       finish(failed({ error: "failed", code: "INTERNAL_ERROR" }));
       await seed.running;
       expect(submitButton(markupOf(locale))).not.toContain("disabled");
     },
   );
+});
+
+// ORV-374 row 1 and the start of row 2: the cost stands beside the button, and only then does the
+// save say it was shown.
+describe("the run's cost", () => {
+  it.each([
+    ["en", "$0.25"],
+    ["th", "US$0.25"],
+  ] as const)("shows it beside the send button in %s", (locale, amount) => {
+    const html = markupOf(locale);
+    const m = messagesFor(locale).business.intake;
+    expect(elementOf(locale).props["runCents"]).toBe(25);
+    expect(text(html)).toContain(amount);
+    expect(text(html)).toContain(m.submitRun);
+  });
+
+  it("sends that the cost was shown with the intake", async () => {
+    createProject.mockResolvedValue({ ok: true, value: { projectId: PROJECT } });
+    submit("th");
+    await seed.running;
+    expect(createProject).toHaveBeenCalledExactlyOnceWith(INTAKE, { run: true });
+  });
+
+  it("with no price, shows today's form and saves with no consent", async () => {
+    price.missing = true;
+    createProject.mockResolvedValue({ ok: true, value: { projectId: PROJECT } });
+    const html = markupOf("en");
+    expect(elementOf("en").props["runCents"]).toBeUndefined();
+    expect(text(html)).not.toContain("US$");
+    expect(text(html)).not.toContain(messagesFor("en").business.intake.submitRun);
+    submit("en");
+    await seed.running;
+    expect(createProject).toHaveBeenCalledExactlyOnceWith(INTAKE);
+  });
 });
 
 // Row 9: a saved project goes to its board once, and the button stays off until the page changes.
@@ -131,19 +178,60 @@ describe("a project that was saved", () => {
   });
 });
 
-// A rejected call is `failed`, shown at once, and the form works again.
-describe("a call that is rejected", () => {
+// ORV-374 D25: a send with no answer may have been saved, so the screen leads to the list before
+// it offers to send again. It is never retried by itself.
+describe("a send whose answer is lost", () => {
   it.each(["en", "th"] as const)(
-    "shows saved.errors.failed and enables the button in %s",
+    "shows the way to the list before it offers to send again in %s",
     async (locale) => {
+      const m = messagesFor(locale).business.intake;
       createProject.mockRejectedValue(new Error("network"));
       submit(locale);
       await seed.running;
+      const props = elementOf(locale).props;
+      expect(props["lost"]).toBe(true);
+      expect(props["failure"]).toBeUndefined();
       const html = markupOf(locale);
-      expect(text(alertOf(html))).toContain(webMessages[locale].saved.errors.failed);
+      const way = html.indexOf(m.lostList);
+      expect(way).toBeGreaterThan(-1);
+      // The send button stands under the alert, and now says it sends again.
+      const send = submitButton(html);
+      expect(html.indexOf(send)).toBeGreaterThan(way);
+      expect(html.slice(html.indexOf(send)).split("</button>")[0]).toContain(m.sendAgain);
+      expect(text(html)).toContain(m.lostTitle);
+      expect(text(html)).not.toContain(webMessages[locale].saved.errors.failed);
       expect(submitButton(html)).not.toContain("disabled");
       expect(createProject).toHaveBeenCalledTimes(1);
       expect(push).not.toHaveBeenCalled();
+    },
+  );
+
+  it("leaves at the next press of send, before that send has answered", async () => {
+    createProject.mockRejectedValueOnce(new Error("network"));
+    submit("en");
+    await seed.running;
+    let finish: (outcome: unknown) => void = () => {};
+    createProject.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    submit("en");
+    expect(elementOf("en").props["lost"]).toBe(false);
+    finish(failed({ error: "signed-out", code: "UNAUTHENTICATED" }));
+    await seed.running;
+    expect(elementOf("en").props["lost"]).toBe(false);
+  });
+
+  it.each(["en", "th"] as const)(
+    "is not what a plain refusal is: its line stands, with no way to the list, in %s",
+    async (locale) => {
+      const m = messagesFor(locale).business.intake;
+      createProject.mockResolvedValue(failed({ error: "failed", code: "INTERNAL_ERROR" }));
+      submit(locale);
+      await seed.running;
+      expect(elementOf(locale).props["lost"]).toBe(false);
+      const html = markupOf(locale);
+      expect(alertOf(html)).toContain(webMessages[locale].saved.errors.failed);
+      expect(text(html)).not.toContain(m.lostTitle);
+      expect(html.slice(html.indexOf(submitButton(html)))).not.toContain(m.sendAgain);
+      expect(text(html)).toContain(m.submitRun);
     },
   );
 });

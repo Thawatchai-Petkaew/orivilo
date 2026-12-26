@@ -11,7 +11,15 @@ import { Button, Card, Field, Input, Panel } from "../components/index";
 import { useMessages } from "../i18n/LocaleProvider";
 import { fill } from "../i18n/messages/index";
 import { FIELD_NOTE } from "./business-text";
-import { FailureRegion, FIELD_GRID, FIELD_WIDE, NO_PROJECT } from "./foundation-parts";
+import {
+  FailureRegion,
+  FIELD_GRID,
+  FIELD_WIDE,
+  NO_PROJECT,
+  editorDone,
+  savedAnswerOf,
+  untabbed,
+} from "./foundation-parts";
 import type { FoundationControls } from "./foundation-view";
 
 /**
@@ -19,11 +27,14 @@ import type { FoundationControls } from "./foundation-view";
  * person's own text: a text node inside `bdi`, never HTML, never a link, with the line that says it
  * was not screened for trademarks. Save checks on the client first (`checkEntry`), so an empty name
  * and one past its bound make no call and keep what was typed; Cancel saves nothing and returns
- * focus to the control that opened the editor.
+ * focus to the control that opened the editor. ORV-362, ORV-373: before a name the field is open and
+ * holds the project name (`name-start-1`), stored only when the person presses; a saved name is
+ * changed with "Edit".
  */
 
 type NameNode = Extract<FoundationNode, { id: "name" }>;
 type Focus = "input" | "opener" | "heading";
+type Editor = Extract<NonNullable<FoundationControls["editor"]>, { node: "name" }>;
 
 export function NameView({
   node,
@@ -43,7 +54,10 @@ export function NameView({
   });
   const [focus, setFocus] = useState<{ on: Focus } | null>(null);
   const [seen, setSeen] = useState(controls?.problems);
-  const [wasGiven, setWasGiven] = useState(node.state === "given");
+  const answer = savedAnswerOf(node);
+  const [wasAnswer, setWasAnswer] = useState(answer);
+  // The person cancelled the filled field: it stays away until asked for again.
+  const [dismissed, setDismissed] = useState(false);
 
   // A new refusal from the caller (the server's own check) shows under the input and takes focus.
   if (controls?.problems !== seen) {
@@ -55,47 +69,71 @@ export function NameView({
     }
   }
 
-  // The name landed: focus the Working name heading, where it reads on.
-  if (node.state === "given" && !wasGiven) {
-    setWasGiven(true);
-    setFocus({ on: "heading" });
+  // The name landed, first or changed: focus the Working name heading, where it reads on.
+  if (answer !== wasAnswer) {
+    setWasAnswer(answer);
+    if (answer !== null) setFocus({ on: "heading" });
   }
   useEffect(() => {
     if (focus === null) return;
     const target = {
       input: () => editorBox.current?.querySelector<HTMLElement>("input"),
-      opener: () => row.current?.querySelector<HTMLElement>('[data-choice="give"]'),
+      opener: () =>
+        row.current?.querySelector<HTMLElement>('[data-choice="give"], [data-choice="change"]'),
       heading: () => heading.current,
     }[focus.on];
     target()?.focus();
   }, [focus]);
 
-  const given = node.state === "given";
-  const editor = controls?.editor?.node === "name" && !given ? controls.editor : null;
-  // A given name has no editor left to keep.
-  const editorOpen = controls?.editor?.node === "name";
+  const held =
+    controls?.editor?.node === "name" &&
+    !editorDone(controls.editor, answer, controls.failure !== undefined)
+      ? controls.editor
+      : null;
+  // `name-start-1`: the project name, or nothing when it is too long. In no state until the person
+  // types, so it is not "text not saved".
+  const startEditor = (): Editor => ({ node: "name", name: untabbed(node.start ?? "") });
+  const proposed =
+    held === null && !dismissed && controls !== undefined && node.controls.includes("give")
+      ? startEditor()
+      : null;
+  const editor = held ?? proposed;
+  // An editor whose save landed has nothing left to do.
+  const stale = controls?.editor?.node === "name" && held === null;
   const onEditor = controls?.onEditor;
   useEffect(() => {
-    if (given && editorOpen) onEditor?.(null);
-  }, [given, editorOpen, onEditor]);
+    if (stale) onEditor?.(null);
+  }, [stale, onEditor]);
 
   const busy = controls?.pending != null;
   const inert = busy || undefined;
 
-  // `Button` swallows a press while it is `aria-disabled` or loading, so no handler checks `busy`.
-  const openEditor = () => {
+  // `Button` swallows a press while it is `aria-disabled` or loading.
+  const open = (next: Editor) => {
+    if (busy) return;
     setProblem(null);
-    controls?.onEditor({ node: "name", name: "" });
+    setDismissed(false);
+    controls?.onEditor(next);
     setFocus({ on: "input" });
   };
-  const cancel = () => {
+  const close = () => {
     setProblem(null);
     controls?.onEditor(null);
     controls?.onDismiss?.();
     setFocus({ on: "opener" });
   };
+  const cancel = () => {
+    if (busy) return;
+    setDismissed(true);
+    close();
+  };
   const save = () => {
-    if (editor === null || controls === undefined) return;
+    if (editor === null || controls === undefined || busy) return;
+    // The same name saved again would be a second row of nothing.
+    if (node.name !== null && editor.name.trim() === node.name) {
+      close();
+      return;
+    }
     const checked = checkEntry({
       projectId: NO_PROJECT,
       node: "name",
@@ -107,8 +145,11 @@ export function NameView({
       setFocus({ on: "input" });
       return;
     }
+    controls.onEditor({ ...editor, from: answer ?? undefined, sent: true });
     controls.onEnter({ node: "name", kind: "given", payload: { name: editor.name } });
   };
+  // What the board's next step points at: the button, or the field when it opened empty.
+  const startsEmpty = node.name === null && !node.start;
 
   if (editor !== null && controls !== undefined) {
     const error =
@@ -118,15 +159,21 @@ export function NameView({
           ? fill(m.business.intake.tooLong, { max: String(WORKING_NAME_MAX) })
           : m.business.name.required;
     return (
-      <div ref={editorBox} className="flex min-w-0 flex-col gap-3" data-editor>
+      <div
+        ref={editorBox}
+        className="flex min-w-0 flex-col gap-3"
+        data-editor
+        data-next-subject={node.name === null ? "" : undefined}
+      >
         <Field label={m.business.field.workingName} required error={error}>
           <Input
             size="md"
             value={editor.name}
             autoComplete="off"
+            data-next-action={startsEmpty ? "" : undefined}
             onChange={(event) => {
               setProblem(null);
-              controls.onEditor({ ...editor, name: event.target.value });
+              controls.onEditor({ ...editor, name: untabbed(event.target.value), sent: false });
             }}
           />
         </Field>
@@ -135,6 +182,7 @@ export function NameView({
             <Button
               variant="primary"
               data-choice="save"
+              data-next-action={node.name === null && !startsEmpty ? "" : undefined}
               loading={busy && !controls.elsewhere}
               aria-disabled={controls.elsewhere}
               loadingLabel={m.business.positioning.saving}
@@ -174,18 +222,32 @@ export function NameView({
           </Card>
         )}
       </div>
-      {controls === undefined || !node.controls.includes("give") ? null : (
+      {controls === undefined || node.controls.length === 0 ? null : (
         <div className="flex min-w-0 flex-col">
           <div ref={row} className="flex flex-wrap items-center gap-2" data-row>
-            <Button
-              variant="primary"
-              data-choice="give"
-              data-next-action=""
-              aria-disabled={inert}
-              onClick={openEditor}
-            >
-              {m.business.name.give}
-            </Button>
+            {node.controls.includes("edit") && node.name !== null ? (
+              <Button
+                variant="secondary"
+                data-choice="change"
+                aria-disabled={inert}
+                onClick={() =>
+                  open({ node: "name", name: node.name ?? "", from: node.name ?? undefined })
+                }
+              >
+                {m.business.panel.edit}
+              </Button>
+            ) : null}
+            {node.controls.includes("give") ? (
+              <Button
+                variant="primary"
+                data-choice="give"
+                data-next-action=""
+                aria-disabled={inert}
+                onClick={() => open(startEditor())}
+              >
+                {m.business.name.give}
+              </Button>
+            ) : null}
           </div>
           <FailureRegion line={controls.failure} />
         </div>

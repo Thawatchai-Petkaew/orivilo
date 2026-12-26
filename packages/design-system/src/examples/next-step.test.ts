@@ -2,6 +2,7 @@ import {
   BUSINESS_EDGES,
   DONE_STATES,
   FOUNDATION_EDGES,
+  stepOffered,
   type BusinessView,
 } from "@orivilo/intent-engine";
 import { readFileSync } from "node:fs";
@@ -29,7 +30,9 @@ import {
   WHOLE_ZOOM,
   wholePadding,
   withStageNames,
+  outOfDateOf,
 } from "./next-step";
+import { runFixture } from "./run-fixtures";
 import { NEXT_STATE_IDS, nextStepView, type NextFixtureId } from "./next-step-fixtures";
 
 /**
@@ -125,6 +128,60 @@ const STEP_STATES = NEXT_STATE_IDS.filter((id) => id.startsWith("N"));
 describe.each(LOCALES)("nextStepOf, %s fixtures (spec row 2)", (locale) => {
   it.each(NEXT_STATE_IDS)("%s gives its row of next-action-1 or path-end-1", (id) => {
     expect(nextStepOf(nextStepView(id, locale))).toEqual(EXPECTED[id]);
+  });
+});
+
+describe("the drafted steps (ORV-374, ORV-368 design section 9)", () => {
+  const view = (moment: Parameters<typeof runFixture>[1]) => runFixture("en", moment);
+  const drafted = (moment: Parameters<typeof runFixture>[1]) =>
+    nextStepOf(view(moment), { drafts: true });
+
+  it("names the check of a drafted personality once Positioning is settled", () => {
+    expect(drafted("chosen")).toEqual({
+      kind: "next",
+      state: "N4",
+      node: "identity-frame",
+      action: "business.next.checkPersonality",
+    });
+  });
+
+  it("asks to keep or replace the name the form stands in for", () => {
+    expect(drafted("nameLeft")).toEqual({
+      kind: "next",
+      state: "N6",
+      node: "name",
+      action: "business.next.confirmName",
+    });
+  });
+
+  it("asks for a name, not a yes, where the form's name cannot stand in", () => {
+    const left = view("nameLeft");
+    const foundation = left.foundation.map((n) => (n.id === "name" ? { ...n, drafted: null } : n));
+    expect(nextStepOf({ ...left, foundation }, { drafts: true })).toMatchObject({
+      action: "business.name.give",
+    });
+  });
+
+  it("asks for a pick on a core idea that holds drafts", () => {
+    expect(drafted("coreIdeaLeft")).toEqual({
+      kind: "next",
+      state: "N7",
+      node: "core-idea",
+      action: "business.next.pickOption",
+    });
+  });
+
+  it("keeps the action of a node with no draft", () => {
+    expect(nextStepOf(nextStepView("N4", "en"), { drafts: true })).toEqual(EXPECTED.N4);
+    expect(nextStepOf(nextStepView("N7", "en"), { drafts: true })).toEqual(EXPECTED.N7);
+  });
+
+  it("without the drafts option is today's walk, so no caller meets a key it has no words for", () => {
+    expect(nextStepOf(view("chosen"))).toMatchObject({ action: "business.identity.describe" });
+    expect(nextStepOf(view("nameLeft"))).toMatchObject({ action: "business.name.give" });
+    expect(nextStepOf(view("coreIdeaLeft"))).toMatchObject({
+      action: "business.positioning.writeOwn",
+    });
   });
 });
 
@@ -1085,5 +1142,55 @@ describe("centreOn (B2)", () => {
   it("zooms out further only when the card would not fit", () => {
     const out = centreOn(OPENED_CARD, { w: 200, h: 700 }, DOCK_COVER, 1);
     expect(out.zoom).toBeCloseTo((200 - 32) / 320, 5);
+  });
+});
+
+/**
+ * ORV-368 review R1: what a fixture view offers to pay for, its door takes. The preconditions are
+ * those of the three doors: a positioning not agreed, a statement or none needed, a ready frame.
+ */
+describe.each(LOCALES)("what the fixture views offer in %s", (locale) => {
+  it.each(NEXT_STATE_IDS)("%s offers no step its door refuses", (id) => {
+    const view = nextStepView(id, locale);
+    if (stepOffered(view, "positioning")) {
+      expect(view.positioning.gate).not.toMatch(/^(given|confirmed)$/);
+    }
+    if (stepOffered(view, "brand")) {
+      const { skipped, needsValue, statement, options } = view.positioning;
+      expect(statement !== null || options !== null || skipped || needsValue).toBe(true);
+    }
+    if (stepOffered(view, "logo")) {
+      const logo = view.foundation.find((n) => n.id === "logo-mark");
+      expect(logo?.id === "logo-mark" && logo.frame.status).toBe("ready");
+    }
+  });
+});
+
+describe("an opened card beside the run's floating line (ORV-374)", () => {
+  const card: CardBox = { id: "name", x: 1000, y: 500, w: 320, h: 200, label: 24 };
+  const pane = { w: 600, h: 700 };
+
+  it("pans a card out from under the line", () => {
+    const under = { x: -900, y: -460, zoom: 1 };
+    expect(leastPanTo(card, under, pane, 80)).toEqual(under);
+    expect(leastPanTo(card, under, pane, 80, 66)).toEqual({ x: -900, y: -394, zoom: 1 });
+  });
+
+  it("centres between the line and the dock", () => {
+    const out = centreOn(card, pane, 80, 1, 66);
+    // The label's top: 66 of line, then the pair centred in the 554 px left.
+    expect(out.y + 500 - 24).toBe(66 + (554 - 224) / 2);
+  });
+});
+
+describe("outOfDateOf: the settled steps an earlier change left behind (ORV-368 design section 5)", () => {
+  it.each([
+    ["settled", []],
+    ["logoStale", ["logo-mark"]],
+    ["repicked", ["identity-frame", "core-idea", "logo-mark"]],
+  ] as const)("%s: %o", (moment, nodes) => {
+    const view = runFixture("th", moment);
+    expect(nextStepOf(view, { drafts: true }).kind).toBe("done");
+    expect(outOfDateOf(view)).toEqual(nodes);
   });
 });

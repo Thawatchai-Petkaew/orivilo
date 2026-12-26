@@ -149,6 +149,8 @@ export class BrandDraftRefused extends Error {
 const distinct = (texts: readonly string[]) => new Set(texts).size === texts.length;
 
 const storedText = (max: number) => z.string().min(1).pipe(within(max));
+// Accepted by the choice in code points, so zod's `max` here too: `within` would refuse a saved one.
+const storedPositioning = z.string().min(1).max(POSITIONING_STATEMENT_MAX).nullable();
 
 const optionRecord = z
   .object({
@@ -199,7 +201,7 @@ export const brandDraftSchema = z
           .strict(),
         on: z
           .object({
-            positioning: storedText(POSITIONING_STATEMENT_MAX).nullable(),
+            positioning: storedPositioning,
             /** A record with no key rested on none. */
             personality: storedPersonality.nullable().optional(),
           })

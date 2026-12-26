@@ -69,6 +69,9 @@ export function BoardFollows({ aim }: { aim: StepAim | null }) {
         const dock = dom.querySelector<HTMLElement>(".react-flow__panel.bottom");
         const cover = dock ? Math.max(0, paneBox.bottom - dock.getBoundingClientRect().top) : 0;
         const label = dom.querySelector<HTMLElement>(".react-flow__node .ds-node__label");
+        // The run's floating line covers the pane's head: an opened card stays clear of it.
+        const float = dom.closest("[data-board-box]")?.querySelector("[data-run-float]");
+        const head = float ? Math.max(0, float.getBoundingClientRect().bottom - paneBox.top) : 0;
         const card = {
           id,
           x: node.internals.positionAbsolute.x,
@@ -79,7 +82,9 @@ export function BoardFollows({ aim }: { aim: StepAim | null }) {
         };
         const pane = { w: paneBox.width, h: paneBox.height };
         const next =
-          from === "node" ? leastPanTo(card, at, pane, cover) : centreOn(card, pane, cover, zoom);
+          from === "node"
+            ? leastPanTo(card, at, pane, cover, head)
+            : centreOn(card, pane, cover, zoom, head);
         if (next.x === at.x && next.y === at.y && next.zoom === zoom) return;
         const duration = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : PAN_MS;
         heading.current = { to: next, until: performance.now() + duration };

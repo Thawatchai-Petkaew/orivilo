@@ -16,6 +16,7 @@ import {
 } from "react";
 import {
   Alert,
+  Badge,
   Button,
   Dialog,
   DialogContent,
@@ -24,6 +25,7 @@ import {
   SkeletonGroup,
 } from "../components/index";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
+import { focusArrived } from "./foundation-parts";
 import { fill } from "../i18n/messages/index";
 import { FIELD_NOTE, phraseParts } from "./business-text";
 import { PhraseSpans, Phrases } from "./color-view";
@@ -34,6 +36,7 @@ import {
   logoEstimateLines,
   logoFrameRows,
   logoStopLines,
+  nextColourLine,
 } from "./logo-mark-text";
 
 /**
@@ -314,7 +317,10 @@ export function FrameRows({ frame }: { frame: LogoFrameReady }) {
     <dl className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-3 @[44rem]:grid-cols-2">
       {logoFrameRows(m, frame).map((row) => (
         <div key={row.id} className="flex min-w-0 flex-col gap-1" data-frame-row={row.id}>
-          <dt className={FIELD_NOTE}>{row.label}</dt>
+          <dt className={`${FIELD_NOTE} flex flex-wrap items-center gap-2`}>
+            {row.label}
+            {row.drafted ? <Badge size="sm">{m.business.logoMark.frame.draft}</Badge> : null}
+          </dt>
           <dd className="text-body-md">
             {row.own ? (
               <bdi className="block whitespace-pre-wrap">{row.text}</bdi>
@@ -369,7 +375,10 @@ function Draft({
   failed,
   onPick,
   onEnlarge,
+  carried,
 }: {
+  /** The picture that goes on until the person picks one (ORV-374). */
+  carried: boolean;
   /** The first draft shown: its pick button is the one the board's next step points at. */
   first: boolean;
   n: number;
@@ -388,9 +397,12 @@ function Draft({
   return (
     <li className="flex min-w-0">
       <Panel className="min-w-0 flex-1" data-draft={n} data-draft-id={draftId} data-next-subject="">
-        <h3 id={nameId} className={FIELD_NOTE}>
-          {fill(m.business.logoMark.draft, { n })}
-        </h3>
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 id={nameId} className={FIELD_NOTE}>
+            {fill(m.business.logoMark.draft, { n })}
+          </h3>
+          {carried ? <Badge size="sm">{m.business.mark.carried}</Badge> : null}
+        </div>
         <div
           className="grid min-w-0 grid-cols-1 gap-2 @max-[34rem]:grid-cols-[7.5rem_minmax(0,1fr)] @max-[34rem]:items-start @max-[34rem]:gap-x-3"
           data-draft-body
@@ -478,24 +490,34 @@ function PickedPanel({
   );
 }
 
-/** Is the node's own first frame, the ready one, where colour is decided now but the round was one colour? */
+/**
+ * Is colour decided now where the round was one colour? A colour the frame of now still drafts is not
+ * decided (ORV-368 review R2).
+ */
 const colourDecidedSince = (frame: LogoMarkNode["frame"], shown: LogoFrameReady | null) =>
   shown !== null &&
   shown.madeWithout.includes("color") &&
   frame.status === "ready" &&
-  !frame.madeWithout.includes("color");
+  !frame.madeWithout.includes("color") &&
+  frame.drafts?.includes("color") !== true;
 
 export function LogoMarkView({
   node,
   logo,
   run,
   top,
+  slotDraws = false,
+  drawingNow = false,
 }: {
+  /** A round over a picked logo is being drawn (ORV-374 D35). */
+  drawingNow?: boolean | undefined;
   node: LogoMarkNode;
   logo?: LogoMarkControls | undefined;
   run?: LogoRunState | undefined;
   /** The heading and the head every node view shares, which sit above this node's own parts. */
   top: ReactNode;
+  /** The slot above offers the next round, or one is being made. */
+  slotDraws?: boolean | undefined;
 }) {
   const m = useMessages();
   const locale = useLocale();
@@ -536,7 +558,7 @@ export function LogoMarkView({
   useEffect(() => {
     if (focusRegion === 0) return;
     const region = root.current?.closest<HTMLElement>('[role="region"]');
-    region?.focus();
+    focusArrived(region);
     if (region) region.scrollTop = 0;
   }, [focusRegion]);
 
@@ -547,7 +569,7 @@ export function LogoMarkView({
   const sources = logo?.sources ?? {};
 
   const draw = () => {
-    if (logo === undefined || drawing) return;
+    if (logo === undefined || drawing || drawingNow) return;
     patch({ drawing: true, answer: null, pickFailed: null });
     void logo
       .onDraw()
@@ -570,7 +592,8 @@ export function LogoMarkView({
 
   const asked = logo !== undefined;
   const mayPick = asked && node.controls.includes("pick");
-  const mayDraw = asked && node.controls.includes("draw");
+  // The engine takes `draw` away while the round runs; over a pick the button stays and loads.
+  const mayDraw = asked && !slotDraws && (node.controls.includes("draw") || drawingNow);
   const partial =
     round !== null && round.returned > 0 && round.returned < round.requested ? round : null;
   // A stored round that returned nothing reads as a failed round after a reload, as the answer does at once.
@@ -580,11 +603,12 @@ export function LogoMarkView({
       : round !== null && round.returned === 0
         ? ({ kind: "failed" } as const)
         : null;
-  const stopLines = stop === null ? null : logoStopLines(m, locale, stop);
+  const stopLines = stop === null ? null : logoStopLines(m, stop);
   // Over a picked logo only this visit's answer is scrolled to; a stored line stays where it is.
   const scrollToStop = picked === null || (answer !== null && answer.kind !== "drawn");
   const stopMark = scrollToStop ? "" : undefined;
   const estimate = mayDraw ? logoEstimateLines(m, locale) : null;
+  const nextColour = nextColourLine(m, node);
   const grid = round === null ? [] : round.drafts.filter((d) => d.id !== picked?.draftId);
 
   return (
@@ -640,6 +664,7 @@ export function LogoMarkView({
                   busy={busy}
                   failed={pickFailed === d.id}
                   onPick={mayPick ? choose : undefined}
+                  carried={picked === null && node.drafted?.draftId === d.id}
                   onEnlarge={setEnlarged}
                 />
               ))}
@@ -667,6 +692,11 @@ export function LogoMarkView({
                   <Phrases text={estimate.note} />
                 </p>
               </div>
+              {nextColour === undefined ? null : (
+                <p className="text-body-sm" data-next-colour>
+                  <Phrases text={nextColour} />
+                </p>
+              )}
               <div className="flex flex-wrap items-center gap-2" data-row>
                 <Button
                   variant="intent"
@@ -674,7 +704,7 @@ export function LogoMarkView({
                   data-next-action={
                     picked !== null || node.controls.includes("pick") ? undefined : ""
                   }
-                  loading={drawing}
+                  loading={drawing || drawingNow}
                   loadingLabel={m.business.logoMark.drawing}
                   // Inert while a pick is in flight, as every pick is inert while a draw is
                   // (`logo-pick-1`, design V9): the Button blocks the press of an inert control.
@@ -685,20 +715,8 @@ export function LogoMarkView({
                   {round === null ? m.business.logoMark.draw : m.business.logoMark.drawAgain}
                 </Button>
               </div>
-              <div role="status">
-                {stopLines === null || stopLines.variant !== "info" ? null : (
-                  <div className="mt-1" data-step-failure={stopMark}>
-                    <Alert
-                      variant="info"
-                      live="off"
-                      title={<TitlePhrases text={stopLines.title} />}
-                      description={stopLines.description}
-                    />
-                  </div>
-                )}
-              </div>
               <div role="alert">
-                {stopLines === null || stopLines.variant !== "danger" ? null : (
+                {stopLines === null ? null : (
                   <div className="mt-1" data-step-failure={stopMark}>
                     <Alert
                       variant="danger"

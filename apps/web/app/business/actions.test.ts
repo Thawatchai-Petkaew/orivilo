@@ -22,6 +22,8 @@ const state = vi.hoisted(() => ({
   counts: new Map<string, number>(),
   consumed: [] as string[],
   saved: [] as { workspaceId: string | null; intake: unknown }[],
+  /** The fourth argument of each `create`. */
+  options: [] as unknown[],
   /** What the service does on its next call: succeed, or throw this. */
   createThrows: null as unknown,
   openThrows: null as unknown,
@@ -106,7 +108,8 @@ vi.mock("@orivilo/auth", async (importOriginal) => {
   return {
     ...real,
     businessService: () => ({
-      async create(_h: Headers, workspaceId: string | null, intake: unknown) {
+      async create(_h: Headers, workspaceId: string | null, intake: unknown, options?: unknown) {
+        state.options.push(options);
         state.order.push("save");
         state.saved.push({ workspaceId, intake });
         if (state.createThrows !== null) throw state.createThrows;
@@ -198,6 +201,7 @@ const everything = (outcome: unknown) =>
   JSON.stringify([outcome, capture.lines.map((l) => l.args)]);
 
 beforeEach(() => {
+  state.options = [];
   capture = captureLines();
   vi.stubEnv("READ_ALLOWED_EMAILS", LIST);
   state.order = [];
@@ -820,5 +824,26 @@ describe("replay, never re-read", () => {
       view: { reading: { status: "rule-based", reason: "ai-not-configured" } },
     });
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+// ORV-368 row 12: the run starts by itself only when the form showed its cost and says so.
+describe("the consent to the run", () => {
+  it("is passed to the save with `{ run: true }`", async () => {
+    state.session = person;
+    expect(await createProject(INTAKE, { run: true })).toMatchObject({ ok: true });
+    expect(state.options).toEqual([{ run: true }]);
+  });
+
+  it.each([
+    ["no second argument", undefined],
+    ["`run: false`", { run: false }],
+    ["a text", { run: "true" }],
+    ["a key too many", { run: true, steps: [] }],
+    ["null", null],
+  ])("is not given by %s: the project is saved and no run starts", async (_name, options) => {
+    state.session = person;
+    expect(await createProject(INTAKE, options)).toMatchObject({ ok: true });
+    expect(state.options).toEqual([{}]);
   });
 });

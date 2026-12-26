@@ -132,7 +132,12 @@ function portsOf(
   };
 }
 
-export function boardGraphOf(view: BusinessView, m: Messages): Graph {
+export function boardGraphOf(
+  view: BusinessView,
+  m: Messages,
+  /** The nodes being made now: their card takes the ring and the lines into it the light. */
+  making: ReadonlySet<string> = new Set(),
+): Graph {
   const edgeList = edgesOf(view);
   const nodes: BoardNode[] = [...view.nodes, ...view.foundation].map((node) => ({
     id: node.id,
@@ -145,6 +150,7 @@ export function boardGraphOf(view: BusinessView, m: Messages): Graph {
       pad: "text",
       // A business node opens one view, not pages, so it has no count (decision N1, option a).
       open: {},
+      ...(making.has(node.id) ? { status: "running" as const } : {}),
       ...portsOf(node.id, edgeList, m),
     },
   }));
