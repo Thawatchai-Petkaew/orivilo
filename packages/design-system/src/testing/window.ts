@@ -21,8 +21,8 @@ export async function parkPointer() {
 /**
  * Runs `check` in a browser window of `width` by `height`, and restores the window after, with the
  * pointer taken out of the page (`parkPointer`), so the window state the next file finds is the one
- * this file found (rule orv353-window-1). The resize holds the screenshot lock, so a play that takes
- * a shot never meets a window another play has moved. Outside the browser runner (the static
+ * this file found (rule orv353-window-1). The resize holds the screenshot lock, which takes one
+ * turn at a time inside one file, so a shot of this file never meets a window that is being moved. Outside the browser runner (the static
  * Storybook) the window is the reader's own and `check` runs as it is.
  */
 export async function atWindow(width: number, height: number, check: () => Promise<void>) {
