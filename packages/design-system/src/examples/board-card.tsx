@@ -22,6 +22,7 @@ import {
   listOfWords,
   logoTypeWord,
 } from "./business-text";
+import { ColorCardSheet } from "./color-card-sheet";
 import { Strip } from "./color-view";
 import { DraftImage, type LogoMarkControls } from "./logo-mark-view";
 import {
@@ -364,8 +365,12 @@ function Worked({
         </div>
       );
     }
-    case "color":
-      if (loading || (drafted && node.carried !== null))
+    case "color": {
+      const carried = node.carried;
+      // The brand's colour, whenever there is one, also while it is made again (ORV-363 F1).
+      if (carried !== null && carried.hex !== null)
+        return <ColorCardSheet carried={carried} hex={carried.hex} />;
+      if (loading || (drafted && carried !== null))
         return <NodeDraft view={view} id="color" mark={mark} />;
       // Drafted with both families crowded: greys and a background, but no signature to show. The
       // card says so, not only that it waits (ORV-380 R3).
@@ -386,6 +391,7 @@ function Worked({
       ) : (
         ask
       );
+    }
     case "logo-mark": {
       if (node.pick !== null && !loading)
         return (

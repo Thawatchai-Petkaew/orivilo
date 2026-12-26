@@ -7,7 +7,7 @@ import {
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Under } from "../components/matrix";
-import { exactContrast, inVitest, lastShadowColor, parseCssColor } from "../testing/visual-asserts";
+import { exactContrast, inVitest, parseCssColor } from "../testing/visual-asserts";
 import { parkPointer } from "../testing/window";
 import type { Locale } from "../i18n/locale";
 import { fill, type Messages } from "../i18n/messages/index";
@@ -15,6 +15,7 @@ import { BusinessBoardScreen } from "./business-board";
 import { givenEntry, nameEntry, answeredEntry, PERSONALITY_ANSWERS } from "./foundation-fixtures";
 import { sourcesOf } from "./logo-mark-fixtures";
 import { nextStepView } from "./next-step-fixtures";
+import { type ColourChoice, runFixture } from "./run-fixtures";
 import { ENGLISH_VIEW, THAI_VIEW, foundationProject } from "./business-fixtures";
 import {
   atWindow,
@@ -171,42 +172,74 @@ const sentenceOf = (root: HTMLElement, id: string) =>
   textOf(bodyOf(root, id).querySelector(".ds-node-statement__text") as Element);
 const flat = (text: string) => text.replace(/\s+/g, " ").trim();
 
-/**
- * Row 23, design section 7: the Colour card's strip stands 80 board px high in a Panel hidden from
- * assistive technology, and every filled segment reads against the Panel's ground through its fill
- * or its swatch edge, at 1.2 or more. A segment with no fill carries no swatch mark, so it shows as
- * an empty slot.
- */
-async function expectStripReads(root: HTMLElement, filled: number) {
-  const strip = bodyOf(root, "color").querySelector('[data-strip="light"]') as HTMLElement;
-  const panel = strip.closest(".ds-panel") as HTMLElement;
-  await expect(panel, "the strip sits in a Panel").not.toBeNull();
-  await expect(panel.getAttribute("aria-hidden")).toBe("true");
-  await expect(strip.getBoundingClientRect().height / zoomOf(root)).toBeCloseTo(80, 0);
+/** The palette of the Colour node, part by part, as the engine's view holds it. */
+function heldPalette(view: BusinessView) {
+  const carried = foundationNode(view, "color").carried;
+  if (carried?.hex == null || carried.palette === null) throw new Error("no colour in the view");
+  return { ...carried, hex: carried.hex, palette: carried.palette };
+}
 
-  const ground = parseCssColor(getComputedStyle(panel).backgroundColor);
-  await expect(ground[3], "the Panel's ground is opaque").toBe(1);
-  const segments = [...strip.querySelectorAll<HTMLElement>("[data-segment]")];
-  await expect(segments.filter((s) => s.style.backgroundColor !== "")).toHaveLength(filled);
-  for (const segment of segments) {
-    const name = segment.getAttribute("data-segment");
-    if (segment.style.backgroundColor === "") {
-      await expect(segment.hasAttribute("data-swatch"), `${name} has no mark`).toBe(false);
-      continue;
-    }
-    await expect(segment.getAttribute("data-swatch"), `${name} is marked`).toBe("role");
-    const style = getComputedStyle(segment);
-    await expect(style.boxShadow, `${name} has an edge`).not.toBe("none");
-    const fill = parseCssColor(style.backgroundColor);
-    const [r, g, b, a] = parseCssColor(lastShadowColor(style.boxShadow));
-    const edge = [r, g, b].map((c, i) => c * a + (fill[i] ?? 0) * (1 - a)) as [
-      number,
-      number,
-      number,
-    ];
-    const read = Math.max(exactContrast(fill, ground), exactContrast(edge, ground));
-    await expect(read, `${name} reads against the Panel`).toBeGreaterThanOrEqual(1.2);
+/**
+ * ORV-363 design section 3, N2 to N8, on the frame of ORV-380: the palette fills the tray with no
+ * box in a box, starts where the header and the footer start, reads on every ground, and cuts
+ * neither a value nor the name's marks.
+ */
+async function expectPalette(root: HTMLElement, m: Messages, view: BusinessView) {
+  const { hex, palette, name, from, family } = heldPalette(view);
+  const tray = bodyOf(root, "color");
+  const card = nodeEl(root, "color").querySelector(".ds-node") as HTMLElement;
+  const sheet = tray.querySelector("[data-colour-sheet]") as HTMLElement;
+  await expect(sheet, "the node shows the colour").not.toBeNull();
+  await expect(tray.querySelector(".ds-panel, [data-strip]"), "no box in a box").toBeNull();
+  await expect(textOf(tray)).not.toContain(m.business.question.lineup);
+  await expect(headerWord(root, "color")).not.toBe(m.business.state.needsAnswer);
+
+  const z = zoomOf(root);
+  const box = (el: Element) => el.getBoundingClientRect();
+  const start = (selector: string) => box(card.querySelector(selector) as Element).left;
+  const s = box(sheet);
+  const t = box(tray);
+  for (const [edge, off] of [
+    ["start", s.left - t.left],
+    ["end", t.right - s.right],
+    ["top", s.top - t.top],
+    ["foot", t.bottom - s.bottom],
+  ] as const)
+    await expect(Math.abs(off) / z, `the sheet meets the tray at its ${edge}`).toBeLessThan(0.6);
+  await expect(Math.abs(start(".ds-node__bar") - s.left) / z, "the header").toBeLessThan(0.6);
+  await expect(Math.abs(start(".ds-node__made") - s.left) / z, "the footer").toBeLessThan(0.6);
+
+  const field = sheet.querySelector("[data-colour-field]") as HTMLElement;
+  await expect(box(field).height / z).toBeGreaterThanOrEqual(83.5);
+  const title = field.querySelector("[data-colour-name]") as HTMLElement;
+  const called = name ?? (from === "rules" ? m.business.color.family[family] : hex);
+  await expect(textOf(title)).toBe(called);
+  await expect(title.scrollHeight, "no mark of the name is cut").toBeLessThanOrEqual(
+    title.clientHeight + 1,
+  );
+
+  const parts = [field, ...sheet.querySelectorAll<HTMLElement>("[data-part], [data-colour-band]")];
+  await expect(parts).toHaveLength(palette.greys === null ? 2 : 10);
+  for (const part of parts) {
+    const style = getComputedStyle(part);
+    await expect(part.getAttribute("data-swatch")).toBe("role");
+    await expect(style.boxShadow, "a pale part keeps an edge").not.toBe("none");
+    await expect(part.scrollWidth, textOf(part)).toBeLessThanOrEqual(part.clientWidth);
+    // Small values on their own ground; the name takes the brand's text colour at 24 px.
+    const small = part === field ? (field.lastElementChild as HTMLElement) : part;
+    await expect(
+      exactContrast(
+        parseCssColor(getComputedStyle(small).color),
+        parseCssColor(style.backgroundColor),
+      ),
+      textOf(part),
+    ).toBeGreaterThanOrEqual(4.5);
   }
+  for (const label of sheet.querySelectorAll<HTMLElement>("[data-part] > span"))
+    await expect(label.scrollWidth, `"${textOf(label)}" is whole`).toBeLessThanOrEqual(
+      label.clientWidth,
+    );
+  await expectRooms(root);
 }
 
 /** Row 23, the strategy values: the positioning sentence, the personality, the drawing, the name, the core idea. */
@@ -275,7 +308,7 @@ export const ValuesLongName: Story = viewStory(longNameView("th"), "th", (root) 
   nameClampPlay(root),
 );
 
-/** Row 23, the identity values: the drawing of the logo type, the picked draft, the strip and the faces. */
+/** Row 23, the identity values: the drawing of the logo type, the picked draft, the palette and the faces. */
 async function identityValuesPlay(root: HTMLElement, m: Messages, locale: Locale) {
   await boardReady(root);
   const view = nextStepView("D1", locale);
@@ -292,18 +325,8 @@ async function identityValuesPlay(root: HTMLElement, m: Messages, locale: Locale
   const img = images[0]?.querySelector("img") as HTMLImageElement;
   await expect(img.getAttribute("src")).toBe(sourcesOf(view)[pick?.draftId ?? ""]);
   await expect(img.getAttribute("alt")).toBe("");
-  // The strip: five segments in the order of the palette's own strips.
-  const strip = bodyOf(root, "color").querySelector('[data-strip="light"]') as HTMLElement;
-  await expect(
-    [...strip.querySelectorAll("[data-segment]")].map((s) => s.getAttribute("data-segment")),
-  ).toEqual([
-    "brand.signature",
-    "surface.canvas",
-    "surface.card",
-    "text.primary",
-    "action.primary",
-  ]);
-  await expectStripReads(root, 5);
+  // The brand's colour as its palette (ORV-363 F1).
+  await expectPalette(root, m, view);
   // The two faces: each field name over its first family.
   const faces = foundationNode(view, "typography").faces;
   await expect(
@@ -331,6 +354,35 @@ export const ValuesIdentityDark: Story = nextStory(
   (root, m) => identityValuesPlay(root, m, "th"),
   { mode: "dark" },
 );
+
+// ----- the colour that stands (ORV-363 F1, row 2's node half) -----
+
+/** The Colour node with a colour drafted, picked, given by the person or out of date. */
+const colourStory = (
+  choice: ColourChoice | undefined,
+  locale: Locale,
+  mode: "light" | "dark" = "light",
+): Story => {
+  const view = runFixture(locale, "done", choice);
+  return viewStory(
+    view,
+    locale,
+    async (root, m) => {
+      await boardReady(root);
+      await expectPalette(root, m, view);
+    },
+    mode,
+  );
+};
+
+export const ColourDrafted: Story = colourStory(undefined, "th");
+export const ColourDraftedEnglish: Story = colourStory(undefined, "en", "dark");
+export const ColourPicked: Story = colourStory("picked", "th");
+export const ColourPickedEnglish: Story = colourStory("picked", "en");
+export const ColourOwn: Story = colourStory("own", "th", "dark");
+export const ColourOwnEnglish: Story = colourStory("own", "en");
+export const ColourOutOfDate: Story = colourStory("stale", "th");
+export const ColourOutOfDateEnglish: Story = colourStory("stale", "en", "dark");
 
 /** Row 23, the drafts of a round: the one that goes on large, the other three in a column beside it. */
 async function draftGridPlay(root: HTMLElement) {

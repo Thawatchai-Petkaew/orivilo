@@ -83,6 +83,8 @@ While all four stand alike the header says it once. When they do not, each part 
 
 One more node of stage 02 with the room of its body, **704**: the longest words with four messages, out of date, stand 698 high. Most cards are 530 to 600. The rule of ORV-387 does the rest. Tried with today's 13: it stands alone in a column after Core idea and Name, at 2080, 592, and stage 03 moves one column. The board becomes 3232 by 1784, with one crossing. Columns and crossings are the same for any room from 336 to 720. At 0.7, the nearest a view that asks to be read may go (ORV-380, decision 5), the tallest card takes 493 px and stands whole on a screen of 1280 by 800.
 
+While Colour is made, the words' column stands between it and the two cards it rests on, so at 1280 by 800 the camera shows the Colour card whole, never under 0.7 and clear of every floating part, and takes those two in only where all three fit at that zoom.
+
 It stands sixth on the path, after Core idea: "ขั้นที่ 6 จาก 10". **It never holds the path up:** the walk names it while a part is a draft or out of date ("ตรวจถ้อยคำที่ร่างไว้"), and passes it by when nothing was drafted, since nothing waits for this node and it cannot be skipped. Out of date behind an earlier step that is out of date too, the words are counted in the line of ORV-368 and not named; once they are the first, the walk names them.
 
 ## 3. The step
@@ -152,7 +154,9 @@ One of vision and mission missing: its place says "คำตอบของค�
 - The step opens at the first part that waits, and at a part a page of the book names.
 - A draft that arrives fills the parts nobody has settled. It never closes an editor and never moves the view; focus goes to the first name only when nobody is using it (`focusArrived`).
 - **The run** (ORV-368) takes the words as they are: "กำลังร่างถ้อยคำของแบรนด์", ten steps in the count, and no usual time until ten runs on staging have given one.
-- On a phone the panel is the dialog, one column, the same parts. Buttons wrap, nothing is cut. The slot's button goes under its pill when the two do not fit (360 px in English): the status in `NodeSlot` takes `min-w-min` in place of `min-w-0`, and its first line `min-h-6`, so that the count that joins the pill after the first press moves nothing under it.
+- On a phone the panel is the dialog, one column, the same parts. Buttons wrap, nothing is cut. The slot's button goes under its pill when the two do not fit (360 px in English): the status in `NodeSlot` takes `min-w-min` in place of `min-w-0`, and its first line `min-h-6`, so that the count that joins the pill after the first press moves nothing under it. The pill and the button share one middle line. This holds for the words on a phone too; on every other node a try that gave nothing puts its button under the words there (ORV-374 S4).
+- **A used-up budget** adds "เวิร์กสเปซนี้ใช้งบ AI ของเดือนนี้ครบแล้ว" under the line of a failed try, since no button stands.
+- **After the try (ORV-374).** The failed line is over once the person has answered the personality or the core idea, or saved a part of the words, after it.
 
 ## 4. The four pages
 

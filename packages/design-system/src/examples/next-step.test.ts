@@ -232,6 +232,21 @@ describe.each(LOCALES)("row 9 and row 13, %s fixtures", (locale) => {
   });
 });
 
+describe("Colour comes before Logo mark (ORV-363 S2)", () => {
+  it("names Colour first when both are out of date: the logo is drawn in the colour", () => {
+    const view = nextStepView("D1", "th");
+    const stale = {
+      ...view,
+      foundation: view.foundation.map((n) =>
+        n.id === "color" || n.id === "logo-mark"
+          ? { ...n, standing: { ...n.standing, is: "changed" as const } }
+          : n,
+      ),
+    };
+    expect(outOfDateOf(stale)).toEqual(["color", "logo-mark"]);
+  });
+});
+
 describe("the path (spec row 24)", () => {
   it("lists the ten path nodes in fill order", () => {
     expect([...PATH_NODES]).toEqual([
@@ -242,8 +257,8 @@ describe("the path (spec row 24)", () => {
       "core-idea",
       "verbal",
       "logo-type",
-      "logo-mark",
       "color",
+      "logo-mark",
       "typography",
     ]);
   });

@@ -481,6 +481,10 @@ async function stalePlay(root: HTMLElement, m: Messages) {
   await expect(textOf(part("vision"))).toContain("Our mission");
   await expect(textOf(part("vision"))).toContain(words.vision.mission);
   await expect(textOf(part("values"))).toContain(m.business.mark.check);
+  // 16 px between the old words' buttons and the box of the new draft (sign-off W1).
+  const drafted = part("vision").querySelector("[data-drafted]")?.closest("ul") as HTMLElement;
+  const above = button(part("vision"), "edit").getBoundingClientRect();
+  await expect(Math.round(drafted.getBoundingClientRect().top - above.bottom)).toBe(16);
   // Two elements, never two sentences run into one.
   const bare = (text: string) => text.replaceAll("\u200B", "");
   await expect(
@@ -642,6 +646,10 @@ async function slotPlay(root: HTMLElement, m: Messages) {
     const lines = box("[data-slot-lines]");
     await expect(press.top, "one row with the pill").toBeLessThan(pill.bottom);
     await expect(press.left, "beside the pill").toBeGreaterThanOrEqual(pill.right);
+    const middle = (of: DOMRect) => (of.top + of.bottom) / 2;
+    await expect(Math.abs(middle(press) - middle(pill)), "one middle line").toBeLessThanOrEqual(
+      0.5,
+    );
     await expect(lines.top, "under the button").toBeGreaterThanOrEqual(press.bottom);
     await expect(Math.round(lines.width), "the whole width").toBe(
       Math.round(slot.getBoundingClientRect().width),

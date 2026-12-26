@@ -28,6 +28,7 @@ import {
   partSignature,
   savedSignature,
   sentWords,
+  saveRefused,
   payloadOf,
   type VerbalEditor,
   verbalHeld,
@@ -414,7 +415,9 @@ export function VerbalView({
   // A part whose typed text was saved has no editor left.
   useEffect(() => {
     if (controls?.editor?.node !== "verbal") return;
-    const held = verbalHeld(node, controls.editor, failed);
+    const held = verbalHeld(node, controls.editor, (id) =>
+      saveRefused(controls, pressed?.part ?? editor.active, id),
+    );
     if (held !== controls.editor) controls.onEditor(held);
   });
 
@@ -727,29 +730,32 @@ export function VerbalView({
                     </div>
                   ) : null}
                   {draftedOpen && part.drafted !== null ? (
-                    <RowList as="ul" className="mt-2">
-                      <Row
-                        data-drafted=""
-                        title={
-                          <div className="flex min-w-0 flex-col gap-3">
-                            <p id={`${headId}-drafted`} className="text-label-md">
-                              {part.is === "changed" ? v.newDraft : v.aiDraft}
-                            </p>
-                            <Words id={id} words={part.drafted} />
-                            {buttons ? (
-                              <div>
-                                {useButton(
-                                  part.drafted,
-                                  "secondary",
-                                  "use-draft",
-                                  `${headId}-drafted`,
-                                )}
-                              </div>
-                            ) : null}
-                          </div>
-                        }
-                      />
-                    </RowList>
+                    /* The list sets its own margin, so the gap over it stands on a box around it. */
+                    <div className="mt-2">
+                      <RowList as="ul">
+                        <Row
+                          data-drafted=""
+                          title={
+                            <div className="flex min-w-0 flex-col gap-3">
+                              <p id={`${headId}-drafted`} className="text-label-md">
+                                {part.is === "changed" ? v.newDraft : v.aiDraft}
+                              </p>
+                              <Words id={id} words={part.drafted} />
+                              {buttons ? (
+                                <div>
+                                  {useButton(
+                                    part.drafted,
+                                    "secondary",
+                                    "use-draft",
+                                    `${headId}-drafted`,
+                                  )}
+                                </div>
+                              ) : null}
+                            </div>
+                          }
+                        />
+                      </RowList>
+                    </div>
                   ) : null}
                 </>
               )}

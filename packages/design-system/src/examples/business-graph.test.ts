@@ -391,7 +391,7 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
       "verbal 320 704",
       "logo-type 240 296",
       "logo-mark 320 376",
-      "color 320 320",
+      "color 320 344",
       "typography 320 304",
     ]);
   });
@@ -410,9 +410,24 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
       "verbal 2080 616",
       "logo-type 2496 176",
       "logo-mark 2912 312",
-      "color 2496 1200",
-      "typography 2496 1592",
+      "color 2496 1192",
+      "typography 2496 1608",
     ]);
+  });
+
+  it("runs no link behind a card, with each card as tall as its room (ORV-387)", () => {
+    const behind = graph.edges.flatMap((edge) =>
+      (edge.data?.way ?? []).flatMap((way) =>
+        graph.nodes
+          .filter((node) => {
+            const box = NODE_BOXES[node.id as keyof typeof NODE_BOXES];
+            const { x, y } = node.position;
+            return way.x1 < x + box.width && way.x2 > x && way.y >= y && way.y <= y + box.room;
+          })
+          .map((node) => `${edge.source}>${edge.target} behind ${node.id}`),
+      ),
+    );
+    expect(behind).toEqual([]);
   });
 
   it("is the same board for a project that skipped answers, and is deterministic", () => {

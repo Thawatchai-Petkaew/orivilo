@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   fieldsOf,
   savedSignature,
+  saveRefused,
   verbalHeld,
   type VerbalEditor,
   type VerbalNode,
@@ -88,6 +89,35 @@ describe("the typed text of a part after a save", () => {
     ],
   ])("is dropped when %s", (_, before, after, typed) => {
     expect(held(after, editorOf(before, typed))).toBeNull();
+  });
+});
+
+// ORV-376 review U1b-1: a refused save is no longer on its way.
+describe("the typed text of a part after a refused save", () => {
+  it("is kept when the same part is saved later from elsewhere", () => {
+    const before = part("person", "person", "Old");
+    const refused = verbalHeld(nodeOf(before), editorOf(before, "My typed text"), () => true);
+    if (refused === null) throw new Error("a refused save dropped the text");
+    expect(refused.parts.vision?.fields).toMatchObject({ vision: "My typed text" });
+    const later = part("person", "person", "From the other tab");
+    expect(held(later, refused)).toBe(refused);
+  });
+});
+
+describe("a save that came back refused", () => {
+  const problems = [{ path: "payload.vision", kind: "too-long" as const }];
+  it.each<[string, Parameters<typeof saveRefused>[0], boolean]>([
+    ["a failure", { failure: "offline" }, true],
+    ["problems of its fields", { problems }, true],
+    ["no problem in the list", { problems: [] }, false],
+    ["nothing", {}, false],
+  ])("is told by %s", (_, outcome, refused) => {
+    expect(saveRefused(outcome, "vision", "vision")).toBe(refused);
+  });
+
+  it("is of the part that was asked only", () => {
+    expect(saveRefused({ problems }, "values", "vision")).toBe(false);
+    expect(saveRefused({ failure: "offline" }, null, "vision")).toBe(false);
   });
 });
 

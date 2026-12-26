@@ -208,6 +208,8 @@ One row where there is room: glyph, strong words, quiet words, meter, button. Sh
 | Every step done                      | check                                                                                                                                                    | `next.doneTitle`, `next.doneSkippedTitle` | `next.done`, `next.doneSkipped`                                                   | `board.openGuidebook`, secondary |
 | This version cannot go on            | dot                                                                                                                                                      | `next.stopped`                            | the node's reason                                                                 | `board.openGuidebook`, secondary |
 
+A step the person asked for while the run has no say (ORV-374 D24) has the spinner and what is being made. On a stopped run with steps left, the quiet words are `run.restStopped` (left out with a node open) and the button is `run.goRest`; else the button is `next.open` for the node being made.
+
 **A second line,** one at most, the first that holds:
 
 - A step that failed, over the run's line: `run.notDrafted` or `run.notDrawn`, the reason, `run.retry`, secondary. Danger for a failure, warning for a limit, the budget or no AI set up; no button when AI is not set up. Several failed: the first one; the others say so on their cards and in the list.
@@ -605,7 +607,7 @@ Four readers looked at T1 and T2 at `90d4f48`. Each point below is decided; the 
 - **The line is as wide as its words,** centred, so its button may move when the words change. A second press inside 600 ms still does nothing.
 - **Under 640 px the hand-over's quiet words leave too,** not the next step's alone, where two lines stand.
 - **A part's name** is not drawn where it would be cut by the window or lie under a floating part (F7 of ORV-380-signoff-1), and a port's name moves in from the window's edge.
-- **An opened card on its way into the free part counts as in sight,** so closing the panel at once gives its focus back.
+- **An opened card on its way into the free part counts as in sight,** so closing the panel at once gives its focus back. One exception: in a window under 1240 px the node list comes back with the close. A card that then lies wholly under it is not in sight, and focus goes to the canvas by point 12.
 
 **After the second read and the sign-off (2026-12-25).**
 

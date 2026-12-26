@@ -369,6 +369,15 @@ const GONE_WITH_THE_RUN = ["aiNotConfigured", "aiRateLimited", "aiSpendCap"].map
 );
 const LOGO_LINES = LOGO_ROWS.filter((row) => !GONE_WITH_THE_RUN.includes(row.key));
 
+/** The words of the Colour node's palette (ORV-363 design sections 3 and 7). */
+const COLOUR_CARD_KEYS = [
+  "business.color.on.dark",
+  "business.color.part.text",
+  "business.color.part.greyShort",
+  "business.color.part.lines",
+  "business.color.part.background",
+];
+
 /**
  * The keys ORV-320 (slice 2 of ORV-314) adds under `business.color`: the Copy table rows of the
  * parent spec for the palette, the checks, their failures and the thin-lineup line. A list of its
@@ -517,6 +526,8 @@ const RUN_KEYS = [
   "business.run.stoppingLine",
   "business.run.kept",
   "business.run.go",
+  "business.run.goRest",
+  "business.run.restStopped",
   "business.run.doneTitle",
   "business.run.partTitle",
   "business.run.doneLine",
@@ -616,6 +627,7 @@ const RUN_KEYS = [
     "line",
     "closeSteps",
   ].map((key) => `business.frame.${key}`),
+  "business.next.rail.notDrawn",
   "business.next.checkPersonality",
   "business.next.confirmName",
 ];
@@ -647,6 +659,7 @@ describe("business catalog", () => {
           ...STAND_IN_KEYS,
           ...NODE_CARD_KEYS,
           ...OFFERED_COLOUR_KEYS,
+          ...COLOUR_CARD_KEYS,
           ...PALETTE_KEYS,
           ...OWN_KEYS,
           ...LINEUP_CHANGE_KEYS,

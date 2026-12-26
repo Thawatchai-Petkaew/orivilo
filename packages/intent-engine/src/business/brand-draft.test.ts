@@ -221,6 +221,14 @@ describe("refused answers", () => {
     ["U+0000 in never", withPersonality({ never: "a\u0000b" }), "schema"],
     ["U+0000 in a statement", withFirstIdea({ statement: "a\u0000b" }), "schema"],
     ["U+0000 in a quote", withFirstQuotes(q("idea", "a\u0000b")), "schema"],
+    [
+      "half a surrogate pair in a word",
+      withPersonality({ words: ["a\ud83d", "ข", "ค"] }),
+      "schema",
+    ],
+    ["half a surrogate pair in never", withPersonality({ never: "\udc00b" }), "schema"],
+    ["half a surrogate pair in a statement", withFirstIdea({ statement: "a\ud83d" }), "schema"],
+    ["half a surrogate pair in a quote", withFirstQuotes(q("idea", "\ud83d")), "schema"],
     ["a quote of the positioning", withFirstQuotes(q("positioning", "กาแฟ")), "schema"],
     ["a quote not in the answer it names", withFirstQuotes(q("value", "ร้านกาแฟคั่วเอง")), "quote"],
     [
@@ -239,6 +247,11 @@ describe("refused answers", () => {
 
   it.each(CASES)("refuses the whole answer for %s", async (_name, answer, clause) => {
     expect(await refusedWith(answer)).toBe(clause);
+  });
+
+  it("takes a whole surrogate pair, which jsonb holds", async () => {
+    const draft = await run(withPersonality({ never: "loud \u{1F4E3}" })).result;
+    expect(draft.brand.personality.never).toBe("loud \u{1F4E3}");
   });
 
   it("refuses a quote naming an answer that is not given", async () => {

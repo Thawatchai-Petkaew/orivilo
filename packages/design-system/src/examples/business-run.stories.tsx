@@ -20,7 +20,8 @@ import { NODE_BOXES } from "./business-graph";
 import { nodeTitle } from "./business-text";
 import { GLIDE_AFTER_MS, GLIDE_MS } from "./run-frame";
 import { sourcesOf } from "./logo-mark-fixtures";
-import type { RunHeld } from "./node-mark";
+import { retryLabel, type RunHeld } from "./node-mark";
+import { FLOATING } from "./stage-lines";
 import { runFixture, type RunMoment } from "./run-fixtures";
 
 interface HostProps {
@@ -667,6 +668,7 @@ export const TheMapsButtonIsNoMove: Story = {
       toggle.dataset["command"] = "board.toggle-minimap";
       dock.append(toggle);
       toggle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+      toggle.click();
       toggle.remove();
       const first = viewport(canvasElement);
       await advance(canvasElement);
@@ -873,9 +875,79 @@ const wordsAreFramed = (
   },
 });
 
+// ----- the colour being made, and failed: its card stands whole (ORV-363 review R6, R7) -----
+
+/** The words of every line over the board. */
+const lines = (root: ParentNode) =>
+  [...root.querySelectorAll("[data-board-line]")].map(textOf).join(" ");
+
+/** The card is read, not only seen: at 0.7 or more (ORV-380 decision 5), under no floating part. */
+async function readableAndClear(root: HTMLElement, id: string) {
+  const zoom = Number(/scale\(([\d.]+)\)/.exec(viewport(root))?.[1]);
+  await expect(zoom).toBeGreaterThanOrEqual(0.7 - 1e-6);
+  const box = card(root, id).getBoundingClientRect();
+  const parts = [...root.querySelectorAll(FLOATING)];
+  await expect(parts.length).toBeGreaterThan(0);
+  const over = parts.filter((part) => {
+    const at = part.getBoundingClientRect();
+    return at.left < box.right && at.right > box.left && at.top < box.bottom && at.bottom > box.top;
+  });
+  await expect(over.map((part) => textOf(part as HTMLElement))).toEqual([]);
+}
+
+const colourStory = (
+  moment: "colorMakingRuled" | "colorFailed",
+  width: 1280 | 360,
+  english = false,
+): Story => ({
+  args: { moment, narrow: width === 360 },
+  ...(english ? { decorators: [inEnglish] } : {}),
+  play: async ({ canvasElement }) => {
+    const m = english ? en : th;
+    const node = nodeTitle(m, "color");
+    await atWindow(width, width === 360 ? 640 : 800, async () => {
+      await ready(canvasElement);
+      await framed(canvasElement);
+      // The step's frame (`FRAMES.color`): its own card, and the two it rests on only where they fit
+      // at a zoom a person can read. Being made, the run frames Colour, and the words' column stands
+      // between: at 1280 the three do not fit.
+      const making = moment === "colorMakingRuled";
+      const framedIds =
+        width === 360 || making ? ["color"] : ["color", "identity-frame", "core-idea"];
+      await waitFor(async () => {
+        for (const id of framedIds)
+          await expect(seen(canvasElement, id), `${id} is whole`).toBe(true);
+      });
+      if (making) await readableAndClear(canvasElement, "color");
+      if (moment === "colorMakingRuled") {
+        await expect(ringed(canvasElement)).toEqual(["color"]);
+        await expect(lines(canvasElement)).toContain(
+          fill(m.business.run.drafting, { nodes: node }),
+        );
+      } else {
+        await expect(ringed(canvasElement)).toEqual([]);
+        await expect(textOf(card(canvasElement, "color"))).toContain(m.business.mark.notDrafted);
+        await expect(lines(canvasElement)).toContain(
+          fill(m.business.run.notDrafted, { nodes: node }),
+        );
+        const price = retryLabel(m, english ? "en" : "th", "color") as string;
+        await expect(lines(canvasElement)).toContain(price);
+      }
+    });
+  },
+});
+
 export const WordsBeingDrafted: Story = wordsAreFramed(1280, 800, ["verbal"]);
 export const WordsBeingDraftedEnglish: Story = wordsAreFramed(1440, 900, ["verbal"], true);
 export const WordsBeingDraftedOnAPhone: Story = wordsAreFramed(360, 640, ["verbal"]);
+export const ColourBeingMade: Story = colourStory("colorMakingRuled", 1280);
+export const ColourBeingMadeEnglish: Story = colourStory("colorMakingRuled", 1280, true);
+export const ColourBeingMadeOnAPhone: Story = colourStory("colorMakingRuled", 360);
+export const ColourBeingMadeOnAPhoneEnglish: Story = colourStory("colorMakingRuled", 360, true);
+export const ColourFailed: Story = colourStory("colorFailed", 1280);
+export const ColourFailedEnglish: Story = colourStory("colorFailed", 1280, true);
+export const ColourFailedOnAPhone: Story = colourStory("colorFailed", 360);
+export const ColourFailedOnAPhoneEnglish: Story = colourStory("colorFailed", 360, true);
 
 // ----- a run that ended shows the card the page speaks of (ORV-380 N2) -----
 
@@ -927,6 +999,59 @@ export const AFailureOnAPhoneStandsUnderTheLines: Story = {
         { timeout: 5_000 },
       );
     });
+  },
+};
+
+/**
+ * A glide the person cuts off never says it ended: a double click, or a press of a dock button that
+ * had focus before it began, still makes the view theirs (ORV-374 R3).
+ */
+async function cutGlidePlay(
+  root: HTMLElement,
+  cut: (root: HTMLElement) => Promise<void>,
+  before: (root: HTMLElement) => void = () => {},
+) {
+  await atWindow(1280, 800, async () => {
+    await ready(root);
+    await framed(root);
+    before(root);
+    const first = viewport(root);
+    // Pressed by script: the focus stays where the person left it.
+    const next = root.querySelector<HTMLElement>("[data-advance]") as HTMLElement;
+    next.click();
+    await waitFor(() => expect(viewport(root)).not.toBe(first), { timeout: 4_000, interval: 10 });
+    await cut(root);
+    await framed(root);
+    const theirs = viewport(root);
+    next.click();
+    await new Promise((done) => setTimeout(done, 3_200));
+    await expect(viewport(root)).toBe(theirs);
+  });
+}
+const zoomButton = (root: HTMLElement) =>
+  root.querySelector<HTMLElement>('[data-command="board.zoom-in"]') as HTMLElement;
+
+export const ADoubleClickCutsAGlide: Story = {
+  args: { moment: "start", then: ["brand", "logo"] },
+  play: async ({ canvasElement }) => {
+    await cutGlidePlay(canvasElement, async (root) => {
+      await userEvent.dblClick(root.querySelector(".react-flow__pane") as HTMLElement);
+    });
+  },
+};
+
+export const ADockKeyCutsAGlide: Story = {
+  args: { moment: "start", then: ["brand", "logo"] },
+  play: async ({ canvasElement }) => {
+    await cutGlidePlay(
+      canvasElement,
+      async (root) => {
+        await expect(document.activeElement).toBe(zoomButton(root));
+        await userEvent.keyboard("{Enter}");
+      },
+      // The dock's first button has the focus before the glide begins, so no `focusin` follows.
+      (root) => zoomButton(root).focus(),
+    );
   },
 };
 
@@ -1800,5 +1925,41 @@ export const NoButtonDrawsOnAfterTheConnectionIsLost: Story = {
       await expect(panel.querySelector('[aria-busy="true"]')).toBeNull();
       await expect(root.querySelector("[data-run-float]")).toBeNull();
     });
+  },
+};
+
+/** On a phone the priced button of a try that gave nothing stands under its words (ORV-374 S4). */
+async function wordsKeepTheWidth(root: HTMLElement, words: Messages) {
+  await atWindow(360, 640, async () => {
+    await ready(root);
+    await userEvent.click(card(root, "logo-mark"));
+    const dialog = await waitFor(() => {
+      const found = document.querySelector<HTMLElement>('[role="dialog"]');
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    const slot = part(dialog, "[data-node-slot]");
+    await expect(textOf(slot)).toContain(words.business.run.failed);
+    const said = part(slot, '[role="status"]').getBoundingClientRect();
+    const button = part(slot, "[data-slot-action]").getBoundingClientRect();
+    const box = slot.getBoundingClientRect();
+    await expect(Math.abs(said.width - box.width)).toBeLessThanOrEqual(0.5);
+    await expect(button.top).toBeGreaterThanOrEqual(said.bottom - 0.5);
+    await expect(button.right).toBeLessThanOrEqual(box.right + 0.5);
+  });
+}
+
+export const AStaleLogoThatGaveNothingOnAPhone: Story = {
+  args: { moment: "staleRedrawFailed" },
+  decorators: [inEnglish],
+  play: async ({ canvasElement: root }) => {
+    await wordsKeepTheWidth(root, en);
+  },
+};
+
+export const AFailedLogoOnAPhone: Story = {
+  args: { moment: "logoFailed" },
+  play: async ({ canvasElement: root }) => {
+    await wordsKeepTheWidth(root, th);
   },
 };

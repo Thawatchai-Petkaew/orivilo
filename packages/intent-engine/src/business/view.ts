@@ -1444,7 +1444,53 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
   const shown = withOffered(withNodes, input);
   return saved.run === undefined
     ? shown
-    : { ...shown, run: withPickedRound(runViewOf(input), input, logo.picked) };
+    : {
+        ...shown,
+        run: withPickedRound(
+          withAnsweredRounds(runViewOf(input), input, foundation.newest),
+          input,
+          logo.picked,
+        ),
+      };
+}
+
+/**
+ * A try the person has answered since is over (ORV-374 R1): a filled step says no reason where its
+ * newest claim is older than their answer on a node the step would draft, so it does not come back
+ * when that answer is later out of date. A personality of theirs is never drafted (D28), and the
+ * engine already says no reason over a positioning they settled. The try of the colour step, and of
+ * the words, is over too once they answer a node it rests on, or give or pick what it makes.
+ */
+function withAnsweredRounds(run: RunView, input: RunInput, newest: NewestByNode): RunView {
+  const answeredAt = (node: RunNodeId): number => {
+    if (node !== "identity-frame" && node !== "core-idea") return -Infinity;
+    const is = input.standings[node];
+    const own = node === "identity-frame" && is === "changed" && input.kept?.has(node) === true;
+    const entry = newest[node];
+    return is === "person" || own || entry === null ? -Infinity : Date.parse(entry.createdAt);
+  };
+  const newestAt = (nodes: readonly (keyof NewestByNode)[]) =>
+    Math.max(
+      ...nodes.map((node) => {
+        const entry = newest[node];
+        return entry === null ? -Infinity : Date.parse(entry.createdAt);
+      }),
+    );
+  const ownAnsweredAt: Partial<Record<RunStepId, number>> = {
+    color: newestAt(["identity-frame", "core-idea", "color"]),
+    verbal: newestAt(["identity-frame", "core-idea", ...VERBAL_NODES]),
+  };
+  return {
+    ...run,
+    steps: run.steps.map((step) => {
+      const claim = input.events.filter((e) => e.kind === "claimed" && e.step === step.id).at(-1);
+      const answered =
+        ownAnsweredAt[step.id] ?? Math.max(...RUN_STEPS[step.id].fills.map(answeredAt));
+      return step.state === "filled" && claim !== undefined && claim.at <= answered
+        ? { ...step, reason: null, retryAt: null }
+        : step;
+    }),
+  };
 }
 
 /** When what each node of a paid step holds was saved: its newest answer or its newest draft. */

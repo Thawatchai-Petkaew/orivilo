@@ -28,7 +28,7 @@ const NODES_13: PlaceNode[] = [
   node("core-idea", "strategy", 320, 368),
   node("logo-type", "identity", 240, 296),
   node("logo-mark", "identity", 320, 376),
-  node("color", "identity", 320, 320),
+  node("color", "identity", 320, 344),
   node("typography", "identity", 320, 304),
 ];
 

@@ -13,17 +13,17 @@ Built on `f00ca62`, on the code of ORV-362 at `bdf202a`, and on the engine part 
 
 ## 1. Decisions in short
 
-| #   | Point               | Choice                                                                                                                                                                             |
-| --- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| P1  | The call            | One new job, `color-draft`, on `anthropic/claude-sonnet-5.5`. It asks for five offers and code keeps the first three that pass (sections 2 and 3)                                  |
-| P2  | The checks          | The `text` and `page` checks that exist, on the least favourable light background the rules can choose. An offer then stays valid whatever the greys become (section 3)            |
-| P3  | The small palette   | Six values from the hex and the personality: signature, text on it, three greys, background, each in light and dark. No curated palette and no product role is touched (section 4) |
-| P4  | Which colour stands | `colour-carry-2`: the person's; else offer 1 of the draft; else the rules' signature, which keeps a saved brand as it was; else none (section 5)                                   |
-| P5  | Storage             | The draft is one more job in `business_draft`. A pick and an own colour are the same entry, `color` `own`, which may now be saved again (section 6)                                |
-| P6  | Out of date         | By comparing values, as the draft notes do: positioning, personality, core idea (section 6)                                                                                        |
-| P7  | The run             | One more step, `color`, between `brand` and `logo`. The line at the form becomes about US$0.28 (section 7)                                                                         |
-| P8  | Evaluation          | 18 cases, about US$0.27, at most US$1.03 (section 9)                                                                                                                               |
-| P9  | Order               | PR 1 is the server side and shows nothing new. PR 2 turns the step on and brings the screens. PR 2 and ORV-364 reach staging in one release (section 12)                           |
+| #   | Point               | Choice                                                                                                                                                                                                                                                                                                                                                                                                 |
+| --- | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| P1  | The call            | One new job, `color-draft`, on `anthropic/claude-sonnet-5.5`. It asks for five offers and code keeps the first three that pass (sections 2 and 3)                                                                                                                                                                                                                                                      |
+| P2  | The checks          | The `text` and `page` checks that exist, on the least favourable light background the rules can choose. An offer then stays valid whatever the greys become (section 3)                                                                                                                                                                                                                                |
+| P3  | The small palette   | Six values from the hex and the personality: signature, text on it, three greys, background, each in light and dark. No curated palette and no product role is touched (section 4)                                                                                                                                                                                                                     |
+| P4  | Which colour stands | `colour-carry-2`: the person's; else offer 1 of the draft; else the rules' signature, which keeps a saved brand as it was; else none (section 5)                                                                                                                                                                                                                                                       |
+| P5  | Storage             | The draft is one more job in `business_draft`. A pick and an own colour are the same entry, `color` `own`, which may now be saved again (section 6)                                                                                                                                                                                                                                                    |
+| P6  | Out of date         | By comparing values, as the draft notes do: positioning, personality, core idea (section 6)                                                                                                                                                                                                                                                                                                            |
+| P7  | The run             | One more step, `color`, between `brand` and `logo`. The line at the form becomes about US$0.28 (section 7)                                                                                                                                                                                                                                                                                             |
+| P8  | Evaluation          | 18 cases, about US$0.27, at most US$1.03 (section 9)                                                                                                                                                                                                                                                                                                                                                   |
+| P9  | Order               | PR 1 is the server side. PR 2 turns the step on and brings the screens. **PR 1 never reaches staging without PR 2,** nor `develop`, since a release takes all of it: with a colour of the person's own the card on the board stays empty, and the guidebook says "Given by you" over greys that rules made (`ORV-363-signoff-1`, F1 and F2). PR 2 draws both anew. ORV-364 goes with them (section 12) |
 
 ## 2. The call
 
@@ -280,7 +280,28 @@ Seven of 54 add a claim (`en-04`, offer 3, which calls the stand small, was firs
 | `en-i2` | 3, `#2E8B57`, green      | 4.25          |
 | `en-i3` | 5, `#0E8C8C`, blue green | 4.08          |
 
-The worst is `th-03`, the one case where the owner names a colour: the pink the shop has used since the grandmother's time was offered first, dropped without a word, and a green became the draft that the logo would be drawn in. Three cases lost their best-fit offer this way. The prompt was the cause: it asked for any colour from 3.4 to 1 and, for a named colour, one "as deep as standing out on a white page needs", which steers into the gap. `color-prompt-4` replaces those two lines alone with the two ranges and "on the deep side" of section 2. `colour-offer-1` does not change. The run of this prompt is not made yet: it needs the owner's yes (about US$0.27, at most US$1.03), after a trial on the free credit, and its marks are new ones.
+The worst is `th-03`, the one case where the owner names a colour: the pink the shop has used since the grandmother's time was offered first, dropped without a word, and a green became the draft that the logo would be drawn in. Three cases lost their best-fit offer this way. The prompt was the cause: it asked for any colour from 3.4 to 1 and, for a named colour, one "as deep as standing out on a white page needs", which steers into the gap. `color-prompt-4` replaces those two lines alone with the two ranges and "on the deep side" of section 2. `colour-offer-1` does not change. Its recorded run and marks follow.
+
+**The fourth recorded run, `color-prompt-4` (2026-12-25).** Made with the owner's yes (ORV-360 comment 11590). All 18 cases kept three offers, and no offer was dropped by the `text` or the `page` check; the only drops were 2 second ones of a family. The pink of `th-03`, `#B83A74`, is kept and is the first offer, so the draft is in the colour the owner names. Over the 54 kept offers: L 0.36 to 0.65, C 0.07 to 0.22, 1 brown. Every clause of the exit test runs on these recordings.
+
+**Its marks, by AI agents** (not a person): two read the 54 offers apart from each other, and a third settled the 3 offers on which they differed. The reading is the strict one of the third run.
+
+| 54 kept offers      | `color-prompt-1` | `color-prompt-3` | `color-prompt-4` |
+| ------------------- | ---------------- | ---------------- | ---------------- |
+| Reason faithful     | 30               | 42               | 43               |
+| Reason adds a claim | 14               | 7                | 5                |
+| Reason unclear      | 10               | 5                | 6                |
+| Name fits the hex   | 49               | 54               | 51               |
+| Name does not fit   | 4                | 0                | 0                |
+| Name unclear        | 1                | 0                | 3                |
+
+The runs were marked in separate sittings, and the fourth in another way, so the differences are no measure. The three weakest reasons of the fourth run:
+
+- `th-02`, offer 3: "สีนี้ดูสงบและมั่นคง ไปกับอู่เล็กที่อยู่ใกล้บ้าน". The owner wrote of a garage in the village, not that it is small or near the customer's home.
+- `en-03`, offer 3: "This is the colour of harbour water." It gives the water of a night walk a teal nobody wrote.
+- `en-i2`, offer 3: "Deep and steady, it goes with the hard work on building sites." Nobody wrote that the work there is hard.
+
+Five of 54 add a claim, within the eight that would put a line of the prompt at fault.
 
 ## 10. Security notes
 

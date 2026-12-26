@@ -948,6 +948,13 @@ export const en: Messages = {
         ink: "Near black",
         paper: "Near white",
       },
+      on: { dark: "On dark" },
+      part: {
+        text: "Text",
+        greyShort: "Grey",
+        lines: "Lines",
+        background: "Background",
+      },
       neutral: {
         cool: "Cool greys",
         near: "Near neutral greys",
@@ -1245,6 +1252,7 @@ export const en: Messages = {
         drawing: "Drawing",
         notDrafted: "Not drafted",
         answered: "Answered",
+        notDrawn: "Not drawn",
       },
     },
     run: {
@@ -1260,6 +1268,8 @@ export const en: Messages = {
       stoppingLine: "The step under way finishes first.",
       kept: "What is drafted stays. AI can go on any time.",
       go: "Go on drafting",
+      goRest: "Draft the rest too",
+      restStopped: "The other steps are stopped",
       doneTitle: "Your brand is drafted",
       partTitle: "{filled} of {total} steps drafted",
       doneLine: "Your turn: start with {node}.",
@@ -1273,8 +1283,8 @@ export const en: Messages = {
       notStoppedLine: "AI is still drafting, but this page starts no new step. Press Stop again.",
       lineNotStopped: "Could not stop, AI is still drafting",
       notStoppedIdleLine:
-        "This page has started nothing more, and your stop is not saved. Press Stop again.",
-      lineNotStoppedIdle: "Could not stop, this page starts no new step",
+        "This page starts no new step, but your stop is not saved yet. Press Stop again.",
+      lineNotStoppedIdle: "Could not stop, but this page starts no new step",
       retryCost: "Try again, about {amount}",
       notDrafted: "Could not draft {nodes}",
       notDrawn: "Could not draw the logos",

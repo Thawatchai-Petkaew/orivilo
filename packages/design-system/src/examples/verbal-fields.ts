@@ -62,10 +62,22 @@ export type VerbalEditor = {
 };
 
 /**
+ * Whether the save of the part that was asked came back refused: as a failure, or as problems of its
+ * fields.
+ */
+export const saveRefused = (
+  outcome: { failure?: unknown; problems?: readonly EntryProblem[] | null | undefined } | undefined,
+  asked: VerbalPartId | null,
+  part: VerbalPartId,
+): boolean =>
+  asked === part && (outcome?.failure !== undefined || (outcome?.problems?.length ?? 0) > 0);
+
+/**
  * The editor without the parts whose typed text was saved, and null when none is left. A save
  * landed when the person's stored words changed, or when the part is theirs and holds what was
  * typed ("still right"). A source or a draft that changes drops nothing: a refused save may stand
- * behind it (design 3.3).
+ * behind it (design 3.3). A refused save is no longer on its way (`sent` is cleared), so words stored
+ * later from elsewhere are not read as it landing.
  */
 export function verbalHeld(
   node: VerbalNode,
@@ -86,10 +98,15 @@ export function verbalHeld(
       );
     })
     .map((part) => part.id);
-  if (done.length === 0) return editor;
-  const parts = Object.fromEntries(
+  const back = node.parts.filter((part) => editor.parts[part.id]?.sent && refused(part.id));
+  if (done.length === 0 && back.length === 0) return editor;
+  const parts: VerbalEditor["parts"] = Object.fromEntries(
     Object.entries(editor.parts).filter(([id]) => !(done as string[]).includes(id)),
   );
+  for (const { id } of back) {
+    const entry = parts[id];
+    if (entry) parts[id] = { ...entry, sent: false };
+  }
   const active = editor.active !== null && done.includes(editor.active) ? null : editor.active;
   return Object.keys(parts).length === 0 ? null : { node: "verbal", parts, active };
 }
