@@ -3063,6 +3063,184 @@ describe("the brand draft and saved answers in the view (ORV-362)", () => {
     ).toBeNull();
   });
 
+  // ORV-374 R1: a try the person has answered since is over, whatever the node's standing turns to.
+  describe("the brand step's reason after the person's own answers", () => {
+    const brandStep = (claimAt: number) =>
+      toBusinessView(
+        saved(
+          { idea: "i", value: "v" },
+          {
+            positioning: { intakeId: NEWEST, choice: choiceOf("written") },
+            // Both answers name a positioning that no longer stands, so they are out of date.
+            foundation: [
+              row("identity-frame", "given", { axes: AXES, on: { positioning: "before" } }),
+              row("core-idea", "written", {
+                statement: "s",
+                on: { positioning: "before", personality: { axes: AXES } },
+              }),
+            ],
+            run: {
+              now: claimAt + 10,
+              events: [
+                { kind: "claimed", id: "c", step: "brand", by: "run", at: claimAt },
+                { kind: "ended", claimId: "c", outcome: "ai-failed", retryAt: null, at: claimAt },
+              ],
+            },
+          },
+        ),
+      ).run?.steps.find((s) => s.id === "brand");
+    const answeredAt = Date.parse(row("core-idea", "written", { statement: "s" }).createdAt);
+
+    it("is said for a try after the answer only", () => {
+      expect(brandStep(answeredAt - 1)).toMatchObject({ state: "filled", reason: null });
+      expect(brandStep(answeredAt + 1)).toMatchObject({ state: "filled", reason: "ai-failed" });
+    });
+  });
+
+  // ORV-374 R1 for the colour step: its try is also over once the person has answered a node the
+  // colour rests on, or given the colour itself.
+  describe("the colour step's reason after the person's own answers", () => {
+    const BEFORE = "2026-12-24T01:00:00.000Z";
+    const ANSWERED = "2026-12-24T02:00:00.000Z";
+    const at = Date.parse(ANSWERED);
+    const answers = {
+      "identity-frame": ["given", { axes: AXES, on: { positioning: "before" } }],
+      "core-idea": [
+        "written",
+        { statement: "s", on: { positioning: "before", personality: { axes: AXES } } },
+      ],
+      color: ["own", { hex: "#8A4B2A" }],
+    } as const;
+    const entry = (node: keyof typeof answers, createdAt: string) =>
+      storedEntrySchema.parse({
+        id: `${node}-${createdAt}`,
+        node,
+        kind: answers[node][0],
+        payload: answers[node][1],
+        createdAt,
+      });
+    const colorStep = (answered: keyof typeof answers, claimAt: number) =>
+      toBusinessView(
+        saved(
+          { idea: "i", value: "v" },
+          {
+            positioning: { intakeId: NEWEST, choice: choiceOf("written") },
+            foundation: [
+              ...(answered === "color" ? [] : [entry("color", BEFORE)]),
+              entry(answered, ANSWERED),
+            ],
+            run: {
+              now: claimAt + 10,
+              events: [
+                { kind: "claimed", id: "c", step: "color", by: "person", at: claimAt },
+                {
+                  kind: "ended",
+                  claimId: "c",
+                  outcome: "ai-rate-limited",
+                  retryAt: claimAt + 1_000,
+                  at: claimAt,
+                },
+              ],
+            },
+          },
+        ),
+      ).run?.steps.find((s) => s.id === "color");
+
+    it.each(["identity-frame", "core-idea", "color"] as const)(
+      "is said for a try after the answer on %s only",
+      (node) => {
+        expect(colorStep(node, at - 1)).toMatchObject({
+          state: "filled",
+          reason: null,
+          retryAt: null,
+        });
+        expect(colorStep(node, at + 1)).toMatchObject({
+          state: "filled",
+          reason: "ai-rate-limited",
+          retryAt: at + 1_001,
+        });
+      },
+    );
+  });
+
+  // ORV-374 R1 for the step of the brand words: its try is also over once the person has answered a
+  // node the words rest on, or saved a part of the words.
+  describe("the words step's reason after the person's own answers", () => {
+    const BEFORE = "2026-12-24T01:00:00.000Z";
+    const ANSWERED = "2026-12-24T02:00:00.000Z";
+    const at = Date.parse(ANSWERED);
+    const answers = {
+      "identity-frame": ["given", { axes: AXES, on: { positioning: "before" } }],
+      "core-idea": [
+        "written",
+        { statement: "s", on: { positioning: "before", personality: { axes: AXES } } },
+      ],
+      "verbal-vision": [
+        "given",
+        {
+          vision: "Our own vision",
+          on: {
+            answers: "0a1b2c3d",
+            name: "n",
+            positioning: "before",
+            personality: null,
+            coreIdea: "s",
+          },
+        },
+      ],
+    } as const;
+    const entry = (node: keyof typeof answers, createdAt: string) =>
+      storedEntrySchema.parse({
+        id: `${node}-${createdAt}`,
+        node,
+        kind: answers[node][0],
+        payload: answers[node][1],
+        createdAt,
+      });
+    const wordsStep = (answered: keyof typeof answers, claimAt: number) =>
+      toBusinessView(
+        saved(
+          { idea: "i", value: "v" },
+          {
+            positioning: { intakeId: NEWEST, choice: choiceOf("written") },
+            foundation: [
+              ...(answered === "verbal-vision" ? [] : [entry("verbal-vision", BEFORE)]),
+              entry(answered, ANSWERED),
+            ],
+            run: {
+              now: claimAt + 10,
+              events: [
+                { kind: "claimed", id: "c", step: "verbal", by: "person", at: claimAt },
+                {
+                  kind: "ended",
+                  claimId: "c",
+                  outcome: "ai-rate-limited",
+                  retryAt: claimAt + 1_000,
+                  at: claimAt,
+                },
+              ],
+            },
+          },
+        ),
+      ).run?.steps.find((s) => s.id === "verbal");
+
+    it.each(["identity-frame", "core-idea", "verbal-vision"] as const)(
+      "is said for a try after the answer on %s only",
+      (node) => {
+        expect(wordsStep(node, at - 1)).toMatchObject({
+          state: "filled",
+          reason: null,
+          retryAt: null,
+        });
+        expect(wordsStep(node, at + 1)).toMatchObject({
+          state: "filled",
+          reason: "ai-rate-limited",
+          retryAt: at + 1_001,
+        });
+      },
+    );
+  });
+
   // ORV-374 D35: a round over a picked logo that gave nothing keeps its reason until the next press.
   describe("the logo step's reason over a pick", () => {
     const picked = (createdAt: number) => ({

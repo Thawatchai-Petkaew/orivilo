@@ -6,14 +6,15 @@ import type { Locale } from "../i18n/locale";
 import { fill, messagesFor } from "../i18n/messages/index";
 import { CardBody } from "./board-card";
 import { type BoardGraphOptions, boardGraphOf } from "./business-graph";
-import { BRAND_DRAFTS, POSITIONING_DRAFTS, SAVED_AT } from "./business-fixtures";
+import { BRAND_DRAFTS, foundationProject, POSITIONING_DRAFTS, SAVED_AT } from "./business-fixtures";
 import { EVERY_CANDIDATE_CROWDED } from "./expression-fixtures";
-import { lineupEntry } from "./foundation-fixtures";
+import { lineupEntry, ownColorEntry } from "./foundation-fixtures";
 import {
   MAX_TIMER_MS,
   nodeFrameFor,
   type NodeFrameOptions,
   NodeSlot,
+  failureReason,
   nodeMarkOf,
   railMarkOf,
   type RunHeld,
@@ -27,7 +28,8 @@ import {
   toBusinessView,
 } from "@orivilo/intent-engine";
 import { blackRoundOf } from "./logo-mark-fixtures";
-import { runFixture, type RunMoment } from "./run-fixtures";
+import { type ColourChoice, OWN_COLOUR, runFixture, type RunMoment } from "./run-fixtures";
+import { ColorView } from "./color-view";
 import type { NodeFrame } from "../components/canvas-board/graph";
 import { heldForMarks } from "./run-frame";
 
@@ -158,7 +160,7 @@ describe("nodeFrameFor: state, word and action, by the table of design section 4
     ["chosen", "architecture", "waiting", state.needsAnswer, mark.openAnswer],
     ["chosen", "typography", "waiting", state.needsAnswer, mark.openAnswer],
     ["chosen", "logo-type", "waiting", state.needsAnswer, mark.openAnswer],
-    ["chosen", "color", "waiting", state.needsAnswer, mark.openAnswer],
+    ["chosen", "color", "waiting", mark.choose, mark.open],
     ["chosen", "positioning", "done", rail.done, mark.open],
     ["chosen", "situation", "done", rail.done, mark.open],
     ["logoChanged", "logo-mark", "changed", mark.changed, mark.drawAgain],
@@ -235,7 +237,7 @@ describe("CardBody: what a node's tray holds", () => {
   });
   it("holds one colour, the one that goes on (row 11)", () => {
     const color = bodyHtml("done", "color");
-    expect(color.match(/data-segment=/g)).toHaveLength(1);
+    expect(color.match(/data-colour-field=/g)).toHaveLength(1);
   });
   it("holds the carried picture large and the three others beside it (row 11)", () => {
     const logo = bodyHtml("done", "logo-mark");
@@ -244,6 +246,78 @@ describe("CardBody: what a node's tray holds", () => {
   });
   it("arrives under data-card-rest, which the run's frame fades in", () => {
     expect(bodyHtml("done", "positioning")).toMatch(/^<div[^>]* data-card-rest=""/);
+  });
+});
+
+describe("the Colour card shows the colour that stands (ORV-363 F1)", () => {
+  const cardOf = (view: BusinessView, locale: Locale = "th") =>
+    html(createElement(CardBody, { id: "color", view, held: free }), locale);
+  const carriedOf = (view: BusinessView) => {
+    const node = view.foundation.find((n) => n.id === "color");
+    if (node?.id !== "color" || node.carried?.hex == null || node.carried.palette === null)
+      throw new Error("the fixture holds no colour");
+    return { ...node.carried, hex: node.carried.hex, palette: node.carried.palette };
+  };
+
+  it.each([
+    ["drafted", undefined],
+    ["picked", "picked"],
+    ["given by the person", "own"],
+    ["out of date", "stale"],
+  ] as const)("%s: the palette, and never the competitors' question", (_, choice) => {
+    for (const locale of ["th", "en"] as const) {
+      const m = locale === "th" ? th : en;
+      const view = runFixture(locale, "done", choice as ColourChoice | undefined);
+      const { hex, palette, name } = carriedOf(view);
+      const out = cardOf(view, locale);
+      expect(out).toContain("data-colour-sheet");
+      expect(out).not.toContain(m.business.question.lineup);
+      // Every value of the palette the engine holds, and no other.
+      const held = [
+        hex,
+        palette.onSignature.light,
+        palette.signature.dark,
+        palette.onSignature.dark,
+        ...Object.values(palette.greys ?? {}).flatMap((v) => [v.light, v.dark]),
+        palette.background?.light,
+        palette.background?.dark,
+      ].filter((v) => v !== undefined);
+      for (const value of held) expect(out).toContain(value);
+      const drawn = out.match(/>#[0-9A-F]{6}</g) ?? [];
+      for (const value of drawn) expect(held).toContain(value.slice(1, -1));
+      expect(out).toContain(name ?? hex);
+      const frame = nodeFrameFor(m, locale, view, "color");
+      expect(frame.word).not.toBe(m.business.state.needsAnswer);
+      expect(frame.action?.label).not.toBe(m.business.mark.openAnswer);
+    }
+  });
+
+  it("stands the hex in the name's place for a colour with no name, once", () => {
+    const view = runFixture("th", "done", "own");
+    const out = cardOf(view);
+    // Large in the name's place, not again under it; the dark band may keep the same hex.
+    expect(out).toMatch(new RegExp(`data-colour-name=""><span[^>]*>${OWN_COLOUR}<`));
+    const dark = carriedOf(view).palette.signature.dark === OWN_COLOUR ? 1 : 0;
+    expect(out.match(new RegExp(`>${OWN_COLOUR}<`, "g"))).toHaveLength(1 + dark);
+  });
+
+  it("draws the field and the band alone where the engine holds no grey and no background", () => {
+    const view = foundationProject("th", "agreed", [ownColorEntry(OWN_COLOUR)]);
+    expect(carriedOf(view).palette).toMatchObject({ greys: null, background: null });
+    const out = cardOf(view);
+    expect(out).toContain("data-colour-band");
+    expect(out).not.toContain("data-colour-strip");
+  });
+
+  it("says the draft waits for the person to choose", () => {
+    const view = runFixture("th", "offerAgreed");
+    const frame = nodeFrameFor(th, "th", view, "color");
+    expect(frame.word).not.toBe(th.business.state.needsAnswer);
+  });
+
+  it("keeps the colour in the ring while it is made again", () => {
+    const view = runFixture("th", "colorMakingRuled");
+    expect(cardOf(view)).toContain("data-colour-sheet");
   });
 });
 
@@ -780,5 +854,85 @@ describe("the brand words' node", () => {
       state: "failed",
       reason: m.business.verbal.failed,
     });
+  });
+});
+
+// ORV-376 review U1b-2: what the words' slot adds under "you can write it".
+describe("the brand words' slot after a limit and a used-up budget", () => {
+  const slotAfter = (reason: "ai-rate-limited" | "ai-spend-cap", retryAt: number | null) => {
+    const base = runFixture("en", "done");
+    const run = base.run;
+    if (!run) throw new Error("no run");
+    const view: BusinessView = {
+      ...base,
+      foundation: base.foundation.map((node) =>
+        node.id === "verbal"
+          ? {
+              ...node,
+              parts: node.parts.map((p) => ({ ...p, is: "none", by: null, words: null })),
+              draft: null,
+              state: "empty",
+              standing: { is: "none", by: null, again: null, waitsFor: [] },
+            }
+          : node,
+      ),
+      run: {
+        ...run,
+        steps: run.steps.map((step) =>
+          step.id === "verbal" ? { ...step, state: "failed", reason, retryAt } : step,
+        ),
+      },
+    };
+    const markup = html(
+      createElement(NodeSlot, { view, id: "verbal", held: free, onRun: () => {} }),
+      "en",
+    );
+    return markup.replace(/<[^>]*>/g, "").replaceAll("\u200B", "");
+  };
+
+  it("says when AI works again at a limit with a time", () => {
+    const at = Date.parse("2099-01-01T07:40:00.000Z");
+    const out = slotAfter("ai-rate-limited", at);
+    expect(out).toContain(en.business.verbal.failed);
+    expect(out).toContain(failureReason(en, "en", "ai-rate-limited", at));
+  });
+
+  it("says the month's AI budget is used up, and nothing of a draft", () => {
+    const out = slotAfter("ai-spend-cap", Date.parse("2099-01-01T07:40:00.000Z"));
+    expect(out).toContain(en.business.verbal.failed);
+    expect(out).toContain(en.business.errors.aiSpendCapRun);
+    expect(out).not.toContain(en.business.run.budget);
+  });
+});
+
+// ORV-363 review R2: a colour the rules carry has no words of its own in the signature field.
+describe("the signature field of a colour carried from the rules", () => {
+  const field = (change: object) => {
+    const base = runFixture("th", "done");
+    const node = base.foundation.find((n) => n.id === "color");
+    if (node?.id !== "color") throw new Error("no colour node");
+    const bare = {
+      ...node,
+      points: null,
+      drafted: null,
+      signatureOpen: null,
+      own: null,
+      offers: null,
+      carried: { from: "rules", hex: null, family: "cyan" },
+      ...change,
+    } as typeof node;
+    const markup = html(createElement(ColorView, { node: bare }));
+    const found = /data-field="signature"[^>]*>(.*?)data-field="neutral"/s.exec(markup)?.[1] ?? "";
+    return found.replace(/<h3[^>]*>.*?<\/h3>/s, "").replace(/<[^>]*>/g, "");
+  };
+
+  it.each([
+    ["no offers", {}],
+    [
+      "offers and no control to give a colour",
+      { offers: { draftId: "d", modelId: "m", items: [] } },
+    ],
+  ])("says it is empty, never a heading alone: %s", (_, change) => {
+    expect(field(change)).toContain(th.business.state.empty);
   });
 });

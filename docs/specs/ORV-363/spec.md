@@ -1,7 +1,7 @@
 ---
 issue: ORV-363
 lane: L
-version: 4
+version: 5
 ---
 
 # ORV-363: three colours that fit the brand to choose from, and competitor colours become optional
@@ -50,7 +50,7 @@ The prompt has one optional part for texts from other nodes, from its first vers
 
 - PR 329: rows 4, 7-11
 
-PR 329 is the server side and the rules of which colour stands: the job with its recorded runs, the stored draft, the pick, and the step in the run. Rows 4 and 7 are seen on today's Colour step. Rows 8, 9 and 11 hold on stored data; the offers in the panel and on the node, with rows 1 to 3, 5 and 6, come with the next pull request.
+PR 329 is the server side and the rules of which colour stands: the job with its recorded runs, the stored draft, the pick, and the step in the run. Rows 4 and 7 are seen on today's Colour step. Rows 8, 9 and 11 hold on stored data; the offers in the panel and on the node, with rows 1 to 3, 5 and 6, come with the next pull request. Until then two screens are not right for a colour of the person's own: its card on the board is empty, and the guidebook's line for who made the colour stands over the greys too. So PR 329 goes into `develop` only together with the next one (`tech.md`, P9).
 
 ## Rows that render nothing
 
@@ -62,6 +62,7 @@ The full palette for product screens (ORV-316), the logo drawn in the colour (OR
 
 ## Changelog
 
+- v5 (2026-12-25): PR 329 and the pull request with the panel go out together, after the first visual sign-off. No row changed.
 - v4 (2026-12-25): which rows PR 329 holds. No row changed.
 - v3 (2026-12-24): row 11, from the canvas study (ORV-363 comment 11519): a new round never replaces the pick. The four named values that the Brand Book takes (signature, its value for dark grounds, text colour, background) are those of `brand-palette-1` in `tech.md`.
 - v2 (2026-12-24): from the tech notes. Row 5 names every family of the status colours; `colour-offer-1` names the background its light check runs on. No row changes what the person gets.

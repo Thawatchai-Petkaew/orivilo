@@ -94,13 +94,20 @@ export function standingOf(view: BusinessView, id: string): Standing | undefined
   return id === "positioning" ? view.positioning.standing : foundationOf(view, id)?.standing;
 }
 
+/** Whether the step is running, or is the one a run that is on calls now. */
+const isMade = (view: BusinessView, step: RunStepId): boolean =>
+  view.run?.steps.some((s) => s.id === step && s.state === "running") === true ||
+  (view.run?.state === "on" && view.run.next === step);
+
 /**
  * Whether a press or the run drafts the node: not one the person has settled, and not a personality
- * they answered, also when it is out of date: the job takes it as settled (D28).
+ * they answered, also when it is out of date: the job takes it as settled (D28). A colour the rules
+ * worked out is drafted over while the colour step is under way (ORV-363 row 8).
  */
 export function draftedFor(view: BusinessView, id: string): boolean {
   const standing = standingOf(view, id);
-  if (standing?.is === "person") return false;
+  if (standing?.is === "person")
+    return id === "color" && standing.by === "rules" && isMade(view, "color");
   return !(id === "identity-frame" && standing?.is === "changed" && standing.by === "person");
 }
 
@@ -186,10 +193,7 @@ export function nodeMarkOf(view: BusinessView, id: string, held: RunHeld): NodeM
   if (step !== undefined && draftedFor(view, id)) {
     if (stepsUnderWay(view, held).includes(step))
       return own ? { kind: "making", keeps: true } : { kind: "making" };
-    const made =
-      view.run?.steps.some((s) => s.id === step && s.state === "running") === true ||
-      (view.run?.state === "on" && view.run.next === step);
-    if (held.halted === "unreachable" && !held.refused && made)
+    if (held.halted === "unreachable" && !held.refused && isMade(view, step))
       return is === "changed" ? { kind: "offline", stale: true } : { kind: "offline" };
   }
   const state = nodeState(view, id);
@@ -235,11 +239,18 @@ function questionOpen(node: FoundationNode | undefined): boolean {
     case "typography":
       return node.scripts === null && node.controls.includes("answer");
     case "color":
-      return node.lineup === null && node.controls.includes("give");
+      // With a colour on the node the competitors' colours are no question (ORV-363 F1).
+      return node.carried?.hex == null && node.lineup === null && node.controls.includes("give");
     default:
       return false;
   }
 }
+
+/** A colour AI drafted that the person has not taken: it waits for their choice. */
+const isDraftColour = (view: BusinessView, id: string): boolean => {
+  const node = foundationOf(view, id);
+  return node?.id === "color" && node.carried?.hex != null && node.carried.from === "draft";
+};
 
 /** What a draft waits for, first match. `full` spells a gate out, where there is room. */
 function waitsLine(
@@ -253,7 +264,8 @@ function waitsLine(
   const gates = standingOf(view, id)?.waitsFor ?? [];
   if (gates.length > 0)
     return fill(full ? words.waitsFull : words.waits, { gates: listOfNodes(m, locale, gates) });
-  if (id === "positioning" || id === "core-idea" || id === "logo-mark") return words.choose;
+  if (id === "positioning" || id === "core-idea" || id === "logo-mark" || isDraftColour(view, id))
+    return words.choose;
   if (id === "identity-frame") return words.check;
   if (id === "name") return words.confirm;
   return questionOpen(foundationOf(view, id)) ? m.business.state.needsAnswer : words.before;
@@ -542,6 +554,7 @@ function workedStands(
     if (id === "identity-frame") return waiting(words.check, words.look);
     if (id === "name") return waiting(words.confirm, words.openConfirm);
     if (questionOpen(found)) return answer(m.business.state.needsAnswer, made);
+    if (isDraftColour(view, id)) return waiting(words.choose, words.open);
     return waiting(rail.drafted, words.open, words.before);
   }
   const state = nodeState(view, id);
@@ -895,12 +908,21 @@ export function retryLabel(m: Messages, locale: Locale, step: RunStepId): string
   return amount === null ? null : fill(m.business.run.retryCost, { amount });
 }
 
+/** On a phone the status is a box of its own, 12 px over the button (ORV-374 S4). */
+const BELOW_STATUS =
+  "contents max-sm:mb-2 max-sm:flex max-sm:w-full max-sm:min-w-0 max-sm:flex-col max-sm:gap-1";
+
 /**
  * Between a step's title block and its body, in the side panel and the dialog (design section 7):
  * the node's state line, and for a node out of date or not made, why and the button that does it.
  */
 /** A button of the slot that was pressed: it stays, with its words, until its step ends (D36). */
-export type SlotPress = { step: RunStepId; label: string };
+export type SlotPress = {
+  step: RunStepId;
+  label: string;
+  /** It stood under the words on a narrow screen, so it stays there while its step runs. */
+  under?: boolean;
+};
 
 export function NodeSlot({
   view,
@@ -957,6 +979,12 @@ export function NodeSlot({
     (id === "identity-frame" || id === "core-idea");
   const newIdeas = own && node?.id === "core-idea" && node.controls.includes("pick");
   const picked = node?.id === "logo-mark" && node.pick !== null;
+  // A try that gave nothing over a node that holds something leaves its reason (spec row 7), only
+  // where the line names what the screen holds: a draft, an out of date node or a picked logo (D36).
+  const drafts = (mark.kind === "draft" || mark.kind === "changed") && draftedFor(view, id);
+  // Over a picked logo the node reads as settled: what the run does there is said under the check.
+  const overPick = picked && mark.kind === "settled" ? tried : undefined;
+  const over = reason !== null && stepId !== undefined && (drafts || overPick !== undefined);
   const lines: { text: string; danger?: boolean }[] = [];
   let action: { step: RunStepId; label: string } | null = null;
   const newDraft =
@@ -972,7 +1000,8 @@ export function NodeSlot({
     lines.push({
       text: by === "ai" ? m.business.panel.draftChanged : m.business.panel.sourceChanged,
     });
-    if (by === "person")
+    // With a try that gave nothing, its reason already says what is safe.
+    if (by === "person" && !over)
       lines.push({ text: newIdeas ? m.business.panel.newIdeas : m.business.panel.keeps });
     const again = mark.kind === "changed" ? mark.again : null;
     if (again !== null && can) {
@@ -993,6 +1022,9 @@ export function NodeSlot({
     // The words' line says what to do; a limit's own line, with when AI works again, follows it.
     if (id === "verbal" && reason === "ai-rate-limited" && !mark.held && mark.retryAt !== null)
       lines.push({ text: failureReason(m, locale, reason, mark.retryAt) });
+    // Why no retry stands there. `run.budget` speaks of a draft, and there is none.
+    if (id === "verbal" && reason === "ai-spend-cap" && !mark.held)
+      lines.push({ text: m.business.errors.aiSpendCapRun });
     const label = retryLabel(m, locale, mark.step);
     if (can && label !== null) action = { step: mark.step, label };
   } else if (mark.kind === "offline") {
@@ -1003,8 +1035,6 @@ export function NodeSlot({
     if (can && node.draft === null && amount !== null && !verbalWaits(node))
       action = { step: "verbal", label: fill(m.business.panel.draftFirst, { amount }) };
   }
-  // Over a picked logo the node reads as settled: what the run does there is said under the check.
-  const overPick = picked && mark.kind === "settled" ? tried : undefined;
   const lost = overPick !== undefined && slotSaysLost(view, id, held);
   // After a lost or a refused look nothing says AI is at work (D26).
   const drawing = overPick?.state === "running" && held.halted === null;
@@ -1012,17 +1042,18 @@ export function NodeSlot({
     lines.push({ text: m.business.run.offline, danger: true });
     lines.push({ text: m.business.run.offlineLine });
   }
-  // A try that gave nothing over a node that holds something leaves its reason (spec row 7), only
-  // where the line names what the screen holds: a draft, an out of date node or a picked logo (D36).
-  const drafts = (mark.kind === "draft" || mark.kind === "changed") && draftedFor(view, id);
-  if (reason !== null && stepId !== undefined && (drafts || overPick)) {
+  if (over) {
     lines.push({ text: failureTitle(m, locale, view, stepId), danger: true });
     lines.push({ text: failureReason(m, locale, reason, tried?.retryAt ?? null) });
   }
   const made = tried?.state === "running" && !held.refused;
   const waiting = pressed !== null && (busy === pressed.step || made);
   if (waiting && pressed.step === stepId) action = pressed;
+  // Beside the words of a try that gave nothing, its priced button leaves them a few words a line.
+  const under = over || mark.kind === "failed" || (waiting && pressed.under === true);
   const offline = mark.kind === "offline" || lost;
+  // The words' node has its own place for the button (ORV-376 sign-off V5).
+  const below = under && id !== "verbal";
   const keep =
     own && onKeep !== undefined ? (
       <Button size="sm" loading={keeping} data-slot-keep="" data-slot-action="" onClick={onKeep}>
@@ -1035,17 +1066,18 @@ export function NodeSlot({
         size="sm"
         loading={waiting || busy === action.step}
         data-slot-action=""
-        onClick={() => action && onRun(action)}
+        onClick={() => action && onRun({ ...action, under })}
       >
         {action.label}
       </Button>
     );
   return (
-    <div className="flex min-w-0 shrink-0 flex-wrap items-start gap-x-3 gap-y-1" data-node-slot="">
+    <div className="flex min-w-0 shrink-0 flex-wrap items-center gap-x-3 gap-y-1" data-node-slot="">
       {/* The pill and the button share the first row, and the sentences stand under both over the
           whole width. The button goes under the pill only where the two do not fit, so the status
-          gives its two halves to this row. */}
-      <div role="status" className="contents">
+          gives its two halves to this row. On a phone, a try that gave nothing on any node but the
+          words puts its button under the words instead (ORV-374 S4), so the status keeps a box. */}
+      <div role="status" className={below ? BELOW_STATUS : "contents"}>
         {/* The card's own pill, its spinner with it. The line keeps its height in every state, so
             the body under it stands still. */}
         <div

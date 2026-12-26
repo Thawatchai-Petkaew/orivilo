@@ -3079,6 +3079,7 @@
 .ds-node__swatch,
 .ds-panel [data-swatch]:not([data-swatch="none"]),
 .ds-row [data-swatch]:not([data-swatch="none"]),
+.ds-node__tray [data-swatch="role"],
 .ds-panel [data-strip] {
   --_swatch-edge: inset 0 0 0 1px
     color-mix(
@@ -3700,6 +3701,13 @@
 .ds-node[data-frame][data-pad="media"]:not([data-state="empty"], [data-state="failed"])
   .ds-node__tray:has(.ds-node__media, img, [data-strip], [data-draft-image], [data-making]) {
   padding: var(--cmp-node-padding-media);
+}
+/* The brand's colour fills the tray with no box in a box (ORV-363): its parts are the tray's own, and
+ * the tray shows between them. */
+.ds-board .ds-node[data-frame][data-pad="media"] .ds-node__tray:has([data-colour-sheet]) {
+  padding: 0;
+  border-style: none;
+  overflow: hidden;
 }
 .ds-node[data-frame][data-state="empty"] .ds-node__tray {
   border: 1px dashed var(--cmp-node-border-empty);

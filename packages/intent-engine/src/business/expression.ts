@@ -367,7 +367,6 @@ export function colorOf(newest: NewestByNode): ColorOutcome {
   return own === undefined ? outcome : { ...outcome, own: ownColourOf(own, outcome) };
 }
 
-/** The colour a brand goes on with before the person settles one (`colour-carry-1`). */
 /** One row of the lineup editor, as the person typed it. */
 export type LineupRow = { name: string; hex: string };
 

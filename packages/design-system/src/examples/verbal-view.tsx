@@ -727,29 +727,32 @@ export function VerbalView({
                     </div>
                   ) : null}
                   {draftedOpen && part.drafted !== null ? (
-                    <RowList as="ul" className="mt-2">
-                      <Row
-                        data-drafted=""
-                        title={
-                          <div className="flex min-w-0 flex-col gap-3">
-                            <p id={`${headId}-drafted`} className="text-label-md">
-                              {part.is === "changed" ? v.newDraft : v.aiDraft}
-                            </p>
-                            <Words id={id} words={part.drafted} />
-                            {buttons ? (
-                              <div>
-                                {useButton(
-                                  part.drafted,
-                                  "secondary",
-                                  "use-draft",
-                                  `${headId}-drafted`,
-                                )}
-                              </div>
-                            ) : null}
-                          </div>
-                        }
-                      />
-                    </RowList>
+                    /* The list sets its own margin, so the gap over it stands on a box around it. */
+                    <div className="mt-2">
+                      <RowList as="ul">
+                        <Row
+                          data-drafted=""
+                          title={
+                            <div className="flex min-w-0 flex-col gap-3">
+                              <p id={`${headId}-drafted`} className="text-label-md">
+                                {part.is === "changed" ? v.newDraft : v.aiDraft}
+                              </p>
+                              <Words id={id} words={part.drafted} />
+                              {buttons ? (
+                                <div>
+                                  {useButton(
+                                    part.drafted,
+                                    "secondary",
+                                    "use-draft",
+                                    `${headId}-drafted`,
+                                  )}
+                                </div>
+                              ) : null}
+                            </div>
+                          }
+                        />
+                      </RowList>
+                    </div>
                   ) : null}
                 </>
               )}

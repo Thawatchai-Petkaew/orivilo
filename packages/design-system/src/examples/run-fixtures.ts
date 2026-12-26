@@ -34,6 +34,7 @@ import {
   lineupEntry,
   logoTypeEntry,
   scriptsEntry,
+  ownColorEntry,
 } from "./foundation-fixtures";
 import { STAND_IN } from "./expression-fixtures";
 import { pickOf, roundOf } from "./logo-mark-fixtures";
@@ -168,6 +169,8 @@ export type RunMoment =
   | "positioning"
   | "brand"
   | "words"
+  | "colorMakingRuled"
+  | "colorFailed"
   | "logo"
   | "done"
   | "stopping"
@@ -208,7 +211,11 @@ export type RunMoment =
   | "stoppedAsked"
   | "redraftFailed"
   | "pickedNoRun"
-  | "failedThenPicked";
+  | "failedThenPicked"
+  | "answeredAfterFailure"
+  | "retriedRunOn"
+  | "goOnRetried"
+  | "staleRedrawFailed";
 
 type Spec = {
   events: RunEvent[];
@@ -290,6 +297,26 @@ const MOMENTS: Record<RunMoment, Spec> = {
   brand: { events: [...afterPositioning, claimed("brand")], positioning: true },
   words: {
     events: [...afterPositioning, ...done("brand"), claimed("verbal")],
+    positioning: true,
+    brand: true,
+  },
+  // Competitors' colours, a personality and a core idea given before the run reaches colour: the
+  // rules' colour stands while AI's is made (ORV-363 row 8).
+  colorMakingRuled: {
+    events: [...afterPositioning, ...done("brand"), ...done("verbal"), claimed("color")],
+    positioning: true,
+    brand: true,
+    choice: "own",
+    entries: agreedAll,
+  },
+  colorFailed: {
+    events: [
+      ...afterPositioning,
+      ...done("brand"),
+      ...done("verbal"),
+      claimed("color"),
+      ended("color", "ai-failed"),
+    ],
     positioning: true,
     brand: true,
   },
@@ -485,6 +512,48 @@ const MOMENTS: Record<RunMoment, Spec> = {
     entries: agreedAll,
     picked: "drafts",
   },
+  // The brand step failed, the person then answered both, the run made the colour and drew, and
+  // another positioning was picked.
+  answeredAfterFailure: {
+    events: [
+      ...afterPositioning,
+      claimed("brand"),
+      ended("brand", "ai-failed"),
+      ...done("verbal"),
+      ...done("color"),
+      ...done("logo"),
+    ],
+    positioning: true,
+    logo: true,
+    choice: "another",
+    entries: agreedAll,
+    picked: "agreed",
+  },
+  // The brand step failed and the person tries it again: the run draws once it lands.
+  retriedRunOn: {
+    events: [...afterPositioning, claimed("brand"), ended("brand", "ai-failed"), askedFor("brand")],
+    positioning: true,
+  },
+  // The same on a stopped run, after "go on".
+  goOnRetried: {
+    events: [
+      ...afterPositioning,
+      claimed("brand"),
+      ended("brand", "ai-failed"),
+      stopped,
+      askedFor("brand"),
+      { ...started, at: AT + 11 },
+    ],
+    positioning: true,
+  },
+  // A picked logo that is out of date, and the new round over it gave nothing.
+  staleRedrawFailed: {
+    ...finished,
+    events: [...finished.events, askedFor("logo"), askedEnded("logo")],
+    choice: "own",
+    entries: agreedAll,
+    picked: "drafts",
+  },
   // Stopped with nothing left to make: only positioning waits, for an answer the form did not get.
   stoppedNoValue: {
     events: [
@@ -501,7 +570,39 @@ const MOMENTS: Record<RunMoment, Spec> = {
   },
 };
 
-export function runFixture(locale: Locale, moment: RunMoment): BusinessView {
+/**
+ * What the person did about the colour: took offer 2, typed their own, or took offer 2 on a
+ * positioning that no longer goes on, which leaves it out of date.
+ */
+export type ColourChoice = "picked" | "own" | "stale";
+
+export const OWN_COLOUR = "#E53935";
+
+function colourEntryOf(choice: ColourChoice, draft: StoredColorDraft): StoredEntry {
+  if (choice === "own") return ownColorEntry(OWN_COLOUR);
+  const offer = draft.options[1];
+  if (offer === undefined) throw new Error("the colour draft has no second offer");
+  const on =
+    choice === "stale" ? { ...draft.brand.on, positioning: "An earlier one." } : draft.brand.on;
+  return {
+    id: "entry-picked-colour",
+    createdAt: SAVED_AT,
+    node: "color",
+    kind: "own",
+    payload: {
+      hex: offer.hex,
+      name: offer.name,
+      draft: { id: draft.id, option: 2, as: "picked" },
+      on,
+    },
+  };
+}
+
+export function runFixture(
+  locale: Locale,
+  moment: RunMoment,
+  choiceOfColour?: ColourChoice,
+): BusinessView {
   const spec = MOMENTS[moment];
   const intake = INTAKES[locale];
   const { value, ...rest } = intake.answers;
@@ -544,7 +645,11 @@ export function runFixture(locale: Locale, moment: RunMoment): BusinessView {
   const hasColor =
     spec.brand === true &&
     spec.entries !== agreedAll &&
-    spec.events.some((e) => e.kind === "claimed" && (e.step === "color" || e.step === "logo"));
+    spec.events.some(
+      (e) =>
+        (e.kind === "claimed" && e.step === "logo") ||
+        (e.kind === "ended" && e.claimId === "claim-color" && e.outcome === "done"),
+    );
   const onColor = () => {
     const newest = newestByNode([]);
     const personalityThen = personality ?? personalityNow(newest, brandDraft);
@@ -576,8 +681,12 @@ export function runFixture(locale: Locale, moment: RunMoment): BusinessView {
     colorDraft,
     verbalDraft,
     draftModels: { [BRAND_DRAFT_ID]: DRAFT_MODEL_ID },
+    // Answered when the business was saved: after the run's own claims, before a later press.
     foundation: [
-      ...(spec.entries?.(locale) ?? []),
+      ...(spec.entries?.(locale).map((entry) => ({ ...entry, createdAt: SAVED_AT })) ?? []),
+      ...(choiceOfColour === undefined
+        ? []
+        : [colourEntryOf(choiceOfColour, colorDraftOf(locale, onColor()))]),
       // Where every step is settled, the drafted words are too.
       ...(spec.entries === agreedAll && verbalDraft !== null
         ? [

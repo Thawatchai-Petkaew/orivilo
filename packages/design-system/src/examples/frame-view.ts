@@ -99,10 +99,13 @@ export function usePersonMoves(dom: HTMLElement | null, moved: () => void) {
     const mine = () => latest.current();
     let from: { x: number; y: number } | null = null;
     const down = (event: PointerEvent) => {
-      // A press on a zoom or fit button of the dock; showing the small map moves nothing.
+      from = { x: event.clientX, y: event.clientY };
+    };
+    // A press on a zoom or fit button of the dock, by pointer or by key; showing the small map moves
+    // nothing. It can cut a glide off, which then never ends, so no compare of views would see it.
+    const click = (event: MouseEvent) => {
       if ((event.target as Element).closest('.react-flow__panel [data-command^="board.zoom"]'))
         mine();
-      from = { x: event.clientX, y: event.clientY };
     };
     const move = (event: PointerEvent) => {
       if (from === null || event.buttons === 0) return;
@@ -117,6 +120,9 @@ export function usePersonMoves(dom: HTMLElement | null, moved: () => void) {
     dom.addEventListener("pointerdown", down, options);
     dom.addEventListener("pointermove", move, options);
     dom.addEventListener("keydown", key, options);
+    dom.addEventListener("click", click, options);
+    // A double click zooms, and cuts a glide off the same way.
+    dom.addEventListener("dblclick", mine, options);
     return () => listening.abort();
   }, [dom]);
 }

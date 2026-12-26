@@ -91,6 +91,18 @@ describe("the typed text of a part after a save", () => {
   });
 });
 
+// ORV-376 review U1b-1: a refused save is no longer on its way.
+describe("the typed text of a part after a refused save", () => {
+  it("is kept when the same part is saved later from elsewhere", () => {
+    const before = part("person", "person", "Old");
+    const refused = verbalHeld(nodeOf(before), editorOf(before, "My typed text"), () => true);
+    if (refused === null) throw new Error("a refused save dropped the text");
+    expect(refused.parts.vision?.fields).toMatchObject({ vision: "My typed text" });
+    const later = part("person", "person", "From the other tab");
+    expect(held(later, refused)).toBe(refused);
+  });
+});
+
 describe("the fields of the voice", () => {
   const sounds = (word: string) => ({ word, sounds: `${word} sounds`, avoid: "" });
 

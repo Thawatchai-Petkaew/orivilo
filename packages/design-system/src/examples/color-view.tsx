@@ -663,9 +663,10 @@ export function ColorView({
               </>
             ) : openLine !== null ? (
               <p className={FIELD_NOTE}>{openLine}</p>
-            ) : node.carried === null ? (
+            ) : (node.own === null && node.offers === null) ||
+              (ownPart === null && rolesOpen === null) ? (
               // A brand with a colour of its own or with offers has no rules' signature, and that is
-              // no empty field (ORV-363).
+              // no empty field (ORV-363) where one of them shows under the heading.
               empty
             ) : null}
             {bothCrowded && node.own === null ? (

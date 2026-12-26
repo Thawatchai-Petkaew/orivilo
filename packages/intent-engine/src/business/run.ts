@@ -274,6 +274,22 @@ export function runStepStateOf(step: RunStep, input: RunInput): RunStepView {
   return view(isWaiting(step, input) ? "waiting" : "ready");
 }
 
+/**
+ * The input once the steps of `claims` have filled their nodes: an empty node, and one out of date
+ * that holds something back, holds a draft.
+ */
+function landed(input: RunInput, claims: ReadonlySet<Claim>): RunInput {
+  const standings = { ...input.standings };
+  for (const claim of claims) {
+    const step = RUN_STEP_IDS.find((id) => id === claim.step);
+    if (step === undefined) continue;
+    for (const node of RUN_STEPS[step].fills) {
+      if (standings[node] === "none" || lacks(input, node)) standings[node] = "draft";
+    }
+  }
+  return { ...input, standings };
+}
+
 /** A text number names its job and model; the logo's number comes from `estimateRound`. */
 export const RUN_TEXT_ESTIMATES = {
   /** AI reads the form, as today. ADR 0009, inferred, not measured. */
@@ -360,13 +376,21 @@ export function runViewOf(input: RunInput, prices?: ImagePrices): RunView {
   const takes = (s: RunStepView) => s.state === "ready" && !claimedByRun(s.id);
   const free = switched?.kind === "started" && !working;
   const next = free ? (agreed.find(takes)?.id ?? null) : null;
-  // The run reads on for its own work only: its live claim, or a step it takes once the person's
-  // own live claims are set aside. So a person's draft or draw leaves the state as it was.
-  const theirs = new Set<RunEvent>(
+  // The run reads on for its own work only: its live claim, a step it takes once the person's own
+  // live claims are set aside, or one it takes once their steps have landed (ORV-374 F1). So a
+  // person's draft or draw with no agreed step left after it leaves the state as it was.
+  const theirs = new Set<Claim>(
     claims.filter((c) => c.by === "person" && isLive(ends, input.now, c)),
   );
-  const before = { ...input, events: input.events.filter((e) => !theirs.has(e)) };
-  const on = working || agreed.some((s) => takes(runStepStateOf(RUN_STEPS[s.id], before)));
+  const before: RunInput = {
+    ...input,
+    events: input.events.filter((e) => !theirs.has(e as Claim)),
+    // A rules' colour under the person's own try is not the run's to draft, however the try ends.
+    ...([...theirs].some((c) => c.step === "color") ? { byRules: new Set<RunNodeId>() } : {}),
+  };
+  const couldTake = (world: RunInput) =>
+    agreed.some((s) => takes(runStepStateOf(RUN_STEPS[s.id], world)));
+  const on = working || couldTake(before) || (theirs.size > 0 && couldTake(landed(before, theirs)));
 
   let state: RunView["state"] = "none";
   if (switched?.kind === "stopped") state = "stopped";

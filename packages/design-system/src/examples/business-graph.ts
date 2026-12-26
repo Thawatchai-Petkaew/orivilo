@@ -65,7 +65,7 @@ export const NODE_BOXES: Record<NodeRef, { width: 240 | 320; room: number }> = {
   verbal: { width: 320, room: 704 },
   "logo-type": { width: 240, room: 296 },
   "logo-mark": { width: 320, room: 376 },
-  color: { width: 320, room: 320 },
+  color: { width: 320, room: 344 },
   typography: { width: 320, room: 304 },
 };
 

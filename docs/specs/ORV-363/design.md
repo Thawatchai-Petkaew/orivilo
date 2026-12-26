@@ -102,6 +102,8 @@ The body's order never changes: the offers or the colour's values, then the own 
 
 **When it fails (row 6).** `failed` is the only failure line of this step, whatever the cause, and it stands in the slot. A failed press of "ใช้สีนี้" shows in that offer's own tile, under the press (panel design, 5.1).
 
+**After the try (ORV-374).** Once the Colour node holds a colour, a colour claim older than the person's newest answer on the personality, the core idea or the colour itself gives no `failed` line and no time to wait; an empty node keeps the `failed` line. While the person tries the colour again, "หยุด" stands when the run has a step to take after it. It is not there for a colour of the rules with nothing else left.
+
 **A brand saved before this card (row 7).** With competitors' colours: its colour as a sheet and as values. `all` holds today's checks, reasons, rule ids, second colour, 35 roles and labels, unchanged and closed; the lead samples of the main colour leave it, because the field shows them. With no competitors' colours: `none`, its greys and background as values, and the two ways on. With an own colour: that colour alone.
 
 ## 6. Focus, copy, motion

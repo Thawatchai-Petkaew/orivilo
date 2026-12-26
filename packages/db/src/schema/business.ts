@@ -319,7 +319,7 @@ export const businessPositioningChoice = pgTable(
  * The newest row of a node is its current entry, and the node's state is computed from the rows each
  * time, never stored. The payload is checked JSON: the app schema (`storedEntrySchema`) holds its
  * shape and the axes, and this table holds the pairs, the text bounds and one entry per kind for
- * every kind but the three ADR 0029 names, so no
+ * every kind but `lineup` (ADR 0023), `given` and `written` (ADR 0029) and `own` (ORV-363), so no
  * direct call passes a missed app check. No model, adapter or prompt column exists: no entry can
  * hold a model id. Written and read only through `foundationService` in @orivilo/auth, inside
  * `withWorkspace`; the app role may insert and select, never update or delete (the access migration).
@@ -330,7 +330,7 @@ export const businessPositioningChoice = pgTable(
  * PR 3 adds the logo type answer (`logo-type`, kind `answered`): the pair check holds it alone, and
  * the boolean stays with the app schema. A long name is refused at the door, not here.
  * ORV-321 adds the owner's own colour (`color`, kind `own`, payload `{ hex }`): the pair check holds
- * it and the hex check holds its form; the unique key keeps it at one per project.
+ * it and the hex check holds its form.
  * ORV-321 (ADR 0023) lets the lineup be saved again: the unique key is a partial index that leaves
  * the kind `lineup` out, a change is a new row, and every read returns the newest row per pair.
  * ORV-362 (ADR 0029) leaves out `given` and `written` too: a name, a personality and a written core

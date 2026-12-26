@@ -665,6 +665,17 @@ describe("stop and go on (row 4)", () => {
     expect(page.setRun).toHaveBeenCalledTimes(1);
   });
 
+  it("D19: a go on whose answer is lost after a view already read on goes on too", async () => {
+    const page = mount(stopped());
+    page.goOn();
+    page.show(view("on", "brand", {}, 1));
+    expect(page.steps()).toEqual([]);
+    await page.losePress(0);
+    expect(page.hook()).toMatchObject({ halted: null, again: null, pending: null });
+    expect(page.steps()).toEqual(["brand"]);
+    expect(page.setRun).toHaveBeenCalledTimes(1);
+  });
+
   it("D19: a lost go on stays said while the views read stopped", async () => {
     const page = mount(stopped());
     page.goOn();
