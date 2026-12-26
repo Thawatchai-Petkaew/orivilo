@@ -38,6 +38,8 @@ Rows 1 to 13 keep the numbers of ORV-389. All are seen on the canvas of ORV-379.
 ## Bounds
 
 - No new rule and no new word beyond row 15, which uses the words a failed step has already.
+- A failed try over a colour from the rules is said by the node alone, with no line over the board:
+  a press from that line would not say first that the new colour takes the place of the one in use.
 - A conflict that needs a choice between the two sides is written in the pull request with the choice.
 - A fault that ORV-389 had already goes to a follow-up card, unless a row here names it.
 - `chat-board.ts` (ORV-385) does not know the three offers: whoever joins the two adds them under keys

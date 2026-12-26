@@ -849,18 +849,15 @@ export function failureTitle(
   view: BusinessView,
   step: RunStepId,
 ): string {
-  if (step === "logo") return m.business.run.notDrawn;
-  // A rules' colour is not among what the step drafts for the run, so it is named here.
-  const nodes =
-    step === "color" && rulesColourFailed(view, "color")
-      ? listOfNodes(m, locale, ["color"])
-      : nodesOf(m, locale, view, step);
-  return fill(m.business.run.notDrafted, { nodes });
+  return step === "logo"
+    ? m.business.run.notDrawn
+    : fill(m.business.run.notDrafted, { nodes: nodesOf(m, locale, view, step) });
 }
 
 /**
  * The steps whose newest try gave nothing: the failed ones, and a filled one over a node it would
- * draft that is a draft or out of date, over a picked logo (D35), or over a rules' colour.
+ * draft that is a draft or out of date, or over a picked logo (D35). A try over a rules' colour is
+ * said by its card alone: a press from a line would not say that it replaces the colour (row 13).
  */
 export function failedSteps(view: BusinessView): RunStepView[] {
   const over = (id: string) => {
@@ -873,10 +870,7 @@ export function failedSteps(view: BusinessView): RunStepView[] {
     view.run?.steps.filter(
       (s) =>
         s.state === "failed" ||
-        (s.state === "filled" &&
-          s.reason !== null &&
-          (RUN_STEPS[s.id].fills.some(over) ||
-            (s.id === "color" && rulesColourFailed(view, "color")))),
+        (s.state === "filled" && s.reason !== null && RUN_STEPS[s.id].fills.some(over)),
     ) ?? []
   );
 }
@@ -884,11 +878,7 @@ export function failedSteps(view: BusinessView): RunStepView[] {
 /** The open slot of the node says why its step's newest try gave nothing. */
 export function slotSaysFailure(view: BusinessView, id: string): boolean {
   const node = foundationOf(view, id);
-  return (
-    draftedFor(view, id) ||
-    (node?.id === "logo-mark" && node.pick !== null) ||
-    rulesColourFailed(view, id)
-  );
+  return draftedFor(view, id) || (node?.id === "logo-mark" && node.pick !== null);
 }
 
 /** The open slot of the node says the server cannot be reached, so no line does (design 2). */

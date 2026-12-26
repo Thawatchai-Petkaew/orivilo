@@ -16,7 +16,6 @@ import {
   NodeSlot,
   retryLabel,
   failureReason,
-  failureTitle,
   failedSteps,
   slotSaysFailure,
   nodeMarkOf,
@@ -35,7 +34,6 @@ import { blackRoundOf } from "./logo-mark-fixtures";
 import { colourFixture } from "./color-fixtures";
 import { type ColourChoice, OWN_COLOUR, runFixture, type RunMoment } from "./run-fixtures";
 import { ColorView } from "./color-view";
-import { nodeTitle } from "./business-text";
 import { nextStepOf } from "./next-step";
 import { nextStepView } from "./next-step-fixtures";
 import { RunLines } from "./run-lines.test-support";
@@ -396,13 +394,10 @@ describe("what a failed colour step over the rules says (ORV-396 review)", () =>
     expect(nodeFrameFor(th, "th", view, "color").made?.word).toBe(th.business.state.derived);
   });
 
-  it("R7: is one of the lines over the board, Colour named", () => {
+  it("R8 R9: is no line over the board, the card alone says it", () => {
     const view = runFixture("th", "colorFailedRuled");
-    expect(failedSteps(view).map((s) => s.id)).toEqual(["color"]);
-    expect(failureTitle(th, "th", view, "color")).toBe(
-      fill(th.business.run.notDrafted, { nodes: nodeTitle(th, "color") }),
-    );
-    expect(slotSaysFailure(view, "color")).toBe(true);
+    expect(failedSteps(view)).toEqual([]);
+    expect(slotSaysFailure(view, "color")).toBe(false);
   });
 
   it.each(["th", "en"] as const)("R6: with no colour the card says row 6 (%s)", (locale) => {
@@ -416,18 +411,13 @@ describe("what a failed colour step over the rules says (ORV-396 review)", () =>
     expect(run?.steps.find((s) => s.id === "color")?.reason).toBe("ai-failed");
   });
 
-  it.each([
-    ["colorFailed", "business.color.failed"],
-    ["colorFailedRuled", "business.run.failed"],
-  ] as const)("R6 R7: the line over the board, %s", (moment, key) => {
-    const view = runFixture("th", moment);
+  it("R6: the line over the board says what the card says", () => {
+    const view = runFixture("th", "colorFailed");
     const step = nextStepOf(view, { drafts: true });
     const out = html(createElement(RunLines, { view, step, held: free }))
       .replace(/<[^>]+>/g, "")
       .replaceAll(" ", "");
-    const line =
-      key === "business.color.failed" ? th.business.color.failed : th.business.run.failed;
-    expect(out).toContain(line.replaceAll(" ", ""));
+    expect(out).toContain(th.business.color.failed.replaceAll(" ", ""));
   });
 
   it("S1: an out of date colour is suggested again", () => {

@@ -6,7 +6,14 @@ import type { Locale } from "../i18n/locale";
 import { fill, messagesFor } from "../i18n/messages/index";
 import { nodeTitle } from "./business-text";
 import { nextStepOf } from "./next-step";
-import { draftedFor, failureTitle, nodeMarkOf, NodeSlot, type RunHeld } from "./node-mark";
+import {
+  draftedFor,
+  failureTitle,
+  nodeMarkOf,
+  NodeSlot,
+  retryLabel,
+  type RunHeld,
+} from "./node-mark";
 import { runFixture, type RunMoment } from "./run-fixtures";
 import { boardLineOf, runLineOf } from "./run-line";
 import { RunLines } from "./run-lines.test-support";
@@ -290,5 +297,18 @@ describe("the second line: the offer on an old board (row 12)", () => {
   it("is gone once the run has the say", () => {
     for (const moment of ["brand", "stopped", "done"] as const)
       expect(offer(moment)).not.toContain("data-run-offer");
+  });
+});
+
+describe("a failed try over a colour of the rules (ORV-396 R8)", () => {
+  it("is said by the card alone: no line and no retry over the board", () => {
+    const tight = (s: string) => s.replaceAll(" ", "");
+    const out = tight(region("colorFailedRuled"));
+    for (const words of [
+      retryLabel(th, "th", "color") as string,
+      th.business.run.failed,
+      fill(th.business.run.notDrafted, { nodes: "" }).trim(),
+    ])
+      expect(out).not.toContain(tight(words));
   });
 });
