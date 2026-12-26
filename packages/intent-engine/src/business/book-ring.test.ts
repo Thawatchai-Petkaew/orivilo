@@ -153,7 +153,7 @@ function boxesOf(found: BookRing) {
       ...(label.more > 0 ? [moreWidth(label.more)] : []),
     ];
     const at = boxOf(`label ${i}`, label.x, label.y, Math.max(...lines), label.anchor);
-    return { ...at, bottom: at.bottom + (lines.length - 1) * 17 };
+    return { ...at, bottom: at.bottom + (lines.length - 1) * label.line };
   });
   const greys = [
     ...found.greys.map((g, i) => ({

@@ -153,7 +153,7 @@ const CLEAR = `
 const INK = "data-book-audit-ink";
 const INKED = `
   [data-book-audit-now] [${INK}] { -webkit-text-fill-color: currentcolor !important; }
-  [data-book-audit-now] svg text[${INK}] { fill: #f0f !important; }
+  [data-book-audit-now] svg :is(text, tspan)[${INK}] { fill: #f0f !important; }
 `;
 
 async function pixelsOf(page: Element): Promise<ImageData> {
@@ -354,6 +354,10 @@ function unsaidCuts(page: Element): string[] {
 /** The boxes that may cut a text, where they draw an ellipsis. */
 const CUTS = ".cut, .one, .whose bdi, .hs bdi";
 
+/** A clamp draws its ellipsis only on a box it works on. */
+const clamps = (style: CSSStyleDeclaration) =>
+  style.webkitLineClamp !== "none" && style.display === "-webkit-box";
+
 /** A box that hides what runs past it, with no sign that it does. */
 function hiddenBy(el: Element, page: Element, rects: DOMRect[]): boolean {
   if (el.closest(".run") !== null) return false;
@@ -365,10 +369,7 @@ function hiddenBy(el: Element, page: Element, rects: DOMRect[]): boolean {
       const box = at.getBoundingClientRect();
       const sideways = rects.some((r) => r.left < box.left - 1 || r.right > box.right + 1);
       const below = rects.some((r) => r.bottom > box.bottom + r.height * 0.2);
-      return (
-        (sideways && style.textOverflow !== "ellipsis") ||
-        (below && style.webkitLineClamp === "none")
-      );
+      return (sideways && style.textOverflow !== "ellipsis") || (below && !clamps(style));
     }
     const box = at.getBoundingClientRect();
     const past = rects.some(

@@ -61,7 +61,7 @@ export function Opener({ c }: { c: PageContext }) {
 function Idea({ c, value }: { c: PageContext; value: ValueOf<"idea"> }) {
   const { words } = c;
   // A note set in four lines: all the notes start higher, or the foot reads as a fifth.
-  const top = value.notes.some((note) => note.set.size === 16) ? 564 : 574;
+  const top = value.notes.some((note) => note.set.size === 16) ? 546 : 558;
   const label = {
     offer: words.field.offer,
     remember: words.field.remember,
@@ -219,7 +219,7 @@ function Ring({ c, ring }: { c: PageContext; ring: BookRing }) {
             ...label.names,
             ...(label.more > 0 ? [fill(c.words.market.more, { n: label.more })] : []),
           ].map((line, at) => (
-            <tspan key={at} x={label.x} dy={at === 0 ? 0 : 17}>
+            <tspan key={at} x={label.x} dy={at === 0 ? 0 : label.line}>
               {line}
             </tspan>
           ))}

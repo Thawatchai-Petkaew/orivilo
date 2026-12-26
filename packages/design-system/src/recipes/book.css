@@ -230,15 +230,15 @@
 }
 :where(.bk-page) .t16 {
   font-size: calc(var(--u) * 16);
-  line-height: 1.6;
+  line-height: 1.8;
 }
 :where(.bk-page) .t17 {
   font-size: calc(var(--u) * 17);
-  line-height: calc(var(--u) * 27);
+  line-height: calc(var(--u) * 29);
 }
 :where(.bk-page) .t18 {
   font-size: calc(var(--u) * 18);
-  line-height: 1.65;
+  line-height: 1.7;
 }
 :where(.bk-page) .t21 {
   font-size: calc(var(--u) * 21);
@@ -266,8 +266,9 @@
   font-weight: 500;
   line-height: 1.12;
 }
-:where(.bk-page) :is(.t27, .t33, .t40, .t52):lang(th) {
-  line-height: 1.42;
+/* Thai, of the page or of the person's words on an English page: room for the marks of Anuphan. */
+:where(.bk-page) :is(.t27, .t33, .t40, .t52, .t56):is(:lang(th), :has(:lang(th))) {
+  line-height: 1.47;
 }
 :where(.bk-page) :is(.t21, .t27, .t33, .t40).hd {
   text-wrap-style: balance;
@@ -290,11 +291,12 @@
 }
 :where(.bk-page) .ans {
   font-size: calc(var(--u) * var(--bk-s));
-  line-height: 1.65;
+  line-height: 1.8;
   text-wrap: pretty;
 }
 :where(.bk-page) .ans.hd {
-  line-height: var(--bk-lh);
+  /* Small type: a pixel is a larger part of it, so it always takes the room of the highest marks. */
+  line-height: max(var(--bk-lh), 1.6);
 }
 :where(.bk-page) .num {
   font-family: var(--ds-font-display);
@@ -351,7 +353,7 @@
 }
 /* Where the lines stand apart, a mark of the line that is left out would still show. */
 :where(.bk-page) .ans.cut {
-  clip-path: inset(0 -0.2em 0.15em);
+  clip-path: inset(0 -0.2em 0.1em);
 }
 /* Clipped sideways only: a Thai mark above or below its line is never cut. */
 :where(.bk-page) .one {
@@ -415,7 +417,7 @@
   inset: auto calc(var(--u) * 51) calc(var(--u) * 27);
   align-items: flex-end;
   gap: calc(var(--u) * 24);
-  line-height: calc(var(--u) * 25);
+  line-height: calc(var(--u) * 27);
 }
 :where(.bk-page) .foot p {
   overflow-x: clip;
@@ -428,6 +430,8 @@
 :where(.bk-page) .whose {
   display: flex;
   gap: 0.3em;
+  /* The name may hold as many marks as the row above it, so the two stand 3 px apart. */
+  margin-top: calc(var(--u) * 2);
 }
 :where(.bk-page) .whose bdi {
   min-width: 0;
@@ -460,7 +464,7 @@
 /* Where a logo came from: on every page that shows it, never loud. */
 :where(.bk-page) .foot .made-by {
   font-size: calc(var(--u) * 14);
-  line-height: calc(var(--u) * 21);
+  line-height: calc(var(--u) * 24);
   text-wrap: balance;
   white-space: normal;
 }
@@ -536,6 +540,10 @@
 :where(.bk-page) .note {
   padding-top: calc(var(--u) * 12);
 }
+/* The notes of page 4 run to four lines, so they start close under their rule. */
+:where(.bk-page):is(.p-idea) .note {
+  padding-top: calc(var(--u) * 6);
+}
 /* 5 and 32: three tall fields */
 :where(.bk-page) .panels {
   position: absolute;
@@ -561,7 +569,8 @@
   position: absolute;
   left: calc(var(--u) * var(--bk-from));
   bottom: calc(var(--u) * 92);
-  width: calc(var(--u) * 1178);
+  /* To just short of the paper's edge, so a name drawn wider than its font says keeps one line. */
+  width: calc(var(--u) * 1229);
   margin-inline-start: -0.05em;
 }
 /* 6 the market */
@@ -643,7 +652,7 @@
   font-family: var(--ds-font-display);
   font-size: calc(var(--u) * 28);
   font-weight: 600;
-  line-height: 1.3;
+  line-height: 1.47;
 }
 :where(.bk-page) .bar .even {
   font-size: calc(var(--u) * 24);
@@ -824,7 +833,7 @@
   display: grid;
   place-content: center;
   font-size: calc(var(--u) * var(--bk-s));
-  line-height: 1.5;
+  line-height: 1.8;
   text-align: center;
   text-wrap: balance;
 }
@@ -959,9 +968,9 @@
 }
 :where(.bk-page) .pair .aa {
   position: absolute;
-  right: calc(var(--u) * 24);
+  right: calc(var(--u) * 12);
   bottom: calc(var(--u) * 22);
-  font-size: calc(var(--u) * 100);
+  font-size: calc(var(--u) * 96);
   line-height: 1.1;
 }
 :where(.bk-page) .pair.first .lab {
@@ -1030,7 +1039,7 @@
   padding-top: calc(var(--u) * 36);
 }
 :where(.bk-page) .quarter .t33 {
-  max-width: calc(var(--u) * 460);
+  max-width: calc(var(--u) * 500);
   margin-top: calc(var(--u) * 4);
 }
 :where(.bk-page) .spec {
@@ -1047,9 +1056,12 @@
 /* With two cautions the bar is lower, so all stay inside the top half of the page. */
 :where(.bk-page) .quarter:has([data-book-caution] + [data-book-caution]) .spec {
   height: calc(var(--u) * 46);
+  margin-top: calc(var(--u) * 12);
 }
 :where(.bk-page) .quarter:has([data-book-caution] + [data-book-caution]) [data-book-caution] {
-  margin-top: calc(var(--u) * 4);
+  margin-top: calc(var(--u) * 2);
+  /* They take the field's end padding, so wider letters add no line. */
+  margin-inline-end: calc(var(--u) * -20);
 }
 :where(.bk-page) .spec svg {
   position: absolute;
@@ -1160,6 +1172,7 @@
       height: auto;
       min-height: 480px;
       font-size: 16px;
+      line-height: 1.8;
     }
     :where(.bk-page) .at,
     :where(.bk-page) .at.up {
@@ -1173,12 +1186,12 @@
     }
     :where(.bk-page) .t16 {
       font-size: 14px;
-      line-height: 1.7;
+      line-height: 1.8;
     }
     :where(.bk-page) .t17,
     :where(.bk-page) .t18 {
       font-size: 16px;
-      line-height: 1.7;
+      line-height: 1.8;
     }
     :where(.bk-page) .t21 {
       font-size: 17px;
@@ -1204,7 +1217,7 @@
     }
     :where(.bk-page) .ans {
       font-size: 16px;
-      line-height: 1.7;
+      line-height: 1.8;
     }
     /* The lines the record chose for a phone. */
     :where(.bk-page) [data-line="sheet"]::before {
@@ -1259,7 +1272,7 @@
       gap: 0 16px;
       margin-top: auto;
       padding: 28px 20px 20px;
-      line-height: 1.7;
+      line-height: 1.8;
     }
     :where(.bk-page) .foot p {
       white-space: normal;
@@ -1507,6 +1520,7 @@
     }
     :where(.bk-page) .sample {
       font-size: 19px;
+      line-height: 1.7;
     }
     :where(.bk-page) .panel.alone {
       position: relative;
@@ -1606,10 +1620,13 @@
     :where(.bk-page) .bar .leans {
       font-size: 17px;
     }
-    :where(.bk-page) .bar .even,
+    :where(.bk-page) .bar .even {
+      font-size: 15px;
+      line-height: 1.6;
+    }
     :where(.bk-page) .bar .rest {
       font-size: 15px;
-      line-height: 1.5;
+      line-height: 1.8;
     }
     :where(.bk-page) .sum {
       position: relative;
@@ -1675,7 +1692,7 @@
     }
     :where(.bk-page) .cell .cap {
       position: static;
-      line-height: 1.6;
+      line-height: 1.8;
     }
     :where(.bk-page) .typed {
       font-size: calc(var(--bk-sp) * 1px);
@@ -1864,6 +1881,9 @@
       font-size: calc(var(--bk-times) * 15px) !important;
       text-wrap: balance;
     }
+    :where(.bk-page) .sizes .one .nb {
+      white-space: normal;
+    }
     :where(.bk-page) .p-typeSizes .at.up,
     .p-typeSizes:where(.bk-page) .at.up,
     :where(.bk-page) .p-notTested .at.up,
@@ -1939,8 +1959,9 @@
     break-after: auto;
   }
 }
-/* Room for letters a browser draws wider than the font files say (Linux, Windows): a large text
-   may run a little past its box before a line the record did not choose is added. */
-:where(.bk-page) .big:where(:not(.traits > .big)) {
+/* Room for letters a browser draws wider than the font files say (Linux, Windows): large Thai,
+   whose lines the record chose, may run a little past its box before a line it did not choose is
+   added. English keeps to its box. */
+:where(.bk-page) .big:where(:lang(th):not(.traits > .big)) {
   margin-inline-end: -5.5%;
 }
