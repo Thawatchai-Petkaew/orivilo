@@ -62,6 +62,17 @@ export type VerbalEditor = {
 };
 
 /**
+ * Whether the save of the part that was asked came back refused: as a failure, or as problems of its
+ * fields.
+ */
+export const saveRefused = (
+  outcome: { failure?: unknown; problems?: readonly EntryProblem[] | null | undefined } | undefined,
+  asked: VerbalPartId | null,
+  part: VerbalPartId,
+): boolean =>
+  asked === part && (outcome?.failure !== undefined || (outcome?.problems?.length ?? 0) > 0);
+
+/**
  * The editor without the parts whose typed text was saved, and null when none is left. A save
  * landed when the person's stored words changed, or when the part is theirs and holds what was
  * typed ("still right"). A source or a draft that changes drops nothing: a refused save may stand

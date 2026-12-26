@@ -28,6 +28,7 @@ import {
   partSignature,
   savedSignature,
   sentWords,
+  saveRefused,
   payloadOf,
   type VerbalEditor,
   verbalHeld,
@@ -414,7 +415,9 @@ export function VerbalView({
   // A part whose typed text was saved has no editor left.
   useEffect(() => {
     if (controls?.editor?.node !== "verbal") return;
-    const held = verbalHeld(node, controls.editor, failed);
+    const held = verbalHeld(node, controls.editor, (id) =>
+      saveRefused(controls, pressed?.part ?? editor.active, id),
+    );
     if (held !== controls.editor) controls.onEditor(held);
   });
 

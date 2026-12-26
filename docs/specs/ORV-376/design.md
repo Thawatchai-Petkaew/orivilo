@@ -83,6 +83,8 @@ While all four stand alike the header says it once. When they do not, each part 
 
 One more node of stage 02 with the room of its body, **704**: the longest words with four messages, out of date, stand 698 high. Most cards are 530 to 600. The rule of ORV-387 does the rest. Tried with today's 13: it stands alone in a column after Core idea and Name, at 2080, 592, and stage 03 moves one column. The board becomes 3232 by 1784, with one crossing. Columns and crossings are the same for any room from 336 to 720. At 0.7, the nearest a view that asks to be read may go (ORV-380, decision 5), the tallest card takes 493 px and stands whole on a screen of 1280 by 800.
 
+While Colour is made, the words' column stands between it and the two cards it rests on, so at 1280 by 800 the camera shows the Colour card whole, never under 0.7 and clear of every floating part, and takes those two in only where all three fit at that zoom.
+
 It stands sixth on the path, after Core idea: "ขั้นที่ 6 จาก 10". **It never holds the path up:** the walk names it while a part is a draft or out of date ("ตรวจถ้อยคำที่ร่างไว้"), and passes it by when nothing was drafted, since nothing waits for this node and it cannot be skipped. Out of date behind an earlier step that is out of date too, the words are counted in the line of ORV-368 and not named; once they are the first, the walk names them.
 
 ## 3. The step

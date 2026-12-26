@@ -21,6 +21,7 @@ import { nodeTitle } from "./business-text";
 import { GLIDE_AFTER_MS, GLIDE_MS } from "./run-frame";
 import { sourcesOf } from "./logo-mark-fixtures";
 import { retryLabel, type RunHeld } from "./node-mark";
+import { FLOATING } from "./stage-lines";
 import { runFixture, type RunMoment } from "./run-fixtures";
 
 interface HostProps {
@@ -880,6 +881,20 @@ const wordsAreFramed = (
 const lines = (root: ParentNode) =>
   [...root.querySelectorAll("[data-board-line]")].map(textOf).join(" ");
 
+/** The card is read, not only seen: at 0.7 or more (ORV-380 decision 5), under no floating part. */
+async function readableAndClear(root: HTMLElement, id: string) {
+  const zoom = Number(/scale\(([\d.]+)\)/.exec(viewport(root))?.[1]);
+  await expect(zoom).toBeGreaterThanOrEqual(0.7 - 1e-6);
+  const box = card(root, id).getBoundingClientRect();
+  const parts = [...root.querySelectorAll(FLOATING)];
+  await expect(parts.length).toBeGreaterThan(0);
+  const over = parts.filter((part) => {
+    const at = part.getBoundingClientRect();
+    return at.left < box.right && at.right > box.left && at.top < box.bottom && at.bottom > box.top;
+  });
+  await expect(over.map((part) => textOf(part as HTMLElement))).toEqual([]);
+}
+
 const colourStory = (
   moment: "colorMakingRuled" | "colorFailed",
   width: 1280 | 360,
@@ -893,12 +908,17 @@ const colourStory = (
     await atWindow(width, width === 360 ? 640 : 800, async () => {
       await ready(canvasElement);
       await framed(canvasElement);
-      // The step's frame: its own card on a phone, the three of `FRAMES.color` wide.
-      const framedIds = width === 360 ? ["color"] : ["color", "identity-frame", "core-idea"];
+      // The step's frame (`FRAMES.color`): its own card, and the two it rests on only where they fit
+      // at a zoom a person can read. Being made, the run frames Colour, and the words' column stands
+      // between: at 1280 the three do not fit.
+      const making = moment === "colorMakingRuled";
+      const framedIds =
+        width === 360 || making ? ["color"] : ["color", "identity-frame", "core-idea"];
       await waitFor(async () => {
         for (const id of framedIds)
           await expect(seen(canvasElement, id), `${id} is whole`).toBe(true);
       });
+      if (making) await readableAndClear(canvasElement, "color");
       if (moment === "colorMakingRuled") {
         await expect(ringed(canvasElement)).toEqual(["color"]);
         await expect(lines(canvasElement)).toContain(
