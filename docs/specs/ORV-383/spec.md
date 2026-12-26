@@ -1,7 +1,7 @@
 ---
 issue: ORV-383
 lane: L
-version: 2.4
+version: 2.5
 ---
 
 # ORV-383: a person adds their own reference pictures to the board
@@ -53,6 +53,7 @@ Dropping a file on the board (ORV-256), a picture as an input for a draft, readi
 
 ## Changelog
 
+- v2.5 (2026-12-26): tech notes only, after the review of the server (f866951): the worst picture takes about 950 MB (section 2); a second file under an id that is on its way is refused (section 4); going back to an older app (section 11). New reasons for a refusal rest on section 3 of the tech notes of ORV-382.
 - v2.4 (2026-12-25), after the review of the planning documents (ORV-110 comment 11584): row 5 says when the file is really deleted. Nothing to build changes.
 - v2.3 (2026-12-25): after the report of U1, U3 and U6. Tech notes: the measured worst case (511 MB, 3.7 seconds), one more refusal in a JPEG, what counts as already removed, and a bucket that keeps no old versions. The trial of the parts step is marked as behind the code. Design: "Try again" also goes away for a file that is too large. No row changed.
 - v2.2 (2026-12-25): tech notes, section 2: three more kinds of file that hold the reader up, found while U1 was built (a WebP with many frames, a slow colour profile, scans behind a mark with no length), and the colours of a picture of 16 bits. No row changed.

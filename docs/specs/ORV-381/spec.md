@@ -1,7 +1,7 @@
 ---
 issue: ORV-381
 lane: L
-version: 1.7
+version: 1.8
 ---
 
 # ORV-381: act on the node itself: pick a draft, change one's mind, ask for a new set, and find anything
@@ -134,6 +134,7 @@ Dragging, notes and undo (ORV-382); links by hand (ORV-372); comparing two sets 
 
 ## Changelog
 
+- v1.8 (2026-12-26), after PR S was built (a623a8e8): tech notes only. A person's failed press speaks only while nothing newer stands (section 2). What the colour's "keep" does before PR S, put right. The line at the top on a phone, and after a failed first step (section 13). A failed colour step over a colour from the rules moved to ORV-396 (its row J2).
 - v1.7 (2026-12-25), after the review of the second documents PR: row 13 holds for a picked colour too. The button of ORV-389 stays where it is and takes the word and the rule of the others (tech notes, section 2). PR S comes after ORV-363, 389 and 376. A step that fails in a second round does not hold the line at the top (section 13).
 - v1.6 (2026-12-25), after reading ORV-363, 389 and 376: the tech notes name the shared reader of drafts, the check of ORV-376 on a row's options, and how a picked colour stays as it is after new answers (sections 2, 3 and 5). Section 17 holds a rule in place of a list of lines. From ORV-374, 379 and 380: the button that keeps an answer says "ใช้ตามเดิม", and it is there for two nodes already; ORV-380's jumps stay in the menu; row 14 adds one state to ORV-379's line. No row changed.
 - v1.5 (2026-12-25): row 14, the line at the top of the board after a run, and one button for every node that is out of date. The look of all parts is in `design.md` with 20 pictures. Tech notes: the lists of rows 9 and 14 as two functions, `redrawFrom` and `redrawStale`, tried on the rules (section 14); what the line says, `line-1` (section 13); "ใช้ตามเดิม" is an outline (section 6); more states of a node (section 12); `next-step.ts` does need a change (section 7); the "…" on a node opens the menu of the right click (section 10).

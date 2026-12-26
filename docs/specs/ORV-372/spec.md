@@ -1,7 +1,7 @@
 ---
 issue: ORV-372
 lane: L
-version: 2.4
+version: 2.5
 ---
 
 # ORV-372: a person links nodes by hand, and the node it goes into uses it in its next draft
@@ -60,6 +60,7 @@ A link that takes the place of another one, dropping a link on the empty board t
 
 ## Changelog
 
+- v2.5 (2026-12-26): tech notes only: what going back to an older app does to a page that is still open (section 11).
 - v2.4 (2026-12-25): tech notes only: task L11 names its two client files and their tests.
 - v2.3 (2026-12-25): tech notes only, after the first PR (head 2005950): the call that waits for links, one step back for one press, and what that PR settled (section 5).
 - v2.2 (2026-12-25): tech notes only, after the review of the planning documents (ORV-110 comment 11584): what a caller hands a picture door since ORV-388, and why a linked draft goes in without the mark "draft" (sections 4 and 7). No row changed.

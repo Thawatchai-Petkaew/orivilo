@@ -3,7 +3,7 @@ issue: ORV-372
 spec: docs/specs/ORV-372/spec.md v2.4
 design: docs/specs/ORV-372/design.md
 adr: docs/adr/0009-ai-through-openrouter.md and docs/adr/0018-image-generation-provider.md, one addition each, proposed in section 7
-version: 2.4
+version: 2.5
 author: architect
 date: 2026-12-25
 ---
@@ -305,4 +305,5 @@ PR 3, the board and the panel, after ORV-382's board PR.
 - A brand's or an artist's name in running text reaches the model of the logo. The mood board's rule catches those with a capital Latin letter, and no name in Thai that is not on the list.
 - Another person's link shows after a reload.
 - A new pair needs a line in the list and a case in the target's evaluation set; when it joins two jobs that no addition of ADR 0009 names, also an addition. No migration.
+- **After going back to an app without links,** a newer page that is still open and sends one has its whole list refused, places and notes with it. Nothing stored is lost; what is not saved stays on that page and goes with it. So a fault here is mended forward first. Read this again before the first release to production. (A reason that an older page does not know is no such case: it reads it as `invalid`, ORV-382 tech notes section 3.)
 - An app from before this card ignores the table and draws without the links. A result drawn with them still opens there, because an entry has the form it knows (ORV-364).

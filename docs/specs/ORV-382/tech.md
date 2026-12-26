@@ -3,7 +3,7 @@ issue: ORV-382
 spec: docs/specs/ORV-382/spec.md v2.2
 design: docs/specs/ORV-382/design.md
 adr: none new. ADR 0002 (one door to the data), ADR 0015 decisions 7, 9 and 10
-version: 2.2
+version: 2.3
 author: architect
 date: 2026-12-25
 ---
@@ -102,6 +102,7 @@ This section holds for ORV-382, ORV-383 and ORV-372, whoever builds them.
 | `unknown` | The id has a node's form and this app does not know the node: a tab from before a release, or a card that forgot `BOARD_NODES`  |
 | `invalid` | The change breaks its own bounds: a text over either bound, a place outside the range, a field that does not belong to its `do` |
 
+- **The list of reasons may grow.** ORV-372 and ORV-383 add their own. A page that does not know a reason reads it as `invalid` (`why: z.enum(BOARD_REFUSALS).catch("invalid")` in `boardAnswerSchema`), so a tab from before a release still works: a test with a made-up reason stores the rest, marks the one thing as not saved, and the queue does not say `failed`.
 - **Limit** `board-save`, 300 per 10 minutes a person, in `LIMITS`, `limits.test.ts` and rule 6 of `.claude/rules/security.md`. `write` (60) is too small for arranging by hand. A page starts at most one request every 2 seconds, which is that number.
 - **Log:** `ROUTES` gains `api/board`. No id, place or text in any line.
 
@@ -253,4 +254,5 @@ PR 2, the board, on the shell of ORV-379 and the node frame of ORV-380.
 - Another person's change shows after a reload. Two people writing in one note at the same time: the last save wins.
 - A list that the server already holds when the page is hidden can still land after the last one. It takes a second change to the same thing within one request's time, and then the older text or place stands. The same can happen after the 20 seconds of section 6, when the list had been sent again: a repeat that starts after 12.5 seconds may be worked on until 27.5.
 - The board does not record which cards a person moved and which were only kept. "Tidy up" is the way to the brand's own layout of today.
+- A save waits for the project row with no time limit, and a stuck request before it holds it up. ORV-392 brings the limit, after the MVP and before production.
 - An app from before this card ignores the table, so going back needs no data step.

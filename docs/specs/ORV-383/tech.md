@@ -3,7 +3,7 @@ issue: ORV-383
 spec: docs/specs/ORV-383/spec.md v2.4
 design: docs/specs/ORV-383/design.md
 adr: docs/adr/0015-standards-and-required-controls.md (decision 11) and docs/adr/0018-image-generation-provider.md, one addition each, proposed in section 8
-version: 2.3
+version: 2.5
 author: architect
 date: 2026-12-25
 ---
@@ -60,6 +60,8 @@ Read on `feature/ORV-374-run-on-board` at `cc2dcc7`. **Section 0 of `docs/specs/
 | Photo-like noise at 2,048 x 2,048                                                                                   | 3.1 MB                                                                                                          |
 | 128 random see-through colours at 2,048 x 2,048, the worst for size                                                 | 3.7 MB in, 6.5 MB made: refused as `too-large`                                                                  |
 
+**The worst that still gets in, measured again on the Mac** (26 December, on f866951): a lossless WebP takes about 950 MB, and the slowest picture 2.9 seconds. That is near the 1 GB a small function has, so the staging walk reads the memory of the function while such a file goes in.
+
 `node docs/specs/ORV-383/trial/hostile.mjs` makes the two hostile files again and measures them.
 
 **Why not take the metadata out with our own code.** It would need no new dependency and open no picture on the server. But it means our own readers for three file formats, it leaves the picture's own bytes as the person sent them, and it keeps 12 million pixels for a node of 240: twenty of them make the board slow, which row 10 does not allow. Writing it again is also what the OWASP [File Upload Cheat Sheet](https://github.com/OWASP/CheatSheetSeries/blob/master/cheatsheets/File_Upload_Cheat_Sheet.md) advises (read on 2026-12-25): "decode and re-encode to an allowed image format", with restricted formats and resource limits.
@@ -106,6 +108,7 @@ Read on `feature/ORV-374-run-on-board` at `cc2dcc7`. **Section 0 of `docs/specs/
   - `stored`: answers as stored and writes nothing;
   - `coming`: uses the row again with its key, sets `state_at` to now and writes the four measured columns again. The new time is what keeps the sweep away from it;
   - `leaving`: the one 404. The page then sends the file once more under a new id.
+- **Another file under an id that is still on its way** is refused. The page sends it under a new id.
 - **Two uploads at once** cannot pass a limit together, because step 7 counts what is on its way in.
 
 | Answer                  | When                                                                                      | Words                                                                                                                         |
@@ -222,3 +225,4 @@ The three server PRs land one after another, ORV-382, ORV-383, ORV-372: all thre
 - **Deleting a workspace.** The sign-in library serves `POST /api/auth/organization/delete` today, and a workspace's owner may call it by hand; no screen does. It would take every `board_picture` row with it and leave the files. This card therefore turns it off, `organizationPlugin({ disableOrganizationDeletion: true })`, with a test that the path answers 404. The card that brings deleting a project or a workspace removes the objects first; logo drafts have the same gap.
 - Damage inside a WebP's picture data cannot be seen, because the format has no check of its own: such a file comes in as it looks.
 - A moving WebP keeps its first frame.
+- **After going back to an app without pictures,** a newer page that is still open and sends one has its whole list refused, places and notes with it. Nothing stored is lost; what is not saved stays on that page and goes with it. So a fault here is mended forward first. Read this again before the first release to production.

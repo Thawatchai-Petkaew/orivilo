@@ -1,11 +1,11 @@
 ---
 issue: ORV-381
-spec: docs/specs/ORV-381/spec.md v1.7
+spec: docs/specs/ORV-381/spec.md v1.8
 look: docs/specs/ORV-381/design.md
 adr: docs/adr/0031-positioning-picked-again-text-drafts-again.md
-version: 1.7
+version: 1.8
 author: strategy thread
-date: 2026-12-25
+date: 2026-12-26
 ---
 
 # ORV-381: tech notes
@@ -21,6 +21,7 @@ Read on `feature/ORV-374-run-on-board` at `cc2dcc7` (it holds ORV-367, 368 and 3
 | B   | Colour, logo and the mood board, "this node and the nodes after it", and one press for every node that is out of date             | Rounds 3 and 4 and PR A                                                                                               | 14       |
 
 - **PR S can be built in the cloud.** Section 0 of `docs/specs/ORV-382/tech.md` holds here too: the migration is made again at its merge, a cloud session opens no PR and names every changed file, the guards are followed by hand, words stand in a group of their own.
+- **PR S is built** (26 December) at a623a8e8 on `claude/project-thread-evzqb2`, on ORV-376's `78c1ae6` and ORV-374's `0367a77`. That base holds the servers of ORV-363 and 376. Only the colour's part of S5 is left out: "keep" and the quiet "Draft again" wait for ORV-396, which brings the choice of a colour onto the canvas. It enters `develop` after ORV-363, 376 and 396.
 - **PR S comes before the server of ORV-388** (a change asked for in the chat; slice b of ORV-369 until 2026-12-25). Each such change is one more draft of a node, and that card brings no migration: PR S takes the key away and lets a row hold a single option (section 5).
 - PR S puts the panel's part beside the server's because the view changes with it: options that used to go away now stay, and a panel that is not told would show them with no pick on them.
 
@@ -46,7 +47,7 @@ Read on `feature/ORV-374-run-on-board` at `cc2dcc7` (it holds ORV-367, 368 and 3
 
 ### `keep-1`: an answer that is out of date can stay as it is (row 13)
 
-**What ORV-374 brings before this card** (its decisions D28 to D30, being built on 2026-12-25): the button for the personality and the core idea with its word `panel.keep`, "ใช้ตามเดิม"; the new ideas under an answered core idea that is out of date, each with "ใช้ข้อนี้"; and the read of a brand draft by the id an entry names. PR S takes them as they are, adds the positioning and the logo, puts the colour under the same rule, and does not build them a second time. So S1, S3 and S5 start when that work is on ORV-374's branch.
+**What ORV-374 brings before this card** (its decisions D28 to D30, being built on 2026-12-25): the button for the personality and the core idea with its word `panel.keep`, "ใช้ตามเดิม"; the new ideas under an answered core idea that is out of date, each with "ใช้ข้อนี้"; and the read of a brand draft by the id an entry names. PR S takes them as they are, adds the positioning and the logo, puts the colour under the same rule, and does not build them a second time. So S1, S3 and S5 start when that work is on ORV-374's branch, on a base that holds ORV-363 and 376 too (section 0).
 
 > To keep an answer is to save the same answer again. The server stores it with what it rests on now, so the mark goes by itself, and it comes back when one of those things changes again.
 
@@ -73,7 +74,7 @@ No new kind, no new door and no field that says "kept". One pure function builds
   - The panel, the guidebook and the Brand Book go on saying what the picture was drawn from: that is the frame of the round, and it does not change.
 
 - **Nodes of rounds 3 and 4** follow the same sentence. Read on ORV-363, 389 and 376 on 2026-12-25:
-  - **The colour** can be the person's and out of date only when they picked an offer: a colour of their own rests on nothing. The press sends `enterFoundation`, `color`, with the same `hex` and the `draft` of the saved entry. New: `colourPayloadOf` takes a third candidate beside `named` and `atHand`, the draft that the saved entry names, read by `readPickedColorDraft`, which finds it also after new answers. Without it such a press is `not-found`, and one that names no draft turns the pick into a colour of their own. **The button is there since ORV-389** (`color-view.tsx`, `data-choice="keep"`), beside the new offers or under the colour in use, and it stays in both places. PR S gives it three things: the request of `keepRequestOf`, the word `panel.keep` in place of its own `colour.keep`, "ใช้สีเดิมต่อ", which leaves the string files, and the condition on the positioning below. Until PR S that button is refused after a change in the form.
+  - **The colour** can be the person's and out of date only when they picked an offer: a colour of their own rests on nothing. The press sends `enterFoundation`, `color`, with the same `hex` and the `draft` of the saved entry. New: `colourPayloadOf` takes a third candidate beside `named` and `atHand`, the draft that the saved entry names, read by `readPickedColorDraft`, which finds it also after new answers. Without it such a press is `not-found`, and one that names no draft turns the pick into a colour of their own. **The button is there since ORV-389** (`color-view.tsx`, `data-choice="keep"`), beside the new offers or under the colour in use, and it stays in both places. PR S gives it three things: the request of `keepRequestOf`, the word `panel.keep` in place of its own `colour.keep`, "ใช้สีเดิมต่อ", which leaves the string files, and the condition on the positioning below. Until PR S that button is not refused after a change in the form: it saves the colour as the person's own, and the colour loses its name, its reason and the mark that AI offered it (finding R2 of ORV-389's third review). ORV-367's second PR mends that (its row 5), or an earlier one; PR S takes the button as it finds it.
   - **The brand words** need nothing new: `verbalPayloadOf` falls back on the saved entry already. Their button comes with their panel (ORV-376), which is on no board yet.
   - Both are offered, like the personality and the core idea, only while the positioning is not itself out of date.
   - **The mood board** (ORV-370): check when it has a pick and a standing.
@@ -103,7 +104,7 @@ One rule for the door of every text step:
 - **`readBrandDraft`** answers the newest draft that rests on the basis and can be read, else the newest that can be read, else null. It reads the 20 newest rows of the answers and no more. `"unreadable"` and `brandDraftUnreadable` go: they stood for a row that held the key and so blocked every other draft of its basis (ORV-368 review S3).
 - **`readDraftModels`** also gets the draft that the positioning choice names, so that a statement from an older set still says which model wrote it. Its filter on `job` goes; the id and the workspace are enough.
 - **`stepOffered`** counts the control `draftAgain` (section 4), so what a person's press may claim stays exactly what the view offers.
-- **`runStepStateOf`** hides why the newest claim failed once every node of the step is the person's. That stays right for the run's own claim. A person's press that failed must say so, also over a node they have decided: `theirs && newest.by === "run" ? null : failure`.
+- **`runStepStateOf`** hides why the newest claim failed once every node of the step is the person's. That stays right for the run's own claim. A person's press that failed must say so, also over a node they have decided: `theirs && newest.by === "run" ? null : failure`. **Only while nothing newer stands:** an answer or a draft that is newer than the failed claim, on any node the step fills, ends the message. Two tests: a failed press and then an answer gives no reason; an answer and then a failed press gives it.
 
 **What holds the spending** (nothing here is new, and each stays where it is): one live claim for each step under the project's lock; `seen`, the number of events the page had read, so a press on an old page pays for nothing; `ai-read`, 10 an hour and 50 a Bangkok day for each person; the workspace's spend cap, checked before the call; the cost on the button before the press.
 
@@ -115,6 +116,8 @@ One rule for the door of every text step:
 - **`color` is a step of the run** and a person's press reaches `draftColors` through it, so `paysAgain("color", …)` stands before `if (stored) return answered(…)`, and the second read after a failed save goes.
 - **The brand words have no step in `RUN_STEPS`,** and nothing calls `draftVerbal` yet. Its second read goes too; it gets `paysAgain` with the step that brings its panel, in this PR if the step is there by then.
 - **`draftAgain`** joins the colour's controls (`give`, `change`, `giveOwn`, `draft`, `pick`, `own`) by the same rule: a set is there and rests on what is now.
+
+**Where PR S differs from these notes, as built and agreed:** the core idea's "Use this one" is offered whenever a set is stored, and its view has a field `newIdeas`, because the engine takes `again` away while a step runs. The brand words have `draftAgain` and no "keep", since their parts are agreed one by one. After new answers any option of the draft that the newest choice names may be picked, for the colour too. A person's press on an open positioning with a stored brand draft gets the stored one, with no call. A pick of a logo opens the project first, to work out the frame on the server.
 
 ## 4. The view
 
@@ -387,13 +390,15 @@ ORV-379 (its `design.md`, section 6) builds the line with its states, its second
 
 The line is `RunLine` of ORV-374, in the place ORV-379 gives it. `runLineOf` decides what it says, and the first plane of the step list says the same with the same buttons. As today the line stands only while that plane is not on screen, so nothing is said twice. The first of these that holds:
 
-1. **The run:** on, stopping, stopped, offline, refused, or a step that failed. As they are. One exception: a step that failed in a round a person began again (`run-again-1`, point 8) does not hold the line. Its node says why and is still out of date, so point 2 counts it, with the way to it.
+1. **The run:** on, stopping, stopped, offline, refused, or a step that failed. As they are. One exception: a step that failed in a round a person began again (`run-again-1`, point 8) does not hold the line. Its node says why and is still out of date, so point 2 counts it, with the way to it. When nothing is out of date, as after a failed first step, the line shows the failure all the same.
 2. **New, `stale`:** "มี {n} โนดที่ต้องดูใหม่ ยังไม่มีการร่างใหม่เอง" / "{n} nodes are out of date. None is drafted again by itself." (for one: "1 node is out of date. It is not drafted again by itself."), with "ดูโนด" / "Show the node". `n` counts every node whose standing is `changed`. The button goes to the first of the person's own in the order of the path, else to the first, and picks it (`jumpToNode`). PR B adds the paid button (section 14).
 3. **New, with the step list closed: the run's offer** (`view.run.offer`, which `RunOffer` shows in the list): "ยังไม่ได้ร่าง {n} โนด" / "{n} nodes are not drafted yet" (for one: "1 node is not drafted yet"), with "ให้ AI ร่าง ราว {amount}" / "Let AI draft, about {amount}", dark. `n` counts the nodes its steps fill that hold nothing. The press is the one of the list, `onOffer(steps)`.
 4. **The end of a run,** `done` and `part`. As they are.
 5. **New, with the step list closed:** the next step of `nextStepOf` in the words the plane has for it, with its button. When no step is left: the words of D1 or D2, how many pages the Brand Book has (the reader's own number, ORV-361) and "เปิด Brand Book" / "Open the Brand Book".
 
-ORV-374 brings the count to the step list (its F2), and ORV-379 may bring points 3 and 5. Where either has a state or a word for one of these, that holds and this PR adds the rest. The line is `role="status"`, so a pick that puts nodes out of date is told there and needs no toast.
+ORV-374 brings the count to the step list (its F2), and ORV-379 may bring points 3 and 5. Where either has a state or a word for one of these, that holds and this PR adds the rest. **On a phone,** under 640 px, the button goes under the words at full width, so the words have the whole line. Checked at 390 x 844 in both languages with the longest sentence of the line: in English it grew to five rows beside its button (look check of ORV-379).
+
+The line is `role="status"`, so a pick that puts nodes out of date is told there and needs no toast.
 
 ## 14. PR B: colour, pictures and the nodes after
 
@@ -462,21 +467,21 @@ What stands in the way today: the run claims each step once for a set of answers
 
 ## 15. Builder tasks and tests
 
-| Task | PR  | Files                                                                                                                                                                                            | Overlaps               |
-| ---- | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
-| S1   | S   | `packages/intent-engine/src/business/run.ts`, `standing.ts`, `view.ts`, `foundation.ts` (`storedPayloadOf`), `keep.ts`, `chat-board.ts`, and the fixtures                                        | ORV-363, 364, 376, 372 |
-| S2   | S   | `packages/db/src/schema/business.ts`, `logo.ts`, `classification.ts`, one migration with its snapshot and journal                                                                                | ORV-363, ORV-376, 370  |
-| S3   | S   | `packages/auth/src/draft-rows.ts`, `positioning.ts`, `brand-draft.ts`, `color-draft.ts`, `verbal-draft.ts`, `foundation.ts`, `business.ts`, `logo.ts`                                            | S1, S2, ORV-364        |
-| S4   | S   | `apps/web/app/business/positioning-actions.ts`, `brand-draft-actions.ts`, `logo-actions.ts` (`pickLogoDraft`), `[projectId]/ProjectBoard.tsx`; `apps/web/server/color-door.ts`, `verbal-door.ts` | S1, S3                 |
-| S5   | S   | `packages/design-system/src/examples/business-node-view.tsx`, `core-idea-view.tsx`, `identity-frame-view.tsx`, `node-mark.tsx`, the messages of both languages, stories                          | S1, ORV-380            |
-| A1   | A   | `catalog/commands/canvas.yaml`, `scripts/build-commands.ts`, its generated module, `src/commands/index.ts`, `src/commands/glyphs.tsx`                                                            | ORV-382                |
-| A2   | A   | `canvas-board/CanvasBoard.tsx`, `context.ts`, and the seven components that read `readOnly`                                                                                                      | A1, ORV-382, ORV-372   |
-| A3   | A   | `node-toolbar/`, `canvas-context-menu/`, `command-menu/`, `shortcut-sheet/`, `canvas-controls/`, `menu-item.tsx`, the `toolbar` and `menu` tokens, catalog entries, stories                      | A1, A2                 |
-| A4   | A   | `option-pager/`, its catalog entry and stories; the pick on the text body                                                                                                                        | ORV-380                |
-| A5   | A   | `src/examples/board-actions.ts`, `business-graph.ts` (`lines`), `business-board.tsx`, `run-line.tsx` (`line-1`), `RedrawDialog`; `ProjectBoard.tsx`                                              | A2 to A4, ORV-385      |
-| B1   | B   | The picks on `NodeSwatches` and `NodeImages`, view large, download                                                                                                                               | ORV-363, 364, 370      |
-| B2   | B   | `redraw.ts`, `run.ts` (`run-again-1`), the migration, `packages/auth/src/run.ts`, `run-actions.ts`, the second choice of the dialog, the paid button of the line                                 | ORV-388                |
-| B3   | B   | The pages of the Brand Book in the search                                                                                                                                                        | ORV-361, ORV-366       |
+| Task | PR  | Files                                                                                                                                                                                                    | Overlaps               |
+| ---- | --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------- |
+| S1   | S   | `packages/intent-engine/src/business/run.ts`, `standing.ts`, `view.ts`, `foundation.ts` (`storedPayloadOf`), `keep.ts`, `chat-board.ts`, and the fixtures                                                | ORV-363, 364, 376, 372 |
+| S2   | S   | `packages/db/src/schema/business.ts`, `logo.ts`, `classification.ts`, one migration with its snapshot and journal                                                                                        | ORV-363, ORV-376, 370  |
+| S3   | S   | `packages/auth/src/draft-rows.ts`, `positioning.ts`, `brand-draft.ts`, `color-draft.ts`, `verbal-draft.ts`, `foundation.ts`, `business.ts`, `logo.ts`                                                    | S1, S2, ORV-364        |
+| S4   | S   | `apps/web/app/business/positioning-actions.ts`, `brand-draft-actions.ts`, `logo-actions.ts` (`pickLogoDraft`), `[projectId]/ProjectBoard.tsx`; `apps/web/server/color-door.ts`, `verbal-door.ts`         | S1, S3                 |
+| S5   | S   | `packages/design-system/src/examples/business-node-view.tsx`, `core-idea-view.tsx`, `identity-frame-view.tsx`, `node-mark.tsx`, `color-view.tsx` (with ORV-396), the messages of both languages, stories | S1, ORV-380            |
+| A1   | A   | `catalog/commands/canvas.yaml`, `scripts/build-commands.ts`, its generated module, `src/commands/index.ts`, `src/commands/glyphs.tsx`                                                                    | ORV-382                |
+| A2   | A   | `canvas-board/CanvasBoard.tsx`, `context.ts`, and the seven components that read `readOnly`                                                                                                              | A1, ORV-382, ORV-372   |
+| A3   | A   | `node-toolbar/`, `canvas-context-menu/`, `command-menu/`, `shortcut-sheet/`, `canvas-controls/`, `menu-item.tsx`, the `toolbar` and `menu` tokens, catalog entries, stories                              | A1, A2                 |
+| A4   | A   | `option-pager/`, its catalog entry and stories; the pick on the text body                                                                                                                                | ORV-380                |
+| A5   | A   | `src/examples/board-actions.ts`, `business-graph.ts` (`lines`), `business-board.tsx`, `run-line.tsx` (`line-1`), `RedrawDialog`; `ProjectBoard.tsx`                                                      | A2 to A4, ORV-385      |
+| B1   | B   | The picks on `NodeSwatches` and `NodeImages`, view large, download                                                                                                                                       | ORV-363, 364, 370      |
+| B2   | B   | `redraw.ts`, `run.ts` (`run-again-1`), the migration, `packages/auth/src/run.ts`, `run-actions.ts`, the second choice of the dialog, the paid button of the line                                         | ORV-388                |
+| B3   | B   | The pages of the Brand Book in the search                                                                                                                                                                | ORV-361, ORV-366       |
 
 | Row | Proof                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

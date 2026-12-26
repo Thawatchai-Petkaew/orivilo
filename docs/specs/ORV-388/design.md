@@ -1,7 +1,7 @@
 ---
 issue: ORV-388
 spec: docs/specs/ORV-388/spec.md v1.2
-version: 1.4
+version: 1.5
 date: 2026-12-25
 ---
 
@@ -62,6 +62,7 @@ Keys in a group of their own, `chat.proposal.*` for the component and `business.
 | Note, pictures            | AI วาดใหม่จากข้อมูลของแบรนด์และคำขอนี้ โดยไม่เห็นภาพเดิม       | AI draws again from your brand's details and this request. It does not see the pictures you have. |
 | Drafting (spinner)        | AI กำลังร่างข้อเสนอ ราว {cost}                                 | AI is drafting a proposal, about {cost}                                                           |
 | Now, proposal             | ตอนนี้, ข้อเสนอ                                                | Now, Proposal                                                                                     |
+| A part taken out, after   | เอาออก                                                         | Taken out                                                                                         |
 | A scale, for speech       | {low} ถึง {high}: จากระดับ {from} เป็น {to} ใน 5 ระดับ         | {low} to {high}: from point {from} to {to} of 5                                                   |
 | Fact 1                    | โนดที่จะเปลี่ยน                                                | Will change                                                                                       |
 | Fact 1, pictures          | โนดที่จะวาดใหม่                                                | Will be drawn again                                                                               |
@@ -139,6 +140,7 @@ Keys in a group of their own, `chat.proposal.*` for the component and `business.
 
 ## Changelog
 
+- v1.5 (2026-12-26): a part of the personality that is taken out shows its old text, and "เอาออก" / "Taken out" in the place of the new one (section 4).
 - v1.4 (2026-12-25): what a proposal costs is told: in the empty chat, while it is drafted, on the card, and in "try again" (review, ORV-110 comment 11584). The ten pictures that show it are drawn again.
 - v1.3 (2026-12-25): a personality shows only the parts that change, with a row for the two dots when only scales move. A card for pictures says why nothing can be drawn at the moment. `values-*` and `pictures-*` are drawn again with one cell more each.
 - v1.2 (2026-12-25): the five pictures with a personality are drawn again. They named the typefaces as a node that changes with it, which no rule of the MVP does.
