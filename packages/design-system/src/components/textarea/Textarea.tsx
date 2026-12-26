@@ -86,7 +86,9 @@ export function Textarea({
 
   const fit = useCallback(() => {
     const el = ref.current;
-    if (!el) return;
+    // A hidden box has nothing to measure: it keeps its height. Shown again, its width changes from
+    // 0, and the observer below fits it.
+    if (!el || el.offsetWidth === 0) return;
     const min = rowsHeight(el, rows);
     const max = rowsHeight(el, Math.max(rows, maxRows));
     el.style.height = "auto";
@@ -101,6 +103,26 @@ export function Textarea({
     if (typeof document === "undefined" || !("fonts" in document)) return;
     document.fonts.ready.then(fit, () => undefined);
   }, [fit, value]);
+
+  // A narrower or wider box wraps the same words onto other lines. The frame between keeps the new
+  // height out of the observer's own pass.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+    let width = el.offsetWidth;
+    let frame = 0;
+    const observer = new ResizeObserver(() => {
+      if (el.offsetWidth === width) return;
+      width = el.offsetWidth;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    });
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, [fit]);
 
   const handleInput = (event: InputEvent<HTMLTextAreaElement>) => {
     fit();

@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useReactFlow } from "@xyflow/react";
 import { useRef, useState, type ReactNode } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, spyOn, userEvent, waitFor, within } from "storybook/test";
 import { commandById } from "../../commands/index";
 import { formatNumber } from "../../i18n/format";
 import { DEFAULT_LOCALE, isLocale, pick } from "../../i18n/locale";
@@ -10,7 +10,15 @@ import { fill, messagesFor } from "../../i18n/messages/index";
 import { CanvasBoard } from "../canvas-board/CanvasBoard";
 import { BOARD } from "../canvas-board/fixtures";
 import type { Graph } from "../canvas-board/graph";
-import { chatFixtures, fixtures, type ChatHost } from "../fixtures";
+import {
+  chatFixtures,
+  chatPanelFixtures,
+  chatPanelHost,
+  fixtures,
+  type ChatHost,
+} from "../fixtures";
+import { Button } from "../button/Button";
+import { Card } from "../card/Card";
 import { DesignProfileBoundary } from "../../boundary/DesignProfileBoundary";
 import { fillHeight, Matrix } from "../matrix";
 import { CanvasChat, type ChatReply, type ChatRequest } from "./CanvasChat";
@@ -23,8 +31,11 @@ import {
   expectSameHeight,
   expectScrollMarkClear,
   inVitest,
+  realTap,
+  realUser,
   tabToRegion,
 } from "../../testing/visual-asserts";
+import { parkPointer } from "../../testing/window";
 
 const meta = {
   title: "Application/Canvas chat",
@@ -37,7 +48,7 @@ const meta = {
     docs: {
       description: {
         component:
-          "The board chat, sidebar variant (E4-5 part 3, slices A and B): a transcript that follows the newest reply and a composer. The host answers through onAsk; the chat shows each reply as it streams, says on every reply where it came from (rules or mock data) and never claims AI. Every story's replies come from a fixture host that streams canned text, so they are mock data or worked out by rules, not a model. Inside a CanvasBoard (slice B) the host can place a finished reply as a note linked to the node it is about, and the chat offers a jump to it; the note says by rules or mock data. @ mentions and the at-cursor form arrive in later slices.",
+          "The board chat. The sidebar variant (E4-5 part 3) is a card whose transcript follows the newest reply; the panel variant (ORV-369) fills a column of the board, stands each new question at the top and stays there. The host answers through onAsk; the chat shows each reply as it streams and says on every reply where it came from: rules, mock data, or AI for the basis a host with a real model gives. No story calls a model: every reply comes from a fixture host that streams typed sample text, the replies labelled AI in the panel stories too. Inside a CanvasBoard (slice B) the host can place a finished reply as a note linked to the node it is about, and the chat offers a jump to it; the note says by rules, mock data or AI. In the sidebar @ mentions pick nodes; the at-cursor form arrives in a later slice.",
       },
     },
   },
@@ -89,6 +100,9 @@ function Frame({
 const chatOf = (root: HTMLElement) => root.querySelector<HTMLElement>(".ds-chat") as HTMLElement;
 const viewportOf = (root: HTMLElement) =>
   root.querySelector<HTMLElement>(".ds-scroll__viewport") as HTMLElement;
+const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
+/** Send or Stop takes no press for 500 ms after it has come; a play that means to press waits. */
+const pressable = () => sleep(600);
 /** The chat's own status region; Button keeps a status of its own while loading. */
 const statusOf = (root: HTMLElement) =>
   chatOf(root).querySelector<HTMLElement>(":scope > [role='status']") as HTMLElement;
@@ -454,6 +468,7 @@ export const Send: Story = {
 
     // The first reply must end before a second message can go.
     await waitFor(() => expect(action(canvas, c.send)).toBeVisible());
+    await pressable();
     await userEvent.type(field, "คำถามที่สอง");
     await userEvent.click(action(canvas, c.send));
     await expect(args.onAsk).toHaveBeenCalledTimes(2);
@@ -690,6 +705,7 @@ export const Stopped: Story = {
     const reply = canvasElement.querySelector(".ds-chat__reply .ds-chat__text") as HTMLElement;
     await waitFor(() => expect(reply.textContent).not.toBe(""));
     const partial = reply.textContent;
+    await pressable();
     await userEvent.click(stop);
     await expect(signalOf(args.onAsk as never).aborted).toBe(true);
     await expect(reply).toHaveTextContent(partial ?? "");
@@ -823,7 +839,9 @@ async function converse(
   for (const [i, question] of questions.entries()) {
     await ask(canvas, question, c.input);
     if (question.startsWith("4")) {
-      await userEvent.click(await canvas.findByRole("button", { name: c.stop }));
+      const stop = await canvas.findByRole("button", { name: c.stop });
+      await pressable();
+      await userEvent.click(stop);
     }
     await waitFor(() => expect(canvas.queryByRole("button", { name: c.stop })).toBeNull());
     await waitFor(() => expect(canvas.getAllByText(c.you)).toHaveLength(i + 1));
@@ -1747,7 +1765,9 @@ export const CopyStates: Story = {
     const c = m.chat;
     const canvas = within(canvasElement);
     await ask(canvas, "1 หยุดกลางคัน", c.input);
-    await userEvent.click(await canvas.findByRole("button", { name: c.stop }));
+    const stop = await canvas.findByRole("button", { name: c.stop });
+    await pressable();
+    await userEvent.click(stop);
     await waitFor(() => expect(canvas.queryByRole("button", { name: c.stop })).toBeNull());
     await ask(canvas, "2 ล้มเหลว", c.input);
     await waitFor(() =>
@@ -2445,3 +2465,1221 @@ export const MentionsSmallest: Story = {
     await expect(canvas.queryByRole("listbox")).toBeNull();
   },
 };
+
+/* The panel variant (ORV-369 design sections 3 to 6). ------------------------------------------ */
+
+type PanelLang = "th" | "en";
+type PanelArgs = Parameters<typeof CanvasChat>[0];
+
+const PICKS = [null, "positioning", "audience"] as const;
+const PANEL_HEIGHT = 600;
+type PanelSize = { width: number; height: number };
+
+/**
+ * The chat as the board screen holds it: in a card 448 wide, `scope` and the starters following the
+ * node picked. The buttons above the card stand in for the board; they are story chrome.
+ */
+function PanelChat({
+  args,
+  lang,
+  scope: first = "positioning",
+  width = "w-[448px]",
+  size,
+}: {
+  args: PanelArgs;
+  lang: PanelLang;
+  scope?: string | null;
+  width?: string;
+  /** The chat's own box in px, for the plays that stand it at the panel's real sizes. */
+  size?: PanelSize;
+}) {
+  const f = chatPanelFixtures[lang];
+  const titles: Record<string, string> = f.titles;
+  const [scope, setScope] = useState<string | null>(first);
+  const title = (id: string) => titles[id] ?? id;
+  return (
+    <div className={`flex max-w-full flex-col gap-2 ${size ? "w-max" : width}`}>
+      <div className="flex flex-wrap gap-2">
+        {PICKS.map((id) => (
+          <Button key={id ?? "brand"} size="sm" data-pick={id ?? ""} onClick={() => setScope(id)}>
+            {id === null ? messagesFor(lang).chat.aboutBrand : title(id)}
+          </Button>
+        ))}
+      </div>
+      <Card className="p-4">
+        <div style={size ?? { height: PANEL_HEIGHT }}>
+          <CanvasChat
+            {...args}
+            scope={scope}
+            nodeTitle={title}
+            starters={f.starters[scope === null ? "brand" : "node"]}
+          />
+        </div>
+      </Card>
+    </div>
+  );
+}
+
+const pickScope = (root: HTMLElement, id: string | null) =>
+  userEvent.click(q(root, `[data-pick="${id ?? ""}"]`));
+
+interface PanelContext {
+  canvasElement: HTMLElement;
+  args: PanelArgs;
+  lang: PanelLang;
+  canvas: ReturnType<typeof within>;
+  chat: HTMLElement;
+  m: ReturnType<typeof messagesFor>;
+  f: (typeof chatPanelFixtures)[PanelLang];
+  /** Types `text` into the panel's field and sends it with Enter. */
+  send: (text: string) => Promise<void>;
+  field: () => HTMLTextAreaElement;
+}
+
+function panelStory(
+  lang: PanelLang,
+  options: {
+    onAsk?: ChatHost;
+    scope?: string | null;
+    width?: string;
+    size?: PanelSize;
+    failureLine?: PanelArgs["failureLine"];
+    play: (context: PanelContext) => Promise<void>;
+  },
+): Story {
+  return {
+    args: {
+      variant: "panel",
+      basis: "ai",
+      onAsk: fn(
+        options.onAsk ??
+          chatPanelHost(chatPanelFixtures[lang].answer, {
+            nodeIds: ["positioning", "frame", "audience"],
+          }),
+      ),
+      onReply: fn(),
+      onOpenNode: fn(),
+      ...(options.failureLine ? { failureLine: options.failureLine } : {}),
+    },
+    decorators: [(Story) => <LocaleProvider locale={lang}>{Story()}</LocaleProvider>],
+    render: (args) => (
+      <PanelChat
+        args={args}
+        lang={lang}
+        {...(options.scope !== undefined ? { scope: options.scope } : {})}
+        {...(options.width ? { width: options.width } : {})}
+        {...(options.size ? { size: options.size } : {})}
+      />
+    ),
+    play: async ({ canvasElement, args }) => {
+      const m = messagesFor(lang);
+      const chat = chatOf(canvasElement);
+      const canvas = within(chat);
+      const field = () =>
+        canvas.getByRole("textbox", { name: m.chat.inputAi }) as HTMLTextAreaElement;
+      await options.play({
+        canvasElement,
+        args: args as PanelArgs,
+        lang,
+        canvas,
+        chat,
+        m,
+        f: chatPanelFixtures[lang],
+        field,
+        send: async (text) => {
+          await userEvent.type(field(), `${text}{Enter}`);
+        },
+      });
+    },
+  };
+}
+
+/** The one start edge of design section 9: answer, scope line, box and notice on the chat's own. */
+async function expectOneEdge(chat: HTMLElement) {
+  const edge = box(chat);
+  for (const part of [".ds-chat__scope", ".ds-chat__box", ".ds-chat__notice"]) {
+    near(box(q(chat, part)).left, edge.left);
+  }
+  near(box(q(chat, ".ds-chat__box")).right, edge.right);
+  const answer = chat.querySelector(".ds-chat__reply .ds-chat__text");
+  if (answer) near(box(answer).left, edge.left);
+}
+
+/** Send, or Stop, stands on the middle of the field's last line of text. */
+function expectSendOnLastLine(chat: HTMLElement) {
+  const field = q(chat, "textarea");
+  const style = getComputedStyle(field);
+  const send = box(q(chat, ".ds-chat__send"));
+  near(
+    send.top + send.height / 2,
+    box(field).bottom - parseFloat(style.paddingBottom) - parseFloat(style.lineHeight) / 2,
+  );
+}
+
+/**
+ * Empty, about a node: no card and no header of its own, one line, the three starters the host gives
+ * at the foot, the scope line, a 53 px field with Send beside the text, and the notice at the start
+ * edge. A starter fills the field and never sends.
+ */
+const emptyNode = (lang: PanelLang): Story =>
+  panelStory(lang, {
+    play: async ({ chat, canvas, args, m, f, field, canvasElement }) => {
+      const c = m.chat;
+      await expect(canvas.getByRole("textbox", { name: c.inputAi })).toBeVisible();
+      await expect(within(canvasElement).getByRole("region", { name: c.label })).toBe(chat);
+      await expect(chat.querySelector(".ds-chat__header")).toBeNull();
+      await expect(chat.querySelector(".ds-chat__close")).toBeNull();
+      await expect(canvas.queryByRole("button", { name: c.mention })).toBeNull();
+      const style = getComputedStyle(chat);
+      await expect(style.borderTopWidth).toBe("0px");
+      await expect(style.borderTopLeftRadius).toBe("0px");
+      await expect(style.boxShadow).toBe("none");
+      await expect(style.backgroundImage).toBe("none");
+      await expect(style.backgroundColor).toBe("rgba(0, 0, 0, 0)");
+      await expect(canvas.getByText(c.emptyAi)).toBeVisible();
+      const starters = canvas.getByRole("list", { name: c.starters });
+      await expect(
+        within(starters)
+          .getAllByRole("button")
+          .map((b) => b.textContent),
+      ).toEqual([...f.starters.node]);
+      await expect(field()).toHaveAttribute("placeholder", c.placeholderAi);
+      const scope = q(chat, ".ds-chat__scope");
+      await expect(scope).toHaveTextContent(fill(c.scopeNode, { title: f.titles.positioning }));
+      await expect(getComputedStyle(scope).fontSize).toBe("14px");
+      await expect(getComputedStyle(scope).color).toBe(resolved(scope, "--cmp-chat-fg"));
+      await expect(field().getAttribute("aria-describedby")?.split(" ")).toContain(scope.id);
+      const notice = q(chat, ".ds-chat__notice");
+      await expect(notice).toHaveTextContent(c.noticeAi);
+      await expect(getComputedStyle(notice).textAlign).toBe("start");
+      await expectOneEdge(chat);
+      const boxEl = q(chat, ".ds-chat__box");
+      const sendEl = q(chat, ".ds-chat__send");
+      near(box(boxEl).height, 53, 1);
+      expectSendOnLastLine(chat);
+      await expect(box(field()).right).toBeLessThanOrEqual(box(sendEl).left);
+      near(box(boxEl).top - box(scope).bottom, 8);
+      near(box(notice).top - box(boxEl).bottom, 8);
+      near(box(chat).bottom, box(notice).bottom);
+      // 16 over the scope line, so it does not read as the answer's next line.
+      near(box(scope).top - box(q(chat, ".ds-chat__scroll")).bottom, 16);
+      await expect(getComputedStyle(q(chat, ".ds-chat__empty p")).textWrap).toBe("balance");
+      await expect(box(sendEl).width).toBe(32);
+      await expect(canvas.getByRole("button", { name: c.send })).toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+      await userEvent.click(within(starters).getByRole("button", { name: f.starters.node[1] }));
+      await expect(field()).toHaveValue(f.starters.node[1]);
+      await expect(field()).toHaveFocus();
+      await expect(args.onAsk).not.toHaveBeenCalled();
+    },
+  });
+export const PanelEmptyNode: Story = emptyNode("th");
+export const PanelEmptyNodeEnglish: Story = emptyNode("en");
+
+/** Empty, about the whole brand; picking a node changes the line and the starters at once. */
+const emptyBrand = (lang: PanelLang): Story =>
+  panelStory(lang, {
+    scope: null,
+    play: async ({ chat, canvas, canvasElement, m, f, field }) => {
+      const c = m.chat;
+      const names = () =>
+        within(canvas.getByRole("list", { name: c.starters }))
+          .getAllByRole("button")
+          .map((b) => b.textContent);
+      await expect(q(chat, ".ds-chat__scope")).toHaveTextContent(c.scopeBrand);
+      await expect(names()).toEqual([...f.starters.brand]);
+      await pickScope(canvasElement, "audience");
+      await expect(q(chat, ".ds-chat__scope")).toHaveTextContent(
+        fill(c.scopeNode, { title: f.titles.audience }),
+      );
+      await expect(names()).toEqual([...f.starters.node]);
+      await userEvent.type(field(), "ก");
+      await pickScope(canvasElement, null);
+      await expect(field()).toHaveValue("ก");
+    },
+  });
+export const PanelEmptyBrand: Story = emptyBrand("th");
+export const PanelEmptyBrandEnglish: Story = emptyBrand("en");
+
+/** Before the first word: the question with its scope, only the spinner line, and Stop. */
+const waiting = (lang: PanelLang): Story =>
+  panelStory(lang, {
+    onAsk: chatPanelHost("", { silent: true }),
+    play: async ({ chat, canvas, args, m, f, field, send }) => {
+      await send(f.question);
+      await expect(q(chat, ".ds-chat__progress")).toHaveTextContent(m.chat.streamingAi);
+      await expect(q(chat, ".ds-chat__reply .ds-chat__text").textContent).toBe("");
+      await expect(chat.querySelector(".ds-chat__basis")).toBeNull();
+      await expect(q(chat, ".ds-chat__about")).toHaveTextContent(
+        fill(m.chat.aboutNode, { title: f.titles.positioning }),
+      );
+      await expect(args.onAsk).toHaveBeenCalledWith(
+        { text: f.question, mentions: [], scope: "positioning" },
+        expect.anything(),
+      );
+      await expect(canvas.getByRole("button", { name: m.chat.stop })).toBeVisible();
+      await expect(field()).toHaveFocus();
+      await expect(statusOf(chat.parentElement as HTMLElement)).toHaveTextContent(
+        m.chat.streamingAi,
+      );
+    },
+  });
+export const PanelWaiting: Story = waiting("th");
+export const PanelWaitingEnglish: Story = waiting("en");
+
+/** Being written: the words so far and, under them, the spinner with "AI is answering". */
+const writing = (lang: PanelLang): Story =>
+  panelStory(lang, {
+    onAsk: chatPanelHost(chatPanelFixtures[lang].answer, {
+      hold: true,
+      nodeIds: ["positioning"],
+      cut: true,
+    }),
+    play: async ({ chat, canvas, m, f, send }) => {
+      await send(f.question);
+      await waitFor(() =>
+        expect(q(chat, ".ds-chat__reply .ds-chat__text").textContent).not.toBe(""),
+      );
+      await expect(q(chat, ".ds-chat__progress")).toHaveTextContent(m.chat.streamingAi);
+      await expect(canvas.queryByText(m.chat.named)).toBeNull();
+      await expect(canvas.queryByText(m.chat.cut)).toBeNull();
+      await expectOneEdge(chat);
+    },
+  });
+export const PanelWriting: Story = writing("th");
+export const PanelWritingEnglish: Story = writing("en");
+
+/**
+ * Finished: "AI" stands where the spinner stood and the text does not move; Copy, then the nodes
+ * named, one button each in the order named, a repeat once. A button calls `onOpenNode`.
+ */
+const finished = (lang: PanelLang): Story => {
+  let release = () => {};
+  return panelStory(lang, {
+    onAsk: async function* (_request, signal) {
+      yield {
+        text: chatPanelFixtures[lang].answer,
+        basis: "ai",
+        nodeIds: ["positioning", "frame", "audience", "core", "name", "frame"],
+      };
+      await Promise.race([
+        new Promise<void>((resolve) => (release = resolve)),
+        new Promise<void>((resolve) => signal.addEventListener("abort", () => resolve())),
+      ]);
+    },
+    play: async ({ chat, canvas, args, m, f, send }) => {
+      await send(f.question);
+      await waitFor(() => expect(chat.querySelector(".ds-chat__progress")).not.toBeNull());
+      const answer = q(chat, ".ds-chat__reply .ds-chat__text");
+      const meta = q(chat, ".ds-chat__meta");
+      const top = () => box(answer).top - box(meta).top;
+      const before = { gap: top(), spinner: box(q(chat, ".ds-chat__progress")) };
+      release();
+      await waitFor(() => expect(chat.querySelector(".ds-chat__basis")).not.toBeNull());
+      const basis = q(chat, ".ds-chat__basis");
+      await expect(basis).toHaveTextContent(m.chat.basisAi);
+      near(top(), before.gap);
+      near(box(basis).left, before.spinner.left);
+      near(box(basis).top + box(basis).height / 2, before.spinner.top + before.spinner.height / 2);
+      await expect(
+        canvas.getByRole("button", { name: (n: string) => n.startsWith(m.chat.copy) }),
+      ).toBeVisible();
+      const list = canvas.getByRole("list", { name: m.chat.named });
+      const buttons = within(list).getAllByRole("button");
+      const titles = [
+        f.titles.positioning,
+        f.titles.frame,
+        f.titles.audience,
+        f.titles.core,
+        f.titles.name,
+      ];
+      await expect(buttons.map((b) => b.textContent)).toEqual(titles);
+      for (const [i, button] of buttons.entries()) {
+        await expect(button).toHaveAccessibleName(
+          fill(m.business.next.open, { node: titles[i] ?? "" }),
+        );
+        await expect(button).toHaveAttribute("data-variant", "secondary");
+        await expect(button).toHaveAttribute("data-size", "sm");
+        await expect(inside(box(button), box(chat))).toBe(true);
+        await expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
+      }
+      await expect(box(buttons[4] as Element).top).toBeGreaterThan(box(buttons[0] as Element).top);
+      near(box(q(chat, ".ds-chat__named")).left, box(chat).left);
+      await userEvent.click(buttons[1] as HTMLElement);
+      await expect(args.onOpenNode).toHaveBeenCalledWith("frame");
+      await expectOneEdge(chat);
+    },
+  });
+};
+export const PanelFinishedFiveNodes: Story = finished("th");
+export const PanelFinishedFiveNodesEnglish: Story = finished("en");
+
+/** Finished with one node named, then with none: no node row at all. */
+const finishedOneAndNone = (lang: PanelLang): Story =>
+  panelStory(lang, {
+    onAsk: async function* (request) {
+      yield {
+        text: chatPanelFixtures[lang].answer,
+        basis: "ai",
+        nodeIds: request.scope === null ? [] : ["positioning"],
+      };
+    },
+    play: async ({ chat, canvas, canvasElement, m, f, send }) => {
+      await send(f.question);
+      const list = await canvas.findByRole("list", { name: m.chat.named });
+      await expect(within(list).getAllByRole("button")).toHaveLength(1);
+      await pickScope(canvasElement, null);
+      await send(f.third);
+      await waitFor(() => expect(chat.querySelectorAll(".ds-chat__basis")).toHaveLength(2));
+      await expect(canvas.getAllByRole("list", { name: m.chat.named })).toHaveLength(1);
+    },
+  });
+export const PanelFinishedOneAndNone: Story = finishedOneAndNone("th");
+export const PanelFinishedOneAndNoneEnglish: Story = finishedOneAndNone("en");
+
+/** Cut: one small grey line between "AI" and the node buttons. */
+const cut = (lang: PanelLang): Story =>
+  panelStory(lang, {
+    onAsk: chatPanelHost(chatPanelFixtures[lang].answer, { cut: true, nodeIds: ["positioning"] }),
+    play: async ({ chat, canvas, m, f, send }) => {
+      await send(f.question);
+      // By its place: the status region says the same words.
+      const line = await canvas.findByText(m.chat.cut, { selector: ".ds-chat__cut" });
+      await expect(getComputedStyle(line).color).toBe(resolved(line, "--cmp-chat-muted-fg"));
+      await expect(box(line).top).toBeGreaterThanOrEqual(box(q(chat, ".ds-chat__meta")).bottom);
+      await expect(box(q(chat, ".ds-chat__named")).top).toBeGreaterThanOrEqual(box(line).bottom);
+      near(box(line).left, box(chat).left);
+      await expect(getComputedStyle(line).textWrap).toBe("balance");
+      near(box(q(chat, ".ds-chat__named")).top - box(line).bottom, 12);
+    },
+  });
+export const PanelCut: Story = cut("th");
+export const PanelCutEnglish: Story = cut("en");
+
+/** Stopped, after words came and before any: the words stay, no node buttons and no Copy. */
+const stopped = (lang: PanelLang, silent: boolean): Story =>
+  panelStory(lang, {
+    onAsk: chatPanelHost(chatPanelFixtures[lang].answer, {
+      silent,
+      hold: true,
+      cut: true,
+      nodeIds: ["positioning"],
+    }),
+    play: async ({ chat, canvas, m, f, field, send }) => {
+      await send(f.question);
+      if (!silent) {
+        await waitFor(() =>
+          expect(q(chat, ".ds-chat__reply .ds-chat__text").textContent).not.toBe(""),
+        );
+      }
+      const words = q(chat, ".ds-chat__reply .ds-chat__text").textContent;
+      await pressable();
+      await userEvent.click(canvas.getByRole("button", { name: m.chat.stop }));
+      await expect(q(chat, ".ds-chat__stopped")).toHaveTextContent(m.chat.stopped);
+      await expect(q(chat, ".ds-chat__reply .ds-chat__text").textContent).toBe(words);
+      await expect(chat.querySelector(".ds-chat__basis")?.textContent ?? null).toBe(
+        silent ? null : m.chat.basisAi,
+      );
+      await expect(chat.querySelector(".ds-chat__named")).toBeNull();
+      await expect(canvas.queryByText(m.chat.cut)).toBeNull();
+      await expect(
+        canvas.queryByRole("button", { name: (n: string) => n.startsWith(m.chat.copy) }),
+      ).toBeNull();
+      await expect(field()).toHaveFocus();
+    },
+  });
+export const PanelStopped: Story = stopped("th", false);
+export const PanelStoppedEnglish: Story = stopped("en", false);
+export const PanelStoppedNoWords: Story = stopped("th", true);
+export const PanelStoppedNoWordsEnglish: Story = stopped("en", true);
+
+/**
+ * Every failure line: the host words what `onAsk` threw, and a cause it does not know takes the
+ * chat's own line. Words that had come are dropped; the question stays. Send again keeps the
+ * question's own node, also when another one is picked.
+ */
+const failed = (lang: PanelLang): Story =>
+  panelStory(lang, {
+    onAsk: async function* (request) {
+      yield { text: chatPanelFixtures[lang].answer, basis: "ai" };
+      throw new Error(request.text.split(" ")[0]);
+    },
+    failureLine: (cause) => chatPanelFixtures[lang].failures[Number((cause as Error).message)],
+    play: async ({ chat, canvas, canvasElement, args, m, f, field, send }) => {
+      const lines = [...f.failures, m.chat.failed];
+      for (const [i, line] of lines.entries()) {
+        await send(`${i} ${f.question}`);
+        await waitFor(() =>
+          expect(chat.querySelectorAll(".ds-chat__failure p")).toHaveLength(i + 1),
+        );
+        await expect(chat.querySelectorAll(".ds-chat__failure p")[i]?.textContent).toBe(line);
+        await expect(statusOf(chat.parentElement as HTMLElement)).toHaveTextContent(line);
+      }
+      await expect(chat.querySelectorAll(".ds-chat__reply .ds-chat__text")).toHaveLength(0);
+      await expect(getComputedStyle(q(chat, ".ds-chat__failure p")).textWrap).toBe("balance");
+      await expect(canvas.getAllByRole("button", { name: m.chat.retry })).toHaveLength(1);
+      await pickScope(canvasElement, "audience");
+      await userEvent.click(canvas.getByRole("button", { name: m.chat.retry }));
+      await expect((args.onAsk as ReturnType<typeof fn>).mock.lastCall?.[0]).toMatchObject({
+        scope: "positioning",
+      });
+      await expect(field()).toHaveFocus();
+    },
+  });
+export const PanelFailed: Story = failed("th");
+export const PanelFailedEnglish: Story = failed("en");
+
+/** Field focused, three lines and 1,800 letters: the counter takes a row under text and button. */
+const fieldStates = (lang: PanelLang): Story =>
+  panelStory(lang, {
+    play: async ({ chat, canvas, m, f, field }) => {
+      const boxEl = q(chat, ".ds-chat__box");
+      const rest = box(boxEl).height;
+      // Read before the wait: `resolved` adds a probe element, which would wake `waitFor` for ever.
+      const line = resolved(boxEl, "--cmp-input-border-focus", "borderTopColor");
+      await userEvent.click(field());
+      // The border eases to the focus colour.
+      await waitFor(() => expect(getComputedStyle(boxEl).borderTopColor).toBe(line));
+      await userEvent.type(field(), `a{Shift>}{Enter}{/Shift}b{Shift>}{Enter}{/Shift}c`);
+      await expect(box(boxEl).height).toBeGreaterThan(rest + 40);
+      expectSendOnLastLine(chat);
+      await expect(canvas.getByRole("button", { name: m.chat.send })).not.toHaveAttribute(
+        "aria-disabled",
+        "true",
+      );
+      // Five lines at most, then the field scrolls inside and the conversation keeps its room.
+      const style = getComputedStyle(field());
+      const five =
+        5 * parseFloat(style.lineHeight) +
+        parseFloat(style.paddingTop) +
+        parseFloat(style.paddingBottom);
+      await userEvent.clear(field());
+      await userEvent.paste(Array(8).fill("a").join("\n"));
+      await waitFor(() => expect(field().style.overflowY).toBe("auto"));
+      near(box(field()).height, five, 1);
+      await userEvent.clear(field());
+      await userEvent.click(field());
+      await userEvent.paste("a".repeat(1800));
+      const counter = q(chat, ".ds-textarea__counter");
+      await expect(counter).toBeVisible();
+      await expect(box(counter).top).toBeGreaterThanOrEqual(box(field()).bottom);
+      await expect(box(counter).top).toBeGreaterThanOrEqual(box(q(chat, ".ds-chat__send")).bottom);
+      await expect(inside(box(counter), box(boxEl))).toBe(true);
+      await userEvent.clear(field());
+      await userEvent.type(field(), f.longQuestion);
+      await expectOneEdge(chat);
+    },
+  });
+export const PanelField: Story = fieldStates("th");
+export const PanelFieldEnglish: Story = fieldStates("en");
+
+/**
+ * Where the conversation stands, read from the chat: the log, and how far the newest question and
+ * answer are from the log's top. `gap` is what lies below the view.
+ */
+function standingOf(chat: HTMLElement) {
+  const log = q(chat, ".ds-scroll__viewport");
+  const at = (selector: string) =>
+    box([...chat.querySelectorAll(selector)].at(-1) as Element).top - box(log).top;
+  return {
+    log,
+    question: () => at(".ds-chat__question"),
+    answer: () => at(".ds-chat__reply .ds-chat__text"),
+    gap: () => log.scrollHeight - log.scrollTop - log.clientHeight,
+  };
+}
+
+/** Two frames: the layout, then what a size observer did about it, is on the screen. */
+const painted = () =>
+  new Promise<void>((resolve) =>
+    requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+  );
+
+/** The newest question stands 8 px under the log's top. */
+async function expectAtQuestion(chat: HTMLElement, when: string) {
+  const { question } = standingOf(chat);
+  await painted();
+  await waitFor(() => expect(Math.abs(question() - 8), when).toBeLessThanOrEqual(1));
+}
+
+/** The reader scrolls by hand to `top`, and the chat has seen it. */
+async function readerScrolls(chat: HTMLElement, top: number) {
+  const { log } = standingOf(chat);
+  const moved = new Promise((resolve) => log.addEventListener("scroll", resolve, { once: true }));
+  log.scrollTop = top;
+  await moved;
+}
+
+/**
+ * A conversation whose questions are about two nodes and the brand: each keeps what it was asked
+ * about. A send puts the new question at the top of the log, and there it stays when the field grows
+ * and when the chat changes height or comes back into view. A reader who scrolled away is left
+ * there until they send again.
+ */
+const conversation = (lang: PanelLang): Story =>
+  panelStory(lang, {
+    play: async ({ chat, canvas, canvasElement, m, f, field, send }) => {
+      const turns = [
+        ["positioning", f.question],
+        ["audience", f.second],
+        [null, f.third],
+      ] as const;
+      for (const [i, [scope, text]] of turns.entries()) {
+        await pickScope(canvasElement, scope);
+        await send(text);
+        await waitFor(() => expect(chat.querySelectorAll(".ds-chat__basis")).toHaveLength(i + 1));
+        await expectAtQuestion(chat, `send ${i + 1}`);
+      }
+      await expect([...chat.querySelectorAll(".ds-chat__about")].map((p) => p.textContent)).toEqual(
+        [
+          fill(m.chat.aboutNode, { title: f.titles.positioning }),
+          fill(m.chat.aboutNode, { title: f.titles.audience }),
+          m.chat.aboutBrand,
+        ],
+      );
+      const { log: scroller, gap } = standingOf(chat);
+      await expect(scroller.scrollHeight).toBeGreaterThan(scroller.clientHeight);
+      // A short last exchange fills the log to its end, so there is nothing to scroll to below it.
+      await expect(gap()).toBeLessThanOrEqual(1);
+      // The bubble sits at the end edge, 12 px clear of the scroll bar; the log starts 4 px out.
+      near(box(q(chat, ".ds-chat__question")).right, box(chat).right - 12);
+      near(box(scroller).left, box(chat).left - 4);
+      const host = q(chat, ".ds-chat__box");
+      const rest = box(host).height;
+      await userEvent.type(field(), "a{Shift>}{Enter}{/Shift}b{Shift>}{Enter}{/Shift}c");
+      await expect(box(host).height).toBeGreaterThan(rest);
+      await expectAtQuestion(chat, "the field grew");
+      const frame = chat.parentElement as HTMLElement;
+      frame.style.height = "420px";
+      await expectAtQuestion(chat, "a lower chat");
+      frame.style.height = "700px";
+      await expectAtQuestion(chat, "a taller chat");
+      frame.style.width = "318px";
+      await expectAtQuestion(chat, "a narrower chat");
+      frame.style.width = "";
+      await expectAtQuestion(chat, "the first width again");
+      frame.style.display = "none";
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      frame.style.display = "";
+      await expectAtQuestion(chat, "back in view");
+      // A reader who scrolled away is left there.
+      await readerScrolls(chat, 0);
+      frame.style.height = "400px";
+      frame.style.width = "366px";
+      await painted();
+      await expect(scroller.scrollTop).toBe(0);
+      await expect(canvas.queryByRole("button", { name: m.chat.toLatest })).toBeNull();
+      // Their next question takes them to it.
+      await userEvent.clear(field());
+      await send(f.question);
+      await expectAtQuestion(chat, "a send after scrolling up");
+    },
+  });
+export const PanelConversation: Story = conversation("th");
+export const PanelConversationEnglish: Story = conversation("en");
+
+/** A host the play leads: it gives the words, ends the answer or fails it, when it says so. */
+function ledHost() {
+  type Step = ChatReply | Error | "end";
+  const steps: Step[] = [];
+  let wake = () => {};
+  return {
+    give(step: Step) {
+      steps.push(step);
+      wake();
+    },
+    async *onAsk(_request: ChatRequest, signal: AbortSignal) {
+      signal.addEventListener("abort", () => wake());
+      while (!signal.aborted) {
+        const step = steps.shift();
+        if (step === undefined) {
+          await new Promise<void>((resolve) => (wake = resolve));
+          continue;
+        }
+        if (step === "end") return;
+        if (step instanceof Error) throw step;
+        yield step;
+      }
+    },
+  };
+}
+
+/**
+ * The panel's real sizes: a send puts the question at the top of the log and nothing moves it after,
+ * not the words, not the end of the answer with its cut line and node buttons. For a first and a
+ * second question, a short answer, and a question sent after scrolling up.
+ */
+const answerStays = (lang: PanelLang, size: PanelSize): Story => {
+  const host = ledHost();
+  return panelStory(lang, {
+    size,
+    onAsk: (request, signal) => host.onAsk(request, signal),
+    play: async ({ chat, m, f, send }) => {
+      const long: ChatReply = { text: `${f.answer}\n\n${f.answer}`, basis: "ai" };
+      const short: ChatReply = { text: f.titles.audience, basis: "ai" };
+      const turns = [
+        [f.question, long],
+        [f.second, long],
+        [f.third, short],
+        [f.second, long],
+      ] as const;
+      near(box(chat).width, size.width);
+      near(box(chat).height, size.height);
+      for (const [i, [question, reply]] of turns.entries()) {
+        const when = `question ${i + 1}`;
+        // The last one is sent from the top of the conversation.
+        if (i === 3) await readerScrolls(chat, 0);
+        await send(question);
+        host.give(reply);
+        const { log, answer, gap } = standingOf(chat);
+        await waitFor(() =>
+          expect([...chat.querySelectorAll(".ds-chat__text")].at(-1)?.textContent).toBe(reply.text),
+        );
+        await expectAtQuestion(chat, `${when}, written`);
+        const written = answer();
+        const top = log.scrollTop;
+        host.give({ ...reply, cut: true, nodeIds: ["positioning", "frame", "audience"] });
+        host.give("end");
+        await waitFor(() => expect(chat.querySelectorAll(".ds-chat__basis")).toHaveLength(i + 1));
+        await painted();
+        near(answer(), written);
+        await expect(log.scrollTop, `${when}, ended`).toBe(top);
+        // The first line is in view.
+        await expect(answer()).toBeGreaterThanOrEqual(0);
+        await expect(answer() + 27).toBeLessThanOrEqual(log.clientHeight);
+        await expect(chat.querySelector(".ds-chat__latest")).toBeNull();
+        if (reply === long) await expect(gap()).toBeGreaterThan(1);
+        await expect(chat.querySelector(".ds-chat__named")).not.toBeNull();
+      }
+      await expect(chat.querySelectorAll(".ds-chat__failure")).toHaveLength(0);
+      await expect(m.chat.named).not.toBe("");
+    },
+  });
+};
+export const PanelAnswerStays: Story = answerStays("th", { width: 446, height: 394 });
+export const PanelAnswerStaysEnglish: Story = answerStays("en", { width: 446, height: 394 });
+export const PanelAnswerStaysLow: Story = answerStays("th", { width: 366, height: 370 });
+export const PanelAnswerStaysLowEnglish: Story = answerStays("en", { width: 366, height: 370 });
+
+/**
+ * A question of any length leaves room for its reply: the status line, two lines of the answer, the
+ * failure line and Send again are all in view after the send, and the log stays where it was put.
+ * A question too tall for that stands with its end over that room.
+ */
+const longQuestions = (lang: PanelLang, size: PanelSize): Story => {
+  const host = ledHost();
+  const line = [...chatPanelFixtures[lang].failures].sort((a, b) => b.length - a.length)[0] ?? "";
+  return panelStory(lang, {
+    size,
+    onAsk: (request, signal) => host.onAsk(request, signal),
+    failureLine: () => line,
+    play: async ({ chat, canvas, m, f, field }) => {
+      const { log, answer } = standingOf(chat);
+      const last = (selector: string) => [...chat.querySelectorAll(selector)].at(-1) as HTMLElement;
+      const whole = async (selector: string, when: string) => {
+        await painted();
+        const b = box(last(selector));
+        await expect(b.top, `${when}: ${selector}`).toBeGreaterThanOrEqual(box(log).top - 1);
+        await expect(b.bottom, `${when}: ${selector}`).toBeLessThanOrEqual(box(log).bottom + 1);
+      };
+      const twoLines = () =>
+        2 * parseFloat(getComputedStyle(last(".ds-chat__reply .ds-chat__text")).lineHeight);
+      const send = async (text: string) => {
+        await userEvent.click(field());
+        await userEvent.paste(text);
+        await userEvent.keyboard("{Enter}");
+      };
+      const all = Array(14).fill(f.longQuestion).join(" ");
+      // Short, the fixture, about 420 letters, and all the field takes.
+      const questions = [f.question, f.longQuestion, all.slice(0, 420), all.slice(0, 2000)];
+      let ended = 0;
+      for (const question of questions) {
+        const when = `${question.length} letters`;
+        await send(question);
+        await whole(".ds-chat__progress", `${when}, waiting`);
+        const stood = log.scrollTop;
+        host.give({ text: `${f.answer}\n\n${f.answer}`, basis: "ai" });
+        await waitFor(() =>
+          expect(last(".ds-chat__reply .ds-chat__text").textContent).not.toBe(""),
+        );
+        await painted();
+        await expect(answer(), `${when}, written`).toBeGreaterThanOrEqual(0);
+        await expect(answer() + twoLines()).toBeLessThanOrEqual(log.clientHeight + 1);
+        host.give("end");
+        ended += 1;
+        await waitFor(() => expect(chat.querySelectorAll(".ds-chat__basis")).toHaveLength(ended));
+        await painted();
+        await expect(log.scrollTop, `${when}, ended`).toBe(stood);
+        // The end of the question stands over its reply.
+        await expect(box(last(".ds-chat__question")).bottom).toBeGreaterThan(box(log).top + 20);
+
+        await send(question);
+        host.give(new Error("x"));
+        await canvas.findByRole("button", { name: m.chat.retry });
+        await whole(".ds-chat__failure p", `${when}, failed`);
+        await whole(".ds-chat__failure button", `${when}, failed`);
+        const failedAt = log.scrollTop;
+        // The next question being typed does not move the log.
+        await userEvent.click(field());
+        await userEvent.paste("a\nb\nc\nd\ne");
+        await painted();
+        await expect(log.scrollTop, `${when}, the field grew`).toBe(failedAt);
+        await userEvent.clear(field());
+        await painted();
+        await userEvent.click(canvas.getByRole("button", { name: m.chat.retry }));
+        await whole(".ds-chat__progress", `${when}, sent again`);
+        await pressable();
+        await userEvent.click(canvas.getByRole("button", { name: m.chat.stop }));
+        await whole(".ds-chat__stopped", `${when}, stopped`);
+      }
+      // A resized panel stands the question anew, with the same room.
+      const frame = chat.parentElement as HTMLElement;
+      frame.style.width = "366px";
+      frame.style.height = "370px";
+      await whole(".ds-chat__stopped", "a smaller panel");
+      frame.style.height = "600px";
+      await whole(".ds-chat__stopped", "a taller panel");
+    },
+  });
+};
+export const PanelLongQuestion: Story = longQuestions("th", { width: 446, height: 394 });
+export const PanelLongQuestionEnglish: Story = longQuestions("en", { width: 446, height: 394 });
+export const PanelLongQuestionLow: Story = longQuestions("th", { width: 366, height: 370 });
+export const PanelLongQuestionLowEnglish: Story = longQuestions("en", { width: 366, height: 370 });
+
+/**
+ * What a screen reader is given: every send changes the status region, an answer that ends empties
+ * it, or says that the answer was cut, and it never keeps the words of an earlier question.
+ */
+const statusSpoken = (lang: PanelLang, variant: "panel" | "sidebar"): Story => {
+  const host = ledHost();
+  const story = panelStory(lang, {
+    onAsk: (request, signal) => host.onAsk(request, signal),
+    play: async ({ chat, m, field }) => {
+      const status = statusOf(chat.parentElement as HTMLElement);
+      const heard: string[] = [];
+      const observer = new MutationObserver(() => heard.push(status.textContent ?? ""));
+      observer.observe(status, { childList: true, characterData: true, subtree: true });
+      const send = async () => {
+        await userEvent.type(field(), "a{Enter}");
+        await waitFor(() => expect(status).toHaveTextContent(m.chat.streamingAi));
+      };
+      for (const cut of [true, true, false, false]) {
+        await send();
+        host.give({ text: "b", basis: "ai", ...(cut ? { cut } : {}) });
+        host.give("end");
+        await waitFor(() => expect(status.textContent).toBe(cut ? m.chat.cut : ""));
+      }
+      observer.disconnect();
+      await expect(heard).toEqual(
+        [m.chat.cut, m.chat.cut, "", ""].flatMap((end) => [m.chat.streamingAi, end]),
+      );
+    },
+  });
+  return { ...story, args: { ...story.args, variant } };
+};
+export const PanelStatusSpoken: Story = statusSpoken("th", "panel");
+export const PanelStatusSpokenEnglish: Story = statusSpoken("en", "panel");
+export const SidebarStatusSpoken: Story = statusSpoken("th", "sidebar");
+
+/** A short answer shows no scroll bar: its exchange is as tall as the log less its padding. */
+const shortAnswer = (lang: PanelLang): Story =>
+  panelStory(lang, {
+    size: { width: 446, height: 394 },
+    onAsk: chatPanelHost(chatPanelFixtures[lang].titles.audience),
+    play: async ({ chat, f, send }) => {
+      await send(f.second);
+      await waitFor(() => expect(chat.querySelector(".ds-chat__basis")).not.toBeNull());
+      await expectAtQuestion(chat, "short answer");
+      const { log } = standingOf(chat);
+      await expect(log.scrollHeight - log.clientHeight).toBeLessThanOrEqual(0);
+      near(box(q(chat, ".ds-chat__exchange")).height, log.clientHeight - 24, 1);
+    },
+  });
+export const PanelShortAnswer: Story = shortAnswer("th");
+
+/**
+ * The reader and the answer: scrolled up while it is written, they are not moved, and Go to latest
+ * takes them to the end. A stop, a failure and Send again move nothing but a new send.
+ */
+const readerAway = (lang: PanelLang): Story => {
+  const host = ledHost();
+  return panelStory(lang, {
+    size: { width: 446, height: 394 },
+    onAsk: (request, signal) => host.onAsk(request, signal),
+    play: async ({ chat, canvas, m, f, field, send }) => {
+      const long = `${f.answer}\n\n${f.answer}`;
+      const reply = (text: string): ChatReply => ({ text, basis: "ai" });
+      const words = () => [...chat.querySelectorAll(".ds-chat__reply .ds-chat__text")].at(-1);
+      const { log, question, gap } = standingOf(chat);
+      await send(f.question);
+      host.give(reply(long));
+      host.give("end");
+      await waitFor(() => expect(chat.querySelectorAll(".ds-chat__basis")).toHaveLength(1));
+
+      await send(f.second);
+      host.give(reply(f.answer));
+      await waitFor(() => expect(words()?.textContent).toBe(f.answer));
+      await expectAtQuestion(chat, "second question");
+      await readerScrolls(chat, 0);
+      host.give(reply(long));
+      const latest = await canvas.findByRole("button", { name: m.chat.toLatest });
+      await painted();
+      await expect(log.scrollTop).toBe(0);
+      await userEvent.click(latest);
+      await waitFor(() => expect(gap()).toBeLessThanOrEqual(1));
+      await expect(field()).toHaveFocus();
+      // At the end by the button: more words still move nothing, and the button comes back.
+      const end = log.scrollTop;
+      await expect(canvas.queryByRole("button", { name: m.chat.toLatest })).toBeNull();
+      host.give(reply(`${long}\n\n${f.answer}`));
+      await canvas.findByRole("button", { name: m.chat.toLatest });
+      await expect(log.scrollTop).toBe(end);
+      // Words that lie under the view when the answer ends keep the button.
+      host.give("end");
+      await waitFor(() => expect(chat.querySelectorAll(".ds-chat__basis")).toHaveLength(2));
+      await expect(canvas.getByRole("button", { name: m.chat.toLatest })).toBeVisible();
+
+      await send(f.third);
+      host.give(reply(f.answer));
+      await waitFor(() => expect(words()?.textContent).toBe(f.answer));
+      await expectAtQuestion(chat, "third question");
+      await userEvent.click(canvas.getByRole("button", { name: m.chat.stop }));
+      await expectAtQuestion(chat, "stopped");
+
+      await send(f.question);
+      host.give(reply(long));
+      await waitFor(() => expect(words()?.textContent).toBe(long));
+      await expectAtQuestion(chat, "before the failure");
+      host.give(new Error("x"));
+      await canvas.findByRole("button", { name: m.chat.retry });
+      await expectAtQuestion(chat, "failed");
+      await readerScrolls(chat, 0);
+      await expect(question()).toBeGreaterThan(8);
+      // Send again is a send: its button is at the end of the log.
+      await readerScrolls(chat, log.scrollHeight);
+      await userEvent.click(canvas.getByRole("button", { name: m.chat.retry }));
+      await expectAtQuestion(chat, "send again");
+
+      // The same for a reader who went to the end by hand, with no press.
+      host.give(reply(long));
+      await waitFor(() => expect(words()?.textContent).toBe(long));
+      await readerScrolls(chat, 0);
+      await readerScrolls(chat, log.scrollHeight);
+      await waitFor(() =>
+        expect(canvas.queryByRole("button", { name: m.chat.toLatest })).toBeNull(),
+      );
+      const byHand = log.scrollTop;
+      host.give(reply(`${long}\n\n${long}`));
+      await canvas.findByRole("button", { name: m.chat.toLatest });
+      await expect(log.scrollTop).toBe(byHand);
+    },
+  });
+};
+export const PanelReaderAway: Story = readerAway("th");
+
+/** Typed words are never cut by a narrower chat: the field fits itself again. */
+const fieldNarrows = (lang: PanelLang): Story =>
+  panelStory(lang, {
+    size: { width: 446, height: 394 },
+    play: async ({ chat, f, field }) => {
+      await userEvent.type(field(), f.longQuestion);
+      const height = box(field()).height;
+      (chat.parentElement as HTMLElement).style.width = "318px";
+      await waitFor(() => expect(box(field()).height).toBeGreaterThan(height));
+      await expect(field().scrollHeight).toBeLessThanOrEqual(field().clientHeight);
+      (chat.parentElement as HTMLElement).style.width = "446px";
+      await waitFor(() => near(box(field()).height, height));
+    },
+  });
+export const PanelFieldNarrows: Story = fieldNarrows("th");
+export const PanelFieldNarrowsEnglish: Story = fieldNarrows("en");
+
+/** The narrowest panel and a phone: five node names wrap with no clipped word. */
+const narrow = (lang: PanelLang, width: string): Story =>
+  panelStory(lang, {
+    width,
+    onAsk: chatPanelHost(chatPanelFixtures[lang].answer, {
+      cut: true,
+      nodeIds: ["positioning", "frame", "audience", "core", "name"],
+    }),
+    play: async ({ chat, canvas, m, f, field, send }) => {
+      await send(f.longQuestion);
+      const list = await canvas.findByRole("list", { name: m.chat.named });
+      for (const button of within(list).getAllByRole("button")) {
+        // The answer stays where it is read, so the reader scrolls on to the names.
+        button.scrollIntoView({ block: "nearest" });
+        await expect(inside(box(button), box(chat))).toBe(true);
+        await expect(button.scrollWidth).toBeLessThanOrEqual(button.clientWidth);
+      }
+      await userEvent.type(field(), f.longQuestion);
+      await expect(box(q(chat, ".ds-chat__send")).right).toBeLessThanOrEqual(box(chat).right);
+      await expect(chat.scrollWidth).toBeLessThanOrEqual(chat.clientWidth);
+      await expectOneEdge(chat);
+    },
+  });
+export const PanelNarrow: Story = narrow("th", "w-[360px]");
+export const PanelNarrowEnglish: Story = narrow("en", "w-[360px]");
+export const PanelSheet: Story = narrow("th", "w-[400px]");
+
+/** Three profiles, two modes: a finished answer with its cut line and node buttons in each. */
+export const PanelRecipesAndModes: Story = {
+  parameters: { a11y: { config: { rules: [{ id: "landmark-unique", enabled: false }] } } },
+  args: {
+    variant: "panel",
+    basis: "ai",
+    onAsk: fn(chatPanelHost(chatPanelFixtures.th.answer, { cut: true, nodeIds: ["positioning"] })),
+    onOpenNode: fn(),
+  },
+  decorators: [(Story) => <LocaleProvider locale="th">{Story()}</LocaleProvider>],
+  render: (args) => (
+    <Matrix>
+      <PanelChat args={args} lang="th" width="w-[360px]" />
+    </Matrix>
+  ),
+  play: async ({ canvasElement }) => {
+    const m = messagesFor("th");
+    const cells = Array.from(canvasElement.querySelectorAll<HTMLElement>("[data-matrix-cell]"));
+    await expect(cells).toHaveLength(6);
+    for (const cell of cells) {
+      await userEvent.type(
+        within(cell).getByRole("textbox", { name: m.chat.inputAi }),
+        `${chatPanelFixtures.th.question}{Enter}`,
+      );
+    }
+    await waitFor(() =>
+      expect(canvasElement.querySelectorAll(".ds-chat__named")).toHaveLength(cells.length),
+    );
+  },
+};
+
+/* Send and Stop with real presses (design "Send and Stop", ORV-385 section 6). ------------------ */
+
+const WORDS = "half a sen";
+
+/**
+ * The clock the hold reads (`performance.now`), led by the play: it moves only by `lead`, so the
+ * time the machine takes between two presses does not count.
+ */
+function ledClock() {
+  let now = performance.now();
+  const spy = spyOn(performance, "now").mockImplementation(() => now);
+  return {
+    lead: (ms: number) => {
+      now += ms;
+    },
+    restore: () => spy.mockRestore(),
+  };
+}
+
+/** Presses and returns once the page has had `clicks` clicks: a tap's click can come late. */
+async function pressed(press: () => Promise<unknown>, clicks = 1) {
+  let had = 0;
+  const count = () => {
+    had += 1;
+  };
+  window.addEventListener("click", count, true);
+  try {
+    await press();
+    await waitFor(() => expect(had).toBe(clicks));
+  } finally {
+    window.removeEventListener("click", count, true);
+  }
+}
+
+/** A press, or a double one, with no time between its clicks as the hold reads it. */
+async function atOnce(press: () => Promise<unknown>, clicks: number) {
+  const clock = ledClock();
+  try {
+    await pressed(press, clicks);
+  } finally {
+    clock.restore();
+  }
+}
+
+interface PressContext {
+  canvas: ReturnType<typeof within>;
+  real: Awaited<ReturnType<typeof realUser>>;
+  c: ReturnType<typeof messagesFor>["chat"];
+  root: HTMLElement;
+  field: () => HTMLTextAreaElement;
+  send: () => HTMLElement;
+  stop: () => HTMLElement;
+  /** How many questions went out, and whether the answer to the nth of them was aborted. */
+  asked: () => number;
+  aborted: (n: number) => boolean;
+  /** Sends a question with Enter and waits until Stop takes a press. */
+  ask: () => Promise<void>;
+  /** Ends the latched answer. */
+  release: () => void;
+  /** The answer stopped, the words stayed, nothing was sent. */
+  expectStopped: (n: number) => Promise<void>;
+}
+
+/** Plays that need the browser's own pointer and keys; on the static Storybook they only render. */
+function pressStory(
+  lang: PanelLang,
+  variant: "panel" | "sidebar",
+  play: (context: PressContext) => Promise<void>,
+): Story {
+  let release = () => {};
+  const host: ChatHost = (request, signal) => {
+    const latch = chatFixtures.hostLatch(chatFixtures.reply);
+    release = latch.release;
+    return latch.host(request, signal);
+  };
+  return {
+    args: { variant, onAsk: fn(host) },
+    decorators: [(Story) => <LocaleProvider locale={lang}>{Story()}</LocaleProvider>],
+    play: async ({ canvasElement, args }) => {
+      if (!inVitest) return;
+      const c = messagesFor(lang).chat;
+      const canvas = within(chatOf(canvasElement));
+      const onAsk = args.onAsk as ReturnType<typeof fn>;
+      const field = () => input(canvas, c.input) as HTMLTextAreaElement;
+      const stop = () => canvas.getByRole("button", { name: c.stop });
+      const real = await realUser();
+      await play({
+        canvas,
+        real,
+        c,
+        root: canvasElement,
+        field,
+        send: () => canvas.getByRole("button", { name: c.send }),
+        stop,
+        asked: () => onAsk.mock.calls.length,
+        aborted: (n) => signalOf(onAsk as never, n).aborted,
+        ask: async () => {
+          await userEvent.clear(field());
+          await userEvent.type(field(), `${chatFixtures.question}{Enter}`);
+          await waitFor(() => expect(stop()).toBeVisible());
+          await pressable();
+        },
+        release: () => release(),
+        expectStopped: async (n) => {
+          await sleep(100);
+          await expect(onAsk).toHaveBeenCalledTimes(n);
+          await expect(signalOf(onAsk as never, n - 1).aborted).toBe(true);
+          await expect(chatOf(canvasElement)).toHaveAttribute("data-state", "stopped");
+          await expect(field().value.trimEnd()).toBe(WORDS);
+        },
+      });
+      // A real mouse move first: after a tap the browser keeps its hover until the mouse moves, and
+      // the next story file must not find one (rule orv353-window-1).
+      await real.hover(q(canvasElement, ".ds-chat__notice"));
+      await parkPointer();
+    },
+  };
+}
+
+/** A double click, then a double tap, on Send: the question goes and the answer is not stopped. */
+const doubleSend = (lang: PanelLang, variant: "panel" | "sidebar"): Story =>
+  pressStory(lang, variant, async (t) => {
+    const twice = [() => t.real.dblClick(t.send()), () => realTap(t.send(), 2)];
+    for (const [i, press] of twice.entries()) {
+      await userEvent.type(t.field(), chatFixtures.question);
+      await pressable();
+      await expect(t.send()).toHaveAttribute("type", "submit");
+      await atOnce(press, 2);
+      await sleep(100);
+      await expect(t.asked()).toBe(i + 1);
+      await expect(t.aborted(i)).toBe(false);
+      await expect(chatOf(t.root)).toHaveAttribute("data-state", "streaming");
+      // A press there takes no focus: the field keeps it.
+      await expect(t.field()).toHaveFocus();
+      await pressable();
+      await t.real.click(t.stop());
+      await expect(t.aborted(i)).toBe(true);
+    }
+  });
+
+/** Stop with words in the field, once or twice, by mouse and by finger. */
+const stopByPointer = (lang: PanelLang, variant: "panel" | "sidebar"): Story =>
+  pressStory(lang, variant, async (t) => {
+    const presses = [
+      { press: () => t.real.click(t.stop()), clicks: 1 },
+      { press: () => t.real.dblClick(t.stop()), clicks: 2 },
+      { press: () => realTap(t.stop()), clicks: 1 },
+      { press: () => realTap(t.stop(), 2), clicks: 2 },
+    ];
+    for (const [i, { press, clicks }] of presses.entries()) {
+      await t.ask();
+      await userEvent.type(t.field(), WORDS);
+      // Never a submit button, so no press on it can send the form.
+      await expect(t.stop()).toHaveAttribute("type", "button");
+      await atOnce(press, clicks);
+      await t.expectStopped(i + 1);
+      await expect(t.field()).toHaveFocus();
+    }
+  });
+
+/** Stop with words in the field by Enter and by Space, also held down, and Space twice. */
+const stopByKey = (lang: PanelLang, variant: "panel" | "sidebar"): Story =>
+  pressStory(lang, variant, async (t) => {
+    const presses = ["{Enter}", "{Enter>4/}", " ", "{ >4/}", "  "];
+    for (const [i, keys] of presses.entries()) {
+      await t.ask();
+      await userEvent.type(t.field(), WORDS);
+      t.stop().focus();
+      await t.real.keyboard(keys);
+      await t.expectStopped(i + 1);
+    }
+    // Enter in the field is no press on the button's place: it sends at once, also right after Stop.
+    await t.ask();
+    await userEvent.type(t.field(), WORDS);
+    t.stop().focus();
+    await t.real.keyboard("{Enter}");
+    await t.real.keyboard("{Enter}");
+    await waitFor(() => expect(t.asked()).toBe(presses.length + 2));
+    await expect(t.field().value).toBe("");
+  });
+
+/**
+ * The answer ends under the press: Stop has become Send, and nothing is sent, however often it is
+ * pressed with less than 500 ms between. Half a second after the last press the words go.
+ */
+const pressAsItEnds = (lang: PanelLang, variant: "panel" | "sidebar"): Story =>
+  pressStory(lang, variant, async (t) => {
+    await t.ask();
+    await userEvent.type(t.field(), WORDS);
+    const clock = ledClock();
+    try {
+      t.release();
+      await waitFor(() => expect(t.send()).toBeVisible(), { interval: 10 });
+      await pressed(() => t.real.click(t.send()));
+      clock.lead(300);
+      await pressed(() => realTap(t.send()));
+      // 600 ms after the button came, 300 ms after the last press.
+      clock.lead(300);
+      await pressed(() => t.real.click(t.send()));
+      await sleep(100);
+      await expect(t.asked()).toBe(1);
+      await expect(t.field().value).toBe(WORDS);
+      await expect(t.field()).toHaveFocus();
+      clock.lead(600);
+      await pressed(() => t.real.click(t.send()));
+      await waitFor(() => expect(t.asked()).toBe(2));
+      await expect(t.field().value).toBe("");
+    } finally {
+      clock.restore();
+    }
+  });
+
+export const PanelDoubleSend: Story = doubleSend("th", "panel");
+export const PanelDoubleSendEnglish: Story = doubleSend("en", "panel");
+export const SidebarDoubleSend: Story = doubleSend("th", "sidebar");
+export const SidebarDoubleSendEnglish: Story = doubleSend("en", "sidebar");
+export const PanelStopByPointer: Story = stopByPointer("th", "panel");
+export const PanelStopByPointerEnglish: Story = stopByPointer("en", "panel");
+export const SidebarStopByPointer: Story = stopByPointer("th", "sidebar");
+export const SidebarStopByPointerEnglish: Story = stopByPointer("en", "sidebar");
+export const PanelStopByKey: Story = stopByKey("th", "panel");
+export const PanelStopByKeyEnglish: Story = stopByKey("en", "panel");
+export const SidebarStopByKey: Story = stopByKey("th", "sidebar");
+export const SidebarStopByKeyEnglish: Story = stopByKey("en", "sidebar");
+export const PanelPressAsItEnds: Story = pressAsItEnds("th", "panel");
+export const PanelPressAsItEndsEnglish: Story = pressAsItEnds("en", "panel");
+export const SidebarPressAsItEnds: Story = pressAsItEnds("th", "sidebar");
+export const SidebarPressAsItEndsEnglish: Story = pressAsItEnds("en", "sidebar");
