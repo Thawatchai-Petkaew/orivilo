@@ -3378,6 +3378,11 @@
 .ds-node__label .ds-node__title[data-cut] {
   mask-image: linear-gradient(to right, currentColor calc(100% - 2em), transparent);
 }
+/* A running node keeps its title whole (ORV-374, ORV-368 design D1): the title asks for its own
+ * width, so the running word wraps under the clip first and the spinner stays. */
+.ds-board[data-variant="present"] .ds-node[data-status="running"] .ds-node__title {
+  flex-basis: max-content;
+}
 /* The status's glyph and its word are two flex items, so the word leaves before the glyph. */
 .ds-node__label .ds-node__status {
   display: contents;

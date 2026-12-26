@@ -13,7 +13,13 @@ export { STAGE_ZOOM, stageLayout, stagePictures } from "./account-stage";
 export { BrandReportScreen, type BrandReportScreenProps } from "./brand-report";
 export type { BusinessAccess } from "./business-access";
 export type { ChoiceRequest } from "./business-node-view";
-export { BusinessBoardScreen, type BusinessBoardScreenProps } from "./business-board";
+export {
+  type BoardFoundationControls,
+  BusinessBoardScreen,
+  type BoardRunControls,
+  type BusinessBoardScreenProps,
+  type FoundationId,
+} from "./business-board";
 export { BusinessIntakeScreen, type BusinessIntakeScreenProps } from "./business-intake";
 export {
   BusinessListScreen,

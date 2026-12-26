@@ -31,7 +31,7 @@ const state = vi.hoisted(() => ({
 
 vi.mock("server-only", () => ({}));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
-vi.mock("../../server/auth", () => ({
+vi.mock("./auth", () => ({
   accessDeps: () => ({}),
   auth: () => ({
     api: {
@@ -43,8 +43,8 @@ vi.mock("../../server/auth", () => ({
   }),
 }));
 // The real check, wrapped so a test sees when it runs.
-vi.mock("../../server/read-access", async (importOriginal) => {
-  const real = await importOriginal<typeof import("../../server/read-access")>();
+vi.mock("./read-access", async (importOriginal) => {
+  const real = await importOriginal<typeof import("./read-access")>();
   return {
     mayRead: (email: string | null | undefined) => {
       state.order.push("allow-list");
@@ -52,7 +52,7 @@ vi.mock("../../server/read-access", async (importOriginal) => {
     },
   };
 });
-vi.mock("../../server/rate-limit", () => ({
+vi.mock("./rate-limit", () => ({
   subjectFromHeaders: () => "ip-1",
   limiter: () => ({
     async consume(limit: Limit, subject: Subject) {
@@ -74,7 +74,7 @@ vi.mock("../../server/rate-limit", () => ({
     },
   }),
 }));
-vi.mock("../../server/spend-cap", () => ({
+vi.mock("./spend-cap", () => ({
   spendCap: () => ({
     async check() {
       state.order.push("spend-check");
@@ -116,7 +116,7 @@ const fetchSpy =
   vi.fn<(url: string, init: { body: string; signal?: AbortSignal }) => Promise<Response>>();
 vi.stubGlobal("fetch", fetchSpy);
 
-const { draftBrand } = await import("./brand-draft-actions");
+const { draftBrand } = await import("./brand-door");
 const { BusinessError, Denied } = await import("@orivilo/auth");
 const { MissingEnvError } = await import("@orivilo/db");
 
@@ -222,6 +222,11 @@ function openedProject(
   };
 }
 
+/** A stored brand draft and what it rested on. */
+const storedOn = (positioning: string | null, personality: object | null = null) => ({
+  id: STORED_DRAFT_ID,
+  brand: { on: { positioning, personality } },
+});
 const draft = () => draftBrand({ projectId: PROJECT_ID });
 /** The user message of the one call. */
 const sent = () =>
@@ -302,16 +307,94 @@ describe("row 1: a draft", () => {
   });
 
   it("pressed again answers the stored draft with no limit, cap or call", async () => {
-    state.opened = openedProject({ choice: written, brandDraft: { id: STORED_DRAFT_ID } });
+    state.opened = openedProject({ choice: written, brandDraft: storedOn(AGREED) });
     expect(await draft()).toEqual({ ok: true, value: { draftId: STORED_DRAFT_ID } });
     expect(state.consumed).toEqual([]);
     expect(state.order).toEqual(["session", "allow-list", "open"]);
   });
 
   it("answers a stored brand draft even while the positioning is open", async () => {
-    state.opened = openedProject({ brandDraft: { id: STORED_DRAFT_ID } });
+    state.opened = openedProject({ brandDraft: storedOn(AGREED) });
     expect(await draft()).toEqual({ ok: true, value: { draftId: STORED_DRAFT_ID } });
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+});
+
+// ORV-368 row 10 (tech notes section 8): one brand draft per basis.
+describe("row 10: draft again", () => {
+  const settled = { axes, person: "calm, plain", never: "rushed" };
+  const given = identity("given", settled);
+
+  it.each([
+    ["the same statement", { choice: written, brandDraft: storedOn(AGREED) }],
+    [
+      "the same statement, still a draft",
+      { draft: positioningDraft, brandDraft: storedOn(OPTION_1) },
+    ],
+    ["a skip it rested on", { choice: skipped, brandDraft: storedOn(null) }],
+    [
+      "the same personality",
+      { choice: written, foundation: [given], brandDraft: storedOn(AGREED, settled) },
+    ],
+  ])("answers the stored draft with no call for %s", async (_name, over) => {
+    state.opened = openedProject(over);
+    expect(await draft()).toEqual({ ok: true, value: { draftId: STORED_DRAFT_ID } });
+    expect(state.order).toEqual(["session", "allow-list", "open"]);
+  });
+
+  it.each([
+    ["another positioning", { choice: written, brandDraft: storedOn("Old") }],
+    ["a skip after a statement", { choice: skipped, brandDraft: storedOn(AGREED) }],
+    [
+      "a personality the person has since given",
+      { choice: written, foundation: [given], brandDraft: storedOn(AGREED) },
+    ],
+    [
+      "another personality",
+      {
+        choice: written,
+        foundation: [given],
+        brandDraft: storedOn(AGREED, { ...settled, never: "loud" }),
+      },
+    ],
+  ])("makes one call and saves for %s", async (_name, over) => {
+    state.opened = openedProject(over);
+    expect(await draft()).toEqual({ ok: true, value: { draftId: SAVED_DRAFT_ID } });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+    expect(state.saved).toHaveLength(1);
+  });
+
+  // Review R5: a draft made with no personality rests on its own.
+  it("answers the draft made with no personality once its own is given word for word", async () => {
+    const personality = { words: ["warm", "plain", "steady"], never: "rushed", axes };
+    const own = { axes, person: "warm, plain, steady", never: "rushed" };
+    const brand = { on: { positioning: AGREED, personality: null }, personality };
+    state.opened = openedProject({
+      choice: written,
+      foundation: [identity("given", own)],
+      brandDraft: { ...storedOn(AGREED), brand },
+    });
+    expect(await draft()).toEqual({ ok: true, value: { draftId: STORED_DRAFT_ID } });
+    expect(state.order).toEqual(["session", "allow-list", "open"]);
+  });
+
+  // Review R3: an older app stored a tab from a paste, in the entry and in what the draft rested on.
+  it("makes no second call for a stored personality that holds a tab", async () => {
+    const tabbed = { axes, person: "calm\tplain", never: "ru\tshed" };
+    state.opened = openedProject({
+      choice: written,
+      foundation: [identity("given", tabbed)],
+      brandDraft: storedOn(AGREED, tabbed),
+    });
+    expect(await draft()).toEqual({ ok: true, value: { draftId: STORED_DRAFT_ID } });
+    expect(state.order).toEqual(["session", "allow-list", "open"]);
+  });
+
+  it("that could not be saved is `failed`, not the draft of the older basis", async () => {
+    state.opened = openedProject({ choice: written, brandDraft: storedOn("Old") });
+    state.saveThrows = new BusinessError("not-saved");
+    expect(await draft()).toMatchObject({ ok: false, error: "failed" });
+    expect(steps()).toMatchObject([{ outcome: "save-failed" }]);
   });
 });
 
@@ -511,7 +594,7 @@ describe("the save", () => {
   it("that lost to a second request answers the draft that is stored", async () => {
     state.openSeq = [
       openedProject(),
-      openedProject({ choice: written, brandDraft: { id: STORED_DRAFT_ID } }),
+      openedProject({ choice: written, brandDraft: storedOn(AGREED) }),
     ];
     state.saveThrows = new BusinessError("not-saved");
     expect(await draft()).toEqual({ ok: true, value: { draftId: STORED_DRAFT_ID } });
