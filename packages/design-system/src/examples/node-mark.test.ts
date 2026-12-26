@@ -16,6 +16,9 @@ import {
   NodeSlot,
   retryLabel,
   failureReason,
+  failureTitle,
+  failedSteps,
+  slotSaysFailure,
   nodeMarkOf,
   railMarkOf,
   type RunHeld,
@@ -32,6 +35,11 @@ import { blackRoundOf } from "./logo-mark-fixtures";
 import { colourFixture } from "./color-fixtures";
 import { type ColourChoice, OWN_COLOUR, runFixture, type RunMoment } from "./run-fixtures";
 import { ColorView } from "./color-view";
+import { nodeTitle } from "./business-text";
+import { nextStepOf } from "./next-step";
+import { nextStepView } from "./next-step-fixtures";
+import { RunLines } from "./run-lines.test-support";
+import { StepFoot } from "./step-panel";
 import type { NodeFrame } from "../components/canvas-board/graph";
 import { heldForMarks } from "./run-frame";
 
@@ -350,6 +358,125 @@ describe("a failed colour step over a colour of the rules (ORV-396 row 15)", () 
   );
 });
 
+const slotWords = (view: BusinessView, locale: Locale) =>
+  html(createElement(NodeSlot, { view, id: "color", held: free, onRun: () => {} }), locale)
+    .replace(/<[^>]+>/g, "")
+    .replaceAll("&#x27;", "'");
+
+/** `colorFailedRuled` whose colour try ended with another reason. */
+const ruledWith = (locale: Locale, reason: "ai-spend-cap"): BusinessView => {
+  const view = runFixture(locale, "colorFailedRuled");
+  if (view.run === undefined) throw new Error("no run");
+  const steps = view.run.steps.map((s) => (s.id === "color" ? { ...s, reason } : s));
+  return { ...view, run: { ...view.run, steps } };
+};
+
+describe("what a failed colour step over the rules says (ORV-396 review)", () => {
+  it.each(["th", "en"] as const)("F1 S2: reason, then takes place, no red (%s)", (locale) => {
+    const m = locale === "th" ? th : en;
+    const slot = slotWords(runFixture(locale, "colorFailedRuled"), locale);
+    const at = slot.indexOf(m.business.color.takesPlace);
+    expect(at).toBeGreaterThan(slot.indexOf(m.business.run.failed));
+    expect(slot).not.toContain(fill(m.business.run.notDrafted, { nodes: "" }).trim());
+    expect(slot).toContain(retryLabel(m, locale, "color"));
+  });
+
+  it.each(["th", "en"] as const)("R3: budget used up offers no try (%s)", (locale) => {
+    const m = locale === "th" ? th : en;
+    const view = ruledWith(locale, "ai-spend-cap");
+    const slot = slotWords(view, locale);
+    expect(slot).toContain(m.business.run.budget);
+    expect(slot).not.toContain(m.business.color.takesPlace);
+    expect(slot).not.toContain(retryLabel(m, locale, "color"));
+    expect(nodeFrameFor(m, locale, view, "color").action?.label).toBe(m.business.mark.open);
+  });
+
+  it("R5: keeps the maker's words the colour had", () => {
+    const view = runFixture("th", "colorFailedRuled");
+    expect(nodeFrameFor(th, "th", view, "color").made?.word).toBe(th.business.state.derived);
+  });
+
+  it("R7: is one of the lines over the board, Colour named", () => {
+    const view = runFixture("th", "colorFailedRuled");
+    expect(failedSteps(view).map((s) => s.id)).toEqual(["color"]);
+    expect(failureTitle(th, "th", view, "color")).toBe(
+      fill(th.business.run.notDrafted, { nodes: nodeTitle(th, "color") }),
+    );
+    expect(slotSaysFailure(view, "color")).toBe(true);
+  });
+
+  it.each(["th", "en"] as const)("R6: with no colour the card says row 6 (%s)", (locale) => {
+    const m = locale === "th" ? th : en;
+    const view = colourFixture(locale, "failed");
+    expect(nodeFrameFor(m, locale, view, "color").reason).toBe(m.business.color.failed);
+  });
+
+  it.each(["rulesFailed", "failedOverOffers"] as const)("R4: %s holds a failure", (state) => {
+    const run = colourFixture("th", state).run;
+    expect(run?.steps.find((s) => s.id === "color")?.reason).toBe("ai-failed");
+  });
+
+  it.each([
+    ["colorFailed", "business.color.failed"],
+    ["colorFailedRuled", "business.run.failed"],
+  ] as const)("R6 R7: the line over the board, %s", (moment, key) => {
+    const view = runFixture("th", moment);
+    const step = nextStepOf(view, { drafts: true });
+    const out = html(createElement(RunLines, { view, step, held: free }))
+      .replace(/<[^>]+>/g, "")
+      .replaceAll(" ", "");
+    const line =
+      key === "business.color.failed" ? th.business.color.failed : th.business.run.failed;
+    expect(out).toContain(line.replaceAll(" ", ""));
+  });
+
+  it("S1: an out of date colour is suggested again", () => {
+    const view = colourFixture("th", "outOfDate");
+    const amount = /\{amount\}/;
+    const words = th.business.color.again.split(amount)[0] as string;
+    expect(slotWords(view, "th")).toContain(words.trim().split(" ")[0]);
+    expect(slotWords(view, "th")).not.toContain(th.business.panel.draftAgain.split(amount)[0]);
+  });
+
+  it("S4: the foot is not the primary while Colour holds no colour", () => {
+    const view = colourFixture("th", "none");
+    const step = nextStepOf(view, { drafts: true });
+    const foot = html(
+      createElement(StepFoot, {
+        step,
+        view,
+        shown: "color",
+        editing: false,
+        guidebookHref: "/g",
+        onNext: () => {},
+      }),
+    );
+    expect(foot).toContain('data-variant="secondary"');
+  });
+});
+
+describe("a colour node with no main colour and nothing to wait for (ORV-396 R1, R2)", () => {
+  const views = {
+    none: (l: Locale) => colourFixture(l, "none"),
+    N12: (l: Locale) => nextStepView("N12", l),
+    N13: (l: Locale) => nextStepView("N13", l),
+  };
+  it.each(Object.keys(views) as (keyof typeof views)[])("%s", (name) => {
+    for (const locale of ["th", "en"] as const) {
+      const m = locale === "th" ? th : en;
+      const view = views[name](locale);
+      const frame = nodeFrameFor(m, locale, view, "color");
+      expect([frame.word, frame.action?.label, frame.made]).toEqual([
+        m.business.color.none,
+        m.business.mark.open,
+        undefined,
+      ]);
+      const body = html(createElement(CardBody, { id: "color", view, held: free }), locale);
+      expect(body.replace(/<[^>]+>/g, "")).not.toContain(m.business.color.needsPersonality);
+    }
+  });
+});
+
 describe("a colour of the rules that the personality does not hold up (ORV-389)", () => {
   it.each(["th", "en"] as const)("is said to be worked out, not waiting (%s)", (locale) => {
     const view = colourFixture(locale, "rivalsOnly");
@@ -568,7 +695,6 @@ describe("who made it", () => {
 });
 
 describe("whose turn it is, and what an empty tray says", () => {
-  const rail = th.business.next.rail;
   const mark = th.business.mark;
   const done = runFixture("th", "done");
 
@@ -641,9 +767,10 @@ describe("whose turn it is, and what an empty tray says", () => {
   });
 
   it.each([
-    ["the personality is missing", true, false, th.business.color.needsPersonality, mark.before],
+    // Nothing holds the step: the line about the personality shows only while it waits (ORV-396 R2).
+    ["the personality is missing", true, false, th.business.color.none, th.business.color.none],
     // The line that said so went with the offers (ORV-389): the card says there is no colour.
-    ["the rules gave no result", false, true, th.business.color.none, rail.open],
+    ["the rules gave no result", false, true, th.business.color.none, th.business.color.none],
   ] as const)(
     "Colour with its lineup given, where %s",
     (_, needsPersonality, notDecided, line, word) => {

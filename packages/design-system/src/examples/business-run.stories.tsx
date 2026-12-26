@@ -1659,6 +1659,22 @@ export const FailedWithNoPersonality: Story = oneButton("failed", 1);
 export const BudgetWithNoButton: Story = oneButton("budgetGiven", 0);
 export const NotSetUpWithNoButton: Story = oneButton("notSetUp", 0);
 
+/** ORV-396 row 15 on the board: one paid button, what the press does, and the colour stays. */
+export const ColourFailedOverTheRules: Story = {
+  args: { moment: "colorFailedRuled" },
+  play: async ({ canvasElement: root }) => {
+    await wide(root, async () => {
+      const panel = await openStep(root, "color");
+      await expect(aiButtons(panel)).toHaveLength(1);
+      await expect(panel.querySelector('[data-choice="ask"]')).toBeNull();
+      await expect(textOf(slotOf(panel))).toContain(th.business.color.takesPlace);
+      await expect(panel.querySelector("[data-colour-body] [data-values]")).not.toBeNull();
+      const card = root.querySelector('.react-flow__node[data-id="color"]') as Element;
+      await expect(card.querySelector("[data-colour-sheet]")).not.toBeNull();
+    });
+  },
+};
+
 /** D31: a failed step that waits for an earlier one offers no try and says so. */
 export const FailedAndHeld: Story = {
   args: { moment: "logoHeld" },

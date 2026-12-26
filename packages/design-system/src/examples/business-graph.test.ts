@@ -391,7 +391,7 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
       "verbal 320 704",
       "logo-type 240 296",
       "logo-mark 320 376",
-      "color 320 344",
+      "color 320 360",
       "typography 320 304",
     ]);
   });
@@ -410,8 +410,8 @@ describe.each(["th", "en"] as const)("boardGraphOf in %s", (locale) => {
       "verbal 2080 616",
       "logo-type 2496 176",
       "logo-mark 2912 312",
-      "color 2496 1192",
-      "typography 2496 1608",
+      "color 2496 1184",
+      "typography 2496 1616",
     ]);
   });
 

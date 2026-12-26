@@ -207,8 +207,14 @@ export function StepFoot({
     (PATH_NODES as readonly string[]).includes(shown) &&
     pathStateOf(view, step, shown as PathNodeId) === "done";
   // A step that is out of date does not hand on as settled work does (ORV-368 design section 5).
+  // With no main colour, giving one is the step's own primary (ORV-363 design section 4).
+  const colourless =
+    shown === "color" &&
+    view.foundation.some((node) => node.id === "color" && node.carried?.hex == null);
   const variant =
-    done && !editing && !outOfDateOf(view).some((id) => id === shown) ? "primary" : "secondary";
+    done && !editing && !colourless && !outOfDateOf(view).some((id) => id === shown)
+      ? "primary"
+      : "secondary";
   const chevron = <ChevronRightIcon />;
   return (
     <div className="shrink-0" data-next-step-pointer="">

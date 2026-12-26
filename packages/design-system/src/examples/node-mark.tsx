@@ -153,8 +153,8 @@ function checkedLine(m: Messages, node: VerbalNode): string | null {
   return n === 0 ? null : fill(m.business.verbal.checked, { n: String(n), total: String(total) });
 }
 
-/** The line that says why a node was not made; the brand words say what there is to do. */
-function reasonLine(
+/** The line that says why a node was not made; the words and the colour say what to do. */
+export function reasonLine(
   m: Messages,
   locale: Locale,
   id: string,
@@ -167,9 +167,11 @@ function reasonLine(
     "ai-rate-limited",
     "ai-spend-cap",
   ];
-  return id === "verbal" && gaveNothing.includes(reason)
-    ? m.business.verbal.failed
-    : failureReason(m, locale, reason, retryAt);
+  if (id === "verbal" && gaveNothing.includes(reason)) return m.business.verbal.failed;
+  // The colour has its one line where nothing came (design section 5); a limit's time stays.
+  const limit = reason === "ai-rate-limited" && retryAt !== null;
+  if (id === "color" && gaveNothing.includes(reason) && !limit) return m.business.color.failed;
+  return failureReason(m, locale, reason, retryAt);
 }
 
 const waitingForWords = (m: Messages, locale: Locale): string =>
@@ -576,17 +578,17 @@ function workedStands(
       state: "changed",
       word: words.notDrafted,
       reason: tried?.held ? words.before : failureReason(m, locale, reason, tried?.retryAt ?? null),
-      made: { by: "rules", word: words.rules },
+      made: { by: "rules", word: m.business.state.derived },
       action: retry ? words.tryAgain : words.open,
     };
   }
-  // A colour the rules could work out in part only, with no main colour, is never done.
-  if (found?.id === "color" && found.state === "partly" && found.carried?.hex == null) {
-    const made: Made = { by: "rules", word: words.rules };
-    return found.lineup === null
-      ? answer(m.business.state.needsAnswer, made)
-      : { state: "waiting", word: m.business.state.partly, action: words.open, made };
-  }
+  // With no main colour and nothing it waits for, the card says there is none (ORV-389).
+  if (
+    found?.id === "color" &&
+    (found.state === "needsAnswer" || found.state === "partly") &&
+    found.carried?.hex == null
+  )
+    return { state: "empty", word: m.business.color.none, action: words.open };
   if (mark.kind === "draft") {
     // A colour the person gave is carried as theirs, whoever the rest of the palette is by.
     const made: Made | undefined =
@@ -636,13 +638,6 @@ function workedStands(
     case "waiting":
       return empty(words.before);
     case "needsAnswer":
-      // A colour with its lineup given waits for something else: it never asks for it again.
-      if (found?.id === "color" && found.lineup !== null)
-        return {
-          state: "empty",
-          word: found.needsPersonality ? words.before : rail.open,
-          action: words.open,
-        };
       return answer(m.business.state.needsAnswer);
     case "awaitingChoice":
       // A round that gave no picture has nothing to pick: it is drawn again.
@@ -854,14 +849,18 @@ export function failureTitle(
   view: BusinessView,
   step: RunStepId,
 ): string {
-  return step === "logo"
-    ? m.business.run.notDrawn
-    : fill(m.business.run.notDrafted, { nodes: nodesOf(m, locale, view, step) });
+  if (step === "logo") return m.business.run.notDrawn;
+  // A rules' colour is not among what the step drafts for the run, so it is named here.
+  const nodes =
+    step === "color" && rulesColourFailed(view, "color")
+      ? listOfNodes(m, locale, ["color"])
+      : nodesOf(m, locale, view, step);
+  return fill(m.business.run.notDrafted, { nodes });
 }
 
 /**
  * The steps whose newest try gave nothing: the failed ones, and a filled one over a node it would
- * draft that is a draft or out of date, or over a picked logo (D35).
+ * draft that is a draft or out of date, over a picked logo (D35), or over a rules' colour.
  */
 export function failedSteps(view: BusinessView): RunStepView[] {
   const over = (id: string) => {
@@ -874,7 +873,10 @@ export function failedSteps(view: BusinessView): RunStepView[] {
     view.run?.steps.filter(
       (s) =>
         s.state === "failed" ||
-        (s.state === "filled" && s.reason !== null && RUN_STEPS[s.id].fills.some(over)),
+        (s.state === "filled" &&
+          s.reason !== null &&
+          (RUN_STEPS[s.id].fills.some(over) ||
+            (s.id === "color" && rulesColourFailed(view, "color")))),
     ) ?? []
   );
 }
@@ -882,7 +884,11 @@ export function failedSteps(view: BusinessView): RunStepView[] {
 /** The open slot of the node says why its step's newest try gave nothing. */
 export function slotSaysFailure(view: BusinessView, id: string): boolean {
   const node = foundationOf(view, id);
-  return draftedFor(view, id) || (node?.id === "logo-mark" && node.pick !== null);
+  return (
+    draftedFor(view, id) ||
+    (node?.id === "logo-mark" && node.pick !== null) ||
+    rulesColourFailed(view, id)
+  );
 }
 
 /** The open slot of the node says the server cannot be reached, so no line does (design 2). */
@@ -1055,7 +1061,11 @@ export function NodeSlot({
     const again = mark.kind === "changed" ? mark.again : null;
     if (again !== null && can) {
       const amount = priceOf(again, locale);
-      const words = again === "logo" ? m.business.panel.drawAgain : m.business.panel.draftAgain;
+      const words =
+        {
+          logo: m.business.panel.drawAgain,
+          color: m.business.color.again,
+        }[again as string] ?? m.business.panel.draftAgain;
       if (amount !== null) action = { step: again, label: fill(words, { amount }) };
     }
     // The press is paid: where it changes the logo's colour, the slot says so first (D16).
@@ -1097,18 +1107,16 @@ export function NodeSlot({
     lines.push({ text: m.business.run.offlineLine });
   }
   if (over) {
-    // The colour has one failure line, whatever the cause (ORV-363 design section 5); over a
-    // colour of the rules the line says what failed and why (ORV-396 row 15).
+    // The colour has one failure line, whatever the cause (ORV-363 design section 5). Over a
+    // colour of the rules the pill says the draft failed, so only why stands here (ORV-396 row 15).
     if (stepId === "color" && !ruled) {
       lines.push({ text: m.business.color.failed });
     } else {
-      // A rules' colour is not among what the step drafts for the run, so it is named here.
-      const title = ruled
-        ? fill(m.business.run.notDrafted, { nodes: listOfNodes(m, locale, ["color"]) })
-        : failureTitle(m, locale, view, stepId);
-      lines.push({ text: title, danger: true });
+      if (!ruled) lines.push({ text: failureTitle(m, locale, view, stepId), danger: true });
       lines.push({ text: failureReason(m, locale, reason, tried?.retryAt ?? null) });
     }
+    // Said before the paid press: the first offer takes the place of the rules' colour (row 13).
+    if (ruled && action !== null) lines.push({ text: m.business.color.takesPlace });
   }
   const made = tried?.state === "running" && !held.refused;
   const waiting = pressed !== null && (busy === pressed.step || made);

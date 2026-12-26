@@ -23,7 +23,9 @@ import {
   failureReason,
   failureTitle,
   nodesOf,
+  reasonLine,
   retryLabel,
+  rulesColourFailed,
   type RunHeld,
   slotSaysFailure,
   slotSaysLost,
@@ -578,7 +580,10 @@ export function useSecondLine({
         refused ??
         (failed.held
           ? m.business.mark.before
-          : failureReason(m, locale, seen, due ? null : failed.retryAt)),
+          : // A colour that failed with none to keep says what there is to do, as its card does.
+            failed.id === "color" && !rulesColourFailed(view, "color")
+            ? reasonLine(m, locale, "color", seen, due ? null : failed.retryAt)
+            : failureReason(m, locale, seen, due ? null : failed.retryAt)),
       button:
         failed.held || label === null || !mayRetry(reason, failed.retryAt) || onRetry === undefined
           ? null

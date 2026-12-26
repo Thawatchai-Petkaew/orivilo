@@ -48,7 +48,7 @@ function Step({
         heading={false}
         stateLine={false}
         making={making}
-        slotDraws={making || state === "failed" || state === "outOfDate"}
+        slotDraws={making || state === "failed" || state === "rulesFailed" || state === "outOfDate"}
         controls={{
           pending: making ? "drafting" : pending,
           failure,
@@ -217,8 +217,13 @@ async function expectState(root: HTMLElement, state: ColourState, locale: Locale
       await expect(all("[data-values] [data-colour-name]")[0]?.textContent).toBe(node.carried?.hex);
       await expect(all("[data-part]")).toHaveLength(6);
       break;
-    case "rules":
     case "rulesFailed":
+      // The try failed: the button and the line before it are the slot's (ORV-396 F1).
+      await expect(all("[data-values]")).toHaveLength(1);
+      await expect(all('[data-choice="ask"]')).toHaveLength(0);
+      await expect(all("[data-takes-place]")).toHaveLength(0);
+      break;
+    case "rules":
       await expect(all("[data-values]")).toHaveLength(1);
       await expect(all("[data-rest]")[0]?.textContent).toBe(m.business.label.byRule);
       await expect(all("[data-all]")).toHaveLength(1);

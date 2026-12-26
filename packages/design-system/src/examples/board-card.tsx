@@ -125,7 +125,7 @@ function Ask({ view, id }: { view: BusinessView; id: string }) {
           : m.business.verbal.asks;
       case "color":
         // The competitors' colours are optional, so the node never asks for them (ORV-389 row 3).
-        return node?.id === "color" && node.needsPersonality
+        return node?.id === "color" && node.waitingFor.includes("identity-frame")
           ? m.business.color.needsPersonality
           : m.business.color.none;
       default:

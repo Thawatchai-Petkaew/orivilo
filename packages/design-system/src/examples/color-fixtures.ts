@@ -163,10 +163,11 @@ export function colourFixture(locale: Locale, state: ColourState): BusinessView 
       break;
   }
   const claim = (by: "run" | "person", outcome: "ai-failed" | null): RunEvent[] => [
-    { kind: "claimed", id: "claim-color", step: "color", by, at: AT },
+    // A failed try is claimed after the answers were saved, so it still says its reason (ORV-374 R1).
+    { kind: "claimed", id: "claim-color", step: "color", by, at: outcome === null ? AT : AT + 500 },
     ...(outcome === null
       ? []
-      : [{ kind: "ended" as const, claimId: "claim-color", outcome, retryAt: null, at: AT }]),
+      : [{ kind: "ended" as const, claimId: "claim-color", outcome, retryAt: null, at: AT + 500 }]),
   ];
   const events: RunEvent[] =
     state === "failed" || state === "failedOverOffers" || state === "rulesFailed"
@@ -196,7 +197,8 @@ export function colourFixture(locale: Locale, state: ColourState): BusinessView 
     ...(brandDraft === undefined ? {} : { brandDraft }),
     colorDraft: atHand,
     pickedColorDraft: picked,
-    foundation: entries,
+    // Saved when the project was, as the run's fixtures have it: a try after that is not answered.
+    foundation: entries.map((entry) => ({ ...entry, createdAt: SAVED_AT })),
     run: { events, now: AT + 1_000 },
   };
   return toBusinessView(saved);
