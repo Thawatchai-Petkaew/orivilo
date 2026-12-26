@@ -1161,7 +1161,7 @@ function ReadyBoard({
                   }}
                 >
                   <TrueHandles />
-                  <StageLayer />
+                  <StageLayer nearLine={chat !== undefined} />
                   <PortNamesInside />
                   {/* The first view runs until a step is first opened; after that the view is the
                       person's. While the run has the say, its own frames stand in for it. */}

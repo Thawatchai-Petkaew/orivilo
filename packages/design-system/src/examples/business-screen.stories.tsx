@@ -6,6 +6,7 @@ import { LocaleProvider } from "../i18n/LocaleProvider";
 import type { Locale } from "../i18n/locale";
 import { fill, messagesFor } from "../i18n/messages/index";
 import type { BoardChatControls } from "./board-chat";
+import { FAR_ZOOM } from "../components/canvas-board/CanvasBoard";
 import { inVitest } from "../testing/visual-asserts";
 import { atWindow } from "../testing/window";
 import { BusinessBoardScreen } from "./business-board";
@@ -1118,8 +1119,39 @@ export const OverAPhonesKeyboard: Story = {
   },
 };
 
+/** The list hides the start of the board in the lowest window with the map. */
+const namesAt = (height: number) => (height === 720 ? ["02", "03"] : ["01", "02", "03"]);
+
+/**
+ * The numbers of the parts' names that are seen. A seen name keeps 12 px from every floating part;
+ * under the line at the top, with the box, it only has to keep off it.
+ */
+function partNames(root: HTMLElement): string[] {
+  const floating = PARTS.flatMap((selector) => [...root.querySelectorAll(selector)]);
+  return [...root.querySelectorAll<HTMLElement>("[data-stage-name]")]
+    .filter((name) => getComputedStyle(name).visibility !== "hidden")
+    .filter((name) => {
+      const at = drawn(name);
+      return floating.every((part) => {
+        const p = drawn(part);
+        const below = part.closest("[data-board-line]") ? 0.5 : 11.5;
+        return (
+          at.left >= p.right + 11.5 ||
+          p.left >= at.right + 11.5 ||
+          at.top >= p.bottom + below ||
+          p.top >= at.bottom + 11.5
+        );
+      });
+    })
+    .map((name) => textOf(name).slice(0, 2));
+}
+
 /** ORV-385 row 1: the end of a run keeps the brand clear of the box in low windows too. */
-async function theEnd(root: HTMLElement, sizes: readonly (readonly [number, number])[]) {
+async function theEnd(
+  root: HTMLElement,
+  sizes: readonly (readonly [number, number])[],
+  locale: Locale,
+) {
   await ready(root);
   for (const [i, [width, height]] of sizes.entries()) {
     await atWindow(width, height, async () => {
@@ -1147,8 +1179,14 @@ async function theEnd(root: HTMLElement, sizes: readonly (readonly [number, numb
       await waitFor(() => expect(covered(), `${width} x ${height}`).toEqual(hidden), {
         timeout: 4_000,
       });
+      // Every part's name is seen but the one the list hides, whole and off every floating part.
+      await waitFor(
+        () => expect(partNames(root), `${width} x ${height}`).toEqual(namesAt(height)),
+        { timeout: 4_000 },
+      );
       // A press is the person's move, after which no resize frames again: the last size only.
-      if (i < sizes.length - 1) return;
+      // The button's name is the Thai one.
+      if (i < sizes.length - 1 || locale !== "th") return;
       await rest(root);
       const before = view(root);
       await userEvent.click(within(root).getByRole("button", { name: /ซูมให้เห็นทั้งกระดาน/ }));
@@ -1157,10 +1195,10 @@ async function theEnd(root: HTMLElement, sizes: readonly (readonly [number, numb
     });
   }
 }
-const endStory = (sizes: readonly (readonly [number, number])[]): Story => ({
-  args: { chat: "answers", moment: "done" },
+const endStory = (sizes: readonly (readonly [number, number])[], locale: Locale = "th"): Story => ({
+  args: { chat: "answers", moment: "done", locale },
   beforeEach: () => window.localStorage.setItem("orv-board-steps", "open"),
-  play: ({ canvasElement }) => theEnd(canvasElement, sizes),
+  play: ({ canvasElement }) => theEnd(canvasElement, sizes, locale),
 });
 export const TheEndClearsTheBox: Story = endStory([
   [1280, 800],
@@ -1170,6 +1208,86 @@ export const TheEndClearsTheBoxInALowWindow: Story = endStory([
   [1280, 665],
   [1366, 650],
 ]);
+
+export const TheEndKeepsTheNamesInAWideWindow: Story = endStory([
+  [1920, 950],
+  [1536, 730],
+]);
+export const TheEndClearsTheBoxInALowWindowEnglish: Story = endStory(
+  [
+    [1280, 665],
+    [1366, 650],
+  ],
+  "en",
+);
+
+const secondName = (root: ParentNode) => one(root, '[data-stage="strategy"] [data-stage-name]');
+const shownNames = (root: ParentNode) =>
+  [...root.querySelectorAll<HTMLElement>("[data-stage-name]")]
+    .filter((name) => getComputedStyle(name).visibility !== "hidden")
+    .map((name) => textOf(name).slice(0, 2));
+/** The names are read again when something comes to the screen. */
+const readAgain = (root: ParentNode) =>
+  one(root, "[data-board-frame]").append(document.createElement("span"));
+
+/** The line at the top brought 10 px from the second part's name, then which names are seen. */
+async function nearTheLine(root: HTMLElement, seen: string[]) {
+  await waitFor(() => expect(partNames(root)).toEqual(["01", "02", "03"]), { timeout: 4_000 });
+  await rest(root);
+  const line = one(root, "[data-board-line]");
+  const gap = drawn(secondName(root)).top - drawn(one(line, ".ds-card")).bottom;
+  line.style.translate = `0 ${gap - 10}px`;
+  readAgain(root);
+  await waitFor(() => expect(shownNames(root)).toEqual(seen));
+  line.style.translate = "";
+}
+
+export const WithoutTheBoxANameNearTheLineGoes: Story = {
+  args: { moment: "done" },
+  play: async ({ canvasElement: root }) => {
+    await ready(root);
+    await atWindow(1280, 800, () => nearTheLine(root, ["01", "03"]));
+  },
+};
+
+/** With the box only the line at the top, and only from far, lets a name stand that near. */
+export const ANameNearTheLineStays: Story = {
+  args: { chat: "answers", moment: "done" },
+  play: async ({ canvasElement: root }) => {
+    await ready(root);
+    await atWindow(1280, 800, async () => {
+      await nearTheLine(root, ["01", "02", "03"]);
+      // Another floating part as near over the name takes it off.
+      const bar = one(root, ".ds-controls");
+      const under = drawn(secondName(root));
+      const was = drawn(bar);
+      bar.style.translate = `${under.left - was.left}px ${under.top - 10 - was.bottom}px`;
+      readAgain(root);
+      await waitFor(() => expect(shownNames(root)).toEqual(["01", "03"]));
+      bar.style.translate = "";
+      // From near the line keeps the name as far off as every other part does.
+      const zoom = () => new DOMMatrix(one(root, ".react-flow__viewport").style.transform).a;
+      while (zoom() < FAR_ZOOM) {
+        await userEvent.click(one(root, '[data-command="board.zoom-in"]'));
+        await rest(root);
+      }
+      const name = secondName(root);
+      const card = one(root, "[data-board-line] .ds-card");
+      // Put under the line by hand, the given px below it.
+      const putUnder = (px: number) => {
+        name.style.translate = "";
+        const at = drawn(name);
+        const line = drawn(card);
+        name.style.translate = `${(line.left + 20 - at.left) / zoom()}px ${(line.bottom + px - at.top) / zoom()}px`;
+        readAgain(root);
+      };
+      putUnder(20);
+      await waitFor(() => expect(shownNames(root)).toContain("02"));
+      putUnder(6);
+      await waitFor(() => expect(shownNames(root)).not.toContain("02"));
+    });
+  },
+};
 
 /** Where there is no room over the box, the starters are not seen. */
 export const NoRoomForTheStarters: Story = chatStory("th", async (root) => {

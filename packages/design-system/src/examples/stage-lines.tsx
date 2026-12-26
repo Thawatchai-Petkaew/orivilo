@@ -20,6 +20,8 @@ export const FLOATING =
   '.ds-card[data-variant="float"]:not([data-line-empty]), .ds-controls, .react-flow__minimap';
 /** A part's name this near a floating part, or nearer, is not drawn, nor one over the window's edge. */
 const CLEAR = 12;
+/** With the chat's box, from far a name only has to keep off the line at the top that stands over it. */
+const OFF_LINE = 1;
 
 /** The portal of the board whose store this is, as `orivilo-canvas.tsx` takes it: a nested live board has its own. */
 const ownPortal = (domNode: HTMLDivElement | null) =>
@@ -27,21 +29,25 @@ const ownPortal = (domNode: HTMLDivElement | null) =>
     (portal) => portal.closest(".react-flow") === domNode,
   ) ?? null;
 
-const meets = (a: DOMRect, b: DOMRect) =>
+const meets = (a: DOMRect, b: DOMRect, below: number) =>
   a.left < b.right + CLEAR &&
   b.left - CLEAR < a.right &&
-  a.top < b.bottom + CLEAR &&
+  a.top < b.bottom + below &&
   b.top - CLEAR < a.bottom;
 
 /** Whether a name is whole inside the board and under no floating part. */
-function showsWhole(name: HTMLElement, pane: HTMLElement): boolean {
+function showsWhole(name: HTMLElement, pane: HTMLElement, nearLine: boolean): boolean {
   const box = name.getBoundingClientRect();
   const window = pane.getBoundingClientRect();
   if (box.left < window.left || box.right > window.right) return false;
   if (box.top < window.top || box.bottom > window.bottom) return false;
   const screen = pane.closest("[data-board-frame]") ?? pane;
   return ![...screen.querySelectorAll(FLOATING)].some((part) =>
-    meets(box, part.getBoundingClientRect()),
+    meets(
+      box,
+      part.getBoundingClientRect(),
+      nearLine && part.closest("[data-board-line]") !== null ? OFF_LINE : CLEAR,
+    ),
   );
 }
 
@@ -49,9 +55,10 @@ function showsWhole(name: HTMLElement, pane: HTMLElement): boolean {
  * The line round each part of the board with its number and name inside its top corner. They draw
  * into the board's own viewport portal, so they pan and zoom with the cards; they sit under the
  * edges and the cards (`-z-1`), take no pointer and are hidden from assistive technology: a part is
- * a place on the board, not a control. A name shows whole or not at all.
+ * a place on the board, not a control. A name shows whole or not at all; `nearLine` lets it stand
+ * nearer the line at the top when seen from far.
  */
-export function StageLayer() {
+export function StageLayer({ nearLine = false }: { nearLine?: boolean }) {
   const m = useMessages();
   const dom = useStore((s) => s.domNode);
   const portal = useStore((s) => ownPortal(s.domNode));
@@ -87,7 +94,7 @@ export function StageLayer() {
     if (!names || !dom) return;
     const read = () => {
       for (const name of names.querySelectorAll<HTMLElement>("[data-stage-name]"))
-        name.style.visibility = showsWhole(name, dom) ? "" : "hidden";
+        name.style.visibility = showsWhole(name, dom, nearLine && label > 0) ? "" : "hidden";
     };
     let frame = requestAnimationFrame(read);
     const watch = new MutationObserver(() => {
@@ -100,7 +107,7 @@ export function StageLayer() {
       cancelAnimationFrame(frame);
       watch.disconnect();
     };
-  }, [names, dom, at, placed, m]);
+  }, [names, dom, at, placed, m, nearLine, label]);
   if (!portal) return null;
   return createPortal(
     <div ref={setNames} className="contents">

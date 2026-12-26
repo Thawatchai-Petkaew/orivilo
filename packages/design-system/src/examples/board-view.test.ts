@@ -343,4 +343,15 @@ describe("the end view with the chat's box", () => {
     });
     expect((v?.zoom ?? 0) === 0.25 ? (v?.y ?? 0) : 0).toBeCloseTo(moved, 6);
   });
+
+  // A lift of 4 px costs no part's name. For more, a smaller zoom that clears without one is taken.
+  it.each<[number, number, number]>([
+    [4, 0.3, 6],
+    [5, 0.29, 18],
+  ])("is %i px short at 0.3: the zoom is %f", (short, zoom, y) => {
+    const overview = { foot: 676, box: { ...box, x: 0, w: 1000, y: 490 - short + 4 } };
+    const v = end([card("a", 0, 0, 1600, 1600)], overview);
+    expect(v.zoom).toBe(zoom);
+    expect(v.y).toBeCloseTo(y, 6);
+  });
 });
