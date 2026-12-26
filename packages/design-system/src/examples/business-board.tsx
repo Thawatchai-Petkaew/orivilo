@@ -58,6 +58,7 @@ import {
 } from "./board-parts";
 import { type Box, mapFits, placesOf } from "./board-places";
 import { nodeStateLine, nodeTitle, railWord, readReasonLine } from "./business-text";
+import { type ColourPress, type ColourPressHeld, ownColourSaved, savesColour } from "./color-view";
 import {
   type FoundationControls,
   type FoundationEditor,
@@ -89,6 +90,7 @@ import {
   nodeMarkOf,
   NodeSlot,
   railMarkOf,
+  rulesColourFailed,
   type RunHeld,
   type SlotPress,
   standingOf,
@@ -268,6 +270,7 @@ function savedOffScreen(
   editors: FoundationEditors,
   shown: string | undefined,
   outcomes: NonNullable<BusinessBoardScreenProps["foundation"]>["outcomes"],
+  press: ColourPress | null,
 ): FoundationId[] {
   return view.foundation.flatMap((node) => {
     const editor = editors[node.id];
@@ -282,8 +285,12 @@ function savedOffScreen(
       return verbalHeld(node, editor, refused) === null ? [node.id] : [];
     }
     if (node.id === "color" && editor.node === "color") {
-      if (editor.part === "own") return node.controls.includes("giveOwn") ? [] : [node.id];
       const was = before.foundation.find((n) => n.id === "color");
+      // The colour's own field is done once the person's own save landed, and by nothing else.
+      if (editor.part === "own") {
+        const pressed = savesColour(press) && outcomes?.color?.failure === undefined;
+        return was?.id === "color" && ownColourSaved(was, node, pressed) ? [node.id] : [];
+      }
       const changed =
         JSON.stringify(was?.id === "color" && was.lineup) !== JSON.stringify(node.lineup);
       const offered = node.controls.includes("give") || node.controls.includes("change");
@@ -516,6 +523,8 @@ function ReadyBoard({
   const [editors, setEditors] = useState<FoundationEditors>({});
   const [logoRun, setLogoRun] = useState(LOGO_IDLE);
   const [chosenIdea, setChosenIdea] = useState<FoundationControls["chosen"]>(null);
+  // The Colour step's last press, so a refusal is still said under it after a reopen.
+  const [colourPress, setColourPress] = useState<ColourPress | null>(null);
   // Whose entry is running: every other step's save button is inert, not loading.
   const [asked, setAsked] = useState<FoundationId | null>(null);
   const opened = view.nodes.find((n) => n.id === openId);
@@ -526,8 +535,25 @@ function ReadyBoard({
   const [seenView, setSeenView] = useState(view);
   if (seenView !== view) {
     setSeenView(view);
-    const saved = savedOffScreen(seenView, view, editors, openedId, foundation?.outcomes);
+    const saved = savedOffScreen(
+      seenView,
+      view,
+      editors,
+      openedId,
+      foundation?.outcomes,
+      colourPress,
+    );
     if (saved.length > 0) setEditors(without(editors, saved));
+    // A save that landed for the colour step off screen ends its press too.
+    const [was, now] = [seenView, view].map((v) => v.foundation.find((n) => n.id === "color"));
+    const pressed = savesColour(colourPress) && foundation?.outcomes?.color?.failure === undefined;
+    if (
+      openedId !== "color" &&
+      was?.id === "color" &&
+      now?.id === "color" &&
+      ownColourSaved(was, now, pressed)
+    )
+      setColourPress(null);
     const gate = view.positioning.gate;
     if (openedId !== "positioning" && (gate === "given" || gate === "confirmed")) setEditor(null);
   }
@@ -790,7 +816,7 @@ function ReadyBoard({
   const controlsFor = (id: FoundationId): FoundationControls | undefined => {
     if (foundation === undefined) return undefined;
     const elsewhere = saving === null ? positioning?.pending != null : asked !== id;
-    return {
+    const controls: FoundationControls & ColourPressHeld = {
       pending: saving ?? (positioning?.pending != null ? "saving" : null),
       elsewhere,
       // While AI makes a node only its AI button waits, loading (D27, D36).
@@ -818,7 +844,9 @@ function ReadyBoard({
         setEditors((all) => (next === null ? without(all, [id]) : { ...all, [id]: next })),
       chosen: chosenIdea,
       onChosen: setChosenIdea,
+      ...(id === "color" ? { press: colourPress, onPress: setColourPress } : {}),
     };
+    return controls;
   };
 
   const title = openedId === undefined ? "" : nodeTitle(m, openedId);
@@ -875,6 +903,13 @@ function ReadyBoard({
       (!drawingNow &&
         (openMark?.kind === "making" ||
           (openMark?.kind === "changed" && openMark.again === "logo"))));
+  // So the Colour step, whose slot also holds the button of a try that failed (ORV-374 D33).
+  const colourSlotDraws =
+    run !== undefined &&
+    (openMark?.kind === "making" ||
+      openMark?.kind === "failed" ||
+      (openMark?.kind === "changed" && openMark.again !== null) ||
+      rulesColourFailed(view, "color"));
   // A run drafts on this board, so it shows more than the person's own words (D26).
   const drafted = view.run !== undefined && view.run.state !== "none";
   const body =
@@ -899,10 +934,11 @@ function ReadyBoard({
             node={openedFoundation}
             heading={false}
             stateLine={false}
-            slotDraws={slotDraws}
+            slotDraws={openedId === "color" ? colourSlotDraws : slotDraws}
             drawingNow={drawingNow}
             voiceWords={voiceWordsOf(view)}
             drafting={openMark?.kind === "making"}
+            making={openMark?.kind === "making"}
             logo={logo}
             logoRun={[logoRun, setLogoRun]}
             controls={controlsFor(openedFoundation.id)}

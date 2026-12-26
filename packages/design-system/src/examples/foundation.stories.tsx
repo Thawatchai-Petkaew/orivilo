@@ -1053,14 +1053,23 @@ const CLAIMS = {
   en: /verified|tested|screened|registered/iu,
 } as const;
 
-/** The Colour view's blocks that carry numbers and hexes by design (ORV-320; the owner's colour, ORV-321). */
+/**
+ * The Colour view's blocks that carry numbers and hexes by design (ORV-320; the colour in use, the
+ * greys and the count of competitors in the comparison's result, ORV-389).
+ */
 const APART =
-  "[data-checks], [data-roles], [data-signature-lead], [data-roles-open], [data-lineup], [data-own]";
+  "[data-checks], [data-roles], [data-lineup], [data-compare-result], [data-values], [data-greys]";
 
 async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
   const projects = canvasElement.querySelectorAll<HTMLElement>("[data-project]");
   await expect(projects).toHaveLength(noAiProjects(locale).length);
-  // The roles panel is closed until pressed; open it so its roles, paths and hexes are read too.
+  // The comparison, the rules' own set and the roles panel in it are closed until pressed; open them
+  // so what they hold is read too. Each panel's own trigger is its first button.
+  for (const panel of canvasElement.querySelectorAll<HTMLElement>(
+    '[data-compare="list"], [data-all]',
+  )) {
+    await userEvent.click(panel.querySelector("button") as HTMLElement);
+  }
   for (const trigger of canvasElement.querySelectorAll<HTMLElement>("[data-roles] button")) {
     await userEvent.click(trigger);
   }
@@ -1075,7 +1084,7 @@ async function noAiPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
     // ORV-298 PR 3: the Logo type length line holds the name's length and its bound, two numbers
     // that are not scale points; the brand expression story `ExpressionNoAi` reads that line.
     // ORV-374: a drafted Typography lists its families, whose licence names carry a version number.
-    // ORV-320: the Colour view's checks, roles, signature lead and open-roles line carry numbers and
+    // ORV-320: the Colour view's checks, roles and values carry numbers and
     // hexes by design (counts, contrast ratios, colour values). They are set apart from the digit
     // check below and read here for the AI labels and the claims, so setting a block apart never
     // hides an AI claim; the brand expression story `ExpressionNoAi` reads their numbers.

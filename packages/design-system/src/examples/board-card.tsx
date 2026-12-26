@@ -124,10 +124,10 @@ function Ask({ view, id }: { view: BusinessView; id: string }) {
             })
           : m.business.verbal.asks;
       case "color":
-        if (node?.id !== "color" || node.lineup === null) return question.lineup;
-        return node.needsPersonality
+        // The competitors' colours are optional, so the node never asks for them (ORV-389 row 3).
+        return node?.id === "color" && node.needsPersonality
           ? m.business.color.needsPersonality
-          : m.business.color.notDecided;
+          : m.business.color.none;
       default:
         return question.scripts;
     }

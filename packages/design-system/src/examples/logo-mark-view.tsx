@@ -27,7 +27,7 @@ import {
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { focusArrived } from "./foundation-parts";
 import { fill } from "../i18n/messages/index";
-import { FIELD_NOTE, phraseParts } from "./business-text";
+import { FIELD_NOTE, hexFill, phraseParts } from "./business-text";
 import { PhraseSpans, Phrases } from "./color-view";
 import {
   type LogoDrawAnswer,
@@ -324,6 +324,18 @@ export function FrameRows({ frame }: { frame: LogoFrameReady }) {
           <dd className="text-body-md">
             {row.own ? (
               <bdi className="block whitespace-pre-wrap">{row.text}</bdi>
+            ) : row.id === "signature" && frame.colour !== undefined ? (
+              // The colour beside its code (`colour-swatch-1`): the Colour step's small swatch, so a
+              // person who does not read a hex sees what the picture is drawn in.
+              <span className="flex min-w-0 items-center gap-2">
+                <span
+                  aria-hidden="true"
+                  className="block h-6 w-10 shrink-0 rounded-check"
+                  data-swatch="role"
+                  style={{ backgroundColor: hexFill(frame.colour) ?? undefined }}
+                />
+                <Phrases text={row.text} />
+              </span>
             ) : (
               <Phrases text={row.text} />
             )}

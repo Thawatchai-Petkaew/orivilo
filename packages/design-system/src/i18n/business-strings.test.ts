@@ -9,9 +9,6 @@ import {
   GUIDEBOOK_NOT_HELD,
   GUIDEBOOK_QUESTIONS,
   INTAKE_FIELDS,
-  OWN_CHECK_IDS,
-  OWN_INKS,
-  OWN_NOT_RUN,
   PERSONALITY_AXES,
   PROXY_QUESTIONS,
   START_QUESTIONS,
@@ -379,6 +376,36 @@ const COLOUR_CARD_KEYS = [
 ];
 
 /**
+ * ORV-363 design section 8, built by ORV-389: the sentences that stop being true when AI proposes
+ * the colour. The specs that wrote them keep their rows; the catalog holds none of them.
+ */
+const GONE_WITH_THE_OFFERS = [
+  "give",
+  "waitsForLineup",
+  "bothCrowded",
+  "bothCrowdedNext",
+  "notDecided",
+  "familyOnly",
+  "palette.signatureRolesOpen",
+  "own.label",
+  "own.family",
+  "own.noPalette",
+  "own.check.feedback",
+  "own.check.text",
+  "own.check.page",
+  "own.ink.dark",
+  "own.ink.light",
+  "own.notRunNoLineup",
+  "own.notRunNoCanvas",
+].map((key) => `business.color.${key}`);
+/** The two rows the same design rewords: its own tables hold them now (below). */
+const REWORDED_BY_THE_OFFERS = ["business.color.needsPersonality", "business.color.own.give"];
+const stillSpecRows = <T extends { key: string }>(rows: T[]): T[] =>
+  rows.filter(
+    (row) => !GONE_WITH_THE_OFFERS.includes(row.key) && !REWORDED_BY_THE_OFFERS.includes(row.key),
+  );
+
+/**
  * The keys ORV-320 (slice 2 of ORV-314) adds under `business.color`: the Copy table rows of the
  * parent spec for the palette, the checks, their failures and the thin-lineup line. A list of its
  * own; the catalog test below holds it with the others. The owner's colour, the culture caution and
@@ -646,7 +673,7 @@ describe("business catalog", () => {
 
     it(`${locale}: holds the keys of the spec's Strings section and no other`, () => {
       const keys = leafKeys({ business: m.business });
-      expect([...keys].sort()).toEqual(
+      expect([...keys].filter((key) => !OFFER_KEYS.includes(key)).sort()).toEqual(
         [
           ...SPEC_KEYS,
           ...GUIDEBOOK_KEYS,
@@ -663,11 +690,15 @@ describe("business catalog", () => {
           ...NEXT_KEYS,
           ...STAGE_KEYS,
           ...POINTER_KEYS,
-          ...LOGO_COLOUR_KEYS,
           ...PANEL_KEYS,
           ...DRAFT_KEYS,
           ...RUN_KEYS,
-        ].sort(),
+          ...LOGO_COLOUR_KEYS,
+          // ORV-389: the step says under the compare line that nothing was compared.
+          "business.mark.notCompared",
+        ]
+          .filter((key) => !GONE_WITH_THE_OFFERS.includes(key) && !OFFER_KEYS.includes(key))
+          .sort(),
       );
     });
 
@@ -1184,7 +1215,7 @@ describe("expression, colour strings", () => {
       // (a no-break space before AI); the parent's Copy table holds their text now, in "image
       // strings" below, and ORV-298's table keeps the first wording.
       const moved = ["business.color.givenByYou", "business.label.byRule"];
-      for (const row of rows.filter((r) => !moved.includes(r.key))) {
+      for (const row of stillSpecRows(rows).filter((r) => !moved.includes(r.key))) {
         expect(at(m, row.key), row.key).toBe(row[locale]);
       }
     });
@@ -1212,8 +1243,6 @@ describe("expression, colour strings", () => {
       expect(color.because.fallback).toContain("{preferred}");
       expect(color.because.neutral).toContain("{warm}");
       expect(color.because.canvas).toContain("{premium}");
-      expect(color.bothCrowded).toContain("{first}");
-      expect(color.bothCrowded).toContain("{second}");
       expect(color.remove).toContain("{name}");
       expect(color.row).toContain("{n}");
       expect(decision.rule).toContain("{rule}");
@@ -1478,7 +1507,6 @@ describe("guidebook, strings", () => {
       expect([...keys].sort()).toEqual(
         [
           "business.question.appIcon",
-          "business.question.lineup",
           "business.question.never",
           "business.question.only",
           "business.question.person",
@@ -1541,7 +1569,7 @@ describe("the palette on the board, strings", () => {
     const m = messagesFor(locale);
 
     it(`${locale}: each line is the table's, word for word`, () => {
-      for (const row of rows) expect(at(m, row.key), row.key).toBe(row[locale]);
+      for (const row of stillSpecRows(rows)) expect(at(m, row.key), row.key).toBe(row[locale]);
     });
 
     it(`${locale}: no line has a middot or an em dash`, () => {
@@ -1559,15 +1587,6 @@ describe("the palette on the board, strings", () => {
  * culture flags, the two inks) each have their line in both catalogs and the catalog holds no
  * other, so a new member without its line fails here and in the view's stories (C4).
  */
-/**
- * ORV-363 (tech notes section 8) rewords one row: an own colour is the brand's signature from that
- * card on, so the line no longer says the rules' result stands beside it.
- */
-const OWN_LABEL = {
-  th: "สีนี้คุณเลือกเอง ใช้เป็นสีของแบรนด์ ไม่ได้มาจากกฎ",
-  en: "Your own choice, and your brand's colour. The rules did not pick it.",
-};
-
 describe("the owner's colour on the board, strings", () => {
   const spec = readFileSync(
     path.join(import.meta.dirname, "../../../../docs/specs/ORV-314/spec.md"),
@@ -1585,8 +1604,7 @@ describe("the owner's colour on the board, strings", () => {
       th: th ?? "",
       en: en ?? "",
     }))
-    .filter((row) => inSlice3(row.key.slice("business.color.".length)))
-    .map((row) => (row.key === "business.color.own.label" ? { ...row, ...OWN_LABEL } : row));
+    .filter((row) => inSlice3(row.key.slice("business.color.".length)));
 
   it("reads the eighteen slice 3 rows of the parent's Copy table", () => {
     expect(rows).toHaveLength(18);
@@ -1601,7 +1619,7 @@ describe("the owner's colour on the board, strings", () => {
     const m = messagesFor(locale);
 
     it(`${locale}: each line is the table's, word for word`, () => {
-      for (const row of rows) expect(at(m, row.key), row.key).toBe(row[locale]);
+      for (const row of stillSpecRows(rows)) expect(at(m, row.key), row.key).toBe(row[locale]);
     });
 
     it(`${locale}: no line has a middot or an em dash`, () => {
@@ -1609,17 +1627,9 @@ describe("the owner's colour on the board, strings", () => {
       for (const row of rows) expect(String(at(m, row.key)), row.key).not.toMatch(banned);
     });
 
-    it(`${locale}: every own check, not-run reason and culture flag has its line in both locales`, () => {
+    it(`${locale}: every culture flag has its line, and one own check's line is left`, () => {
       const { own, culture } = m.business.color;
-      // Each member of the engine's closed lists has a non-empty line, and the catalog holds no other.
-      expect(Object.keys(own.check)).toEqual([...OWN_CHECK_IDS]);
-      for (const id of OWN_CHECK_IDS) expect(own.check[id].trim(), id).not.toBe("");
-      expect(Object.keys(own.ink).sort()).toEqual(Object.keys(OWN_INKS).sort());
-      for (const reason of OWN_NOT_RUN) {
-        const line = at(own, `notRun${reason.slice(0, 1).toUpperCase()}${reason.slice(1)}`);
-        expect(typeof line, reason).toBe("string");
-        expect(String(line).trim(), reason).not.toBe("");
-      }
+      expect(Object.keys(own.check)).toEqual(["crowd"]);
       expect(CULTURE_FLAGS.map((flag) => flag.slice("culture.".length))).toEqual(
         Object.keys(culture).filter((key) => key !== "source"),
       );
@@ -1627,15 +1637,6 @@ describe("the owner's colour on the board, strings", () => {
         expect(String(at(m.business.color, flag)).trim(), flag).not.toBe("");
       }
       expect(culture.source.trim()).not.toBe("");
-    });
-
-    it(`${locale}: spells the slots of the owner's lines`, () => {
-      const { own } = m.business.color;
-      expect(own.family).toContain("{family}");
-      expect(own.check.text).toContain("{ink}");
-      expect(own.check.text).toContain("{ratio}");
-      expect(own.check.page).toContain("{mode}");
-      expect(own.check.page).toContain("{ratio}");
     });
   }
 });
@@ -1858,4 +1859,58 @@ describe("image strings", () => {
       expect(parts.at(-1), line).not.toMatch(/^\p{Script=Thai}{1,4}$/u);
     }
   });
+});
+
+/** The keys `business.color.*` and `next.pickColour` that ORV-363's design adds (sections 7 and 14). */
+const offerRows = (() => {
+  const design = readFileSync(
+    path.join(import.meta.dirname, "../../../../docs/specs/ORV-363/design.md"),
+    "utf8",
+  );
+  const table = design.slice(design.indexOf("\n## 7. Words"), design.indexOf("\n## 8."));
+  return table
+    .split("\n")
+    .filter((line) => line.startsWith("| `"))
+    .map((line) =>
+      line
+        .slice(2, -2)
+        .split("|")
+        .map((cell) => cell.trim()),
+    )
+    .map(([key = "", th = "", en = ""]) => {
+      const name = /`([^`]+)`/.exec(key)?.[1] ?? "";
+      return {
+        key: name.startsWith("business.")
+          ? name
+          : name.startsWith("color.")
+            ? `business.${name}`
+            : `business.color.${name}`,
+        th,
+        en,
+      };
+    });
+})();
+/** `part.greyShort` is the card's sheet's, which follows with the new node (ORV-380). */
+const OFFER_ROWS = offerRows.filter((row) => row.key !== "business.color.part.greyShort");
+/** Of those, the keys no earlier table holds. */
+const OFFER_KEYS = OFFER_ROWS.map((row) => row.key).filter(
+  (key) => !REWORDED_BY_THE_OFFERS.includes(key),
+);
+
+describe("three colours to choose from, strings (ORV-363 design section 7)", () => {
+  it("reads every row of the design's two tables", () => {
+    expect(new Set(OFFER_ROWS.map((row) => row.key)).size).toBe(OFFER_ROWS.length);
+    expect(OFFER_ROWS).toHaveLength(41);
+  });
+
+  for (const locale of LOCALES) {
+    it(`${locale}: each line is the design's, word for word`, () => {
+      const m = messagesFor(locale);
+      for (const row of OFFER_ROWS) {
+        const line = String(at(m, row.key)).replaceAll(String.fromCharCode(0xa0), " ");
+        expect(line, row.key).toBe(row[locale]);
+        expect(line, row.key).not.toMatch(new RegExp(`[${String.fromCharCode(0xb7, 0x2014)}]`));
+      }
+    });
+  }
 });

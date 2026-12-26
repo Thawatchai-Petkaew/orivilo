@@ -1,10 +1,10 @@
 import {
+  classifyHex,
   logoFrameOf,
   type SavedBusiness,
   storedEntrySchema,
   storedIntakeSchema,
   toBusinessView,
-  classifyHex,
 } from "@orivilo/intent-engine";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -12,9 +12,13 @@ import { describe, expect, it } from "vitest";
 import { LOCALES } from "../i18n/locale";
 import { messagesFor } from "../i18n/messages/index";
 import { LocaleProvider } from "../i18n/LocaleProvider";
+import { foundationProject } from "./business-fixtures";
+import { logoTypeEntry, scriptsEntry } from "./foundation-fixtures";
+import { foundationOf } from "./guidebook-fixtures";
 import {
   blackRoundOf,
   pickedAfterColourView,
+  pickOf,
   readyFrameOf,
   roundOf,
   sourcesOf,
@@ -30,7 +34,6 @@ import {
   nextColourLine,
 } from "./logo-mark-text";
 import { LogoMarkView } from "./logo-mark-view";
-import { nextStepView } from "./next-step-fixtures";
 import { runFixture } from "./run-fixtures";
 import { familyWord } from "./business-text";
 
@@ -96,6 +99,8 @@ describe("the frame rows", () => {
     expect(rows.find((r) => r.id === "signature")?.text).toBe(
       "One colour, black on white, because the brand colour is not decided yet.",
     );
+    // One row has one name on a screen: black on white takes the brand colour's label too.
+    expect(rows.find((r) => r.id === "signature")?.label).toBe("Brand colour");
     expect(rows.map((r) => r.id)).toContain("displayFace");
     const plain = logoFrameRows(m, { ...readyFrameOf("en", "one-colour"), displayStyle: null });
     expect(plain.map((r) => r.id)).toEqual(["logoType", "workingName", "coreIdea", "signature"]);
@@ -245,8 +250,14 @@ describe.each(LOCALES)("a drafted value of the frame in %s", (locale) => {
   });
 
   // No family is guessed from the personality alone (ORV-363, colour-carry-2).
-  it("says nothing of a colour with no competitors' colours yet (fixture N13)", () => {
-    const view = nextStepView("N13", locale);
+  it("says nothing of a colour with no competitors' colours yet", () => {
+    const round = roundOf(readyFrameOf(locale, "one-colour"));
+    const view = foundationProject(
+      locale,
+      "agreed",
+      [...foundationOf(locale), scriptsEntry("thai-latin"), logoTypeEntry(false)],
+      { newest: round, picked: pickOf(round, 1) },
+    );
     const node = view.foundation.find((n) => n.id === "logo-mark");
     expect(
       node?.id === "logo-mark" && node.frame.status === "ready" && node.frame.madeWithout,

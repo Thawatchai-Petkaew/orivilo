@@ -201,9 +201,20 @@ export const signatureTwoValues = (locale: Locale): BusinessView => {
       if (node.id !== "color") return node;
       const signature = node.roles["brand.signature"];
       if (signature === undefined) throw new Error("signatureTwoValues: no signature colour");
+      const carried = node.carried;
       return {
         ...node,
         roles: { ...node.roles, "brand.signature": { ...signature, dark: "#2A2140" } },
+        carried:
+          carried === null || carried.palette === null
+            ? carried
+            : {
+                ...carried,
+                palette: {
+                  ...carried.palette,
+                  signature: { ...carried.palette.signature, dark: "#2A2140" },
+                },
+              },
       };
     }),
   };
@@ -297,7 +308,13 @@ export const signatureCautioned = (locale: Locale): BusinessView => {
   return {
     ...view,
     foundation: view.foundation.map((node) =>
-      node.id === "color" ? { ...node, signatureCulture: ["culture.yellow"] } : node,
+      node.id === "color" && node.carried !== null
+        ? {
+            ...node,
+            signatureCulture: ["culture.yellow"],
+            carried: { ...node.carried, culture: ["culture.yellow"] },
+          }
+        : node,
     ),
   };
 };
@@ -415,7 +432,20 @@ export const ownColourBadHex = (locale: Locale, hex: string): BusinessView => {
   return {
     ...view,
     foundation: view.foundation.map((node) =>
-      node.id === "color" && node.own !== null ? { ...node, own: { ...node.own, hex } } : node,
+      node.id === "color" && node.own !== null && node.carried !== null
+        ? {
+            ...node,
+            own: { ...node.own, hex },
+            carried: {
+              ...node.carried,
+              hex,
+              palette:
+                node.carried.palette === null
+                  ? null
+                  : { ...node.carried.palette, signature: { light: hex, dark: hex } },
+            },
+          }
+        : node,
     ),
   };
 };

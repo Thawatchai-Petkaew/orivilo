@@ -19,9 +19,11 @@ import {
   expectFocusBorderForm,
   expectNoGlyphClip,
   emphasisFindingsInDocument,
+  exactContrast,
   expectSameHeight,
   expectViewerFocusOnEdge,
   inVitest,
+  parseCssColor,
   resolvedColor,
 } from "../testing/visual-asserts";
 import { formatNumber } from "../i18n/format";
@@ -35,11 +37,15 @@ import {
   answeredEntry,
   coreIdeaEntry,
   entryOf,
+  lineupEntry,
+  ownColorEntry,
   PERSONALITY_ANSWERS,
 } from "./foundation-fixtures";
+import { colourFixture } from "./color-fixtures";
+import { STAND_IN } from "./expression-fixtures";
 import { sourcesOf } from "./logo-mark-fixtures";
 import type { LogoDrawAnswer, LogoPickAnswer } from "./logo-mark-view";
-import { type NextFixtureId, nextStepView } from "./next-step-fixtures";
+import { type EarlierProjectId, type NextFixtureId, nextStepView } from "./next-step-fixtures";
 import type { ChoiceRequest } from "./business-node-view";
 import {
   aiUnavailableView,
@@ -1405,6 +1411,31 @@ const under = (profile: "neutral" | "professional" | "friendly", mode: "light" |
     await closeViewer(canvasElement, "positioning");
   },
 });
+
+/**
+ * ORV-389: competitors' colours beside a personality only AI drafted. The colour is worked out by a
+ * rule, so the card and the step say that beside the tick and never that it waits.
+ */
+export const RulesColourUnconfirmed: Story = {
+  args: { view: colourFixture("th", "rivalsOnly") },
+  play: async ({ canvasElement }) => {
+    await boardReady(canvasElement);
+    // The card names the rule as who made it; the step says it beside its tick.
+    await expect(textOf(nodeEl(canvasElement, "color"))).toContain(th.business.state.derived);
+    // At a desktop window, where the panel stands beside the board and focus returns to the card.
+    await atWindow(1280, 800, async () => {
+      await settled(canvasElement);
+      await userEvent.click(nodeEl(canvasElement, "color"));
+      const dialog = await dialogNamed(nodeTitle(th, "color"));
+      const line = dialog.querySelector(
+        '[data-node-slot] [data-node-mark="settled"]',
+      ) as HTMLElement;
+      await expect(textOf(line)).toContain(th.business.state.derived);
+      await expect(line.querySelector("svg")).not.toBeNull();
+      await closeViewer(canvasElement, "color");
+    });
+  },
+};
 
 export const BoardDark: Story = under("neutral", "dark");
 export const BoardProfessional: Story = under("professional", "light");
@@ -3167,10 +3198,14 @@ export const PositioningRestOptionEditorEnglish: Story = {
 
 export type NodeId = BusinessNodeId | FoundationNodeId;
 
-/** What `next-action-1` names in each state N1 to N14: the node and the words, typed here, not read from the helper. */
+/**
+ * What `next-action-1` names in each state: the node and the words, typed here, not read from the
+ * helper. N12 and N13 name projects of states the walk no longer has (ORV-363): `state` is the one
+ * the walk gives the same project now.
+ */
 export const NEXT_NAMED: Record<
-  Exclude<NextFixtureId, "D1" | "D2" | "X1" | "X2">,
-  { node: NodeId; action: (m: Messages) => string; reason?: (m: Messages) => string }
+  Exclude<NextFixtureId, "D1" | "D2" | "X1"> | "N12" | "N13",
+  { node: NodeId; action: (m: Messages) => string; state?: NextFixtureId }
 > = {
   N1: { node: "positioning", action: (m) => m.business.positioning.draft },
   N2: { node: "positioning", action: (m) => m.business.positioning.writeOwn },
@@ -3183,13 +3218,13 @@ export const NEXT_NAMED: Record<
   N9: { node: "logo-mark", action: (m) => m.business.logoMark.draw },
   N10: { node: "logo-mark", action: (m) => m.business.next.pickDraft },
   N11: { node: "logo-mark", action: (m) => m.business.logoMark.drawAgain },
-  N12: {
-    node: "identity-frame",
-    action: (m) => m.business.identity.describe,
-    reason: (m) => m.business.color.needsPersonality,
-  },
-  N13: { node: "color", action: (m) => m.business.color.give },
+  // The personality is skipped: AI can still be asked for colours, so Colour is next.
+  N12: { node: "color", action: (m) => m.business.color.ask, state: "N16" },
+  N13: { node: "color", action: (m) => m.business.color.ask, state: "N16" },
   N14: { node: "typography", action: (m) => m.business.question.scripts },
+  N15: { node: "color", action: (m) => m.business.next.pickColour },
+  N16: { node: "color", action: (m) => m.business.color.ask },
+  N17: { node: "color", action: (m) => m.business.color.own.give },
 };
 
 /** What a press may never cause: every call the screen can make to a caller. */
@@ -3222,7 +3257,7 @@ function NextHost({
   then,
   guidebook = true,
 }: {
-  id: NextFixtureId;
+  id: NextFixtureId | EarlierProjectId;
   locale: Locale;
   then?: NextFixtureId;
   guidebook?: boolean;
@@ -3254,7 +3289,7 @@ function NextHost({
 
 /** A story of the screen on one state, in a language and a mode. */
 export const nextStory = (
-  id: NextFixtureId,
+  id: NextFixtureId | EarlierProjectId,
   locale: Locale,
   play: (canvasElement: HTMLElement, m: Messages) => Promise<void>,
   options: { mode?: "light" | "dark"; then?: NextFixtureId; guidebook?: boolean } = {},
@@ -3304,7 +3339,7 @@ async function nextPlay(
   await expectRegionFrame(root, m);
   const region = regionOf(root);
   const want = NEXT_NAMED[id];
-  await expect(region.getAttribute("data-next-state")).toBe(id);
+  await expect(region.getAttribute("data-next-state")).toBe(want.state ?? id);
   const headline = region.querySelector("[data-next-step-headline]") as HTMLElement;
   await expect(textOf(headline)).toBe(
     fill(m.business.next.inView, { node: nodeTitle(m, want.node) }),
@@ -3314,9 +3349,8 @@ async function nextPlay(
     fill(m.business.next.open, { node: nodeTitle(m, want.node) }),
   );
   await expect(controlOf(root).tagName).toBe("BUTTON");
-  const reason = region.querySelector("[data-next-step-reason]");
-  if (want.reason === undefined) await expect(reason).toBeNull();
-  else await expect(textOf(reason as HTMLElement)).toBe(want.reason(m));
+  // No state of the walk gives a reason line now: every one names a press.
+  await expect(region.querySelector("[data-next-step-reason]")).toBeNull();
   // Row 9: the region never names a card that waits.
   await expect(headerWord(nodeEl(root, want.node))).not.toBe(m.business.mark.before);
   // Brand Book stands at the top end in every state.
@@ -3365,10 +3399,9 @@ export const NextN10: Story = regionStory("N10", "th");
 export const NextN10English: Story = regionStory("N10", "en");
 
 /**
- * Design row P3 (PR 311, sign-off F1): N12's first view frames Brand personality with the next tile,
- * Positioning, Core idea, Name and the name of stage 02, all whole in the board box. At 1440 by 900
- * the zoom is 0.7 to 0.8 (row 31) and no board text is under 10 px; at 1280 by 800 it is 0.6 or more.
- * Brand architecture sits under the board at 720, so no card or stage name is cut.
+ * The first view of the project with a skipped personality (ORV-389): Colour is next and asks AI, so
+ * the board frames Colour with Competitive frame and Brand personality, all three whole in the board
+ * box. That is a wide step: the board stands at about 0.35 at 1440 by 900 and lower below it.
  */
 async function n12FirstViewPlay(root: HTMLElement, m: Messages, locale: Locale) {
   await nextPlay(root, m, locale, "N12");
@@ -5542,7 +5575,7 @@ export const DrawOpensWhole: Story = nextStory("N9", "th", async (root, m) => {
 
 /** F6: a failure waiting in a step is read whole once the panel has its width (English is longer). */
 const failingEnglish = fn<() => Promise<void>>();
-function FailingEnglishHost({ id = "N4" }: { id?: NextFixtureId }) {
+function FailingEnglishHost({ id = "N4" }: { id?: NextFixtureId | EarlierProjectId }) {
   const [view] = useState(() => nextStepView(id, "en"));
   const [outcomes, setOutcomes] = useState<BoardFoundationControls["outcomes"]>({});
   return (
@@ -5634,8 +5667,9 @@ export const FieldKeepsFocusOnFailure: Story = {
 };
 
 /**
- * R11: an own colour that was not saved while the lineup is still to give. The step's action stands
- * under the message and past the body's foot, so the body takes the focus.
+ * R11: an own colour that was not saved, read again in a reopened step: the card says the text is not
+ * saved, and the reason is in view. The step's own action under the message went with the offers
+ * (ORV-389), so the card opens the step.
  */
 export const OwnColorFailureReopened: Story = {
   decorators: [inEnglish],
@@ -5646,7 +5680,7 @@ export const OwnColorFailureReopened: Story = {
     forgetWidth();
     await boardReady(canvasElement);
     await atWindow(1280, 800, async () => {
-      await userEvent.click(controlOf(canvasElement));
+      await userEvent.click(nodeEl(canvasElement, "color"));
       const dialog = await openDialog(en, "color");
       await userEvent.click(choiceButton(dialog, "giveOwn"));
       await userEvent.paste("#7A22C7");
@@ -5658,19 +5692,10 @@ export const OwnColorFailureReopened: Story = {
           nodeEl(canvasElement, "color").querySelector(".ds-node__note[data-strong]"),
         ).not.toBeNull(),
       );
-      await userEvent.click(controlOf(canvasElement));
+      await userEvent.click(nodeEl(canvasElement, "color"));
       const again = await openDialog(en, "color");
       await waitFor(() => saidAlert(again)());
       await expectInBody(again, saidAlert(again), "failure");
-      // The action starts under the line: only its lower edge tells that it is not in view.
-      const action = again.querySelector("[data-next-action]") as HTMLElement;
-      await expect(action.getBoundingClientRect().top).toBeGreaterThan(
-        saidAlert(again)().getBoundingClientRect().bottom,
-      );
-      await expect(action.getBoundingClientRect().bottom).toBeGreaterThan(
-        regionIn(again).getBoundingClientRect().bottom + 1,
-      );
-      await waitFor(() => expect(document.activeElement).toBe(regionIn(again)));
       await userEvent.click(choiceButton(again, "cancelOwn"));
       await closeStep();
     });
@@ -6266,3 +6291,46 @@ export const AFontLeavesThePersonsView: Story = nextStory("N4", "th", async (roo
     await expect(zoomOf(root)).toBeCloseTo(theirs, 3);
   });
 });
+
+// ----- a colour of the person's own on the card (ORV-389 row 12, sign-off F1) -----
+
+/** The colour is a fixture: nobody typed it. */
+const ownColourView = (locale: Locale) =>
+  foundationProject(locale, "agreed", [
+    givenEntry(PERSONALITY_ANSWERS[locale]),
+    lineupEntry(STAND_IN),
+    ownColorEntry("#7A22C7"),
+  ]);
+
+/**
+ * The card names the person's colour and says who gave it: one field of that colour with its hex
+ * large in the name's place, read against the field, at 1280 and at 360.
+ */
+async function ownColourCardPlay(root: HTMLElement, m: Messages) {
+  for (const [width, height] of [
+    [1280, 800],
+    [360, 740],
+  ] as const) {
+    await atWindow(width, height, async () => {
+      await boardReady(root);
+      const card = nodeEl(root, "color");
+      await expect(textOf(card)).toContain(m.business.state.given);
+      const field = card.querySelector("[data-colour-field]") as HTMLElement;
+      const name = field.querySelector("[data-colour-name]") as HTMLElement;
+      await expect(textOf(name)).toBe("#7A22C7");
+      const paint = getComputedStyle(field).backgroundColor;
+      await expect(paint).toBe("rgb(122, 34, 199)");
+      const read = exactContrast(parseCssColor(getComputedStyle(name).color), parseCssColor(paint));
+      await expect(read, "the name reads on the field").toBeGreaterThanOrEqual(3);
+    });
+  }
+}
+export const CardOwnColour: Story = {
+  args: { view: ownColourView("th") },
+  play: async ({ canvasElement }) => ownColourCardPlay(canvasElement, th),
+};
+export const CardOwnColourEnglish: Story = {
+  decorators: [inEnglish],
+  args: { view: ownColourView("en") },
+  play: async ({ canvasElement }) => ownColourCardPlay(canvasElement, en),
+};

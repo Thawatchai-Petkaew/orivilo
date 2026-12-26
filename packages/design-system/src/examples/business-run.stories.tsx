@@ -612,7 +612,7 @@ const still = () => window.matchMedia("(prefers-reduced-motion: reduce)").matche
 
 /** Row 2: the cards of one fill fade in left to right, and the view glides two seconds after it. */
 export const FillsLeftToRight: Story = {
-  args: { moment: "start", then: ["brand", "logo", "done"] },
+  args: { moment: "start", then: ["brand", "color", "logo", "done"] },
   play: async ({ canvasElement }) => {
     await atWindow(1280, 800, async () => {
       await ready(canvasElement);
@@ -636,7 +636,7 @@ export const FillsLeftToRight: Story = {
 
 /** A board the person moved stays where they put it to the end of the run. */
 export const ThePersonsView: Story = {
-  args: { moment: "start", then: ["brand", "logo", "done"] },
+  args: { moment: "start", then: ["brand", "color", "logo", "done"] },
   play: async ({ canvasElement }) => {
     await atWindow(1280, 800, async () => {
       await ready(canvasElement);
@@ -1142,7 +1142,7 @@ async function typingPlay(
   await expect(box.value).toBe("Neverly loud");
 }
 export const TypingWhileThePersonalityLands: Story = {
-  args: { moment: "stopped", then: ["brand", "logo"] },
+  args: { moment: "stopped", then: ["brand", "color", "logo"] },
   play: async ({ canvasElement }) => {
     await atWindow(1440, 900, () =>
       typingPlay(canvasElement, th, "identity-frame", th.business.identity.describe),
@@ -1159,7 +1159,7 @@ export const TypingWhileTheCoreIdeaLands: Story = {
   },
 };
 export const TypingInTheDialogWhileTheDraftLands: Story = {
-  args: { moment: "stopped", then: ["brand", "logo"] },
+  args: { moment: "stopped", then: ["brand", "color", "logo"] },
   play: async ({ canvasElement }) => {
     await atWindow(360, 640, () =>
       typingPlay(canvasElement, th, "identity-frame", th.business.identity.describe),
@@ -1401,7 +1401,7 @@ export const NarrowEnglish: Story = {
 
 /** The run step by step, for looking at by eye: press the hidden button, or drive it from outside. */
 export const StepByStep: Story = {
-  args: { moment: "start", then: ["brand", "logo", "done"] },
+  args: { moment: "start", then: ["brand", "color", "logo", "done"] },
 };
 
 /** A jump from a node's menu is the person's move: the run's frames leave the view there. */

@@ -118,6 +118,8 @@ export interface RunInput {
    * not finished trying (`standingForRun`). Colour alone (ORV-363 row 8).
    */
   byRules?: ReadonlySet<RunNodeId>;
+  /** When the person last saved an answer on a node, a skip too, in milliseconds since the epoch. */
+  answered?: Readonly<Partial<Record<RunNodeId, number>>>;
 }
 
 /** A claim with no end counts as working while it is younger than this, past the page's `maxDuration`. */
@@ -138,6 +140,11 @@ export interface RunStepView {
    * failed (ORV-374 D31): the screen says it waits for an earlier step instead of offering a try.
    */
   held: boolean;
+  /**
+   * The nodes of a step the person has answered since their own press failed: the reason is not
+   * said on these. Only while another node of the step still has it to say.
+   */
+  answered?: RunNodeId[];
 }
 
 type Claim = Extract<RunEvent, { kind: "claimed" }>;
@@ -250,27 +257,36 @@ export function runStepStateOf(step: RunStep, input: RunInput): RunStepView {
   const view = (
     state: RunStepView["state"],
     failure: ReturnType<typeof failureOf> = null,
+    answered: RunNodeId[] = [],
   ): RunStepView => ({
     id: step.id,
     state,
     reason: failure?.reason ?? null,
     retryAt: failure?.retryAt ?? null,
     held: state !== "running" && holdsPress(step, input),
+    ...(failure !== null && answered.length > 0 ? { answered } : {}),
   });
 
   const claims = claimsOf(input.events).filter((c) => c.step === step.id);
   const ends = endsOf(input.events);
   if (claims.some((c) => isLive(ends, input.now, c))) return view("running");
-  const failure = failureOf(ends, claims.at(-1), input.now);
+  // An answer the person saved after their own press failed settles it for that node (ORV-389 R1).
+  const last = claims.at(-1);
+  const failedAt = last?.by === "person" ? (ends.get(last.id)?.at ?? last.at) : null;
+  const answered =
+    failedAt === null
+      ? []
+      : step.fills.filter((node) => (input.answered?.[node] ?? -Infinity) > failedAt);
+  const failure = answered.length === step.fills.length ? null : failureOf(ends, last, input.now);
   if (step.fills.every((node) => standingForRun(input, node) !== "none")) {
     const theirs =
       claims.at(-1)?.by !== "person" &&
       step.fills.every(
         (node) => input.standings[node] === "person" && input.byRules?.has(node) !== true,
       );
-    return view("filled", theirs ? null : failure);
+    return view("filled", theirs ? null : failure, answered);
   }
-  if (failure !== null) return view("failed", failure);
+  if (failure !== null) return view("failed", failure, answered);
   return view(isWaiting(step, input) ? "waiting" : "ready");
 }
 

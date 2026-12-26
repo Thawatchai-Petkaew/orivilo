@@ -170,7 +170,12 @@ export function logoFrameRows(m: Messages, frame: LogoFrameReady): FrameRow[] {
       ? { id: "signature", label: m.business.logoMark.frame.colour, text: frame.colour, own: false }
       : {
           id: "signature",
-          label: foundationFieldLabel(m, "signature"),
+          // Black on white takes the brand colour's label; only a picture that holds a family word
+          // keeps the old one.
+          label:
+            frame.signature === null
+              ? m.business.logoMark.frame.colour
+              : foundationFieldLabel(m, "signature"),
           text:
             frame.signature === null
               ? m.business.logoMark.frame.oneColour

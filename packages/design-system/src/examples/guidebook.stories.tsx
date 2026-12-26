@@ -56,7 +56,10 @@ import {
   long,
   open,
   openAsks,
+  ownColourBook,
+  ownColourNoPersonality,
   picked,
+  pickedColourBook,
   skipped,
   skippedSteps,
   stale,
@@ -156,11 +159,18 @@ async function expectOneStartEdge(root: HTMLElement) {
   const second = left + (column - 24) / 2 + 24;
   const back = must(root.querySelector<HTMLElement>("[data-back]"), "[data-back]");
   near(rect(back).left, left, "the back link");
+  for (const parts of root.querySelectorAll<HTMLElement>("[data-parts]")) {
+    const held = must(parts.closest<HTMLElement>("[data-field=colour]"), "the colour field");
+    near(rect(parts).left, rect(held).left, "the values of the colour");
+  }
   for (const el of root.querySelectorAll<HTMLElement>("*")) {
     if (el === back || back.contains(el)) continue;
     if (["inline", "none", "contents"].includes(getComputedStyle(el).display)) continue;
     // A phrase of `Phrases` is a run inside its paragraph, not a block: it starts where the line puts it (ORV-339 design P3).
     if (el.matches("span.inline-block")) continue;
+    // The colour's values are a table of rows and columns (ORV-389): the block starts on the edge,
+    // checked below; its cells do not.
+    if (el.closest("[data-parts]") !== null) continue;
     const own = [...el.childNodes].find(
       (n) => n.nodeType === 3 && (n.textContent ?? "").trim() !== "",
     );
@@ -576,7 +586,7 @@ async function expectVisualDone(root: HTMLElement, m: Messages, g: Guidebook) {
     gb.logoType.crowdingNotChecked,
     gb.logoType.otherTypes,
   ]);
-  await expect(labelsOf("color")).toEqual([gb.color.hypothesis, gb.color.familyOnly]);
+  await expect(labelsOf("color")).toEqual([gb.color.hypothesis]);
   await expect(labelsOf("typography")).toEqual([
     gb.typography.oneChoice,
     gb.typography.noPersonalityLink,
@@ -587,18 +597,24 @@ async function expectVisualDone(root: HTMLElement, m: Messages, g: Guidebook) {
   await expect(textOf(must(lt.querySelector("[data-name-length]"), "length"))).toContain("ORIVILO");
   await expect(lt.querySelector("[data-name-length] bdi")?.textContent).toBe("ORIVILO");
   await expect(logoType.status).toBe("done");
-  // Colour: the three decisions in order, each with its reason and rule, and no colour value.
+  // Colour (ORV-389 row 12): the colour with its value and who made it, its six values, then the
+  // greys and the background, each decision with its reason and rule.
   const col = itemEl(root, "color");
   await expect(
     [...col.querySelectorAll("[data-value] > [data-field]")].map((f) =>
       f.getAttribute("data-field"),
     ),
-  ).toEqual(["signature", "neutral", "canvas"]);
+  ).toEqual(["colour", "neutral", "canvas"]);
+  const held = color.status === "done" && color.value.id === "color" ? color.value.colour : null;
+  if (held?.hex == null) throw new Error("the done project holds no colour");
   await expect([...col.querySelectorAll("[data-value] dd.text-body-lg")].map(textOf)).toEqual([
     gb.color.family.lime,
+    held.hex,
     gb.color.neutral.warm,
     gb.color.canvas.soft,
   ]);
+  await expect(textOf(must(col.querySelector("[data-made-by]"), "made by"))).toBe(gb.state.derived);
+  await expect(col.querySelectorAll("[data-part]")).toHaveLength(6);
   // Typography: the families as written, per role, with style, licence and the pairing line.
   const ty = itemEl(root, "typography");
   const families = (field: string) =>
@@ -619,11 +635,20 @@ async function expectVisualDone(root: HTMLElement, m: Messages, g: Guidebook) {
   await expectNoColourValue(root);
 }
 
-/** No colour value and no swatch: the guidebook names a family and draws nothing (row 17, 23). */
+/**
+ * No colour value and no swatch outside the colour entry's own colour (row 17, 23; ORV-389 row 12):
+ * the entry shows the colour itself and its values, and nothing else of the page draws or names one.
+ */
 async function expectNoColourValue(root: HTMLElement) {
-  await expect(textOf(root)).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
-  await expect(root.querySelectorAll("img, svg, canvas, picture")).toHaveLength(0);
-  await expect(root.querySelectorAll("[style*='background']")).toHaveLength(0);
+  const read = root.cloneNode(true) as HTMLElement;
+  for (const own of read.querySelectorAll(
+    '[data-item="color"] [data-value] > [data-field="colour"]',
+  )) {
+    own.remove();
+  }
+  await expect(textOf(read)).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  await expect(read.querySelectorAll("img, svg, canvas, picture")).toHaveLength(0);
+  await expect(read.querySelectorAll("[style*='background']")).toHaveLength(0);
 }
 
 /** P6: an open item holds no line over 14 px and no value; each question is under its item. */
@@ -974,22 +999,15 @@ export const GuidebookVisualOpen: Story = {
     await expectItemsMatchData(root, th, g);
     const color = itemEl(root, "color");
     await expect(textOf(must(color.querySelector("[data-state]"), "state"))).toBe(
-      th.business.state.partly,
+      th.business.color.none,
     );
     await expect(color.dataset["done"]).toBe("true");
-    // The undecided signature keeps its place, first, with its line and its question.
+    // No colour yet: no heading of one and no question about competitors (ORV-363 design section 8);
+    // the greys and the background the rules worked out stand alone.
     const fields = [...color.querySelectorAll("[data-value] > [data-field]")];
-    await expect(fields.map((f) => f.getAttribute("data-field"))).toEqual([
-      "signature",
-      "neutral",
-      "canvas",
-    ]);
-    const signature = must(fields[0] ?? null, "signature");
-    await expect(textOf(signature)).toContain(th.business.color.waitsForLineup);
-    await expect([...signature.querySelectorAll("[data-ask] li")].map(textOf)).toEqual([
-      th.business.question.lineup,
-    ]);
-    await expect(color.querySelectorAll("[data-ask]")).toHaveLength(1);
+    await expect(fields.map((f) => f.getAttribute("data-field"))).toEqual(["neutral", "canvas"]);
+    await expect(textOf(color)).not.toContain(th.business.question.lineup);
+    await expect(color.querySelectorAll("[data-ask]")).toHaveLength(0);
     await expect(color.querySelectorAll("[data-labels]")).toHaveLength(1);
     // Typography waits for the person's answer and shows no family; Logo type waits for Name.
     const typography = itemEl(root, "typography");
@@ -1038,6 +1056,96 @@ export const GuidebookVisualSkipped: Story = {
       ]);
     }
     await expectNoColourValue(root);
+  },
+};
+
+// ----- a colour of the person's own (ORV-389 row 12) -----
+
+/**
+ * The colour entry names the person's colour with its value and "given by you"; the greys and the
+ * background keep the rules' own lines; a skipped personality leaves the colour alone, with no empty
+ * block under it.
+ */
+async function ownColourPlay(
+  canvasElement: HTMLElement,
+  m: Messages,
+  g: Guidebook,
+  greys: boolean,
+) {
+  const root = rootOf(canvasElement);
+  await expectItemsMatchData(root, m, g);
+  const color = itemEl(root, "color");
+  const colour = must(color.querySelector<HTMLElement>('[data-field="colour"]'), "colour");
+  await expect(
+    [...colour.children].filter((c) => !c.matches("[data-palette]")).map(textOf),
+  ).toEqual([m.business.logoMark.frame.colour, "#7A22C7", m.business.state.given]);
+  await expect(color.querySelectorAll("[data-part]")).toHaveLength(greys ? 6 : 2);
+  await expect(
+    [...color.querySelectorAll("[data-value] > [data-field]")].map((f) =>
+      f.getAttribute("data-field"),
+    ),
+  ).toEqual(greys ? ["colour", "neutral", "canvas"] : ["colour"]);
+  const main = must(color.querySelector<HTMLElement>('[data-part="main"] [data-swatch]'), "main");
+  await expect(getComputedStyle(main).backgroundColor).toBe("rgb(122, 34, 199)");
+  // The line about candidate families does not stand under a colour of one's own (ORV-389).
+  await expect(textOf(color)).not.toContain(m.business.color.hypothesis);
+  for (const labels of color.querySelectorAll("[data-labels]")) {
+    await expect(labels.children.length).toBeGreaterThan(0);
+  }
+  await expectNoColourValue(root);
+}
+
+export const GuidebookOwnColour: Story = {
+  args: { guidebook: ownColourBook("th") },
+  play: async ({ canvasElement }) => {
+    await ownColourPlay(canvasElement, th, ownColourBook("th"), true);
+  },
+};
+
+export const GuidebookOwnColourEnglish: Story = {
+  decorators: [inEnglish],
+  args: { guidebook: ownColourBook("en") },
+  play: async ({ canvasElement }) => {
+    await ownColourPlay(canvasElement, en, ownColourBook("en"), true);
+  },
+};
+
+export const GuidebookOwnColourNoPersonality: Story = {
+  args: { guidebook: ownColourNoPersonality("th") },
+  play: async ({ canvasElement }) => {
+    await ownColourPlay(canvasElement, th, ownColourNoPersonality("th"), false);
+  },
+};
+
+export const GuidebookOwnColourNoPersonalityEnglish: Story = {
+  decorators: [inEnglish],
+  args: { guidebook: ownColourNoPersonality("en") },
+  play: async ({ canvasElement }) => {
+    await ownColourPlay(canvasElement, en, ownColourNoPersonality("en"), false);
+  },
+};
+
+/** A picked offer was drafted by AI: the entry says so, and never "Given by you" (ORV-389 row 12). */
+async function pickedColourPlay(canvasElement: HTMLElement, m: Messages) {
+  const color = itemEl(rootOf(canvasElement), "color");
+  await expect(textOf(must(color.querySelector("[data-state]"), "state"))).toBe(
+    m.business.draft.chosen,
+  );
+  await expect(textOf(color)).not.toContain(m.business.state.given);
+}
+
+export const GuidebookPickedColour: Story = {
+  args: { guidebook: pickedColourBook("th") },
+  play: async ({ canvasElement }) => {
+    await pickedColourPlay(canvasElement, th);
+  },
+};
+
+export const GuidebookPickedColourEnglish: Story = {
+  decorators: [inEnglish],
+  args: { guidebook: pickedColourBook("en") },
+  play: async ({ canvasElement }) => {
+    await pickedColourPlay(canvasElement, en);
   },
 };
 
@@ -1163,12 +1271,26 @@ export const GuidebookSwitchToThai: Story = {
 
 // ----- narrow (row 15, P13, P24) -----
 
+/**
+ * The glyph check over what is on screen: a line read to assistive technology only (the light and
+ * dark names of a colour value) is clipped by design, so it is taken out of the flow for the read.
+ */
+function expectNoClipOnScreen(root: HTMLElement, frame: HTMLElement) {
+  const hidden = [...root.querySelectorAll<HTMLElement>(".sr-only")];
+  for (const el of hidden) el.style.display = "none";
+  try {
+    expectNoGlyphClip(root, frame);
+  } finally {
+    for (const el of hidden) el.style.display = "";
+  }
+}
+
 async function narrowPlay(canvasElement: HTMLElement, m: Messages) {
   const root = rootOf(canvasElement);
   const g = long(localeOf(m));
   const frame = must(canvasElement.querySelector<HTMLElement>("[data-narrow]"), "[data-narrow]");
   await expectFitsAt360(canvasElement);
-  expectNoGlyphClip(root, frame);
+  expectNoClipOnScreen(root, frame);
   // One start edge at 16, the lead block in one column.
   await expectOneStartEdge(root);
   await expectLead(root, m, g, 1);
@@ -1223,7 +1345,7 @@ async function visualNarrowPlay(canvasElement: HTMLElement) {
   const root = rootOf(canvasElement);
   const frame = must(canvasElement.querySelector<HTMLElement>("[data-narrow]"), "[data-narrow]");
   await expectFitsAt360(canvasElement);
-  expectNoGlyphClip(root, frame);
+  expectNoClipOnScreen(root, frame);
   await expectVisualDone(root, th, done("th"));
   await expectOneStartEdge(root);
 }
@@ -1388,7 +1510,6 @@ const CLAIM_LINES = (m: Messages) => [
   m.business.guidebook.notHeld["ip-screen"].reason,
   m.business.guidebook.notHeld.validation.reason,
   m.business.color.hypothesis,
-  m.business.color.familyOnly,
   m.business.typography.noPersonalityLink,
   m.business.logoType.crowdingNotChecked,
 ];
@@ -1462,10 +1583,13 @@ async function expectNoClaims(
   await expect(rest, `${label}: a claim`).not.toMatch(
     /\b(final|verified|tested|screened|registered)\b/i,
   );
-  // No colour value, and no number but the ones the nodes' views show.
-  await expect(text, label).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
+  // No colour value outside the colour entry's own colour (ORV-389 row 12), and no number but the
+  // ones the nodes' views show.
+  const read = host.cloneNode(true) as HTMLElement;
+  for (const own of read.querySelectorAll("[data-item=color] [data-field=colour]")) own.remove();
+  await expect(textOf(read), label).not.toMatch(/#[0-9a-fA-F]{3,8}\b/);
   for (const allowed of host.querySelectorAll(
-    "[data-rule], [data-name-length], [data-cover] span, [data-field=personality] dd, [data-field=signature], [data-field=neutral], [data-field=canvas]",
+    "[data-rule], [data-name-length], [data-cover] span, [data-field=personality] dd, [data-field=colour], [data-field=signature], [data-field=neutral], [data-field=canvas]",
   )) {
     allowed.textContent = "";
   }

@@ -583,7 +583,7 @@ export const NarrowEnglish: Story = {
 // ----- the send row of a form that starts the run (ORV-374, ORV-368 design section 8) -----
 
 /** A sample estimate in US cents: the story's own, not a price anyone was quoted. */
-const RUN_CENTS = 24;
+const RUN_CENTS = 28;
 
 const sendRow = (canvasElement: HTMLElement) => {
   const button = submitButton(canvasElement);
@@ -599,7 +599,7 @@ async function runFormPlay(canvasElement: HTMLElement, m: Messages, under: boole
   const { button, line, at, says } = sendRow(canvasElement);
   await expect(textOf(button)).toBe(m.business.intake.submitRun);
   // Each language writes the dollar its own way.
-  const amount = m === th ? "US$0.24" : "$0.24";
+  const amount = m === th ? "US$0.28" : "$0.28";
   await expect(textOf(line)).toBe(fill(m.business.intake.runCost, { amount }));
   await expect(button).toHaveAccessibleDescription(textOf(line));
   if (under) {

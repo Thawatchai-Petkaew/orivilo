@@ -12,6 +12,7 @@ import {
 import { fixtures } from "../components/fixtures";
 import type { Locale } from "../i18n/locale";
 import { BRAND_DRAFTS, foundationProject, HOSTILE_STATEMENT, LONG_NAME } from "./business-fixtures";
+import { colourFixture } from "./color-fixtures";
 import { POINT_4, STAND_IN } from "./expression-fixtures";
 import {
   answeredEntry,
@@ -29,6 +30,7 @@ import {
   lineupEntry,
   logoTypeEntry,
   nameEntry,
+  ownColorEntry,
   scriptsEntry,
   skippedEntry,
 } from "./foundation-fixtures";
@@ -74,6 +76,10 @@ const book = (view: BusinessView): Guidebook => guidebookOf(view);
 export const done = (locale: Locale): Guidebook =>
   book(foundationProject(locale, "agreed", doneEntries(locale)));
 
+/** ORV-389 row 12: the person picked one of AI's colour offers. */
+export const pickedColourBook = (locale: Locale): Guidebook =>
+  book(colourFixture(locale, "picked"));
+
 /** Row 4, first project: a positioning value answer and no choice, no foundation entry. */
 export const openFirst = (locale: Locale): Guidebook => book(foundationProject(locale, "open"));
 
@@ -113,6 +119,25 @@ export const visualOpen = (locale: Locale): Guidebook =>
       personality(locale),
       answeredEntry(false),
       coreIdeaEntry(CORE_IDEA_TEXT[locale].statement, CORE_IDEA_TEXT[locale].remember),
+    ]),
+  );
+
+/** ORV-389 row 12: the done project whose person typed a colour of their own, `#7A22C7`. */
+export const ownColourBook = (locale: Locale): Guidebook =>
+  book(foundationProject(locale, "agreed", [...doneEntries(locale), ownColorEntry("#7A22C7")]));
+
+/**
+ * ORV-389 row 12: the personality skipped and a colour typed, so no rule worked out greys or a
+ * background and the colour stands alone.
+ */
+export const ownColourNoPersonality = (locale: Locale): Guidebook =>
+  book(
+    foundationProject(locale, "agreed", [
+      skippedEntry,
+      answeredEntry(false),
+      nameEntry(FIXTURE_NAME),
+      ...visualOf(),
+      ownColorEntry("#7A22C7"),
     ]),
   );
 

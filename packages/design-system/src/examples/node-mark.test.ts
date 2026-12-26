@@ -14,6 +14,7 @@ import {
   nodeFrameFor,
   type NodeFrameOptions,
   NodeSlot,
+  retryLabel,
   failureReason,
   nodeMarkOf,
   railMarkOf,
@@ -28,6 +29,7 @@ import {
   toBusinessView,
 } from "@orivilo/intent-engine";
 import { blackRoundOf } from "./logo-mark-fixtures";
+import { colourFixture } from "./color-fixtures";
 import { type ColourChoice, OWN_COLOUR, runFixture, type RunMoment } from "./run-fixtures";
 import { ColorView } from "./color-view";
 import type { NodeFrame } from "../components/canvas-board/graph";
@@ -321,6 +323,43 @@ describe("the Colour card shows the colour that stands (ORV-363 F1)", () => {
   });
 });
 
+describe("a failed colour step over a colour of the rules (ORV-396 row 15)", () => {
+  it.each(["th", "en"] as const)(
+    "keeps the colour, says what failed and why, offers a retry (%s)",
+    (locale) => {
+      const m = locale === "th" ? th : en;
+      const view = runFixture(locale, "colorFailedRuled");
+      const node = view.foundation.find((n) => n.id === "color");
+      expect(node?.id === "color" && node.carried?.from).toBe("rules");
+      const frame = nodeFrameFor(m, locale, view, "color");
+      expect([frame.state, frame.word, frame.reason, frame.action?.label]).toEqual([
+        "changed",
+        m.business.mark.notDrafted,
+        m.business.run.failed,
+        m.business.mark.tryAgain,
+      ]);
+      const body = html(createElement(CardBody, { id: "color", view, held: free }), locale);
+      expect(body).toContain("data-colour-sheet");
+      const slot = html(
+        createElement(NodeSlot, { view, id: "color", held: free, onRun: () => {} }),
+        locale,
+      ).replace(/<[^>]+>/g, "");
+      expect(slot).toContain(m.business.run.failed);
+      expect(slot).toContain(retryLabel(m, locale, "color"));
+    },
+  );
+});
+
+describe("a colour of the rules that the personality does not hold up (ORV-389)", () => {
+  it.each(["th", "en"] as const)("is said to be worked out, not waiting (%s)", (locale) => {
+    const view = colourFixture(locale, "rivalsOnly");
+    const m = locale === "th" ? th : en;
+    expect(nodeMarkOf(view, "color", free)).toEqual({ kind: "settled", chosen: false });
+    const frame = nodeFrameFor(m, locale, view, "color");
+    expect([frame.state, frame.made?.word]).toEqual(["done", m.business.state.derived]);
+  });
+});
+
 describe("the Colour card with both families crowded (ORV-380 R3)", () => {
   const view = toBusinessView({
     project: { id: "x", name: "Sample", createdAt: SAVED_AT },
@@ -603,7 +642,8 @@ describe("whose turn it is, and what an empty tray says", () => {
 
   it.each([
     ["the personality is missing", true, false, th.business.color.needsPersonality, mark.before],
-    ["the rules gave no result", false, true, th.business.color.notDecided, rail.open],
+    // The line that said so went with the offers (ORV-389): the card says there is no colour.
+    ["the rules gave no result", false, true, th.business.color.none, rail.open],
   ] as const)(
     "Colour with its lineup given, where %s",
     (_, needsPersonality, notDecided, line, word) => {
@@ -905,9 +945,10 @@ describe("the brand words' slot after a limit and a used-up budget", () => {
   });
 });
 
-// ORV-363 review R2: a colour the rules carry has no words of its own in the signature field.
+// ORV-363 review R2: a colour the rules carry has no words of its own in the signature field. Since
+// ORV-389 the step holds no signature field at all for it, so no heading can stand alone.
 describe("the signature field of a colour carried from the rules", () => {
-  const field = (change: object) => {
+  const markupOf = (change: object) => {
     const base = runFixture("th", "done");
     const node = base.foundation.find((n) => n.id === "color");
     if (node?.id !== "color") throw new Error("no colour node");
@@ -921,9 +962,7 @@ describe("the signature field of a colour carried from the rules", () => {
       carried: { from: "rules", hex: null, family: "cyan" },
       ...change,
     } as typeof node;
-    const markup = html(createElement(ColorView, { node: bare }));
-    const found = /data-field="signature"[^>]*>(.*?)data-field="neutral"/s.exec(markup)?.[1] ?? "";
-    return found.replace(/<h3[^>]*>.*?<\/h3>/s, "").replace(/<[^>]*>/g, "");
+    return html(createElement(ColorView, { node: bare }));
   };
 
   it.each([
@@ -932,7 +971,9 @@ describe("the signature field of a colour carried from the rules", () => {
       "offers and no control to give a colour",
       { offers: { draftId: "d", modelId: "m", items: [] } },
     ],
-  ])("says it is empty, never a heading alone: %s", (_, change) => {
-    expect(field(change)).toContain(th.business.state.empty);
+  ])("never a heading alone: %s", (_, change) => {
+    const markup = markupOf(change);
+    expect(markup).not.toContain('data-field="signature"');
+    expect(markup).toContain(th.business.color.all);
   });
 });

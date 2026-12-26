@@ -169,8 +169,10 @@ export type RunMoment =
   | "positioning"
   | "brand"
   | "words"
+  | "color"
   | "colorMakingRuled"
   | "colorFailed"
+  | "colorFailedRuled"
   | "logo"
   | "done"
   | "stopping"
@@ -300,10 +302,30 @@ const MOMENTS: Record<RunMoment, Spec> = {
     positioning: true,
     brand: true,
   },
+  color: {
+    events: [...afterPositioning, ...done("brand"), ...done("verbal"), claimed("color")],
+    positioning: true,
+    brand: true,
+  },
   // Competitors' colours, a personality and a core idea given before the run reaches colour: the
   // rules' colour stands while AI's is made (ORV-363 row 8).
   colorMakingRuled: {
     events: [...afterPositioning, ...done("brand"), ...done("verbal"), claimed("color")],
+    positioning: true,
+    brand: true,
+    choice: "own",
+    entries: agreedAll,
+  },
+  // The same board once that try gave nothing: the rules' colour stays (ORV-396 row 15).
+  colorFailedRuled: {
+    events: [
+      ...afterPositioning,
+      ...done("brand"),
+      ...done("verbal"),
+      // Tried after the answers were saved, so the try still says its reason (ORV-374 R1).
+      { ...claimed("color"), at: AT + 500 },
+      ended("color", "ai-failed"),
+    ],
     positioning: true,
     brand: true,
     choice: "own",

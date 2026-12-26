@@ -626,6 +626,35 @@ describe("a draft request", () => {
   });
 });
 
+// ORV-389 with ORV-374 D8: the press that asks for colours claims the Colour step, by the person.
+describe("a press for colours", () => {
+  const boardControls = () => elementOf("en").foundation;
+
+  it("claims the step `color` once, by the person, and refreshes once", async () => {
+    const release = held(runStep);
+    boardControls().onDraft("color");
+    expect(boardControls().pending).toBe("drafting");
+    boardControls().onDraft("color");
+    expect(runStep).toHaveBeenCalledExactlyOnceWith(pressOf("color"));
+    expect(refresh).not.toHaveBeenCalled();
+    release(STARTED);
+    await seed.enteringRun;
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(boardControls().pending).toBeNull();
+    expect(boardControls().outcomes["color"]).toBeUndefined();
+  });
+
+  it("keeps a refusal with the Colour step, with no refresh", async () => {
+    runStep.mockResolvedValue(failed({ error: "signed-out", code: "UNAUTHENTICATED" }));
+    boardControls().onDraft("color");
+    await seed.enteringRun;
+    expect(boardControls().outcomes["color"]?.failure).toBe(
+      webMessages.en.saved.errors["signed-out"],
+    );
+    expect(refresh).not.toHaveBeenCalled();
+  });
+});
+
 // A pick and an edit go through the same one door as a write: the check, then one call.
 describe("a pick or an edit", () => {
   it.each([

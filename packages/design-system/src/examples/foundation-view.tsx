@@ -120,6 +120,8 @@ export interface FoundationNodeViewProps {
   voiceWords?: readonly string[] | undefined;
   /** AI is making the brand words now. */
   drafting?: boolean | undefined;
+  /** The Colour node's offers are being made now. */
+  making?: boolean | undefined;
 }
 
 export function FoundationNodeView({
@@ -133,20 +135,12 @@ export function FoundationNodeView({
   drawingNow,
   voiceWords,
   drafting,
+  making,
 }: FoundationNodeViewProps) {
   const m = useMessages();
   const locale = useLocale();
   const unchecked = uncheckedLine(m, locale, node);
   const provisional = provisionalLines(m, locale, node);
-  // Colour only: what the node needs before it can decide, in words, as a mark line says what a value rests on.
-  const ask =
-    node.id !== "color"
-      ? null
-      : node.needsPersonality
-        ? m.business.color.needsPersonality
-        : node.notDecided
-          ? m.business.color.notDecided
-          : null;
   const top = (
     <>
       {heading ? <SectionHeader level={2} title={nodeTitle(m, node.id)} /> : null}
@@ -165,11 +159,6 @@ export function FoundationNodeView({
         {unchecked === null ? null : (
           <p className="text-body-sm" data-marks="unchecked">
             {unchecked}
-          </p>
-        )}
-        {ask === null ? null : (
-          <p className="text-body-sm" data-ask>
-            {ask}
           </p>
         )}
       </div>
@@ -202,7 +191,7 @@ export function FoundationNodeView({
       ) : node.id === "logo-type" ? (
         <LogoTypeView node={node} controls={controls} />
       ) : node.id === "color" ? (
-        <ColorView node={node} controls={controls} />
+        <ColorView node={node} controls={controls} slotDraws={slotDraws} making={making} />
       ) : node.id === "verbal" ? (
         <VerbalView node={node} controls={controls} voiceWords={voiceWords} drafting={drafting} />
       ) : (

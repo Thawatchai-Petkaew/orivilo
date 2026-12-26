@@ -1357,7 +1357,20 @@ export function toBusinessView(saved: SavedBusiness): BusinessView {
   const unstated = standings.positioning.is === "changed" && statement === null;
   if (nameTooLong || unstated) never.add("name").add("logo-type");
   if (foundation.newest.architecture?.payload.subBrands === true) never.add("logo-type");
+  // When the person last saved an answer on a node a step fills (ORV-389 R1).
+  const answered: Partial<Record<RunNodeId, number>> = Object.fromEntries(
+    (
+      [
+        ["positioning", choice?.createdAt],
+        ["identity-frame", foundation.newest["identity-frame"]?.createdAt],
+        ["core-idea", foundation.newest["core-idea"]?.createdAt],
+        ["color", foundation.newest.color?.createdAt],
+        ["logo-mark", saved.logo?.picked?.createdAt],
+      ] as const
+    ).flatMap(([node, at]) => (at === undefined ? [] : [[node, Date.parse(at)]])),
+  );
   const input: RunInput = {
+    answered,
     events: saved.run?.events ?? [],
     ...(saved.run?.count === undefined ? {} : { count: saved.run.count }),
     now: saved.run?.now ?? 0,

@@ -182,8 +182,6 @@ export interface LineSaid {
   glyph: "working" | "warning" | "done" | "dot" | null;
   strong: string;
   quiet: string | null;
-  /** Why the next step is on another node (N12). */
-  reason: string | null;
   /** The meter of a run that is on. */
   meter: { filled: number; total: number } | null;
   button: LineButton | null;
@@ -226,7 +224,7 @@ export function boardLineOf(
 
   if (state === null || held === undefined) {
     if (beside) return null;
-    const bare = { reason: null, meter: null } as const;
+    const bare = { meter: null } as const;
     // Done, but not all of it stands: the line leads to the first step out of date.
     const old = step.kind === "done" ? outOfDateOf(view) : [];
     const [first] = old;
@@ -249,7 +247,6 @@ export function boardLineOf(
         glyph: "dot",
         strong: fill(next.inView, { node: lines.headline }),
         quiet: nextWords ?? lines.line,
-        reason: lines.reason,
         button: { act: "next", label: openOf(step.node), variant: "primary", node: step.node },
       };
     }
@@ -283,7 +280,6 @@ export function boardLineOf(
   };
   const said = (rest: Pick<LineSaid, "glyph" | "strong" | "quiet"> & Partial<LineSaid>) => ({
     kind: state.kind,
-    reason: null,
     meter: null,
     button,
     ...rest,
@@ -351,10 +347,6 @@ export function boardLineOf(
         glyph: "done",
         strong: state.kind === "done" ? words.doneTitle : fill(words.partTitle, counts),
         quiet: fill(words.doneLine, { node: nodeTitle(m, state.node) }),
-        reason:
-          step.kind === "next" && step.reason !== undefined
-            ? m.business.color.needsPersonality
-            : null,
         button: {
           act: "open",
           label: openOf(state.node),
@@ -459,11 +451,6 @@ export function BoardLine(props: BoardLineProps) {
                 {...(ofStep ? { "data-next-step-action": "" } : {})}
               >
                 <Phrases text={said.quiet} />
-              </p>
-            )}
-            {said.reason === null ? null : (
-              <p className={QUIET} data-next-step-reason="">
-                {said.reason}
               </p>
             )}
           </>

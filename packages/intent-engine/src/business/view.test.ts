@@ -3421,6 +3421,24 @@ describe("the colour node with offers (ORV-363)", () => {
     payload: { hex: "#E53935" },
   });
 
+  // ORV-389 R1: the engine reads the times of the entries; no screen can.
+  it("drops the reason of a failed press once an answer is saved after it, and not before", () => {
+    const savedAt = Date.parse("2026-12-24T00:00:00.000Z");
+    const reason = (endedAt: number) =>
+      toBusinessView({
+        ...withEntry(own),
+        run: {
+          events: [
+            { kind: "claimed", id: "c", step: "color", by: "person", at: endedAt - 1 },
+            { kind: "ended", claimId: "c", outcome: "ai-failed", retryAt: null, at: endedAt },
+          ],
+          now: savedAt + 10_000,
+        },
+      }).run?.steps.find((step) => step.id === "color")?.reason;
+    expect(reason(savedAt - 1_000)).toBeNull();
+    expect(reason(savedAt + 1_000)).toBe("ai-failed");
+  });
+
   // ORV-363 design section 10: what "keep" sends again, and only what the server would take.
   it("holds the draft, option and words of a pick from a draft of this intake", () => {
     const found = node({ ...withEntry(picked("#2E3A87", 2)), colorDraft: draft });

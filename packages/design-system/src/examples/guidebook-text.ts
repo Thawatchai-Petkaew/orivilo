@@ -6,12 +6,13 @@ import type {
   GuidebookNotHeldId,
   GuidebookQuestionKey,
   GuidebookStateKey,
+  GuidebookValue,
   MarkRef,
   PersonalityAxis,
 } from "@orivilo/intent-engine";
 import type { Locale } from "../i18n/locale";
 import { fill, type Messages } from "../i18n/messages/index";
-import { familyWord, listOfNodes, nodeTitle } from "./business-text";
+import { listOfNodes, nodeTitle } from "./business-text";
 
 /**
  * Looks the guidebook's keys up in the catalog (ORV-302 tech notes section 6). The engine's
@@ -40,11 +41,29 @@ export function axisLegendLine(m: Messages, axis: PersonalityAxis): string {
 export function guidebookStateLine(
   m: Messages,
   locale: Locale,
-  item: { state: GuidebookStateKey; waitingFor?: readonly MarkRef[] },
+  item: {
+    state: GuidebookStateKey;
+    waitingFor?: readonly MarkRef[];
+    id?: string;
+    value?: GuidebookValue | null;
+  },
 ): string {
-  return item.state === "waiting"
-    ? fill(m.business.state.waiting, { nodes: listOfNodes(m, locale, item.waitingFor ?? []) })
-    : m.business.state[item.state];
+  if (item.state === "waiting") {
+    return fill(m.business.state.waiting, {
+      nodes: listOfNodes(m, locale, item.waitingFor ?? []),
+    });
+  }
+  // A picked offer is AI's draft, so the entry never says the person gave it (ORV-389 row 12).
+  if (item.value?.id === "color" && item.value.colour?.from === "picked") {
+    return m.business.draft.chosen;
+  }
+  // As on the board, the colour is never "partly worked out": it is there or it is not.
+  if (item.id === "color" && (item.state === "partly" || item.state === "needsAnswer")) {
+    return item.value?.id === "color" && item.value.colour !== null
+      ? m.business.state.derived
+      : m.business.color.none;
+  }
+  return m.business.state[item.state];
 }
 
 /** The text of a dotted catalog key such as `business.question.only`; a key with no text throws. */
@@ -76,17 +95,8 @@ export function noteLine(m: Messages, note: GuidebookNote): string {
       return m.business.guidebook.logoMarkOpen;
     case "business.positioning.stale":
       return m.business.positioning.stale;
-    case "business.color.waitsForLineup":
-      return m.business.color.waitsForLineup;
-    case "business.color.needsPersonality":
-      return m.business.color.needsPersonality;
-    case "business.color.bothCrowded":
-      return fill(m.business.color.bothCrowded, {
-        first: familyWord(m, note.first),
-        second: familyWord(m, note.second),
-      });
-    case "business.color.notDecided":
-      return m.business.color.notDecided;
+    case "business.color.restWaits":
+      return m.business.color.restWaits;
   }
 }
 

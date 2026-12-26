@@ -1,4 +1,5 @@
 import type { PersonalityAxis } from "../knowledge";
+import type { CarriedColour } from "./brand-color";
 import type { ColorOutcome, LogoTypeOutcome, TypographyOutcome } from "./expression";
 import type { AxisValue } from "./foundation";
 import {
@@ -66,7 +67,6 @@ export type GuidebookQuestionKey =
   | "business.question.subBrands"
   | "business.question.remember"
   | "business.question.appIcon"
-  | "business.question.lineup"
   | "business.question.scripts";
 
 /** guidebook-open-1, the table "Question keys"; the visual items apply theirs by section 4.3. */
@@ -78,7 +78,8 @@ export const GUIDEBOOK_QUESTIONS = {
   "core-idea": ["business.question.remember"],
   "logo-type": ["business.question.appIcon"],
   "logo-mark": [],
-  color: ["business.question.lineup"],
+  // Competitors' colours are optional (ORV-363 design section 8): the page asks for none.
+  color: [],
   typography: ["business.question.scripts"],
 } as const satisfies Record<GuidebookItemId, readonly GuidebookQuestionKey[]>;
 
@@ -113,17 +114,12 @@ export const DONE_STATES = [
  */
 export type GuidebookMethod = "person" | "rule" | "ai-draft-picked";
 
-type ColorOpen = Extract<ColorOutcome["signatureOpen"], { why: "bothCrowded" }>;
-
 /** A line under an item's state line, beyond its questions (guidebook-open-1). */
 export type GuidebookNote =
   | { key: "business.architecture.notInVersion" }
   | { key: "business.guidebook.logoMarkOpen" }
   | { key: "business.positioning.stale" }
-  | { key: "business.color.waitsForLineup" }
-  | { key: "business.color.needsPersonality" }
-  | { key: "business.color.bothCrowded"; first: ColorOpen["first"]; second: ColorOpen["second"] }
-  | { key: "business.color.notDecided" };
+  | { key: "business.color.restWaits" };
 
 /** A done item's value, one arm per item, copied from its view node (sections 4.2 and 4.3). */
 export type GuidebookValue =
@@ -166,6 +162,8 @@ export type GuidebookValue =
     }
   | {
       id: "color";
+      /** The colour the person picked or gave, or the rules chose; null with none. */
+      colour: Pick<CarriedColour, "from" | "name" | "hex" | "palette"> | null;
       decisions: Pick<ColorOutcome, "signature" | "neutral" | "canvas">;
       points: null | Record<"expressive" | "warm" | "premium", AxisPoint>;
     }
@@ -439,45 +437,43 @@ function logoMarkItem(view: BusinessView): GuidebookItem {
   return itemOf(lines, made);
 }
 
+/**
+ * The colour item names the colour that goes on and who made each part (ORV-389 row 12): the colour
+ * by `carried.from`, the greys and the background by the rules' decisions.
+ */
 function colorItem(view: BusinessView): GuidebookItem {
   const node = nodeOf(view, "color");
+  const { carried } = node;
   // A waiting item shows its state line only, so a blocked colour shows no note (section 16).
-  const asks = node.state !== "waiting";
-  const open = node.signatureOpen;
-  const notes: GuidebookNote[] = [];
-  if (asks && open?.why === "waitsForLineup") notes.push({ key: "business.color.waitsForLineup" });
-  // The note explains the signature field, which a brand with its own colour has none of.
-  if (asks && node.needsPersonality && node.by === null) {
-    notes.push({ key: "business.color.needsPersonality" });
-  }
-  if (asks && open?.why === "bothCrowded") {
-    notes.push({ key: "business.color.bothCrowded", first: open.first, second: open.second });
-  }
-  if (asks && node.notDecided) notes.push({ key: "business.color.notDecided" });
-  const lines: ItemLines = {
-    ...linesOf(node),
-    notes,
-    questions: asks && open?.why === "waitsForLineup" ? [...GUIDEBOOK_QUESTIONS.color] : [],
-  };
-  const made: Made | null =
-    node.decisions === null
+  const notes: GuidebookNote[] =
+    node.state !== "waiting" && node.needsPersonality && node.by === null
+      ? [{ key: "business.color.restWaits" }]
+      : [];
+  const lines: ItemLines = { ...linesOf(node), notes, questions: [] };
+  // A drafted colour waits for the person's choice, so the item holds no value of it.
+  const colour =
+    carried === null || carried.from === "draft"
       ? null
-      : {
-          method: "rule",
-          rules: [node.decisions.signature, node.decisions.neutral, node.decisions.canvas].flatMap(
-            (d) => (d === null ? [] : [d.rule]),
-          ),
-          value: {
-            id: "color",
-            decisions: {
-              signature: node.decisions.signature,
-              neutral: node.decisions.neutral,
-              canvas: node.decisions.canvas,
-            },
-            points: node.points === null ? null : { ...node.points },
-          },
-        };
-  return itemOf(lines, made);
+      : { from: carried.from, name: carried.name, hex: carried.hex, palette: carried.palette };
+  if (node.decisions === null && colour === null) return itemOf(lines, null);
+  const decisions = {
+    signature: node.decisions?.signature ?? null,
+    neutral: node.decisions?.neutral ?? null,
+    canvas: node.decisions?.canvas ?? null,
+  };
+  return itemOf(lines, {
+    method:
+      colour?.from === "picked" ? "ai-draft-picked" : colour?.from === "own" ? "person" : "rule",
+    rules: [decisions.signature, decisions.neutral, decisions.canvas].flatMap((d) =>
+      d === null ? [] : [d.rule],
+    ),
+    value: {
+      id: "color",
+      colour,
+      decisions,
+      points: node.points === null ? null : { ...node.points },
+    },
+  });
 }
 
 function typographyItem(view: BusinessView): GuidebookItem {

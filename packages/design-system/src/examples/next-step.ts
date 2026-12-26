@@ -43,12 +43,11 @@ export type NextActionKey =
   | "business.logoMark.draw"
   | "business.next.pickDraft"
   | "business.logoMark.drawAgain"
-  | "business.color.give"
+  | "business.next.pickColour"
+  | "business.color.ask"
+  | "business.color.own.give"
   | "business.question.scripts"
   | "business.next.checkWords";
-
-/** The catalog key of a line that says why the step is on another node than the one it concerns (N12). */
-export type NextReasonKey = "business.color.needsPersonality";
 
 export type NextStateId =
   | "N1"
@@ -62,10 +61,12 @@ export type NextStateId =
   | "N9"
   | "N10"
   | "N11"
-  | "N12"
-  | "N13"
   | "N14"
-  | "N15";
+  | "N15"
+  | "N16"
+  | "N17"
+  /** The brand words (ORV-376); N15 is the colour's since ORV-389. */
+  | "N18";
 
 /**
  * The two actions only a drafted node names (ORV-374, ORV-368 design section 9). `business-text.ts`
@@ -79,16 +80,15 @@ export type NextStep =
       state: NextStateId;
       node: PathNodeId;
       action: NextActionKey;
-      reason?: NextReasonKey;
     }
   /** D1 with no skipped node, D2 with `skipped` of them. */
   | { kind: "done"; state: "D1" | "D2"; skipped: number }
-  /** X1 and X2 name the node's own reason; X3 shows the node's state line. */
+  /** X1 names the node's own reason; X3 shows the node's state line. */
   | {
       kind: "stopped";
-      state: "X1" | "X2" | "X3";
+      state: "X1" | "X3";
       node: PathNodeId;
-      reason: "business.architecture.notInVersion" | "business.color.notDecided" | "stateLine";
+      reason: "business.architecture.notInVersion" | "stateLine";
     };
 
 /** `NextStep` as the walk that reads drafts gives it: a next step may also name a `DraftActionKey`. */
@@ -109,6 +109,23 @@ function foundationNode<Id extends FoundationNodeId>(
 
 type Step = Extract<NextStep, { kind: "next" }>;
 type StepOf = Omit<Step, "kind" | "node">;
+
+/**
+ * The colour's step (ORV-363 design section 7): pick one of the offers, ask for them, or give one's
+ * own where AI cannot be asked or a try has failed. A blocked colour waits for the node before it.
+ */
+function colourStepOf(view: BusinessView): StepOf | null {
+  const node = foundationNode(view, "color");
+  if (node === undefined || node.state === "waiting") return null;
+  if (node.state === "awaitingChoice" && node.controls.includes("pick")) {
+    return { state: "N15", action: "business.next.pickColour" };
+  }
+  if (node.carried !== null || node.offers !== null || !node.controls.includes("own")) return null;
+  const failed = view.run?.steps.some((s) => s.id === "color" && s.state === "failed") === true;
+  return node.controls.includes("draft") && !failed
+    ? { state: "N16", action: "business.color.ask" }
+    : { state: "N17", action: "business.color.own.give" };
+}
 
 /** The step of one node, by the first row of `next-action-1` that matches it; null when none does. */
 function stepOfNode(view: BusinessView, id: PathNodeId): StepOf | null {
@@ -154,7 +171,7 @@ function stepOfNode(view: BusinessView, id: PathNodeId): StepOf | null {
     // first (ORV-368 design section 5), and the words are one of the steps it counts.
     const is = foundationNode(view, id)?.standing.is;
     return is === "draft" || (is === "changed" && outOfDateOf(view)[0] === "verbal")
-      ? { state: "N15", action: "business.next.checkWords" }
+      ? { state: "N18", action: "business.next.checkWords" }
       : null;
   }
   if (id === "logo-type") {
@@ -178,26 +195,7 @@ function stepOfNode(view: BusinessView, id: PathNodeId): StepOf | null {
     }
     return null;
   }
-  if (id === "color") {
-    const node = foundationNode(view, id);
-    if (node === undefined) return null;
-    if (node.state === "needsAnswer" && node.needsPersonality) {
-      // The step is on an earlier node: Colour's own line says why.
-      return {
-        state: "N12",
-        action: "business.identity.describe",
-        reason: "business.color.needsPersonality",
-      };
-    }
-    if (
-      (node.state === "needsAnswer" || node.state === "partly") &&
-      node.signatureOpen?.why === "waitsForLineup" &&
-      node.controls.includes("give")
-    ) {
-      return { state: "N13", action: "business.color.give" };
-    }
-    return null;
-  }
+  if (id === "color") return colourStepOf(view);
   const node = foundationNode(view, id);
   return node?.state === "needsAnswer" && node.controls.includes("answer")
     ? { state: "N14", action: "business.question.scripts" }
@@ -221,11 +219,6 @@ function draftStepOf(view: BusinessView, id: PathNodeId) {
       : null;
   }
   return null;
-}
-
-/** The node an N12 step is on: Colour's step is Brand personality's. */
-function nodeOfStep(id: PathNodeId, step: StepOf): PathNodeId {
-  return step.state === "N12" ? "identity-frame" : id;
 }
 
 /** A node's state line (`waiting`, `skipped`, `agreed`, ...); Positioning has none of the foundation's. */
@@ -276,7 +269,7 @@ export function nextStepOf(view: BusinessView, options?: { drafts: true }): Draf
     // A draft step only rewords a step the node has, so the walk's order and nodes stay the same.
     if (own !== null) {
       const draft = options?.drafts ? draftStepOf(view, id) : null;
-      return { kind: "next", node: nodeOfStep(id, own), ...own, ...draft };
+      return { kind: "next", node: id, ...own, ...draft };
     }
   }
   const skipped = PATH_NODES.filter((id) => isSkipped(view, id)).length;
@@ -290,9 +283,6 @@ export function nextStepOf(view: BusinessView, options?: { drafts: true }): Draf
   const node = unsettled.find((id) => !isWaiting(view, id)) ?? (unsettled[0] as PathNodeId);
   if (node === "architecture" && foundationState(view, node) === "notInVersion") {
     return { kind: "stopped", state: "X1", node, reason: "business.architecture.notInVersion" };
-  }
-  if (node === "color" && foundationNode(view, "color")?.notDecided === true) {
-    return { kind: "stopped", state: "X2", node, reason: "business.color.notDecided" };
   }
   return { kind: "stopped", state: "X3", node, reason: "stateLine" };
 }

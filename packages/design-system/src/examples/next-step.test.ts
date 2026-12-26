@@ -87,20 +87,15 @@ const EXPECTED: Record<NextFixtureId, NextStep> = {
     node: "logo-mark",
     action: "business.logoMark.drawAgain",
   },
-  N12: {
-    kind: "next",
-    state: "N12",
-    node: "identity-frame",
-    action: "business.identity.describe",
-    reason: "business.color.needsPersonality",
-  },
-  N13: { kind: "next", state: "N13", node: "color", action: "business.color.give" },
   N14: {
     kind: "next",
     state: "N14",
     node: "typography",
     action: "business.question.scripts",
   },
+  N15: { kind: "next", state: "N15", node: "color", action: "business.next.pickColour" },
+  N16: { kind: "next", state: "N16", node: "color", action: "business.color.ask" },
+  N17: { kind: "next", state: "N17", node: "color", action: "business.color.own.give" },
   D1: { kind: "done", state: "D1", skipped: 0 },
   D2: { kind: "done", state: "D2", skipped: 1 },
   X1: {
@@ -109,7 +104,6 @@ const EXPECTED: Record<NextFixtureId, NextStep> = {
     node: "architecture",
     reason: "business.architecture.notInVersion",
   },
-  X2: { kind: "stopped", state: "X2", node: "color", reason: "business.color.notDecided" },
 };
 
 const STEP_STATES = NEXT_STATE_IDS.filter((id) => id.startsWith("N"));
@@ -279,7 +273,7 @@ describe.each(LOCALES)("pathStateOf, %s fixtures", (locale) => {
     expect(next).toEqual([step.node]);
   });
 
-  it.each(["D1", "D2", "X1", "X2"] as const)("%s: no node is next", (id) => {
+  it.each(["D1", "D2", "X1"] as const)("%s: no node is next", (id) => {
     expect(PATH_OF(id, locale)).not.toContain("next");
   });
 
@@ -328,16 +322,6 @@ describe.each(LOCALES)("pathStateOf, %s fixtures", (locale) => {
     const states = PATH_OF("X1", locale);
     expect(states[PATH_NODES.indexOf("architecture")]).toBe("stopped");
     expect(states.filter((s) => s === "stopped")).toHaveLength(1);
-  });
-
-  it("X2: Colour stops", () => {
-    expect(PATH_OF("X2", locale)[PATH_NODES.indexOf("color")]).toBe("stopped");
-  });
-
-  it("N12: the node the walk names is next though it was skipped, and Colour is open", () => {
-    const states = PATH_OF("N12", locale);
-    expect(states[PATH_NODES.indexOf("identity-frame")]).toBe("next");
-    expect(states[PATH_NODES.indexOf("color")]).toBe("open");
   });
 
   it("a skipped Positioning reads skipped on the rail", () => {
@@ -411,15 +395,6 @@ describe("path-end-1, the settled states", () => {
       node: "typography",
       reason: "stateLine",
     });
-  });
-
-  it("X2 needs Colour's notDecided: the same node without it is X3", () => {
-    const view = nextStepView("X2", "en");
-    const plain: BusinessView = {
-      ...view,
-      foundation: view.foundation.map((n) => (n.id === "color" ? { ...n, notDecided: false } : n)),
-    } as BusinessView;
-    expect(nextStepOf(plain)).toMatchObject({ state: "X3", node: "color" });
   });
 });
 
@@ -635,21 +610,33 @@ describe("a row names no step when its control is not offered", () => {
       (step) => expect(namedNode(step)).not.toBe("logo-mark"),
     ],
     [
-      "N13 without the give control",
-      "N13",
-      (v) => withFoundation(v, "color", () => ({ controls: ["change"] })),
+      "N15 without the pick control is no step on Colour",
+      "N15",
+      (v) => withFoundation(v, "color", () => ({ controls: ["own"] })),
       (step) => expect(namedNode(step)).not.toBe("color"),
     ],
     [
-      "N13 with the state needsAnswer",
-      "N13",
-      (v) => withFoundation(v, "color", () => ({ state: "needsAnswer" })),
-      (step) => expect(step).toMatchObject({ state: "N13", node: "color" }),
+      "N16 without the draft control is N17: AI cannot be asked",
+      "N16",
+      (v) => withFoundation(v, "color", () => ({ controls: ["own"] })),
+      (step) => expect(step).toMatchObject({ state: "N17" }),
     ],
     [
-      "N13 with the state empty is no step",
-      "N13",
-      (v) => withFoundation(v, "color", () => ({ state: "empty" })),
+      "N16 without the own control is no step",
+      "N16",
+      (v) => withFoundation(v, "color", () => ({ controls: ["draft"] })),
+      (step) => expect(namedNode(step)).not.toBe("color"),
+    ],
+    [
+      "N16 with the state needsAnswer is still the step",
+      "N16",
+      (v) => withFoundation(v, "color", () => ({ state: "needsAnswer" })),
+      (step) => expect(step).toMatchObject({ state: "N16", node: "color" }),
+    ],
+    [
+      "N16 while the colour waits is no step",
+      "N16",
+      (v) => withFoundation(v, "color", () => ({ state: "waiting" })),
       (step) => expect(namedNode(step)).not.toBe("color"),
     ],
     [
@@ -686,9 +673,10 @@ const FRAMED_WIDE: Record<string, string[]> = {
   N9: ["logo-mark", "core-idea", "logo-type"],
   N10: ["logo-mark", "core-idea", "logo-type"],
   N11: ["logo-mark", "core-idea", "logo-type"],
-  N12: ["identity-frame", "positioning"],
-  N13: ["color", "identity-frame", "competitive-frame"],
   N14: ["typography", "identity-frame"],
+  N15: ["color", "identity-frame", "competitive-frame"],
+  N16: ["color", "identity-frame", "competitive-frame"],
+  N17: ["color", "identity-frame", "competitive-frame"],
 };
 
 describe("brandFrameIds (ORV-380 F1 and R2: the run has ended or no step is next)", () => {
@@ -733,7 +721,7 @@ describe("frameIdsOf (design 3.4, what is framed)", () => {
     },
   );
 
-  it.each(["D1", "D2", "X1", "X2"] as const)(
+  it.each(["D1", "D2", "X1"] as const)(
     "%s frames the six brand nodes wide and Colour alone narrower",
     (id) => {
       const step = nextStepOf(nextStepView(id, "th"));
@@ -798,7 +786,7 @@ describe("outOfDateOf: the settled steps an earlier change left behind (ORV-368 
           : n,
       ),
     };
-    expect(nextStepOf(settled)).toMatchObject({ state: "N15", node: "verbal" });
+    expect(nextStepOf(settled)).toMatchObject({ state: "N18", node: "verbal" });
   });
 
   it.each(["brand", "done"] as const)(

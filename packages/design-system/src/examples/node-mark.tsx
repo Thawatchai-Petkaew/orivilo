@@ -17,7 +17,7 @@ import {
 import { type ComponentType, useEffect, useState } from "react";
 import type { NodeFrame, NodeFrameState, NodeGlyph } from "../components/canvas-board/graph";
 import { MARKS, NodeStateMark } from "../components/canvas-node/NodeStateMark";
-import { Button, Panel, Skeleton, Spinner } from "../components/index";
+import { Button, Skeleton, Spinner } from "../components/index";
 import { formatBangkokClock, formatUsd } from "../i18n/format";
 import type { Locale } from "../i18n/locale";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
@@ -30,7 +30,8 @@ import {
   listOfNodes,
   nodeStateLine,
 } from "./business-text";
-import { Phrases, Strip } from "./color-view";
+import { ColorCardSheet } from "./color-card-sheet";
+import { Phrases } from "./color-view";
 import { nextColourLine } from "./logo-mark-text";
 import { logoStopLines } from "./logo-mark-text";
 import { DraftImage } from "./logo-mark-view";
@@ -182,6 +183,27 @@ const chosenDraft = (view: BusinessView, id: string): boolean =>
     answerLabel(view, id) ?? "",
   );
 
+/**
+ * A colour of the rules stands and the colour step's last try gave nothing: the node says so and
+ * offers a new try, and the colour stays (ORV-396 row 15).
+ */
+export function rulesColourFailed(view: BusinessView, id: string): boolean {
+  if (id !== "color" || standingOf(view, id)?.by !== "rules") return false;
+  const tried = view.run?.steps.find((s) => s.id === "color");
+  return tried?.state !== "running" && tried?.reason != null && !tried.answered?.includes("color");
+}
+
+/** Whether offers newer than the one the person picked wait beside it (ORV-389 row 13). */
+function newColoursWait(view: BusinessView): boolean {
+  const node = foundationOf(view, "color");
+  return (
+    node?.id === "color" &&
+    node.offers !== null &&
+    node.carried?.from === "picked" &&
+    node.carried.draft?.id !== node.offers.draftId
+  );
+}
+
 /** First match: made, skipped, failed, out of date, a draft, settled, else today's card. */
 export function nodeMarkOf(view: BusinessView, id: string, held: RunHeld): NodeMark {
   const standing = standingOf(view, id);
@@ -209,6 +231,9 @@ export function nodeMarkOf(view: BusinessView, id: string, held: RunHeld): NodeM
     };
   }
   if (is === "changed") return { kind: "changed", by: standing.by, again: standing.again };
+  // A colour the rules chose is no draft to settle: nothing is asked of it (ORV-363 design row 190).
+  if (is === "draft" && standing.by === "rules" && id === "color" && standing.waitsFor.length === 0)
+    return { kind: "settled", chosen: false };
   if (is === "draft" && standing.by !== null && standing.by !== "person")
     return { kind: "draft", by: standing.by };
   if (is === "person" && !PLAIN_STATES.includes(state))
@@ -238,18 +263,21 @@ function questionOpen(node: FoundationNode | undefined): boolean {
       return node.appIcon === null && node.controls.includes("answer");
     case "typography":
       return node.scripts === null && node.controls.includes("answer");
-    case "color":
-      // With a colour on the node the competitors' colours are no question (ORV-363 F1).
-      return node.carried?.hex == null && node.lineup === null && node.controls.includes("give");
     default:
       return false;
   }
 }
 
-/** A colour AI drafted that the person has not taken: it waits for their choice. */
+/**
+ * A colour AI drafted that the person has not taken, or offers with none taken: it waits for their
+ * choice, whatever questions are open (ORV-363).
+ */
 const isDraftColour = (view: BusinessView, id: string): boolean => {
   const node = foundationOf(view, id);
-  return node?.id === "color" && node.carried?.hex != null && node.carried.from === "draft";
+  if (node?.id !== "color") return false;
+  return (
+    node.state === "awaitingChoice" || (node.carried?.hex != null && node.carried.from === "draft")
+  );
 };
 
 /** What a draft waits for, first match. `full` spells a gate out, where there is room. */
@@ -282,6 +310,8 @@ export function slotLineOf(
   id: string,
   mark: NodeMark,
 ): string | null {
+  // The pill says the try failed, and the lines under it say why.
+  if (mark.kind !== "making" && rulesColourFailed(view, id)) return null;
   switch (mark.kind) {
     case "making":
       // The panel has room for the usual time as well.
@@ -299,6 +329,9 @@ export function slotLineOf(
     case "settled": {
       const node = foundationOf(view, id);
       if (node?.id === "verbal") return verbalMade(m, view, node)?.word ?? null;
+      // Only a colour of the rules is settled with no answer of the person: its node state may
+      // still say what the personality waits for (ORV-389).
+      if (standingOf(view, id)?.is !== "person") return m.business.state.derived;
       return draftedLine(m, answerLabel(view, id)) ?? todayLine(m, locale, view, id);
     }
     case "plain": {
@@ -382,7 +415,7 @@ function doneBy(m: Messages, view: BusinessView, id: string): Made {
   if (id === "logo-mark") return { by: "ai", word: m.business.draft.chosen };
   const drafted = draftedLine(m, answerLabel(view, id));
   if (drafted !== undefined) return { by: "ai", word: drafted };
-  return state === "derived"
+  return state === "derived" || (id === "color" && standingOf(view, id)?.is !== "person")
     ? { by: "rules", word: m.business.state.derived }
     : { by: "person", word: m.business.state.given };
 }
@@ -416,6 +449,10 @@ function changedAct(
 ): Pick<Stands, "action" | "note"> {
   const words = m.business.mark;
   const node = foundationOf(view, id);
+  if (id === "color") {
+    if (again !== null) return { action: m.business.color.openAgain };
+    return { action: newColoursWait(view) ? m.business.color.openNew : words.look };
+  }
   if (id !== "logo-mark") {
     // New ideas stand under the person's answer, and wait for a pick.
     if (node?.id === "core-idea" && node.controls.includes("pick"))
@@ -526,8 +563,25 @@ function workedStands(
     action: words.openAnswer,
     made,
   });
-  // A colour the rules could work out in part only is never done.
-  if (found?.id === "color" && found.state === "partly") {
+  if (rulesColourFailed(view, id)) {
+    const tried = view.run?.steps.find((s) => s.id === "color");
+    const reason = tried?.reason ?? "failed";
+    const retry =
+      !tried?.held &&
+      reason !== "ai-not-configured" &&
+      reason !== "ai-spend-cap" &&
+      tried?.retryAt == null;
+    // The `why` line stands over the tray, so the colour stays under it.
+    return {
+      state: "changed",
+      word: words.notDrafted,
+      reason: tried?.held ? words.before : failureReason(m, locale, reason, tried?.retryAt ?? null),
+      made: { by: "rules", word: words.rules },
+      action: retry ? words.tryAgain : words.open,
+    };
+  }
+  // A colour the rules could work out in part only, with no main colour, is never done.
+  if (found?.id === "color" && found.state === "partly" && found.carried?.hex == null) {
     const made: Made = { by: "rules", word: words.rules };
     return found.lineup === null
       ? answer(m.business.state.needsAnswer, made)
@@ -553,8 +607,8 @@ function workedStands(
       return waiting(words.choose, words.openPick);
     if (id === "identity-frame") return waiting(words.check, words.look);
     if (id === "name") return waiting(words.confirm, words.openConfirm);
-    if (questionOpen(found)) return answer(m.business.state.needsAnswer, made);
     if (isDraftColour(view, id)) return waiting(words.choose, words.open);
+    if (questionOpen(found)) return answer(m.business.state.needsAnswer, made);
     return waiting(rail.drafted, words.open, words.before);
   }
   const state = nodeState(view, id);
@@ -670,6 +724,13 @@ function Making({ id }: { id: string }) {
       </div>
     );
   }
+  if (id === "color") {
+    return (
+      <div data-making="">
+        <Skeleton shape="block" className="h-21 w-full" />
+      </div>
+    );
+  }
   return (
     <div className="flex min-w-0 flex-col gap-2" data-making="">
       <Skeleton shape="block" className="h-20 w-full" />
@@ -678,29 +739,15 @@ function Making({ id }: { id: string }) {
   );
 }
 
+/** The colour the node holds: its sheet, or with no value to show, its family's word. */
 function ColorDraft({ node }: { node: Extract<FoundationNode, { id: "color" }> }) {
   const m = useMessages();
   const carried = node.carried;
   if (carried === null) return null;
-  // `Strip` reads the light value of the paths it is given and nothing else of a role.
-  const roles = { "brand.signature": { light: carried.hex } } as unknown as Parameters<
-    typeof Strip
-  >[0]["roles"];
-  return (
-    <div className="flex min-w-0 flex-col gap-2">
-      {carried.hex === null ? null : (
-        <Panel aria-hidden="true">
-          <Strip
-            roles={roles}
-            paths={["brand.signature"]}
-            mode="light"
-            className="h-20"
-            markFilled
-          />
-        </Panel>
-      )}
-      <p className="text-body-md">{familyWord(m, carried.family)}</p>
-    </div>
+  return carried.hex === null ? (
+    <p className="text-body-md">{familyWord(m, carried.family)}</p>
+  ) : (
+    <ColorCardSheet carried={carried} hex={carried.hex} />
   );
 }
 
@@ -751,8 +798,14 @@ export function NodeDraft({
   sources?: Readonly<Record<string, string>> | undefined;
 }) {
   if (!draftReplacesValue(mark)) return null;
-  if (mark.kind === "making") return <Making id={id} />;
   const node = foundationOf(view, id);
+  // A colour that is made again stays where it is, in the ring (ORV-363 design section 4).
+  if (mark.kind === "making")
+    return node?.id === "color" && node.carried?.hex != null ? (
+      <ColorDraft node={node} />
+    ) : (
+      <Making id={id} />
+    );
   if (node?.id === "color") return <ColorDraft node={node} />;
   return node?.id === "logo-mark" ? <LogoDraft node={node} sources={sources} /> : null;
 }
@@ -959,10 +1012,10 @@ export function NodeSlot({
   const mayRetry = useMayRetry([tried?.retryAt ?? null]);
   // A budget whose month has ended while the page stood open is a plain failure again (D32); a
   // limit's line names its time, and the next read of the page says it failed.
+  // Nor is it said on a node the person has answered since their own press failed (ORV-389 R1).
+  const said = tried?.answered?.some((node) => node === id) ? null : (tried?.reason ?? null);
   const reason =
-    tried?.reason === "ai-spend-cap" && mayRetry(tried.reason, tried.retryAt)
-      ? "failed"
-      : (tried?.reason ?? null);
+    said === "ai-spend-cap" && mayRetry(said, tried?.retryAt ?? null) ? "failed" : said;
   // Whether a new press of the step would be taken and could work (D31, D33).
   const can = !tried?.held && (tried?.reason == null || mayRetry(tried.reason, tried.retryAt));
   const node = foundationOf(view, id);
@@ -978,7 +1031,9 @@ export function NodeSlot({
   const drafts = (mark.kind === "draft" || mark.kind === "changed") && draftedFor(view, id);
   // Over a picked logo the node reads as settled: what the run does there is said under the check.
   const overPick = picked && mark.kind === "settled" ? tried : undefined;
-  const over = reason !== null && stepId !== undefined && (drafts || overPick !== undefined);
+  const ruled = rulesColourFailed(view, id);
+  const over =
+    reason !== null && stepId !== undefined && (drafts || overPick !== undefined || ruled);
   const lines: { text: string; danger?: boolean }[] = [];
   let action: { step: RunStepId; label: string } | null = null;
   const newDraft =
@@ -1011,7 +1066,9 @@ export function NodeSlot({
     lines.push({
       text: mark.held
         ? m.business.mark.before
-        : reasonLine(m, locale, id, reason ?? "failed", mark.retryAt),
+        : id === "color"
+          ? m.business.color.failed
+          : reasonLine(m, locale, id, reason ?? "failed", mark.retryAt),
     });
     // The words' line says what to do; a limit's own line, with when AI works again, follows it.
     if (id === "verbal" && reason === "ai-rate-limited" && !mark.held && mark.retryAt !== null)
@@ -1021,6 +1078,9 @@ export function NodeSlot({
       lines.push({ text: m.business.errors.aiSpendCapRun });
     const label = retryLabel(m, locale, mark.step);
     if (can && label !== null) action = { step: mark.step, label };
+  } else if (rulesColourFailed(view, id)) {
+    const label = retryLabel(m, locale, "color");
+    if (can && label !== null) action = { step: "color", label };
   } else if (mark.kind === "offline") {
     lines.push({ text: m.business.run.offlineLine });
   } else if (node?.id === "verbal" && frame.state === "empty" && node.controls.includes("draft")) {
@@ -1037,8 +1097,18 @@ export function NodeSlot({
     lines.push({ text: m.business.run.offlineLine });
   }
   if (over) {
-    lines.push({ text: failureTitle(m, locale, view, stepId), danger: true });
-    lines.push({ text: failureReason(m, locale, reason, tried?.retryAt ?? null) });
+    // The colour has one failure line, whatever the cause (ORV-363 design section 5); over a
+    // colour of the rules the line says what failed and why (ORV-396 row 15).
+    if (stepId === "color" && !ruled) {
+      lines.push({ text: m.business.color.failed });
+    } else {
+      // A rules' colour is not among what the step drafts for the run, so it is named here.
+      const title = ruled
+        ? fill(m.business.run.notDrafted, { nodes: listOfNodes(m, locale, ["color"]) })
+        : failureTitle(m, locale, view, stepId);
+      lines.push({ text: title, danger: true });
+      lines.push({ text: failureReason(m, locale, reason, tried?.retryAt ?? null) });
+    }
   }
   const made = tried?.state === "running" && !held.refused;
   const waiting = pressed !== null && (busy === pressed.step || made);

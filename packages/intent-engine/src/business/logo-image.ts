@@ -16,7 +16,7 @@ import {
 import type { Face, SignatureFamily } from "./expression";
 import { CORE_IDEA_MAX, WORKING_NAME_MAX } from "./foundation";
 import { FOUNDATION_NODES, MARK_NUMBERS, ROOT_IDS, type MarkRef } from "./foundation-marks";
-import { linkedTextsSchema, type LinkedText } from "./linked-texts";
+import { cutText, linkedTextsSchema, type LinkedText } from "./linked-texts";
 import { logoPromptTextsOf } from "./logo-prompt";
 import type { BusinessView, FoundationNode } from "./view";
 
@@ -108,24 +108,11 @@ function nodeOf<I extends FoundationNode["id"]>(
   return view.foundation.find((n): n is Extract<FoundationNode, { id: I }> => n.id === id);
 }
 
-const graphemes = new Intl.Segmenter("th", { granularity: "grapheme" });
-
-/** At most `max` units of `text`, cut between characters as a reader sees them. */
-function cutAt(text: string, max: number): string {
-  let out = "";
-  for (const { segment } of graphemes.segment(text)) {
-    if (out.length + segment.length > max) break;
-    out += segment;
-  }
-  // One character longer than the bound is cut between code points, so something is left to send.
-  return out !== "" ? out : [...text].slice(0, max / 2).join("");
-}
-
 /** The person's answer to what they sell, which the form requires. */
 function offerOf(view: BusinessView): string | undefined {
   const node = view.nodes.find((n) => n.id === "business-core");
   const answer = node?.fields.find((f) => f.field === "business-core.offer")?.answer;
-  return answer === null || answer === undefined ? undefined : cutAt(answer.text, OFFER_MAX);
+  return answer === null || answer === undefined ? undefined : cutText(answer.text, OFFER_MAX);
 }
 
 /**

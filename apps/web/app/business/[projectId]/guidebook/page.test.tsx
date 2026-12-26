@@ -412,8 +412,16 @@ describe("replay, with the visual items", () => {
       "rule",
       "rule",
     ]);
-    // Neither the lineup nor a colour value reaches the data the client gets.
-    expect(JSON.stringify(g)).not.toMatch(/#[0-9a-fA-F]{3,8}|lineup|crowded/);
+    // ORV-389 row 12: the colour item holds the colour with its value and who made it, here the
+    // rules. No lineup reaches the client, and no colour value outside that item.
+    const color = g.visual.find((i) => i.id === "color");
+    if (color?.status !== "done" || color.value.id !== "color") throw new Error("no colour item");
+    expect(color.method).toBe("rule");
+    expect(color.value.colour).toMatchObject({ from: "rules", name: null });
+    expect(color.value.colour?.hex).toMatch(/^#[0-9A-F]{6}$/);
+    expect(JSON.stringify(g)).not.toMatch(/lineup|crowded/);
+    const others = g.visual.filter((i) => i.id !== "color");
+    expect(JSON.stringify({ ...g, visual: others })).not.toMatch(/#[0-9a-fA-F]{3,8}/);
     expect(state.calls).toEqual(["business.open", "business.open"]);
     expect(state.consumed).toBe(0);
     expect(fetchSpy).not.toHaveBeenCalled();
