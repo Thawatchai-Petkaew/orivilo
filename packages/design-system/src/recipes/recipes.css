@@ -3098,6 +3098,27 @@
   box-shadow: var(--_swatch-edge);
   pointer-events: none;
 }
+/* A logo draft in its tile (ORV-393). The picture's corner follows the tile's, one level in. The
+ * badge of the draft that goes on stands in a notch of the tile's own ground cut into the start
+ * corner, so it is never read as part of the logo. */
+.ds-panel [data-tile-picture] [data-draft-image],
+.ds-panel [data-tile-picture] [data-draft-image]::after,
+.ds-panel [data-tile-picture] [data-enlarge] {
+  border-radius: var(--ds-shape-tile-radius);
+}
+.ds-panel [data-tile-picture] [data-draft-image] {
+  overflow: hidden;
+}
+.ds-panel [data-notch] {
+  padding-inline-end: var(--ds-space-inline-sm);
+  padding-block-end: var(--ds-space-inline-sm);
+  border-end-end-radius: var(--ds-shape-tile-radius);
+  background: var(--cmp-panel-bg);
+}
+/* The line in place of a picture that cannot be shown keeps clear of its square's sides. */
+.ds-panel [data-tile-picture] [data-draft-image="failed"] > p {
+  padding-inline: var(--ds-space-inline-md);
+}
 .ds-node__error {
   display: flex;
   align-items: flex-start;

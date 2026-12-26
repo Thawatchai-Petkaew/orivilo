@@ -241,7 +241,7 @@ export function DraftImage({ src, alt }: { src: string | undefined; alt: string 
 }
 
 /** The picture to show large and the button that asked for it, where focus goes back. */
-type Enlarged = { n: number; src: string; alt: string; from: HTMLElement };
+type Enlarged = { n: number; src: string; alt: string; modelId: string; from: HTMLElement };
 type Enlarge = (picture: Enlarged) => void;
 
 /**
@@ -253,12 +253,15 @@ function DraftPicture({
   src,
   alt,
   describedBy,
+  modelId,
   onEnlarge,
 }: {
   n: number;
   src: string | undefined;
   alt: string;
   describedBy?: string | undefined;
+  /** The model that drew this picture: the large one names it (`logo-label-1`). */
+  modelId: string;
   onEnlarge: Enlarge;
 }) {
   const m = useMessages();
@@ -274,7 +277,7 @@ function DraftPicture({
           aria-haspopup="dialog"
           aria-describedby={describedBy}
           data-enlarge=""
-          onClick={(event) => onEnlarge({ n, src, alt, from: event.currentTarget })}
+          onClick={(event) => onEnlarge({ n, src, alt, modelId, from: event.currentTarget })}
         />
       )}
     </div>
@@ -296,7 +299,17 @@ function PictureViewer({ picture, onClose }: { picture: Enlarged | null; onClose
         <DialogContent
           size="viewer"
           title={fill(m.business.logoMark.draft, { n: picture.n })}
-          description={<Phrases text={m.business.logoMark.draftLabel} />}
+          // The two lines of `logo-label-1`, as spans: the description is a paragraph.
+          description={
+            <>
+              <span className="block" data-draft-label>
+                <Phrases text={m.business.logoMark.draftLabel} />
+              </span>
+              <span className="mt-2 block" data-draft-model>
+                <ModelPhrases template={m.business.logoMark.model} modelId={picture.modelId} />
+              </span>
+            </>
+          }
           onCloseAutoFocus={(event) => {
             event.preventDefault();
             last.current?.from.focus();
@@ -377,6 +390,7 @@ function Draft({
   n,
   draftId,
   noticeId,
+  modelId,
   name,
   src,
   busy,
@@ -393,6 +407,8 @@ function Draft({
   draftId: string;
   /** The round's one notice, which describes this picture and its button (ORV-393). */
   noticeId: string;
+  /** The round's model. */
+  modelId: string;
   name: string;
   src: string | undefined;
   busy: boolean;
@@ -412,17 +428,21 @@ function Draft({
         data-draft-id={draftId}
         data-next-subject=""
       >
-        <div className="relative min-w-0">
+        <div className="relative min-w-0" data-tile-picture>
           <DraftPicture
             n={n}
             src={src}
             alt={logoDraftAlt(m, n, name)}
             describedBy={noticeId}
+            modelId={modelId}
             onEnlarge={onEnlarge}
           />
-          {/* On the picture, so a tile that goes on is no taller than the one beside it. */}
+          {/*
+           * In a notch of the tile's ground at the picture's start corner: the badge is never read
+           * as part of the logo, and a tile that goes on is no taller than the one beside it.
+           */}
           {carried ? (
-            <span className="pointer-events-none absolute start-1 top-1">
+            <span className="pointer-events-none absolute start-0 top-0 flex" data-notch>
               <Badge size="sm">{m.business.mark.carried}</Badge>
             </span>
           ) : null}
@@ -506,6 +526,7 @@ function PickedPanel({
           src={src}
           alt={logoDraftAlt(m, n, name)}
           describedBy={labelsId}
+          modelId={pick.modelId}
           onEnlarge={onEnlarge}
         />
         <div className="flex min-w-0 flex-col gap-2">
@@ -705,6 +726,7 @@ export function LogoMarkView({
                     n={placeOf(round, d.id) ?? d.variation + 1}
                     draftId={d.id}
                     noticeId={noticeId}
+                    modelId={round.modelId}
                     name={name}
                     src={sources[d.id]}
                     busy={busy}

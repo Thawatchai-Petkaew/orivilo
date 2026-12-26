@@ -1,7 +1,7 @@
 import type { BusinessView, RunStepId } from "@orivilo/intent-engine";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fireEvent, fn, userEvent, waitFor, within } from "storybook/test";
 import { atWindow } from "../testing/window";
 import { useLocale } from "../i18n/LocaleProvider";
 import type { Locale } from "../i18n/locale";
@@ -664,6 +664,91 @@ export const LogoStepFourInSightEnglish: Story = {
   args: { moment: "done" },
   decorators: [inEnglish],
   play: ({ canvasElement }) => fourInSight(canvasElement, en),
+};
+
+/**
+ * The "going on" badge reads as our label and not as part of the picture: it stands in a notch of
+ * the tile's own ground at the picture's start corner, and the ground around it is not its own.
+ */
+async function expectBadgeInNotch(scope: HTMLElement, m: Messages) {
+  const tiles = [...scope.querySelectorAll<HTMLElement>("[data-drafts] [data-draft]")];
+  const badge = within(scope)
+    .getByText(m.business.mark.carried)
+    .closest(".ds-badge") as HTMLElement;
+  const tile = badge.closest("[data-draft]") as HTMLElement;
+  const notch = badge.parentElement as HTMLElement;
+  const picture = tile.querySelector("[data-draft-image]") as HTMLElement;
+  const ground = getComputedStyle(notch).backgroundColor;
+  await expect(ground, "the notch is the tile's ground").toBe(
+    getComputedStyle(tile).backgroundColor,
+  );
+  await expect(ground, "the badge's ground is lost in the ground around it").not.toBe(
+    getComputedStyle(badge).backgroundColor,
+  );
+  const [around, label, image] = [notch, badge, picture].map((el) =>
+    el.getBoundingClientRect(),
+  ) as [DOMRect, DOMRect, DOMRect];
+  await expect(Math.abs(around.left - image.left)).toBeLessThanOrEqual(0.5);
+  await expect(Math.abs(around.top - image.top)).toBeLessThanOrEqual(0.5);
+  await expect(around.right - label.right).toBeGreaterThanOrEqual(3.5);
+  await expect(around.bottom - label.bottom).toBeGreaterThanOrEqual(3.5);
+  // The picture's corner follows the tile's, and the notch's inner corner with it.
+  const radius = getComputedStyle(picture).borderTopLeftRadius;
+  await expect(parseFloat(radius), "a rounded picture").toBeGreaterThan(0);
+  await expect(getComputedStyle(notch).borderBottomRightRadius).toBe(radius);
+  // No tile is taller for it.
+  const heights = tiles.map((t) => t.getBoundingClientRect().height);
+  await expect(Math.max(...heights) - Math.min(...heights)).toBeLessThanOrEqual(0.5);
+}
+
+/** The line in place of a picture that cannot be shown stands clear of its square's sides. */
+async function expectFailedLineClear(panel: HTMLElement) {
+  const tile = panel.querySelector("[data-drafts] [data-draft]") as HTMLElement;
+  fireEvent.error(tile.querySelector("img") as HTMLImageElement);
+  const box = await waitFor(() => {
+    const failed = tile.querySelector<HTMLElement>('[data-draft-image="failed"]');
+    if (failed === null) throw new Error("the picture has not failed");
+    return failed;
+  });
+  const edge = box.getBoundingClientRect();
+  const phrases = [...box.querySelectorAll("span.inline-block")];
+  await expect(phrases.length).toBeGreaterThan(0);
+  for (const phrase of phrases) {
+    const at = phrase.getBoundingClientRect();
+    await expect(at.left - edge.left, "room at the start").toBeGreaterThanOrEqual(7.5);
+    await expect(edge.right - at.right, "room at the end").toBeGreaterThanOrEqual(7.5);
+  }
+}
+
+async function badgeAndFailed(canvasElement: HTMLElement, m: Messages) {
+  await atWindow(390, 844, async () => {
+    await ready(canvasElement);
+    await userEvent.click(card(canvasElement, "logo-mark"));
+    const dialog = await within(document.body).findByRole("dialog", {
+      name: nodeTitle(m, "logo-mark"),
+    });
+    await expectBadgeInNotch(dialog, m);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(document.body.querySelector('[role="dialog"]')).toBeNull());
+  });
+  await atWindow(1440, 900, async () => {
+    await ready(canvasElement);
+    const panel =
+      canvasElement.querySelector<HTMLElement>("[data-step-panel]") ??
+      (await openStep(canvasElement, "logo-mark"));
+    await expectBadgeInNotch(panel, m);
+    await expectFailedLineClear(panel);
+  });
+}
+
+export const LogoStepBadgeAndFailedPicture: Story = {
+  args: { moment: "done" },
+  play: ({ canvasElement }) => badgeAndFailed(canvasElement, th),
+};
+export const LogoStepBadgeAndFailedPictureEnglish: Story = {
+  args: { moment: "done" },
+  decorators: [inEnglish],
+  play: ({ canvasElement }) => badgeAndFailed(canvasElement, en),
 };
 
 async function phoneFour(canvasElement: HTMLElement, m: Messages) {

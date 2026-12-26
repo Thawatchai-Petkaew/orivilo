@@ -244,7 +244,7 @@ const largeName = (m: Messages, n: number) => fill(m.business.panel.enlarge, { n
 const viewerNow = () => document.querySelector<HTMLElement>('.ds-dialog[data-size="viewer"]');
 
 /** The picture opens large, for looking only, whole inside the window; Escape gives focus back. */
-async function expectOpensLarge(picture: HTMLElement, m: Messages, n: number) {
+async function expectOpensLarge(picture: HTMLElement, m: Messages, n: number, modelId: string) {
   await expect(getComputedStyle(picture).cursor).toBe("zoom-in");
   const small = must(picture.parentElement?.querySelector("img"), "picture");
   await expect(rect(picture).width).toBeCloseTo(rect(small).width, 0);
@@ -261,7 +261,10 @@ async function expectOpensLarge(picture: HTMLElement, m: Messages, n: number) {
   await expect(viewer).toHaveAccessibleName(draftName(m, n));
   // The label is set in phrases, so it is read as the text of the element that describes the dialog.
   const described = document.getElementById(viewer.getAttribute("aria-describedby") ?? "");
-  await expect(textOf(must(described, "description"))).toBe(m.business.logoMark.draftLabel);
+  const line = (mark: string) =>
+    textOf(must(described?.querySelector(`[${mark}]`), `description ${mark}`));
+  await expect(line("data-draft-label")).toBe(m.business.logoMark.draftLabel);
+  await expect(line("data-draft-model")).toBe(fill(m.business.logoMark.model, { model: modelId }));
   const image = must(viewer.querySelector("img"), "large picture");
   await expect(image.getAttribute("src")).toBe(small.getAttribute("src"));
   await expect(image.getAttribute("alt")).toBe(small.getAttribute("alt"));
@@ -282,6 +285,17 @@ async function expectOpensLarge(picture: HTMLElement, m: Messages, n: number) {
   await waitFor(() => expect(document.activeElement).toBe(picture));
 }
 
+/** A pick drawn by another model than the newest round, so each large picture must name its own. */
+const OLDER_MODEL = "fixture/older-model";
+const olderPick = (view: BusinessView): BusinessView => ({
+  ...view,
+  foundation: view.foundation.map((node) =>
+    node.id === "logo-mark" && node.pick !== null
+      ? { ...node, pick: { ...node.pick, modelId: OLDER_MODEL } }
+      : node,
+  ),
+});
+
 async function largePlay(canvasElement: HTMLElement, m: Messages) {
   const v = rootOf(canvasElement);
   for (const [width, height] of [
@@ -290,9 +304,9 @@ async function largePlay(canvasElement: HTMLElement, m: Messages) {
   ] as const) {
     await atWindow(width, height, async () => {
       const picked = must(v.querySelector<HTMLElement>("[data-picked]"), "picked");
-      await expectOpensLarge(buttonOf(picked, largeName(m, 2)), m, 2);
+      await expectOpensLarge(buttonOf(picked, largeName(m, 2)), m, 2, OLDER_MODEL);
       const first = must(tilesOf(v)[0], "tile 1");
-      await expectOpensLarge(buttonOf(first, largeName(m, 1)), m, 1);
+      await expectOpensLarge(buttonOf(first, largeName(m, 1)), m, 1, LOGO_MODEL);
     });
   }
   // A picture that did not load is not a button.
@@ -305,12 +319,12 @@ async function largePlay(canvasElement: HTMLElement, m: Messages) {
 }
 
 export const LogoMarkLarge: Story = {
-  render: () => <Host initial={pickedView("th", "one-colour", 1)} />,
+  render: () => <Host initial={olderPick(pickedView("th", "one-colour", 1))} />,
   play: ({ canvasElement }) => largePlay(canvasElement, th),
 };
 export const LogoMarkLargeEnglish: Story = {
   decorators: [inEnglish],
-  render: () => <Host initial={pickedView("en", "one-colour", 1)} />,
+  render: () => <Host initial={olderPick(pickedView("en", "one-colour", 1))} />,
   play: ({ canvasElement }) => largePlay(canvasElement, en),
 };
 

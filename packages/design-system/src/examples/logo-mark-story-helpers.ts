@@ -17,6 +17,9 @@ import { atWindow, textOf } from "./business-story-helpers";
  *    direction line, which the scan takes out before it reads the rest.
  * 3. No line says a logo is ready or done.
  * 4. A scope holds no more label lines than it holds draft holders, so a label never stands alone.
+ *
+ * For a round, the notice and every mark must also be seen (not only in the DOM), and every button
+ * in a tile must be described by that notice.
  */
 
 /**
@@ -79,16 +82,32 @@ async function expectWholeLabel(holder: Element, m: Messages) {
   );
 }
 
+/** A person sees it: displayed, not hidden or clear, and larger than a clipped pixel. */
+async function expectSeen(el: Element, what: string) {
+  await expect(el, what).toBeVisible();
+  const box = el.getBoundingClientRect();
+  await expect(Math.min(box.width, box.height), what).toBeGreaterThan(1);
+}
+
 export async function expectLogoHonesty(scope: Element, m: Messages, locale: "th" | "en") {
   // A round says the whole notice once, beside its drafts, and each tile carries the short mark.
   for (const round of scope.querySelectorAll("ul[data-drafts]")) {
     const notices = round.parentElement?.querySelectorAll(":scope > [data-round-notice]") ?? [];
     await expect(notices, "a round without its one notice").toHaveLength(1);
-    await expectWholeLabel(notices[0] as Element, m);
+    const notice = notices[0] as Element;
+    await expectWholeLabel(notice, m);
+    for (const line of notice.querySelectorAll("[data-draft-label], [data-draft-model]"))
+      await expectSeen(line, "a round's notice nobody sees");
     for (const tile of round.querySelectorAll("[data-draft]")) {
       const marks = tile.querySelectorAll("[data-draft-mark]");
       await expect(marks, "a draft without its mark").toHaveLength(1);
       await expect(textOf(marks[0] as Element)).toBe(m.business.logoMark.shortMark);
+      await expectSeen(marks[0] as Element, "a mark nobody sees");
+      for (const button of tile.querySelectorAll("button, [role=button]"))
+        await expect(
+          button.getAttribute("aria-describedby"),
+          `a button not described by the notice: ${button.textContent}`,
+        ).toBe(notice.id);
     }
   }
   for (const img of scope.querySelectorAll("img")) {
