@@ -1,20 +1,16 @@
 ---
 issue: ORV-393
 lane: M
-version: 3
+version: 4
 ---
 
 # ORV-393: the four logo drafts side by side in the open logo step, with their notice said once
 
 The look check of ORV-379 beside the approved prototype (ORV-379-signoff-3, S2) found one place clearly behind it: the open logo step stacks the four drafts one under the other, each with the same six-line notice, so about one and a half are in sight and nobody can compare them. The prototype shows the four two by two with one notice under them.
 
-## Waits for the owner
+## The owner's answer
 
-Rows 2 and 3 change a written rule that comes from the owner's own decisions: "one label on every image" (`logo-label-1`, ORV-339 spec and row 27; ADR 0018 decision 5; ORV-126 D8). The change is built on this branch so that it can be seen. **It does not merge, and ADR 0018, the specs of ORV-339 and ORV-341 and `docs/specs/ORV-367/design.md` (its "four drafts" row and the paragraph under that table) are not changed, before the owner says yes.** No word of the notice goes away or changes.
-
-If the owner says no: the four drafts stand two by two with the whole notice under each picture, as the rule says today, and row 1 holds for the pictures and their buttons as far as they fit. Row 7 falls away with rows 2 and 3.
-
-Row 8 changes no rule of the owner's and does not wait.
+Rows 2, 3 and 7 change a written rule that came from the owner's own decisions: "one label on every image" (`logo-label-1`; ADR 0018 decision 5; ORV-126 D8). On 2026-12-26 the owner saw both ways in pictures and chose "ครั้งเดียวใต้สี่ภาพ", once under the four pictures (ORV-393 comment 11599). ADR 0018 has an addition of that date, and the specs of ORV-339 and ORV-341 and the design of ORV-367 say how they read now. No word of the notice goes away or changes.
 
 ## Acceptance criteria
 
@@ -46,6 +42,7 @@ Colour in the drafts (ORV-364), a pick on the node itself (ORV-381), the row tha
 
 ## Changelog
 
+- v4: the owner's answer (comment 11599); the documents that waited are changed.
 - v3: the large picture names the model; what needs a scroll at 1280 x 800; the ORV-367 design joins the documents that wait.
 - v2: what is built when the owner says no; row 8 does not wait.
 - v1: the rows of the Jira card of 2026-12-26.

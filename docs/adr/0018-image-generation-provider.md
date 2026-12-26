@@ -635,3 +635,14 @@ A person's value always comes first. The rest of decision 3 holds: only code wri
 Consequence: a person who changes the drafted name, core idea or logo type pays for a second round to bring the logo up to date, about 0.21 US dollars.
 
 Confirmation: not confirmed yet; follow-up: PR 1 of ORV-368, where `packages/intent-engine/src/business/logo-image.test.ts` fails when a draft value stands over a person's, when the key `drafts` misses a node, or when the prompts differ from those of the same values agreed, and `packages/auth/src/run.integration.test.ts` fails when a run claims the logo step twice.
+
+## Addition, 2026-12-26 (ORV-393): the whole notice stands once for a round that is seen together
+
+- Status: accepted by the owner on 2026-12-26 (ORV-393 comment 11599), who chose "ครั้งเดียวใต้สี่ภาพ" (once under the four pictures) over "ใต้ทุกภาพเหมือนเดิม" (under every picture, as before), with a picture of both beside the question.
+- Rule: `logo-label-1` in `docs/specs/ORV-339/spec.md`.
+
+**Decision 5, second point.** "A logo draft shows `logo-mark.draftLabel` on every draft and on the chosen one" reads from this date: in the open logo step on the canvas every draft of a round carries the short mark "ภาพร่างจาก AI" / "AI draft" on its card, and the whole `draftLabel` with the model's line stands once for the round, in the same view and before the pick. Each picture's description carries the whole notice for a screen reader. The chosen draft and a picture opened large still carry the whole notice beside them, and the guidebook and the Brand Book keep what they have.
+
+Nothing else of decision 5 changes: no word of the notice, no part of the trace, and nothing says that an image is cleared, unique or owned. A mockup keeps its own label.
+
+Confirmation: the play "logo honesty" of the logo step's stories, which fails when a picture has no mark or a round has no whole notice.
