@@ -1063,21 +1063,40 @@ describe("give the owner's colour", () => {
     }
   });
 
-  it("with no personality given the colour waits: invalid-input with no problems, nothing saved", async () => {
-    const outcome = await enterFoundation(ownEntry());
-    expect(outcome).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
-    expect(outcome).not.toHaveProperty("problems");
-    expect(state.saved).toEqual([]);
+  // ORV-363 tech notes section 6: a colour may be given before any other answer, and again.
+  it("with no personality given the colour is saved (ORV-363)", async () => {
+    expect(await enterFoundation(ownEntry())).toEqual({
+      ok: true,
+      value: { node: "color", kind: "own" },
+    });
+    expect(state.saved.map((s) => s.entry.payload)).toEqual([{ hex: OWN_HEX }]);
   });
 
-  it("a second colour: invalid-input with no problems, the first one kept", async () => {
+  it("a second colour is saved too, as a second row (ORV-363)", async () => {
     await withPersonality();
     expect(await enterFoundation(ownEntry())).toMatchObject({ ok: true });
     const outcome = await enterFoundation(ownEntry("#112233"));
-    expect(outcome).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
-    expect(outcome).not.toHaveProperty("problems");
-    expect(state.saved.filter((s) => s.entry.node === "color")).toHaveLength(1);
+    expect(outcome).toMatchObject({ ok: true });
+    expect(state.saved.filter((s) => s.entry.node === "color").map((s) => s.entry.payload)).toEqual(
+      [{ hex: OWN_HEX }, { hex: "#112233" }],
+    );
     expect(everything(outcome)).not.toContain("112233");
+  });
+
+  it("a client that sends name, as or on with a pick is refused as unknown-key (ORV-363)", async () => {
+    const draft = { id: "33333333-3333-4333-8333-333333333333", option: 1 };
+    for (const [payload, path] of [
+      [{ hex: OWN_HEX, draft, name: "Mine" }, "payload.name"],
+      [{ hex: OWN_HEX, draft: { ...draft, as: "picked" } }, "payload.draft.as"],
+      [{ hex: OWN_HEX, draft, on: {} }, "payload.on"],
+    ] as const) {
+      expect(await enterFoundation({ ...ownEntry(), payload })).toMatchObject({
+        ok: false,
+        error: "invalid-input",
+        problems: [{ path, kind: "unknown-key" }],
+      });
+    }
+    expect(state.saved).toEqual([]);
   });
 
   it("another workspace's project and an unknown id: one not-found body, nothing saved", async () => {

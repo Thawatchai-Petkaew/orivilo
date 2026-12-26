@@ -6,12 +6,19 @@ import {
   businessService,
   Denied,
   type Ended,
+  type OpenedProject,
   type ProjectSummary,
   type Route,
   requestIdOf,
 } from "@orivilo/auth";
 import { MissingEnvError } from "@orivilo/db";
-import { type BusinessView, type SavedBusiness, toBusinessView } from "@orivilo/intent-engine";
+import {
+  type BusinessView,
+  carriedLogoOf,
+  type ImageMediaType,
+  type SavedBusiness,
+  toBusinessView,
+} from "@orivilo/intent-engine";
 import { headers } from "next/headers";
 import { accessDeps, auth } from "../../server/auth";
 import { mayRead } from "../../server/read-access";
@@ -42,33 +49,50 @@ export function logoDraftSrc(draftId: string): string {
   return `${LOGO_DRAFT_ROUTE}${encodeURIComponent(draftId)}`;
 }
 
+const EXTENSIONS: Record<ImageMediaType, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+};
+
+/**
+ * `logo-export-1` (ORV-360 spec, ADR 0009): the name a downloaded draft picture takes, so the label
+ * leaves the product with it. The picture itself is not changed.
+ */
+export function logoFileName(modelId: string, mediaType: ImageMediaType): string {
+  const model = modelId.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
+  return `logo-ai-draft-${model}.${EXTENSIONS[mediaType]}`;
+}
+
 export type LogoImages = {
   /** One path per draft of the newest round, and one for the picked draft, keyed by draft id. */
   sources: Record<string, string>;
-  /** The picked draft for the guidebook, or null with no pick. */
-  picked: { src: string; draftNumber: number } | null;
+  /** The draft the Brand Book shows: the picked one, else the carried one; null with no round. */
+  picture: { src: string; draftNumber: number; fileName: string } | null;
 };
 
 /**
  * What the screens need of the stored logo to show images, from `SavedBusiness.logo` only: a path for
  * each draft of the newest round and for the picked draft (which may be of an older round), and the
- * picked draft's number. The number is the draft's place among the newest round's drafts from 1 when
+ * number of the draft the book shows. The number is the draft's place among the newest round's drafts from 1 when
  * that round holds it, else its variation plus 1: the board's own rule (`placeOf`, `logo-node-1` and
- * W11), so the guidebook's alt text and the board give one draft one number.
+ * W11), so the book's alt text and the board give one draft one number.
  */
 export function logoImagesOf(logo: SavedBusiness["logo"]): LogoImages {
   const newest = logo?.newest ?? null;
   const picked = logo?.picked ?? null;
   const sources: Record<string, string> = {};
   for (const draft of newest?.drafts ?? []) sources[draft.id] = logoDraftSrc(draft.id);
-  if (picked === null) return { sources, picked: null };
-  sources[picked.draftId] = logoDraftSrc(picked.draftId);
-  const place = newest?.drafts.findIndex((d) => d.id === picked.draftId) ?? -1;
+  if (picked !== null) sources[picked.draftId] = logoDraftSrc(picked.draftId);
+  const shown = picked ?? carriedLogoOf(newest, null);
+  if (shown === null) return { sources, picture: null };
+  const place = newest?.drafts.findIndex((d) => d.id === shown.draftId) ?? -1;
   return {
     sources,
-    picked: {
-      src: logoDraftSrc(picked.draftId),
-      draftNumber: place < 0 ? picked.variation + 1 : place + 1,
+    picture: {
+      src: logoDraftSrc(shown.draftId),
+      draftNumber: place < 0 ? shown.variation + 1 : place + 1,
+      fileName: logoFileName(shown.modelId, shown.mediaType),
     },
   };
 }
@@ -78,6 +102,30 @@ export type ProjectLoad =
   { access: "ready"; view: BusinessView; logo: LogoImages } | Withheld | { access: "not-found" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * What the screens show of an opened project, the run and its events among it (ORV-368). The page
+ * and `runStep` read this one view, so a step is claimed only on what the person is shown.
+ */
+export function viewOfOpened(opened: OpenedProject): BusinessView {
+  return toBusinessView({
+    project: {
+      id: opened.project.id,
+      name: opened.project.name,
+      createdAt: opened.savedAt.toISOString(),
+    },
+    intake: opened.intake,
+    reading: opened.reading,
+    positioning: opened.positioning,
+    brandDraft: opened.brandDraft,
+    colorDraft: opened.colorDraft,
+    pickedColorDraft: opened.pickedColorDraft,
+    draftModels: opened.draftModels,
+    foundation: opened.foundation,
+    logo: opened.logo,
+    run: opened.run,
+  });
+}
 
 /**
  * The shared door: session, approved list, then the work. `fn` gets the request's headers and the
@@ -178,20 +226,7 @@ export async function loadProject(id: string): Promise<ProjectLoad> {
       }
       try {
         const opened = await businessService(accessDeps()).open(h, workspaceId, id);
-        const view = toBusinessView({
-          project: {
-            id: opened.project.id,
-            name: opened.project.name,
-            createdAt: opened.savedAt.toISOString(),
-          },
-          intake: opened.intake,
-          reading: opened.reading,
-          positioning: opened.positioning,
-          brandDraft: opened.brandDraft,
-          draftModels: opened.draftModels,
-          foundation: opened.foundation,
-          logo: opened.logo,
-        });
+        const view = viewOfOpened(opened);
         return {
           value: { access: "ready", view, logo: logoImagesOf(opened.logo) },
           ending: { level: "info", outcome: "ok" },

@@ -349,7 +349,7 @@ describe("T9: the recorder with the flag, a folder and a key", () => {
     assert.equal(results.length, 16);
     assert.deepEqual(
       results.map((r) => `${r.case}-${r.variation}`),
-      ["E1", "E2", "E3", "E4"].flatMap((id) => [0, 1, 2, 3].map((v) => `${id}-${v}`)),
+      ["F1", "F2", "F3", "F4"].flatMap((id) => [0, 1, 2, 3].map((v) => `${id}-${v}`)),
     );
     for (const r of results) {
       assert.deepEqual(
@@ -410,9 +410,9 @@ describe("T9: the recorder with the flag, a folder and a key", () => {
     const names = readdirSync(out).sort();
     assert.deepEqual(
       names,
-      ["E1", "E2", "E3", "E4"].flatMap((id) => [0, 1, 2, 3].map((v) => `${id}-${v}.png`)).sort(),
+      ["F1", "F2", "F3", "F4"].flatMap((id) => [0, 1, 2, 3].map((v) => `${id}-${v}.png`)).sort(),
     );
-    assert.deepEqual(readFileSync(join(out, "E1-0.png")), PNG);
+    assert.deepEqual(readFileSync(join(out, "F1-0.png")), PNG);
   });
 
   it("prints the first request's status, its created and the headers whose names end in -id", async () => {
@@ -436,7 +436,7 @@ describe("T9: the recorder with the flag, a folder and a key", () => {
     assert.equal(calls.length, 16, "a failed request is not sent again");
     const results = JSON.parse(readFileSync(join(evalDir, "results.json"), "utf8"));
     assert.deepEqual(results[1], {
-      case: "E1",
+      case: "F1",
       variation: 1,
       status: "http",
       mediaType: null,
@@ -449,8 +449,40 @@ describe("T9: the recorder with the flag, a folder and a key", () => {
       errorMessage: null,
     });
     assert.equal(results.filter((r) => r.status === "ok").length, 15);
-    assert.equal(existsSync(join(out, "E1-1.png")), false);
-    assert.ok(lines.some((l) => l.startsWith("E1-1: http")));
+    assert.equal(existsSync(join(out, "F1-1.png")), false);
+    assert.ok(lines.some((l) => l.startsWith("F1-1: http")));
+  });
+
+  for (const [status, why] of [
+    [401, "a wrong key"],
+    [402, "no credit"],
+  ]) {
+    it(`stops after a round wholly answered ${status} (${why}) and leaves logo-eval/ alone`, async () => {
+      const { out, evalDir } = folders();
+      // The first round comes back; from the fifth request on the account is refused.
+      const { fetch, calls } = fakeFetch((n) => (n > 4 ? status : 200));
+      const lines = [];
+      const code = await record({ ...confirmed(out), fetch, evalDir, write: (l) => lines.push(l) });
+      assert.equal(code, 1);
+      assert.equal(calls.length, 8, "no request of a later round is sent");
+      assert.deepEqual(readdirSync(evalDir), []);
+      // What was paid for is kept outside the repo: the images and the rows so far.
+      assert.equal(existsSync(join(out, "F1-0.png")), true);
+      const rows = JSON.parse(readFileSync(join(out, "results-partial.json"), "utf8"));
+      assert.equal(rows.length, 8);
+      assert.equal(rows[5].httpStatus, status);
+      assert.ok(lines.some((l) => l.startsWith(`Stopped: HTTP ${status}`)));
+      for (const line of lines) assert.equal(line.includes(FAKE_KEY), false);
+    });
+  }
+
+  it("goes on after a round only partly refused, and records all 16", async () => {
+    const { out, evalDir } = folders();
+    const { fetch, calls } = fakeFetch((n) => (n > 5 && n < 9 ? 402 : 200));
+    const code = await record({ ...confirmed(out), fetch, evalDir, write: () => undefined });
+    assert.equal(code, 0);
+    assert.equal(calls.length, 16);
+    assert.equal(JSON.parse(readFileSync(join(evalDir, "results.json"), "utf8")).length, 16);
   });
 
   it("makes 16 requests and no more when every request fails", async () => {
@@ -649,7 +681,7 @@ describe("T9: the recorder keeps status, code and cleaned message of a request t
     // JSON.stringify leaves C1 and format characters as they are, so the raw ones would show here.
     assert.equal(/[\p{Cc}\p{Cf}]/u.test(text.replaceAll("\n", "")), false);
     const failed = lines.find((l) => / failed: /.test(l));
-    assert.equal(failed, "E1-0 failed: status http, HTTP 400, code 400, message a b c d e f g h");
+    assert.equal(failed, "F1-0 failed: status http, HTTP 400, code 400, message a b c d e f g h");
     assert.equal(/[\p{Cc}\p{Cf}]/u.test(failed), false);
   });
 
@@ -840,8 +872,8 @@ describe("T9: the recorder keeps status, code and cleaned message of a request t
     );
     const failed = lines.filter((l) => / failed: /.test(l));
     assert.deepEqual(failed, [
-      "E1-1 failed: status http, HTTP 400, code 400, message blocked [key]",
-      "E2-0 failed: status http, HTTP 502, code null, message null",
+      "F1-1 failed: status http, HTTP 400, code 400, message blocked [key]",
+      "F2-0 failed: status http, HTTP 502, code null, message null",
     ]);
   });
 });
@@ -885,10 +917,11 @@ describe("T9: the recorder source", () => {
     }
   });
 
-  it("writes into the evaluation folder only cases.json and results.json, never an image", () => {
+  it("writes into the evaluation folder only cases.json and results.json, the rest into --out", () => {
     const writes = [...code.matchAll(/writeFileSync\(\s*(join\([^)]*\))/g)].map((m) => m[1]);
     assert.deepEqual(writes, [
       "join(outPath, `${id}-${variation}.${EXTENSION[draft.mediaType]}`)",
+      'join(outPath, "results-partial.json")',
       'join(evalDir, "cases.json")',
       'join(evalDir, "results.json")',
     ]);

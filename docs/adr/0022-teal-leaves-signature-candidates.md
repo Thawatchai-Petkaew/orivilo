@@ -1,6 +1,6 @@
 # ADR 0022: Teal leaves the color node's signature candidates
 
-- Status: proposed, on spec ORV-125 v4. It becomes accepted when the ORV-318 build PR is merged into `develop`; what confirms it has not run in the repo yet (see the Confirmation line).
+- Status: proposed, on spec ORV-125 v4. It becomes accepted when the ORV-318 build PR is merged into `develop`; what confirms it has not run in the repo yet (see the Confirmation line). Decision 2, last bullet, reads with ADR 0030: an offer AI proposed will do too.
 - Date: 2026-12-01
 - Decided by: the owner took teal out of the signature candidates and named ORIVILO's own signature violet, an owner-chosen colour and not a candidate (ORV-125 comment 10889). The owner chose option A of `docs/specs/ORV-318/tech.md` section 2 as the base rule set, and added that industry and competitor colours should vary the choice later (ORV-318 comment 10895). The `ds-architect` role wrote this ADR (task `ORV-318-adr-tech`) from those notes.
 - Builds on: ADR 0006 (rule grammar), ADR 0007 (status words, fingerprint, curated values), ADR 0017 (node-scoped color decisions), ADR 0021 (the node sets `focus.ring`). None is superseded beyond the clauses below.

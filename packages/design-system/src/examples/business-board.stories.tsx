@@ -4989,3 +4989,17 @@ export const PressAnywhereBrandPersonality: Story = nextStory("N4", "th", (root,
     ["open glyph", card.querySelector(".ds-node__open") as Element],
   ]),
 );
+
+/** ORV-361: a page of the Brand Book opens its step; Escape returns focus to that card. */
+export const OpensOnItsStep: Story = {
+  args: { openStep: "core-idea" },
+  play: async ({ canvasElement }) => {
+    const body = within(canvasElement.ownerDocument.body);
+    const dialog = await body.findByRole("dialog");
+    await expect(dialog.querySelector('[role="region"]')).not.toBeNull();
+    await expect(within(dialog).getAllByText(nodeTitle(th, "core-idea")).length).toBeGreaterThan(0);
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(body.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement?.getAttribute("data-id")).toBe("core-idea"));
+  },
+};

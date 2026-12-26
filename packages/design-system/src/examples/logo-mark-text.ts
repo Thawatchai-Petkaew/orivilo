@@ -131,21 +131,35 @@ export function logoDraftAlt(m: Messages, n: number, name: string): string {
   return fill(m.business.logoMark.alt, { n, name });
 }
 
-/** One line of the frame: its field name and its value; `own` marks the person's own text. */
+/**
+ * One line of the frame: its field name and its value; `own` marks the person's own text, `drafted`
+ * a value that was still a draft when the frame was made.
+ */
 export type FrameRow = {
-  id: "logoType" | "workingName" | "coreIdea" | "signature" | "displayFace";
+  id: "logoType" | "workingName" | "coreIdea" | "offer" | "signature" | "displayFace";
   label: string;
   text: string;
   own: boolean;
+  drafted: boolean;
 };
+
+/** The node each row's value comes from, as `frame.drafts` names it. The offer is never a draft. */
+const DRAFT_OF = {
+  logoType: "logo-type",
+  workingName: "name",
+  coreIdea: "core-idea",
+  signature: "color",
+  displayFace: "typography",
+} as const satisfies Record<Exclude<FrameRow["id"], "offer">, string>;
 
 /**
  * The rows of "Drawn from:" in design F3's order: the logo type, the working name, the core idea
- * (or `business.state.skipped`), the signature colour family (or the one-colour sentence), and the
+ * (or `business.state.skipped`, then what the person sells when the frame holds it), the brand
+ * colour's hex (an older frame's signature colour family, or the one-colour sentence), and the
  * headlines' style only when the frame holds one.
  */
 export function logoFrameRows(m: Messages, frame: LogoFrameReady): FrameRow[] {
-  const rows: FrameRow[] = [
+  const rows: Array<Omit<FrameRow, "drafted">> = [
     {
       id: "logoType",
       label: foundationFieldLabel(m, "logoType"),
@@ -171,16 +185,23 @@ export function logoFrameRows(m: Messages, frame: LogoFrameReady): FrameRow[] {
           text: frame.coreIdea.statement,
           own: true,
         },
-    {
-      id: "signature",
-      label: foundationFieldLabel(m, "signature"),
-      text:
-        frame.signature === null
-          ? m.business.logoMark.frame.oneColour
-          : familyWord(m, frame.signature),
-      own: false,
-    },
   ];
+  if (frame.offer !== undefined) {
+    rows.push({ id: "offer", label: m.business.field.offer, text: frame.offer, own: true });
+  }
+  rows.push(
+    frame.colour !== undefined
+      ? { id: "signature", label: m.business.logoMark.frame.colour, text: frame.colour, own: false }
+      : {
+          id: "signature",
+          label: foundationFieldLabel(m, "signature"),
+          text:
+            frame.signature === null
+              ? m.business.logoMark.frame.oneColour
+              : familyWord(m, frame.signature),
+          own: false,
+        },
+  );
   if (frame.displayStyle !== null) {
     rows.push({
       id: "displayFace",
@@ -189,5 +210,8 @@ export function logoFrameRows(m: Messages, frame: LogoFrameReady): FrameRow[] {
       own: false,
     });
   }
-  return rows;
+  return rows.map((row) => ({
+    ...row,
+    drafted: row.id !== "offer" && frame.drafts?.includes(DRAFT_OF[row.id]) === true,
+  }));
 }

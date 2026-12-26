@@ -26,6 +26,7 @@ import {
   PERSONALITY,
   ARCHITECTURE,
   NAME,
+  NO_COLOUR,
   TYPOGRAPHY,
   LOGO_TYPE,
   project,
@@ -1271,8 +1272,7 @@ describe("the logo mark item", () => {
   });
 
   it("copies madeWithout from the picked frame, and a pick from an older round wins", () => {
-    const noColour = project("agreed", [...FOUNDATION_A, TYPOGRAPHY(), LOGO_TYPE(false)]);
-    const older = logoRound(readyFrameOf(noColour), 4, "round-0");
+    const older = logoRound(readyFrameOf(NO_COLOUR), 4, "round-0");
     const s = withLogo(DONE, { newest: ROUND, picked: logoPick(older, 3) });
     expect(mark(s)).toMatchObject({
       status: "done",

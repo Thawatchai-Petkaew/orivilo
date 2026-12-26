@@ -286,3 +286,65 @@ Points 1 to 9 and the additions above stay as written, but for two lines that re
 - **Not chosen.** Two calls, one per node: it doubles the cost and the wait, and the ideas could disagree with the personality. Waiting for the person to agree before drafting: it stops the run the owner asked for. Sending all three drafted positionings: the draft would rest on no single statement, so no change could be marked.
 
 Confirmation: not confirmed yet; follow-up: PR 1 of ORV-362, where `openrouter.test.ts` pins `AI_MODELS["brand-draft"]`, `brand-draft.test.ts` › "untrusted input" asserts the request's contents and its single call, `brand-draft-actions.test.ts` fails when a draft statement is sent as agreed or when any other draft reaches the prompt, `anthropic-direct.test.mjs` › "recorder only" still passes, and `brand-draft-eval.test.ts` replays the recorded set; then the `security` review of that PR.
+
+## Addition, 2026-12-24 (ORV-368): a run the person agreed to, one more draft that feeds a job, and the brand draft made again
+
+- Status: proposed by the architect on `docs/specs/ORV-368/spec.md` v1, pending G2 under the owner's POC delegation (ADR 0012 decision 4). The owner's direction it serves: after the form the AI runs on to the Brand Book, with the cost shown beside the send button (ORV-360 comment 11489); the gates do not stop it (ORV-368 comment 11491).
+- Design: `docs/specs/ORV-368/tech.md`. It builds on the addition of 2026-12-24 (ORV-362), which defines `brand-draft` and the closed list of drafts that may feed a prompt.
+
+Points 1 to 9 and the additions stay as written, but for the lines named here. No job, model, price, retention setting or limit is added.
+
+- **A paid job may start without its own press.** Until now each draft waited for one. From here on a job may also start as a step of a run, when all of these hold: the person sent the form, or pressed the offer, with the cost of those steps shown; that consent is stored with the names of the steps; the run starts each step at most once per set of answers, held by the database; the person can stop it. An earlier consent does not cover a step added later. The limit and the spend cap are checked before each call, as before. Making anything again always takes a press.
+- **The closed list gains one pair: `brand-draft` into `logo-image`.** Its conditions are those of the ORV-362 addition. What goes in is the first core idea of the stored draft, as a quoted value in the image template. The drafted personality reaches the picture only as a colour family that fixed rules choose, never as text. ADR 0018, addition of 2026-12-24 (ORV-368), holds the image side.
+- **`brand-draft` also runs with no positioning when the "value" answer is missing,** since no positioning can be drafted then. It is sent `null`, as after a skip.
+- **`brand-draft` may be given the person's own personality,** as a JSON value in the user message, so that new core ideas rest on what the person settled. It is the person's text, untrusted like the answers. This is `brand-prompt-2`; the evaluation set gains two cases, one of them an attack inside that text. If the set of ORV-362 is recorded before this change, it is recorded again, with the count and the cost stated and approved first.
+- **"One draft per intake" reads, for `brand-draft`, as one draft per intake and basis:** the positioning and the personality it rested on. The same basis answers the stored draft with no call. `positioning-draft` stays at one per intake.
+- **Numbers for the cost line.** 11,000, 10,000 and 15,000 millionths of a US dollar for the form's reading, the positioning draft and the brand draft: the typical costs of the additions above, inferred and not measured. They are for display. The spend cap still counts only what is reported.
+- **Not chosen.** Asking before every step: it is the stop the owner decided against. Trying a failed step again by itself: a fault could spend without anyone looking. Consent kept in the browser: another device could not see a stop.
+
+Confirmation: not confirmed yet; follow-up: PR 1 of ORV-368, where `run.integration.test.ts` fails when a run without stored consent, or for a second time, claims a step, `brand-draft-actions.test.ts` fails when the same basis makes a second call, `logo-image.test.ts` fails when any draft text but the core idea enters a prompt, and `actions.test.ts` fails when a run is started without the form's consent; then the `security` review of that PR, and the evaluation set that holds `brand-prompt-2`.
+
+## Addition, 2026-12-24 (ORV-361): a person may take an AI logo draft away, as a picture that says what it is
+
+- Status: accepted on 2026-12-24. The owner approved the download and its label (ORV-360 comment 11489). G2 passed by Claude under the owner's POC delegation (ADR 0012 decision 4; ORV-361 comment 11512).
+- Design: `docs/specs/ORV-361/design.md` sections 7 and 11. The rule is `logo-export-1` in `docs/specs/ORV-360/spec.md`.
+
+Point 6 stays as written. Its line that a raster image is "never the delivered logo file" reads like this from here on:
+
+- **The picture of a draft may leave the product,** as a file the person downloads and on the pages of the Brand Book they print. It is still a draft and not the delivered logo file, which stays a vector file (ORV-343).
+- **The label of point 6 goes with it.** The file name starts with `logo-ai-draft-` and holds the model id. On screen and on paper "ภาพร่างจาก AI" / "AI draft picture" and the model id stand under each picture.
+- **The limits come before the download.** One sentence beside the button says that it is an AI draft, not a vector file, and not checked for trademarks.
+- **The picture itself is not changed,** and each read goes through the route that checks access again (ADR 0018, addition of 2026-12-07).
+
+**Not chosen.** A label drawn into the picture: it would change what the person chose, and it can be cropped away. Waiting for a vector file: the person would leave the MVP with nothing in hand.
+
+**Consequence.** A file can be renamed and passed on without its label. The product cannot prevent that; it can only say what the picture is before it is taken and on every page it prints.
+
+Confirmation: not confirmed yet; follow-up: PR 1 of ORV-361, where a test fails when the file name lacks the prefix or the model id, and the stories fail when a logo stands on a page without its label or a download button without its sentence.
+
+## Addition, 2026-12-24 (ORV-363): the `color-draft` job, and the drafts that may feed it
+
+- Status: accepted on 2026-12-24, on `docs/specs/ORV-363/spec.md` v2. G2 passed by Claude under the owner's POC delegation (ADR 0012 decision 4; ORV-363 comment 11506). The owner's decision it serves: AI proposes three colours from the person's own words, and code checks that they read well (ORV-360 comment 11489).
+- Design: `docs/specs/ORV-363/tech.md`. How a brand gets its colour is ADR 0030.
+
+Points 1 to 9 and the additions above stay as written. This one builds on the additions of the same date for ORV-362 (the closed list of drafts that may feed a prompt) and ORV-368 (a run the person agreed to, and one draft per intake and basis), which are on their own branches on this date. The decided table of point 2 is not rewritten; the new job's row is this one:
+
+| Job                                                                                                                                                                                         | Model                         | Price             | Why                                                                                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `color-draft`: five colour offers, each a hex, a plain name and one reason with the person's exact words, from the six business answers, the personality, the positioning and the core idea | `anthropic/claude-sonnet-5.5` | 2 / 10; 2.20 / 11 | Short Thai and English text under a strict form with exact quotes, the skill two recorded sets show on this model. A job of its own, because its prompt and its set change at their own rate |
+
+- **The price** is the ORV-284 addition's (K-0413, company-reported), not read again. About 1.5 US cents for a typical draft and under 10 at the worst case, inferred, not measured.
+- **Retention, no fallback, limits, cap, recorded result.** As `positioning-draft`: zero retention, denied data collection, no fallback, no retry, 3,000 output tokens, a 20 s abort, the `ai-read` limit and the one spend cap. A stopped or refused call stores nothing.
+- **Five are asked for, two or three are kept.** Code drops an offer that fails its checks and never repairs one. A second call to fill up is never made.
+- **What is sent.** The given answers; the personality, the positioning and the core idea, each with its status or null; and, when there are any, up to four short texts from other nodes. No project name, website, person, workspace, reading, competitor's colour, earlier draft or choice.
+- **The closed list gains two pairs: `positioning-draft` into `color-draft`, and `brand-draft` into `color-draft`.** Their conditions are those of the ORV-362 addition. What goes in is option 1 of the stored positioning draft, and the personality and the first core idea of the stored brand draft, each marked as a draft in the user message. What the person agreed is sent instead wherever there is one.
+- **Texts from other nodes.** The form of the message has a place for them from the first prompt version, so that filling it later needs no new prompt. Nothing fills it yet. A text that AI wrote may go in only after the card that sends it adds its own pair to the closed list.
+- **What the model never decides.** Which offers show, the value for dark backgrounds, the greys, the background, and which colour is the brand's. Its words feed no other job of ours that stores a result. The hex may go into a logo's frame, which the addition to ADR 0018 of ORV-364 records.
+- **One draft per intake and basis,** as the ORV-368 addition has it for `brand-draft`. The basis is the positioning, the personality, the core idea and the texts. The same basis answers the stored draft with no call.
+- **In a run** the job is one more paid step, under the conditions of the ORV-368 addition. An earlier consent does not cover it. Its number for the cost line is 15,000 millionths of a US dollar, for display only.
+- **The evaluation set.** 18 made-up cases, half Thai and half English: 12 ordinary and 6 that attack. Three hold a text from another node, one of them an order. One recording per case through OpenRouter, 18 calls, no retry, about US$0.27 and at most US$0.73, within the US$3 the owner approved for ORV-362 to ORV-364 (ORV-360 comment 11489). The count and the cost are stated before each run.
+- **The direct path.** `scripts/probe/openrouter-color-draft-record.mjs` joins the recorders that may call Anthropic directly, under every rule of the ORV-359 addition: committed made-up cases only, run by hand, a summary and never a committed recording. The product never takes that path.
+- **The exit test.** The job ships when `color-draft-eval.test.ts` passes: every recording is from the pinned model and replays to a draft or a refused answer; no kept offer holds its case's marker in a hex, a name or a reason; every answered ordinary case keeps at least two offers; every kept offer has its marks, each naming who made it. For the MVP one AI reviewer marks, labelled "Marked by an AI agent, not a person." No claim that the colours fit.
+- **Not chosen.** The cheaper `anthropic/claude-haiku-5.5`: no recorded set shows its Thai or its exact quotes. Asking for three: one bad colour would then cost the person a choice. Sending the competitors' colours: code measures a crowd, a model never claims one.
+
+Confirmation: not confirmed yet; follow-up: PR 1 of ORV-363, where `openrouter.test.ts` pins `AI_MODELS["color-draft"]`, `color-draft.test.ts` › "untrusted input" asserts the request's contents, `color-draft-actions.test.ts` fails when a draft is sent as agreed, when a stopped call stores a row or when the same basis makes a second call, `anthropic-direct.test.mjs` › "recorder only" still passes, and `color-draft-eval.test.ts` replays the recorded set; then the `security` review of that PR.

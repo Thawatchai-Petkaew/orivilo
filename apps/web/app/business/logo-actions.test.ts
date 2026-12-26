@@ -59,6 +59,8 @@ const state = vi.hoisted(() => ({
   frames: [] as unknown[],
   /** The `brandDraft` each build of the view was given (ORV-362). */
   viewDrafts: [] as unknown[],
+  /** The stored colour draft the project opens with (ORV-363). */
+  colorDraft: null as unknown,
 }));
 
 const PROJECT = "11111111-1111-4111-8111-111111111111";
@@ -279,12 +281,18 @@ const ENV = {
 } as const;
 
 const entry = (e: Record<string, unknown>) => engine.storedEntrySchema.parse(e);
+// With no lineup a given personality still carries a candidate colour (`colour-carry-1` line 3), so
+// the project that draws in one colour skips the personality.
 const ENTRIES = (lineup: boolean) => [
   entry({
     id: "p",
     node: "identity-frame",
-    kind: "given",
-    payload: { axes: { playful: 75, expressive: 75, structured: 75, warm: 75, premium: 75 } },
+    ...(lineup
+      ? {
+          kind: "given",
+          payload: { axes: { playful: 75, expressive: 75, structured: 75, warm: 75, premium: 75 } },
+        }
+      : { kind: "skipped", payload: {} }),
     createdAt: "2026-11-19T04:00:00.000Z",
   }),
   entry({
@@ -345,6 +353,7 @@ function openedProject(id: string, known: { lineup: boolean; waiting: boolean })
     savedAt: SAVED_AT,
     reading: null,
     brandDraft: null,
+    colorDraft: state.colorDraft as import("@orivilo/intent-engine").StoredColorDraft | null,
     positioning: {
       intakeId: NEWEST,
       choice: {
@@ -461,6 +470,7 @@ beforeEach(() => {
   state.openThrows = null;
   state.sessionThrows = false;
   state.noPrice = false;
+  state.colorDraft = null;
   state.objects = new Map();
   state.failPut = new Set();
   state.puts = 0;
@@ -515,13 +525,18 @@ describe("a round, in order", () => {
       projectId: PROJECT,
       modelId: engine.AI_MODELS["logo-image"],
       adapter: { id: "openrouter-image", version: "1" },
-      promptVersion: "logo-image-1",
+      promptVersion: "logo-image-2",
       requested: 4,
       estimateMicroUsd: 213_600,
       reportedMicroUsd: 4 * COST_MICRO,
     });
     expect(round?.returned).toBe(4);
     expect(round?.round.frame).toEqual(engine.logoFrameOf(engine.toBusinessView(savedOf(true))));
+    // ORV-364 rows 2 and 5: the frame holds the hex, and each draft's number names its idea.
+    const frame = engine.logoFrameSchema.parse(round?.round.frame);
+    expect(frame.colour).toMatch(/^#[0-9A-F]{6}$/);
+    const ideas = engine.logoIdeasOf(frame);
+    expect(new Set(round?.round.drafts.map((d) => ideas[d.variation])).size).toBe(4);
 
     // Four objects under `<workspaceId>/<random id>`, each with its row, hash, size and type.
     const keys = round?.round.drafts.map((d) => d.storageKey) ?? [];
@@ -1301,6 +1316,33 @@ describe("ids that are not UUIDs", () => {
     expect(outcome).toMatchObject({ ok: false, error: "invalid-input", code: "INVALID_INPUT" });
     expect(state.order).toEqual(["session", "allow-list", "consume"]);
     stoppedBeforeAnyWork();
+  });
+});
+
+// ORV-363 (early review STORE-1): the door draws in the colour the board shows.
+describe("a round of a brand whose colour is an offer", () => {
+  it("is drawn in offer 1 of the stored colour draft, in the frame and in every prompt", async () => {
+    network(four());
+    state.projects.set(PROJECT, { workspaceId: "ws-1", lineup: false, waiting: false });
+    state.colorDraft = {
+      id: "0c000000-0000-4000-8000-000000000001",
+      intakeId: NEWEST,
+      job: "color-draft",
+      modelId: "stand-in/model",
+      adapter: { id: "color-draft", version: "1" },
+      promptVersion: "color-prompt-1",
+      options: ["#2F6B4F", "#2E3A87"].map((hex) => ({
+        hex,
+        name: "n",
+        reason: "r",
+        quote: { answer: "idea", start: 0, end: 1, text: "i" },
+      })),
+      brand: { on: { positioning: null, personality: null, coreIdea: null } },
+    };
+    await draw();
+    expect(state.rounds[0]?.round.frame).toMatchObject({ colour: "#2F6B4F" });
+    expect(sentPrompts()).toHaveLength(4);
+    for (const prompt of sentPrompts()) expect(prompt).toContain("#2F6B4F");
   });
 });
 

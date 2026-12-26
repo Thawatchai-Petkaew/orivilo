@@ -1,6 +1,6 @@
 # ADR 0023: A competitor lineup can be saved again; the newest lineup row is the one read
 
-- Status: proposed, on spec ORV-321 v1.0 (slice 3 of ORV-314). It becomes accepted when the ORV-321 PR that holds rows 37 to 46 is merged into `develop`; what confirms it has not run in the repo yet (see the Confirmation line).
+- Status: proposed, on spec ORV-321 v1.0 (slice 3 of ORV-314). It becomes accepted when the ORV-321 PR that holds rows 37 to 46 is merged into `develop`; what confirms it has not run in the repo yet (see the Confirmation line). Decision 1 reads with ADR 0030 decision 6: the kind `own` can be saved again.
 - Date: 2026-12-02
 - Decided by: the owner decided that a person can change the competitors' colours they gave, while a brand personality, an owner's colour and every other node's answer stay given once (ORV-314 comment 10925; G1 for the addition passes under the owner's words there). The storage shape is the `ds-architect` role's choice in task `ORV-321-tech`, written in `docs/specs/ORV-321/tech.md` section 3, under the owner's POC delegation (ADR 0012 decision 4).
 - Builds on: ADR 0002 (server-only data access through the central helper), ADR 0015 decisions 9 and 10 (classification tags; 404, not 403). None is superseded.
