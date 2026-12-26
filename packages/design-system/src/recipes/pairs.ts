@@ -1885,6 +1885,33 @@ export const RECIPE_PAIRS: readonly RecipePair[] = [
     bg: "input.bg",
     floor: UI,
   },
+  // ORV-385: the box's field has no ground of its own, so its placeholder lies on the card, as a
+  // starter's words do. The chip's picture, and on the button that opens a folded chat the number, the
+  // bead of a new answer and the triangle of a failure.
+  { recipe: "chat", slot: "box placeholder", fg: "input.placeholder", bg: "chat.bg", floor: TEXT },
+  { recipe: "chat", slot: "box starter", fg: "button.secondary.fg", bg: "chat.bg", floor: TEXT },
+  {
+    recipe: "chat",
+    slot: "box folded number",
+    fg: "chat.muted-fg",
+    bg: "button.secondary.bg",
+    floor: TEXT,
+  },
+  { recipe: "chat", slot: "box chip picture", fg: "chat.muted-fg", bg: "tag.bg", floor: UI },
+  {
+    recipe: "chat",
+    slot: "box new answer bead",
+    fg: "ds:feedback.info.fg",
+    bg: "button.secondary.bg",
+    floor: UI,
+  },
+  {
+    recipe: "chat",
+    slot: "box failure mark",
+    fg: "chat.failed-fg",
+    bg: "button.secondary.bg",
+    floor: UI,
+  },
   // Slice C: the gone chip's caution mark. The picker's text pairs are the `menu` ones (it reads
   // `menu.*`); the question line is `muted` on the question well, listed above as "speaker on well".
   { recipe: "chat", slot: "gone mark", fg: "ds:feedback.warning.fg", bg: "chat.bg", floor: UI },

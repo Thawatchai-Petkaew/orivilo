@@ -60,5 +60,5 @@ export type { Charge, SpendCap, SpendCapDeps, SpendCheck, UsageEntry } from "./s
 export { STORE_TIMEOUT_MS } from "./timeouts.ts";
 export { atBoundary, logStep, REQUEST_ID_HEADER, requestIdOf } from "./log.ts";
 export type { Ended, Ending, Reason, Route } from "./log.ts";
-export { failureFields } from "./errors.ts";
+export { errorResponse, failureFields } from "./errors.ts";
 export type { ErrorCode } from "./errors.ts";

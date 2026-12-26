@@ -1,6 +1,7 @@
 // ORV-359 (docs/specs/ORV-359/tech.md): the direct Anthropic Messages API path of the evaluation
 // recorders (business-read, interpret, positioning-draft, from ORV-362 brand-draft and, from
-// ORV-376, verbal-draft), and only of them (`direct-scope-1`). Nothing under apps/ or packages/
+// ORV-376, verbal-draft and, from ORV-369, chat), and only of them (`direct-scope-1`). Nothing
+// under apps/ or packages/
 // imports this file. It opens no environment file: the recorder hands it the `env` it was given.
 // An answer is untrusted data: its text is handed to the engine's checks, and only ids, the stop
 // reason and token counts go into the summary.
@@ -80,7 +81,10 @@ export function anthropicComplete(options) {
         max_tokens: options.maxTokens ?? 2000,
         system: request.system,
         messages: [{ role: "user", content: request.user }],
-        output_config: { format: { type: "json_schema", schema: request.schema } },
+        // The chat (ORV-369) answers in plain text and sends no schema.
+        ...(request.schema
+          ? { output_config: { format: { type: "json_schema", schema: request.schema } } }
+          : {}),
       }),
       ...(options.signal ? { signal: options.signal() } : {}),
     };
@@ -164,7 +168,10 @@ export function parseDirectArgs(argv, caseIds, pinned) {
 /**
  * The `anthropic` run of one recorder: steps 6 to 10, one call per selected case, then the summary
  * at `--out` and nowhere else. `sonnetEstimate` is the recorder's per-case estimate for Sonnet, in
- * millionths; `runCase(testCase, complete, model)` returns the recorder's own outcome word.
+ * millionths, and `sonnetWorst`, when given, its worst case. `runCase(testCase, complete, model)`
+ * returns the recorder's own outcome word, or `{ outcome, ...fields }` to add fields to the case's
+ * entry, which must hold no answer text. `stopped`, when given, is asked after each case: a line
+ * ends the run there, with no summary.
  */
 export async function runDirect({
   plan,
@@ -177,16 +184,18 @@ export async function runDirect({
   maxTokens,
   runCase,
   abortMs = ABORT_MS,
+  sonnetWorst,
+  stopped,
 }) {
   const { model, out } = plan;
   const selected = cases.filter((testCase) => plan.ids.includes(testCase.id));
-  const perCase = Math.round(
-    (sonnetEstimate * PRICES[model].input) / PRICES["claude-sonnet-5-5"].input,
-  );
+  const priced = (sonnet) =>
+    Math.round((sonnet * PRICES[model].input) / PRICES["claude-sonnet-5-5"].input);
+  const total = (sonnet) => ((selected.length * priced(sonnet)) / 1e6).toFixed(4);
+  const worst = sonnetWorst === undefined ? "" : `, at most ${total(sonnetWorst)}`;
   write(
     `This run makes ${selected.length} calls to ${model} on Anthropic directly, one per case, ` +
-      `no retry, about ${((selected.length * perCase) / 1e6).toFixed(4)} US dollars ` +
-      `(computed, not billed).`,
+      `no retry, about ${total(sonnetEstimate)} US dollars (computed, not billed)${worst}.`,
   );
   const refuse = (line) => {
     write(line);
@@ -222,14 +231,18 @@ export async function runDirect({
       },
     });
     const started = performance.now();
-    const outcome = await runCase(testCase, complete, model);
+    const result = await runCase(testCase, complete, model);
     const durationMs = Math.round(performance.now() - started);
+    const { outcome, ...fields } = typeof result === "string" ? { outcome: result } : result;
+    const stop = stopped?.();
+    if (stop) return refuse(stop);
     const numberOrNull = (value) => (typeof value === "number" ? value : null);
     entries.push({
       caseId: testCase.id,
       answeredModel: answer?.answeredModel ?? null,
       stopReason: answer?.stopReason ?? null,
       outcome,
+      ...fields,
       durationMs,
       inputTokens: numberOrNull(answer?.inputTokens),
       outputTokens: numberOrNull(answer?.outputTokens),

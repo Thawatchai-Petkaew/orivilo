@@ -228,6 +228,8 @@ export function ProjectBoard({
   /** The image path of each draft shown, by draft id, as the server built them. */
   logoSources: Readonly<Record<string, string>>;
   projectId: string;
+  /** The name of the model that answers the chat, for the line under its field (ORV-385). */
+  chatModel?: string;
   guidebookHref: string;
   /** The person's other brands, newest first, for the brand's menu. */
   brands: NonNullable<BusinessBoardScreenProps["brands"]>;

@@ -16,6 +16,7 @@ import { pick } from "../../i18n/locale";
 import { useBoard } from "../canvas-board/context";
 import {
   type BoardNode,
+  type ChatBasis,
   elapsedSince,
   nodeFrameOf,
   type NodeStep,
@@ -151,11 +152,12 @@ function PlainNode({ id, data, selected, dragging }: CanvasNodeProps) {
   const m = useMessages();
   const word = useWord();
   const kind = word(CANVAS_WORDS.node[data.kind]);
-  const basis = data.basis
-    ? data.basis === "rules"
-      ? m.taskBar.basisRules
-      : m.taskBar.basisMock
-    : undefined;
+  const basisWords: Record<ChatBasis, string> = {
+    rules: m.taskBar.basisRules,
+    mock: m.taskBar.basisMock,
+    ai: m.taskBar.basisAi,
+  };
+  const basis = data.basis ? basisWords[data.basis] : undefined;
   const status = data.status ? word(CANVAS_WORDS.status[data.status]) : undefined;
   const candidate =
     board.connecting?.targets[board.connecting.index]?.nodeId === id ? "" : undefined;

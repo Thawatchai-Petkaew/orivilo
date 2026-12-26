@@ -1,4 +1,5 @@
 import { expect, userEvent } from "storybook/test";
+import { SCREENSHOT_LOCK } from "./screenshot-lock";
 
 /**
  * Shared play helpers that assert what the user sees (L-0018, ORV-108). A play that checks the one
@@ -150,13 +151,13 @@ async function pixelsOf(
 }
 
 /**
- * One screenshot of `el`, decoded to pixels. Vitest runs story files in parallel iframes and a
- * screenshot waits on the page, so concurrent shots starve each other. One lock across the iframes
- * takes them one at a time. It needs Vitest browser mode (see `inVitest`).
+ * One screenshot of `el`, decoded to pixels. A screenshot waits on the page, so the lock
+ * (`screenshot-lock.ts`) takes one picture at a time inside one file; story files run in browser
+ * contexts of their own and do not share it. It needs Vitest browser mode (see `inVitest`).
  */
 async function shoot(el: Element) {
   const { page } = await import("vitest/browser");
-  const shot = await navigator.locks.request("orivilo-screenshot", () =>
+  const shot = await navigator.locks.request(SCREENSHOT_LOCK, () =>
     page.screenshot({ element: el, save: false }),
   );
   return pixelsOf(shot);
@@ -176,6 +177,33 @@ const label = (el: Element) =>
 export const inVitest = Boolean(
   (globalThis as Record<string, unknown>)["__vitest_browser__"] === true,
 );
+
+/**
+ * The browser's own pointer and keys (Playwright), under Vitest only (see `inVitest`). A press made
+ * by script does not go through the browser's steps for a press, so it cannot show what a button
+ * that changes under the press does (ORV-369 Q1).
+ */
+export async function realUser() {
+  const { userEvent } = await import("vitest/browser");
+  return userEvent;
+}
+
+/**
+ * A real finger: `times` taps on the middle of `el`, through the browser's own touch input. The
+ * point is worked out in the top page, where the test frame may stand moved and scaled. Vitest only.
+ */
+export async function realTap(el: Element, times = 1) {
+  const { cdp } = await import("vitest/browser");
+  const rect = el.getBoundingClientRect();
+  const frame = window.frameElement?.getBoundingClientRect();
+  const scale = frame ? frame.width / window.innerWidth : 1;
+  await cdp().send("Input.synthesizeTapGesture", {
+    x: (frame?.left ?? 0) + (rect.left + rect.width / 2) * scale,
+    y: (frame?.top ?? 0) + (rect.top + rect.height / 2) * scale,
+    tapCount: times,
+    gestureSourceType: "touch",
+  });
+}
 
 /**
  * The screenshot clips to one element, so this returns the nearest ancestor (or `el` itself) whose
@@ -430,7 +458,7 @@ function snapToGrid(el: HTMLElement | SVGElement) {
 /**
  * Asserts the rendered pixel at each probe point of each svg is the expected colour, within a
  * summed RGB difference of 12, from ONE screenshot of the nearest ancestor that holds all the svgs.
- * Each screenshot queues on the shared lock behind every other story file, so a play with many svgs
+ * Each screenshot costs a turn of the lock and a picture by the browser, so a play with many svgs
  * takes one shot rather than one per svg (ORV-118 R2). A box at a half pixel is painted snapped to
  * the grid but screenshotted from its floor, so the scope and then each svg are moved by less than
  * a pixel onto the grid first. Probe points are in `viewBox` units; they must sit wholly inside the

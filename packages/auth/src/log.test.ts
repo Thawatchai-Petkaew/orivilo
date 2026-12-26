@@ -72,6 +72,7 @@ describe("the closed lists", () => {
       "business/setRun",
       "business/readRun",
       "api/logo-drafts",
+      "api/chat",
       "account/signInWithGoogle",
       "account/signOut",
       "i18n/setLocale",
@@ -178,6 +179,18 @@ describe("the closed lists", () => {
         "save-failed",
       ],
       "logo-storage": ["put-failed", "get-failed", "integrity"],
+      // ORV-369 tech notes section 6: how a chat answer ended, or why none began.
+      chat: [
+        "answered",
+        "cut",
+        "stopped",
+        "timeout",
+        "failed",
+        "not-configured",
+        "limited",
+        "spend-cap",
+        "unavailable",
+      ],
       "better-auth": [
         "INVALID_CALLBACK_REQUEST",
         "State not found",

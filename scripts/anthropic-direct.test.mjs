@@ -2,10 +2,10 @@
 // calls the network or a model; the only key is the stand-in `test-key`.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, it, mock } from "node:test";
+import { after, describe, it, mock } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
   ANTHROPIC_MODELS,
@@ -248,6 +248,82 @@ describe("ORV-376: the time of one call of a run", () => {
       timeout.mock.restore();
       rmSync(dir, { recursive: true, force: true });
     }
+  });
+});
+
+describe("ORV-369: a request with no schema, and the chat's options of a run", () => {
+  const dir = mkdtempSync(join(tmpdir(), "orv369-direct-"));
+  after(() => rmSync(dir, { recursive: true, force: true }));
+
+  async function direct(name, options = {}) {
+    const lines = [];
+    const out = join(dir, `${name}.json`);
+    const { fetch, calls } = fakeFetch();
+    const code = await runDirect({
+      plan: { model: MODEL, ids: ["a", "b"], confirm: true, out },
+      env: { ANTHROPIC_API_KEY: KEY },
+      fetch,
+      write: (line) => lines.push(line),
+      job: "test",
+      cases: [{ id: "a" }, { id: "b" }],
+      sonnetEstimate: 13_000,
+      maxTokens: 100,
+      runCase: async (testCase, send) => {
+        await send({ system: "s", user: "u" });
+        return "read";
+      },
+      ...options,
+    });
+    return { code, lines, out, calls };
+  }
+
+  it("leaves output_config out, and sends the rest as before", async () => {
+    const { fetch, calls } = fakeFetch();
+    await complete({ fetch })({ system: "system", user: "user" });
+    assert.deepEqual(JSON.parse(calls[0].init.body), {
+      model: MODEL,
+      max_tokens: 2000,
+      system: "system",
+      messages: [{ role: "user", content: "user" }],
+    });
+  });
+
+  it("aborts after 20 s unless the run gives its own time", async () => {
+    const timeout = mock.method(AbortSignal, "timeout");
+    try {
+      await direct("default-time");
+      await direct("own-time", { abortMs: 45_000 });
+      assert.deepEqual(
+        timeout.mock.calls.map((call) => call.arguments[0]),
+        [20_000, 20_000, 45_000, 45_000],
+      );
+    } finally {
+      timeout.mock.restore();
+    }
+  });
+
+  it("adds the worst cost to the first line only when the run gives one", async () => {
+    const plain = await direct("no-worst");
+    assert.ok(plain.lines[0].endsWith("(computed, not billed)."), plain.lines[0]);
+    const worst = await direct("worst", { sonnetWorst: 31_000 });
+    assert.ok(worst.lines[0].endsWith("(computed, not billed), at most 0.0620."), worst.lines[0]);
+  });
+
+  it("merges the fields of an outcome that is more than a word into the case's entry", async () => {
+    const result = await direct("fields", {
+      runCase: async () => ({ outcome: "read", namedNodes: ["color"] }),
+    });
+    const [entry] = JSON.parse(readFileSync(result.out, "utf8")).cases;
+    assert.deepEqual([entry.outcome, entry.namedNodes], ["read", ["color"]]);
+    assert.ok(result.lines.some((line) => line.startsWith("a: read in ")));
+  });
+
+  it("stops after the case that the run says to stop on, with its line and no summary", async () => {
+    const result = await direct("stopped", { stopped: () => "Stopped." });
+    assert.equal(result.code, 1);
+    assert.equal(result.calls.length, 1);
+    assert.equal(result.lines.at(-1), "Stopped.");
+    assert.equal(existsSync(result.out), false);
   });
 });
 

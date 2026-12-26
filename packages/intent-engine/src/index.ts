@@ -57,6 +57,8 @@ export * from "./business/verbal-claims";
 export * from "./business/verbal-draft";
 export * from "./business/verbal";
 export * from "./business/guidebook";
+export * from "./business/chat-board";
+export * from "./business/chat";
 // Not `export *`: the image request (`requestImage`, `imageRequestBody`, `OPENROUTER_IMAGES_URL`)
 // stays inside the engine, so the app reaches the model only through `runLogoRound` (`logo-round-1`).
 export {

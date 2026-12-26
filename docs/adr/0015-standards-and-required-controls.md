@@ -148,6 +148,14 @@ Addition, 2026-12-07 (ORV-341). The addition above and its Confirmation line sta
 
 Addition, 2026-12-25 (ORV-364). The additions above stay as written. From the merge of ORV-364 on, the estimate of a round of logo pictures is 4 x 1,864 x 30 = 223,680 millionths of a US dollar, so a round is refused when the month's total is above 4,776,320; the round's deadline is 67,466 ms and the board page's `maxDuration` 110 seconds. Source: ADR 0018, addition of 2026-12-25 (ORV-364).
 
+**Addition, 2026-12-25 (ORV-369): the `chat` job.** The rules above and the earlier additions stay as written. `chat` writes the same usage record and is checked against the same cap, with no estimate.
+
+- **The limit.** `LIMITS.chat`: 10 in 10 minutes, 30 an hour and 100 a day per person, the day from 00:00 Asia/Bangkok, one unit per question.
+- **The bound.** The check is a read, not a reservation, and the usage row is written when the answer has ended. The rate windows are fixed, so one person can send 20 questions at the edge of one, 10 just before it and 10 at it, inside one call's 60 s. They can pass the cap by about US$3.14 at the worst cost of a turn (US$3.45 on a regional endpoint), about US$0.26 at the usual one, and each member can do the same (inferred, ORV-369 tech notes section 7). A call that times out or breaks records no cost (ORV-171). Accepted for the MVP; looked at again with the reservation of ADR 0018.
+- **The code with no key.** `AI_NOT_SET_UP`, status 503, `retryable: false`, a fifteenth code of the list of decision 7: 503 stays `SERVICE_UNAVAILABLE` as the code of its status.
+
+Confirmation: `packages/auth/src/limits.test.ts` "chat is 100 per Bangkok day, 30 per hour and 10 per 10 minutes", `rate-limit.integration.test.ts` "chat stops at 10 in 10 minutes and 30 an hour", `errors.test.ts` "AI_NOT_SET_UP shares 503", and `apps/web/app/api/chat/route.test.ts` under "row 7".
+
 ### 5. Performance budgets
 
 - **Core Web Vitals**, at the 75th percentile of page loads, split by mobile and desktop: Largest Contentful Paint 2.5 s or less, Interaction to Next Paint 200 ms or less, Cumulative Layout Shift 0.1 or less. These are the "good" thresholds at <https://web.dev/articles/vitals>.

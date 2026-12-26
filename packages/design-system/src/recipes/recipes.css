@@ -7116,8 +7116,6 @@ button.ds-tag__main {
   block-size: 100%;
   min-inline-size: 0;
   min-block-size: 0;
-  border-radius: var(--cmp-chat-radius);
-  box-shadow: var(--cmp-chat-shadow);
   /* The edge is a 1 px border, transparent under the rim except where a profile draws its card line;
      clip keeps the scroll area inside the corners. */
   border: 1px solid var(--cmp-chat-border);
@@ -7128,6 +7126,11 @@ button.ds-tag__main {
   --_rim-end: var(--cmp-chat-rim-end);
   --_rim-end-opacity: var(--cmp-chat-rim-end-opacity);
   color: var(--cmp-chat-fg);
+}
+/* The card's corner and lift are the sidebar's alone; the panel variant has none to take back. */
+.ds-chat[data-variant="sidebar"] {
+  border-radius: var(--cmp-chat-radius);
+  box-shadow: var(--cmp-chat-shadow);
 }
 .ds-chat__header {
   grid-area: title;
@@ -7492,6 +7495,373 @@ button.ds-tag__main {
   font-weight: var(--cmp-chat-meta-type-font-weight);
   letter-spacing: var(--cmp-chat-meta-type-letter-spacing);
 }
+/* The box variant (ORV-385): one field at the foot of the canvas, and over it the conversation, a card
+ * of its own. The chat itself draws nothing; both cards take the float rim and the chat's ground and
+ * lift. Every size counts the card's 1 px edge in. Labels take the chrome face, what is read the body
+ * face, and the conversation is one step smaller than the sidebar's. */
+.ds-chat[data-variant="box"] {
+  --cmp-chat-text-type-font-family: var(--cmp-chat-body-sm-type-font-family);
+  --cmp-chat-text-type-font-size: var(--cmp-chat-body-sm-type-font-size);
+  --cmp-chat-text-type-line-height: var(--cmp-chat-body-sm-type-line-height);
+  --cmp-chat-text-type-font-weight: var(--cmp-chat-body-sm-type-font-weight);
+  --cmp-chat-text-type-letter-spacing: var(--cmp-chat-body-sm-type-letter-spacing);
+  --cmp-chat-question-radius: var(--ds-shape-media-radius);
+  --cmp-chat-question-pad-x: var(--ds-space-inline-lg);
+  --cmp-chat-title-type-font-family: var(--cmp-card-float-font);
+  --cmp-chat-meta-type-font-family: var(--cmp-card-float-font);
+  --cmp-button-type-sm-font-family: var(--cmp-card-float-font);
+  --cmp-tag-type-md-font-family: var(--cmp-card-float-font);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cmp-chat-composer-pad);
+  block-size: auto;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+}
+.ds-chat[data-variant="box"][data-open] {
+  block-size: 100%;
+}
+/* Focus on the words, typed or read, is drawn on the edge of their card. */
+.ds-chat[data-variant="box"] .ds-chat__card:has(textarea:focus),
+.ds-chat[data-variant="box"] .ds-chat__card:has(.ds-scroll__viewport:focus-visible) {
+  border-color: var(--ds-focus-ring);
+  box-shadow: var(--cmp-chat-shadow), var(--_focus-shadow-border);
+}
+.ds-chat__card .ds-scroll__viewport:focus-visible {
+  outline: 1px solid transparent;
+  box-shadow: var(--_focus-shadow-none);
+}
+.ds-chat[data-variant="box"] .ds-chat__card:has(textarea[aria-invalid="true"]) {
+  border-color: var(--cmp-input-border-error);
+}
+
+.ds-chat[data-variant="box"] .ds-chat__composer {
+  display: block;
+  flex: none;
+  padding: 0;
+  cursor: text;
+}
+/* The field's card: half of Send and the room round it make its corner. */
+.ds-chat[data-variant="box"] .ds-chat__composer > .ds-chat__card {
+  --_radius: calc(var(--cmp-button-height-md) / 2 + var(--cmp-chat-composer-pad));
+  gap: var(--cmp-chat-line-gap);
+  padding: calc(var(--cmp-chat-composer-pad) - 1px);
+  padding-block-end: calc(var(--cmp-chat-foot-pad) - 1px);
+  border-radius: var(--_radius);
+}
+.ds-chat__row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  column-gap: var(--cmp-chat-composer-pad);
+  min-inline-size: 0;
+}
+/* The words on a row of their own; what stands beside them keeps its place in the row under it. */
+.ds-chat__row[data-wide] {
+  flex-wrap: wrap;
+}
+.ds-chat__row .ds-textarea {
+  display: contents;
+}
+.ds-chat__row .ds-control {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: var(--cmp-chat-line-gap) var(--cmp-chat-composer-pad);
+  border: 0;
+  background: transparent;
+  outline: none;
+  tab-size: 4;
+}
+.ds-chat__row .ds-control:focus-visible {
+  outline: none;
+  box-shadow: var(--_focus-shadow-none);
+}
+.ds-chat__row[data-wide] .ds-control {
+  order: -1;
+  flex-basis: 100%;
+}
+.ds-chat__row[data-wide] .ds-chat__subject {
+  margin-inline-end: auto;
+}
+.ds-chat__row .ds-textarea__counter {
+  align-self: center;
+  margin: 0;
+}
+.ds-chat__row:not([data-counter]) .ds-textarea__counter {
+  display: none;
+}
+.ds-chat__row .ds-chat__send,
+.ds-chat__unfold {
+  flex: none;
+  cursor: pointer;
+}
+/* The typed words on one line, never seen: their width says which row they stand on. */
+.ds-chat__measure {
+  position: absolute;
+  inline-size: 0;
+  block-size: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+.ds-chat__measure > span {
+  display: inline-block;
+  white-space: pre;
+  tab-size: 4;
+  font-family: var(--cmp-input-type-sm-font-family);
+  font-size: var(--cmp-input-type-sm-font-size);
+  line-height: var(--cmp-input-type-sm-line-height);
+  font-weight: var(--cmp-input-type-sm-font-weight);
+  letter-spacing: var(--cmp-input-type-sm-letter-spacing);
+}
+/* The chip: at most half the box, and no wider than 192 px. */
+.ds-chat__subject {
+  flex: none;
+  max-inline-size: min(calc(var(--cmp-tag-max-width) * 0.8), 50cqi);
+  cursor: default;
+}
+.ds-chat__subject .ds-tag__main {
+  gap: var(--cmp-chat-inline-gap);
+  padding-inline-start: calc(var(--cmp-chat-composer-pad) - 1px);
+}
+.ds-chat__subject .ds-chat__mark,
+.ds-chat__count,
+.ds-chat__kept {
+  color: var(--cmp-chat-muted-fg);
+}
+.ds-chat__count::before {
+  content: attr(data-count);
+}
+/* The bubble, the spinner, the bubble with a bead, or the triangle; then its words. */
+.ds-chat__unfold .ds-chat__mark {
+  position: relative;
+}
+.ds-chat__unfold[data-state="answer"] .ds-chat__mark::after {
+  content: "";
+  position: absolute;
+  inset-block-start: calc(50% - var(--cmp-chat-icon-size) / 2);
+  inset-inline-end: 0;
+  inline-size: calc(var(--cmp-chat-icon-size) / 2);
+  block-size: calc(var(--cmp-chat-icon-size) / 2);
+  border-radius: var(--ds-shape-round-radius);
+  background: var(--ds-feedback-info-fg);
+}
+.ds-chat__unfold[data-state="failed"] .ds-chat__mark {
+  color: var(--cmp-chat-failed-fg);
+}
+.ds-chat__card .ds-chat__notice {
+  padding-inline: var(--cmp-chat-composer-pad);
+  text-align: start;
+  cursor: auto;
+  font-family: var(--ds-type-body-xs-font-family);
+  font-size: var(--ds-type-body-xs-font-size);
+  line-height: var(--ds-type-body-xs-line-height);
+  font-weight: var(--ds-type-body-xs-font-weight);
+  letter-spacing: var(--ds-type-body-xs-letter-spacing);
+}
+/* A line of ours breaks at its spaces, not inside a Thai phrase. */
+.ds-chat__phrase {
+  display: inline-block;
+  max-inline-size: 100%;
+}
+
+/* The starters stand over the box, each on a ground of its own, and take no room from it. */
+.ds-chat[data-variant="box"] > .ds-chat__starters {
+  position: absolute;
+  inset-block-end: calc(100% + var(--cmp-chat-composer-pad));
+  inset-inline-start: 0;
+  inline-size: max-content;
+  max-inline-size: 100%;
+}
+.ds-chat[data-variant="box"] > .ds-chat__starters li {
+  border-radius: var(--cmp-button-radius);
+  box-shadow: var(--ds-elevation-float);
+}
+.ds-chat[data-variant="box"] > .ds-chat__starters .ds-button:not(:hover, :active) {
+  background: var(--cmp-chat-bg);
+}
+
+/* The conversation. */
+.ds-chat[data-variant="box"] .ds-chat__conversation {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 0;
+  gap: 0;
+  min-block-size: 0;
+  padding: 0;
+  overflow: clip;
+  animation: ds-fade-in var(--ds-motion-overlay-duration) var(--ds-motion-easing);
+}
+.ds-chat[data-variant="box"] .ds-chat__conversation[hidden] {
+  display: none;
+}
+.ds-chat__conversation .ds-chat__header {
+  flex: none;
+  min-block-size: var(--cmp-button-height-md);
+  padding-block: 0;
+  padding-inline: calc(var(--cmp-chat-padding-x) - 1px) calc(var(--cmp-chat-composer-pad) - 1px);
+}
+.ds-chat__kept {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-family: var(--cmp-chat-meta-type-font-family);
+  font-size: var(--cmp-chat-meta-type-font-size);
+  line-height: var(--cmp-chat-meta-type-line-height);
+}
+.ds-chat__fold {
+  margin-inline-start: auto;
+}
+/* The log's places are read against the viewport, so it is what its children count from. */
+.ds-chat__conversation .ds-chat__scroll {
+  flex: 1 1 0;
+  container-type: size;
+}
+.ds-chat__conversation .ds-scroll__viewport {
+  position: relative;
+}
+.ds-chat__conversation .ds-chat__log {
+  padding-inline: calc(var(--cmp-chat-padding-x) - 1px);
+}
+.ds-chat__conversation .ds-chat__text {
+  tab-size: 4;
+}
+.ds-chat__conversation .ds-chat__name {
+  font-weight: var(--ds-type-label-md-font-weight);
+}
+/* An answer ends 32 px before the card, as a question starts 32 px after its start. */
+.ds-chat__conversation .ds-chat__reply {
+  padding-inline-end: calc(var(--cmp-chat-question-indent) - var(--cmp-chat-padding-x));
+}
+/* A send puts the question at the top of the log: the last exchange is at least as tall as the log
+ * less the log's own padding, so a short answer can stand there too, with no scroll bar. */
+.ds-chat__conversation .ds-chat__exchange:last-child {
+  min-block-size: calc(100cqb - var(--cmp-chat-padding-y) - var(--cmp-chat-padding-x));
+}
+/* The room a reply always has under its question, --_room: two lines of it over the strip of the
+ * button at the foot, or, in a low conversation, over its own row. One line more, so that a tall
+ * question can go up by a whole line (log-place.ts takes it off again). */
+.ds-chat__conversation {
+  --_line: calc(var(--cmp-chat-text-type-font-size) * var(--cmp-chat-text-type-line-height));
+  --_fade: var(--ds-space-inset-lg);
+  --_strip: calc(var(--_fade) + var(--cmp-button-height-sm) + var(--cmp-chat-foot-pad));
+  --_room: calc(2 * var(--_line) + var(--_strip));
+}
+.ds-chat__conversation[data-low] {
+  --_room: calc(2 * var(--_line) + var(--cmp-chat-turn-gap) + var(--cmp-button-height-sm));
+}
+.ds-chat__conversation .ds-chat__exchange:last-child .ds-chat__reply {
+  min-block-size: calc(var(--_room) + var(--_line));
+}
+.ds-chat__conversation .ds-chat__named {
+  margin-block-start: calc(var(--cmp-chat-turn-gap) - var(--cmp-chat-line-gap));
+}
+.ds-chat__conversation .ds-chat__cut,
+.ds-chat__conversation .ds-chat__failure p {
+  text-wrap: balance;
+}
+/* The button at the foot, on a strip of the card's own ground, so it lies on no half word. */
+.ds-chat__foot {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 0 var(--cmp-chat-inline-gap);
+  display: flex;
+  justify-content: center;
+  padding-block: var(--_fade) var(--cmp-chat-foot-pad);
+  --_ground: linear-gradient(to bottom, transparent, var(--cmp-chat-bg) var(--_fade));
+  background: var(--_ground);
+  pointer-events: none;
+}
+.ds-chat__foot .ds-button {
+  pointer-events: auto;
+}
+/* In a low conversation it is its picture alone, in the room an answer leaves free at its end. */
+.ds-chat__conversation[data-low] .ds-chat__foot {
+  inset-inline: auto 0;
+  padding-block: 0 var(--cmp-chat-composer-pad);
+  background: transparent;
+}
+/* A finger: 16 px in the field, or iOS zooms the page; every control reaches size.touch. */
+@media (pointer: coarse) {
+  .ds-chat[data-variant="box"] {
+    --cmp-input-type-sm-font-size: var(--cmp-input-type-md-font-size);
+    --cmp-input-type-sm-line-height: var(--cmp-input-type-md-line-height);
+  }
+  .ds-chat[data-variant="box"] :is(.ds-button, .ds-tag__remove) {
+    position: relative;
+  }
+  .ds-chat[data-variant="box"] :is(.ds-button, .ds-tag__remove)::after {
+    content: "";
+    position: absolute;
+    inset-block: calc((var(--cmp-button-height-sm) - var(--ds-size-touch)) / 2 - 1px);
+    inset-inline: 0;
+  }
+  .ds-chat[data-variant="box"] .ds-button[data-icon-only]::after {
+    inset-inline: calc((var(--cmp-button-height-sm) - var(--ds-size-touch)) / 2 - 1px);
+  }
+  .ds-chat[data-variant="box"] .ds-button[data-icon-only]:not([data-size="sm"])::after {
+    inset: calc((var(--cmp-button-height-md) - var(--ds-size-touch)) / 2 - 1px);
+  }
+  .ds-chat[data-variant="box"] .ds-tag__remove::after {
+    inset: calc((var(--cmp-tag-remove-size) - var(--ds-size-touch)) / 2);
+  }
+  /* What would cut those areas: the chip clips, and the conversation's head is lower than a finger. */
+  .ds-chat[data-variant="box"] .ds-chat__subject {
+    overflow: visible;
+  }
+  .ds-chat__conversation .ds-chat__header {
+    min-block-size: var(--ds-size-touch);
+  }
+  .ds-chat[data-variant="box"] :is(.ds-chat__starters, .ds-chat__named ul) {
+    row-gap: calc(var(--ds-size-touch) - var(--cmp-button-height-sm));
+  }
+}
+/* The scope line: what the next question is about, over the field. */
+.ds-chat__scope {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--cmp-chat-fg);
+  font-family: var(--cmp-chat-title-type-font-family);
+  font-size: var(--cmp-chat-title-type-font-size);
+  line-height: var(--cmp-chat-title-type-line-height);
+  font-weight: var(--cmp-chat-title-type-font-weight);
+  letter-spacing: var(--cmp-chat-title-type-letter-spacing);
+}
+/* Under a finished reply: the cut line, then the nodes it names. */
+.ds-chat__cut,
+.ds-chat__named p {
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: var(--cmp-chat-muted-fg);
+  font-family: var(--cmp-chat-body-sm-type-font-family);
+  font-size: var(--cmp-chat-body-sm-type-font-size);
+  line-height: var(--cmp-chat-body-sm-type-line-height);
+  font-weight: var(--cmp-chat-body-sm-type-font-weight);
+  letter-spacing: var(--cmp-chat-body-sm-type-letter-spacing);
+}
+.ds-chat__named {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cmp-chat-inline-gap);
+}
+.ds-chat__named ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cmp-chat-inline-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ds-chat__named li {
+  display: flex;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+.ds-chat__named .ds-button {
+  max-inline-size: 100%;
+}
 /* The node picker: over the transcript, exactly the box's width, 8 px above it. */
 .ds-chat__picker {
   position: absolute;
@@ -7581,6 +7951,9 @@ button.ds-tag__main {
   }
   .ds-chat__box {
     transition: none;
+  }
+  .ds-chat[data-variant="box"] .ds-chat__conversation {
+    animation: none;
   }
 }
 

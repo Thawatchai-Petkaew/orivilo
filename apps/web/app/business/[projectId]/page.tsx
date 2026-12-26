@@ -1,4 +1,5 @@
 import { BusinessBoardScreen } from "@orivilo/design-system/examples";
+import { AI_MODEL_NAMES, CHAT_MODEL } from "@orivilo/intent-engine";
 import type { Viewport } from "next";
 import { notFound } from "next/navigation";
 import { getWebMessages } from "../../../i18n/locale";
@@ -51,6 +52,7 @@ export default async function BusinessProjectPage({
         view={loaded.view}
         logoSources={loaded.logo.sources}
         projectId={projectId}
+        chatModel={AI_MODEL_NAMES[CHAT_MODEL]}
         guidebookHref={`/business/${projectId}/guidebook`}
         brands={others.map((b) => ({ ...b, href: `/business/${b.id}` }))}
         errors={m.saved.errors}
