@@ -67,9 +67,14 @@ describe("cutLogo: a part of the symbol takes no letter's place (points 2 and 6)
     "gives no split when a part of the symbol stands nearer the name than the rest of it",
     () => {
       // A body far under its flame, as a candle's: nearer the name than the flame.
-      const over = (y: number) => [draw.disc(512, 300, 60), draw.rect(487, y, 50, 90), ...word];
-      split(cut(over(400), "nnnnn"));
-      notClear(cut(over(440), "nnnnn"));
+      // The `o` at its end: a row that reads the same from both ends is not taken (point 9).
+      const over = (y: number) => [
+        draw.disc(512, 300, 60),
+        draw.rect(487, y, 50, 90),
+        ...draw.word("nnnno", 300, 640),
+      ];
+      split(cut(over(400), "nnnno"));
+      notClear(cut(over(440), "nnnno"));
       // The same without a written name.
       notClear(cut(over(440)));
     },
@@ -80,7 +85,8 @@ describe("cutLogo: a part of the symbol takes no letter's place (points 2 and 6)
     "keeps a part drawn inside another with it, however far apart their ink is",
     () => {
       // The disc stands 59 px from its ring, the ring 35 px from the letters.
-      const kit = split(cut([...draw.symbolAt(512, 390, 130), ...word], "nnnnn"));
+      const other = draw.word("nnnno", 300, 640);
+      const kit = split(cut([...draw.symbolAt(512, 390, 130), ...other], "nnnno"));
       expect(loops(kit.symbol)).toBe(3);
     },
     HEAVY_TIMEOUT,
@@ -190,7 +196,7 @@ describe("cutLogo: no more wide gaps in a line than the name has spaces (point 7
   const line = (space: number, gap: number) => [
     ...symbol,
     ...blocks(3, 300, space),
-    draw.rect(300 + 3 * 40 + 2 * space + gap, BASE - X, 40, X),
+    draw.rect(300 + 3 * 40 + 2 * space + gap, BASE - X, 56, X),
   ];
 
   it(
@@ -382,12 +388,12 @@ describe("cutLogo: the last question, what may still be the name (point 9)", () 
 
   // A word of joined letters in two parts, beside as many like parts as it has letters.
   it(
-    "takes no row that reads the same from both ends beside what could be a word",
+    "takes no row that reads the same from both ends, whatever stands beside it",
     () => {
       const dots = [392, 512, 632].map((x) => draw.disc(x, 420, 40));
       const word = [draw.rect(440, 600, 56, 150), draw.rect(512, 650, 80, 100)];
       notClear(cut([...dots, ...word], "nnn"));
-      // Letters differ from end to end; and a ring with its heart is no word.
+      // Letters differ from end to end.
       split(cut([...dots.slice(0, 2), draw.disc(632, 420, 33), ...word], "nnn"));
       // As wide as each other, on one foot, and of two heights.
       const bars = [392, 512, 632].map((x, i) => {
@@ -395,7 +401,87 @@ describe("cutLogo: the last question, what may still be the name (point 9)", () 
         return draw.rect(x - 30, 460 - tall, 60, tall);
       });
       split(cut([...bars, ...word], "nnn"));
-      split(cut([...draw.symbolAt(512, 250, 130), ...draw.word("nnn", 380, BASE)], "nnn"));
+      const under = (text: string) => [
+        ...draw.symbolAt(512, 250, 130),
+        ...draw.word(text, 380, BASE),
+      ];
+      notClear(cut(under("nnn"), "nnn"));
+      split(cut(under("nno"), "nno"));
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  // R4-1: the same beside a short word in one stroke, which is neither wide nor in two parts. Each
+  // split was given as sure, with the discs as the name and the word as the symbol.
+  it.each([
+    ["three discs of one size", [30, 30, 30]],
+    ["a small, a large and a small disc", [30, 42, 30]],
+  ])(
+    "takes %s for no name of 3 letters beside a word in one stroke",
+    (_, radii) => {
+      const discs = radii.map((r, i) => draw.disc(180 + i * 90, 520, r));
+      const word = [draw.stroke(480, 420, 480, 560, 24), draw.stroke(480, 560, 640, 470, 24)];
+      notClear(cut([...discs, ...word], "Joy"));
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  // R4-2: capitals over small letters are a little more than 4 times as high.
+  it(
+    "finds capitals left in the symbol over a small line",
+    () => {
+      const second = `${"n".repeat(11)}L`;
+      const shapes = [
+        ...draw.symbolAt(512, 240, 110),
+        ...draw.word("กกก", 290, 560, 1.6),
+        ...draw.word(second, 512 - 12 * 16, 660, 0.35),
+      ];
+      notClear(cut(shapes, `กกก ${second}`));
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  // A row over 6 letter heights is the drawing's own: here two bars, while a letter is not found.
+  it(
+    "looks for a line among parts up to 6 times as high as the letters found",
+    () => {
+      const beside = (tall: number) => [
+        ...[430, 550].map((x) => draw.rect(x, 580 - tall, 50, tall)),
+        ...unlike(5, 380),
+      ];
+      notClear(cut(beside(370), "nnnnnn"));
+      split(cut(beside(450), "nnnnnn"));
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  // R4-1: the bars of a chart were read as a short name, and the joined word as the symbol.
+  it(
+    "takes no row for three letters or more that is under 1.6 letter heights wide",
+    () => {
+      const bars = (pitch: number, heights = [55, 80, 68]) =>
+        heights.map((tall, i) => draw.rect(200 + i * pitch, 560 - tall, 24, tall));
+      const word = [draw.stroke(480, 420, 480, 560, 24), draw.stroke(480, 560, 640, 470, 24)];
+      notClear(cut([...bars(38), ...word], "Joy"));
+      split(cut([...bars(46), ...word], "Joy"));
+      // Two letters may be as narrow as that.
+      split(cut([...bars(38, [68, 80]), ...word], "Jo"));
+    },
+    HEAVY_TIMEOUT,
+  );
+
+  // R4-1: the last letter of a joined word was given as the symbol.
+  it(
+    "takes nothing that lies wholly within the letters' line for the symbol",
+    () => {
+      const dot = (y: number) => [...unlike(4), draw.disc(850, y, 18)];
+      notClear(cut(dot(BASE - 35), "nnnn"));
+      split(cut(dot(BASE - 150), "nnnn"));
+      // Up to 0.22 letter heights over the line or under it is still within it.
+      notClear(cut(dot(BASE - X + 11), "nnnn"));
+      split(cut(dot(BASE - X - 7), "nnnn"));
+      notClear(cut(dot(BASE - 10), "nnnn"));
+      split(cut(dot(BASE + 7), "nnnn"));
     },
     HEAVY_TIMEOUT,
   );

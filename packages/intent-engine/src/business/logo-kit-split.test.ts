@@ -127,8 +127,8 @@ describe("cutLogo: the letters are the written ones (point 2)", () => {
       const two = [after("กกก", 24, 24), after("กกก", 24, 24, -40)];
       split(cut(logo("กกก", ...two), { name: "กกกะ" }));
       notClear(cut(logo("กกก", ...two), { name: "กกก." }));
-      split(cut(logo("กกกก"), { name: "แกก" }));
-      notClear(cut(logo("กกกก"), { name: "เกก" }));
+      split(cut(logo("กกกn"), { name: "แกก" }));
+      notClear(cut(logo("กกกn"), { name: "เกก" }));
     },
     HEAVY_TIMEOUT,
   );
@@ -218,7 +218,7 @@ describe("cutLogo: one row only can be the name (point 4)", () => {
   );
 
   it(
-    "counts a row 0.25 to 4 times as high as a rival",
+    "counts a row 0.25 to 6 times as high as a rival",
     () => {
       // Under the name, so that the letters' row is read first.
       const under = (d: number) => {
@@ -229,8 +229,8 @@ describe("cutLogo: one row only can be the name (point 4)", () => {
       };
       notClear(cut(under(0.3 * X)));
       split(cut(under(0.2 * X)));
-      notClear(cut(under(3.8 * X)));
-      split(cut(under(4.3 * X)));
+      notClear(cut(under(5.8 * X)));
+      split(cut(under(6.3 * X)));
     },
     HEAVY_TIMEOUT,
   );
@@ -239,14 +239,15 @@ describe("cutLogo: one row only can be the name (point 4)", () => {
   it(
     "gives no split when two low walls or a dot of the symbol join the name",
     () => {
+      // Not "noLon": its letters read the same from both ends in size (point 9).
       const walls = logo(
-        "noLon",
+        "noLnn",
         draw.rect(300, 585, 20, 50),
-        draw.rect(300 + draw.advanceOf("noLon") - 40, 585, 20, 50),
+        draw.rect(300 + draw.advanceOf("noLnn") - 40, 585, 20, 50),
       );
-      notClear(cut(walls, { name: "noLon" }));
-      notClear(cut(logo("noLon", draw.disc(440, 600, 14)), { name: "noLon" }));
-      split(cut(logo("noLon"), { name: "noLon" }));
+      notClear(cut(walls, { name: "noLnn" }));
+      notClear(cut(logo("noLnn", draw.disc(440, 600, 14)), { name: "noLnn" }));
+      split(cut(logo("noLnn"), { name: "noLnn" }));
     },
     HEAVY_TIMEOUT,
   );
@@ -258,19 +259,19 @@ describe("cutLogo: a mark that strayed", () => {
     black(
       // Low enough that the part is nearer the symbol than the name.
       ...draw.symbolAt(512, 330, 130),
-      ...draw.word("กกก", 300, BASE),
+      ...draw.word("กกn", 300, BASE),
       draw.rect(x, BASE - X - away - tall, 24, tall),
     );
 
   it(
     "gives no split when the name is short of a mark and a mark-sized part is near",
     () => {
-      notClear(cut(stray(1.3 * X, 30), { name: "กก่ก" }));
-      split(cut(stray(1.3 * X, 30), { name: "กกก" }));
-      split(cut(stray(1.7 * X, 30), { name: "กก่ก" }));
-      split(cut(stray(1.3 * X, 30, 800), { name: "กก่ก" }));
-      notClear(cut(stray(1.3 * X, 1.0 * X), { name: "กก่ก" }));
-      split(cut(stray(1.3 * X, 1.25 * X), { name: "กก่ก" }));
+      notClear(cut(stray(1.3 * X, 30), { name: "กก่n" }));
+      split(cut(stray(1.3 * X, 30), { name: "กกn" }));
+      split(cut(stray(1.7 * X, 30), { name: "กก่n" }));
+      split(cut(stray(1.3 * X, 30, 800), { name: "กก่n" }));
+      notClear(cut(stray(1.3 * X, 1.0 * X), { name: "กก่n" }));
+      split(cut(stray(1.3 * X, 1.25 * X), { name: "กก่n" }));
     },
     HEAVY_TIMEOUT,
   );

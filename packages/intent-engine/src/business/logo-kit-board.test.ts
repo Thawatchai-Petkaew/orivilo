@@ -317,7 +317,15 @@ describe("cutLogo: a name in two lines (spec v4, points 2 and 3)", () => {
   it(
     "changes nothing for the written name of a logo in one line, or one with no letters",
     () => {
-      for (const make of [draw.stacked, draw.beside, draw.thai]) {
+      // The fixture `beside` draws "noLon", which reads the same from both ends in size.
+      const sideways = () =>
+        draw.paint(
+          draw.blank(),
+          draw.BLACK,
+          ...draw.symbolAt(230, 512, 130),
+          ...draw.word("Lijyn", 440, 600),
+        );
+      for (const make of [draw.stacked, sideways, draw.thai]) {
         const plain = cut(make.name, make);
         // A name of the letters and marks each picture draws.
         const name = make === draw.thai ? "กก่กุ" : "Lijyn";

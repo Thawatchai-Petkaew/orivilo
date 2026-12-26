@@ -87,7 +87,7 @@ const LINE_APART = 2.5;
  * A row left in the symbol could be the name while its letters are this high against the name's row:
  * further apart than two lines of one name, since here either row may be the wrong one.
  */
-const RIVAL_HEIGHTS = { least: 0.25, most: 4 } as const;
+const RIVAL_HEIGHTS = { least: 0.25, most: 6 } as const;
 /**
  * A name short of its marks, with a part of the symbol no higher than a mark within this many letter
  * heights over or under it: that part may be the mark.
@@ -107,6 +107,8 @@ const LOST_NEAR_WORD = 1.2;
 const LOST_TALLEST = 3;
 /** Two parts have one size when their widths and their heights differ by this share at most. */
 const SAME_SIZE = 0.08;
+/** A name is this many times as wide as high, at least. */
+const NAME_WIDE = 1.6;
 /** A part this many letter heights wide, and wide as a name is, may be a word of joined letters. */
 const WORD_WIDE = 2;
 /** A part stands on the wrong side when the other side is this much nearer than its own. */
@@ -1224,29 +1226,32 @@ function mirrored(row: Part[]): boolean {
   );
 }
 
-/** Whether two parts stand beside each other, as the parts of a word do. */
-const hasNeighbours = (parts: Part[]) =>
-  parts.some((p) => parts.some((q) => q.x0 > p.x1 && q.y0 <= p.y1 && q.y1 >= p.y0));
-
 /**
  * The last question before a split is sure: may what is left in the symbol, or what is taken as
  * letters, be the name or a line of it? A name is read in no more lines than it has words. While
  * letters of it are not found (a joined word is one part), the symbol must hold no row of parts
  * and be no wide thing, as a name is. And where parts fill the count of a name read in
  * several lines, the symbol must hold no row as long as the shortest of them: that row may be the
- * line, and the parts in its place the drawing's. Last, a line that reads the same from both ends,
- * beside a symbol that could be a word, may be the drawing's and the symbol the name.
+ * line, and the parts in its place the drawing's. A line that reads the same from both ends may be
+ * the drawing's and the symbol the name, and so may one too narrow for its letters. Last, a symbol
+ * wholly within a line of the letters may be one of them.
  */
 function mayHoldName(read: Extract<Reading, { symbol: Part[] }>, name: string): boolean {
   const written = writtenOf(name);
   if (written === null) return false;
   const words = name.trim().split(/\s+/).length;
   if (read.rows.length > words) return true;
-  const couldBeWord = isWide(read.symbol) || hasNeighbours(read.symbol);
-  if (read.rows.length === 1 && couldBeWord && mirrored(read.name)) return true;
+  if (read.rows.length === 1 && mirrored(read.name)) return true;
   // A far larger drawing beside the line must not hide it: only what is sized like it is looked at.
   const row = read.rows[0] as Part[];
   const { height } = measureOf(row);
+  // Three letters side by side are a wide thing: the bars of a chart are not.
+  const across = boundsOf(read.name);
+  if (written.letters >= 3 && across.x1 - across.x0 < height * NAME_WIDE) return true;
+  // What lies wholly within a line of the letters may be one of them, as a last "o".
+  const drawn = boundsOf(read.symbol);
+  const off = height * ON_FOOT;
+  if (read.lines.some((l) => drawn.y0 >= l.top - off && drawn.y1 <= l.base + off)) return true;
   const sized = read.symbol.filter((p) => {
     const ratio = (p.y1 - p.y0) / height;
     return ratio >= RIVAL_HEIGHTS.least && ratio <= RIVAL_HEIGHTS.most;
@@ -1356,10 +1361,10 @@ function bandOf(parts: Part[], from: "x0" | "y0", to: "x1" | "y1") {
   return { before: sorted.slice(0, cut), after: sorted.slice(cut), rival: next / widest };
 }
 
-/** A name is a wide thing: at least 1.6 times as wide as high. */
+/** A name is a wide thing: at least `NAME_WIDE` times as wide as high. */
 const isWide = (parts: Part[]) => {
   const box = boundsOf(parts);
-  return (box.x1 - box.x0) / (box.y1 - box.y0) >= 1.6;
+  return (box.x1 - box.x0) / (box.y1 - box.y0) >= NAME_WIDE;
 };
 
 /**

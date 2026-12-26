@@ -1,6 +1,6 @@
 ---
 issue: ORV-375
-version: 8
+version: 9
 ---
 
 # ORV-375 tech: the contract of `cutLogo`
@@ -65,9 +65,11 @@ The 16 real drafts split right, and of 1,246 logos drawn with real fonts 269 spl
 
 9. **The last question (after `ORV-375-review-3`): may the name, or a line of it, still be in the symbol?** Asked of every split with a written name, in `doubtful`, which every split passes. If it may, the answer is `not-clear`.
    - **A name is read in no more lines than it has words.** A name of one word is never read in two lines, so petals or pieces in rows are not its lines.
-   - **While letters are not found, the symbol holds nothing that could be them.** When fewer parts count as letters than the name has, and always for a split by the empty band, where no letter can be counted, the symbol must not be `isWide` (as a name is, 1.6 times as wide as high) and must hold no row of two parts or more of like height and foot, among its parts 0.25 to 4 times as high as the name's letters. So a short first line that nobody looked for, a second line behind marks or dots that filled its place, and a joined word under three dots all give the whole logo. In a split by the empty band there are no rows to go by: for a name of several words, one part in the symbol that is wide as a name is and `WORD_WIDE` letter heights wide or more is a word (`Ginger` left over a pair of scissors).
+   - **While letters are not found, the symbol holds nothing that could be them.** When fewer parts count as letters than the name has, and always for a split by the empty band, where no letter can be counted, the symbol must not be `isWide` (as a name is, 1.6 times as wide as high) and must hold no row of two parts or more of like height and foot, among its parts 0.25 to 6 times as high as the name's letters (capitals over a line of small letters are more than 4 times as high). So a short first line that nobody looked for, a second line behind marks or dots that filled its place, and a joined word under three dots all give the whole logo. In a split by the empty band there are no rows to go by: for a name of several words, one part in the symbol that is wide as a name is and `WORD_WIDE` letter heights wide or more is a word (`Ginger` left over a pair of scissors).
    - **Where parts fill the count of a name read in several lines,** the symbol must hold no row as long as the shortest of those lines, three parts at least: that row may be the line, and the parts in its place the drawing's.
-   - **A name in one line that reads the same from both ends** (three parts or more, each as large as its partner on the other side within `SAME_SIZE`) is not taken beside a symbol that could be a word: one that is `isWide`, or holds two parts side by side. Dots, drops and the pieces of a croissant read so, and fill the count of a short joined word to the letter. The letters of a name seldom do.
+   - **A name in one line that reads the same from both ends** (three parts or more, each as large as its partner on the other side within `SAME_SIZE`) is not taken, whatever stands beside it. Dots, drops and the pieces of a croissant read so, and fill the count of a short joined word to the letter. The letters of a name seldom do.
+   - **A name of three letters or more is wide.** A row under `NAME_WIDE` 1.6 letter heights from end to end is a drawing, such as the three bars of a chart.
+   - **What lies wholly within a line of the letters is no symbol.** A symbol that stands no higher than the line's top and no lower than its foot, within `ON_FOOT`, may be a letter, such as the last `o` of a joined word.
 
 A name with no written form (no letter or digit), or none given, is not asked: there is nothing to count.
 
@@ -79,10 +81,11 @@ Rules 6 and 7 may do the same work twice. The numbers below decide which forms s
 | `IN_LINE`               | 0.5        | a letter has at least this share of a letter's height inside the line                   |
 | `MARK_TALLEST`          | 1.1        | a part over or under the line joins the name as a mark up to this height                |
 | `LETTER_TALLEST`        | 1.9        | a part on the foot is a letter up to this height                                        |
-| `ON_FOOT`               | 0.22       | how far from the foot a part may stand and still stand on it                            |
+| `ON_FOOT`               | 0.22       | how far off a line's foot or top a part may stand and still be on it, or within it      |
 | `LOST_NEAR`             | 0.6        | a name short of a letter, with a part covering its line this many letter heights away   |
 | `LOST_NEAR_WORD`        | 1.2        | the same when the name begins or ends with a word of one letter: a space stands between |
 | `LOST_TALLEST`          | 3          | and no higher than this, is `whole`: a Q or a J                                         |
+| `NAME_WIDE`             | 1.6        | a name of three letters or more is this many letter heights wide, at least              |
 | `SAME_SIZE`             | 0.08       | two parts of a row have one size when widths and heights differ by this share at most   |
 | `WORD_WIDE`             | 2          | a part this many letter heights wide may be a word left in a split by the empty band    |
 | `LETTERS_JOINED`        | 0.25       | the share of the written letters that may be drawn joined                               |
@@ -95,24 +98,40 @@ Rules 6 and 7 may do the same work twice. The numbers below decide which forms s
 | `FAR_UNDER`, `FAR_OVER` | 0.4, 1.5   | a name alone is measured only when its row holds this share of the written letters      |
 | `LINE_HEIGHTS`          | 0.4 to 2.5 | a further line's letters, against the first line's                                      |
 | `LINE_APART`            | 2.5        | letter heights between two lines                                                        |
-| `RIVAL_HEIGHTS`         | 0.25 to 4  | a row this high against the name's counts as a second row, by the line test or by count |
+| `RIVAL_HEIGHTS`         | 0.25 to 6  | a row this high against the name's counts as a second row, by the line test or by count |
 | `MARK_AWAY`             | 1.5        | a name short of a mark, with a part of that size in the symbol this near, is `whole`    |
 
 As built: point 3 refuses the split and does not move the letter into the name. Point 4's count holds from three written letters. In point 6 a part drawn inside another of its side (a dot in its ring) belongs to it, and a side of one part has nothing to measure against. In point 8 a written name is needed for the two doubts (the other side wide too, a second band); without one the band is read as before. Point 7 stays beside point 6 although, on the fitted lot and Q and J sets, it changed no result either way: it is what holds a part in the row of the letters that stands far from the symbol, as its tests draw it.
 
-**What it gives** (2026-12-26, after `ORV-375-review-3`). Three lots drawn by lot from one new seed, with 48 open fonts and 37 symbols, 12 of them of like parts, not looked at while the rules were chosen (they were chosen on three lots of another seed). Symbol and name are drawn apart first, so the truth is known, and logos whose two drawings touch are left out. Cut by the whole engine in Chromium. "Before" is the head `861313ab` that the review read. Wrong is counted by pixels: more than 40 of the symbol's in the name, or over 2% of the name's missing from it.
+**What it gives** (2026-12-26, after `ORV-375-review-4`). The six sets that review made, about 15,000 logos drawn by lot with fonts, names and symbols of its own, cut by the whole engine in Chromium; logos whose two drawings touch are left out. "Before" is the head `4313ba2d` that the review read. Wrong is counted by pixels: more than 40 of the symbol's in the name, or over 2% of the name's missing from it. The two last clauses of point 9 were chosen by looking at wrong splits of the joining set, so its rate after them is not one of unseen logos.
 
-| Lot                                                             | Logos | Right before | Right now | Wrong before | Wrong now |
-| --------------------------------------------------------------- | ----- | ------------ | --------- | ------------ | --------- |
-| Ordinary type, one line                                         | 1,811 | 1,333        | 1,302     | 0            | 0         |
-| Ordinary type, two lines (399 a short line over 3 times longer) | 885   | 388          | 343       | 168          | 5         |
-| A Thai name and its Latin spelling, two lines                   | 2,697 | 1,621        | 1,565     | 5            | 0         |
-| Joining type (1,943 beside a symbol of like parts)              | 3,456 | 299          | 278       | 40           | 0         |
+| Set                                             | Logos | Right before | Right now | Wrong before | Wrong now | Wrong now, in 1,000 splits |
+| ----------------------------------------------- | ----- | ------------ | --------- | ------------ | --------- | -------------------------- |
+| Ordinary type, one line                         | 2,440 | 1,748        | 1,735     | 0            | 0         | 0                          |
+| Ordinary type, two lines                        | 1,584 | 836          | 820       | 2            | 1         | 1.2                        |
+| A Thai name and its Latin spelling, two lines   | 2,669 | 1,446        | 1,427     | 1            | 0         | 0                          |
+| Joining type, one line                          | 3,013 | 428          | 424       | 10           | 0         | 0                          |
+| Joining type, two lines                         | 1,240 | 86           | 82        | 1            | 1         | 12 (one of 83)             |
+| Capitals or a short Latin name over a long line | 1,234 | 469          | 450       | 54           | 0         | 0                          |
+| A short Thai name over a long Latin line        | 877   | 197          | 190       | 0            | 0         | 0                          |
+| One line with a word of one letter, Q or J      | 264   | 147          | 147       | 0            | 0         | 0                          |
 
-- Ordinary type, both line counts together: 5 of 1,650 splits counted wrong, 3.0 in 1,000, where the spec allows 2. All five are one name, ครัวยาย over a line of 33 letters about 10 px high, and all five were looked at large: both lines stand in the name and the symbol is the drawing alone. What the count misses is the edge of letters that small, and the head before counts the same five. So no split of these 1,650 puts a thing on the wrong side; by the count alone the rate is not held.
-- Joining type: 0 of 278, the spec allows 10 in 1,000. The first run of this lot, before the clause for a word left in a split by the band, had 1 of 279 (3.6 in 1,000); that clause was written after seeing it.
-- The price: 205 of the 3,641 right splits of the head before are lost (5.6%: 85 in ordinary type, 98 among the pairs, 22 in joining type), and 52 that it did not give are given.
-- The 16 real drafts give the same kit byte for byte as `861313ab`, all 8 with a symbol split.
+- Ordinary type, both line counts together: 1 of 2,556 splits, 0.4 in 1,000, where the spec allows 2.
+- Joining type, both together: 1 of 507, 2.0 in 1,000, where the spec allows 10. With a first line of 3 to 5 letters: 1 of 165, 6.1 in 1,000 (before, 11 of 178).
+- The two still wrong are a whole word of the first line left in the symbol (`Nine` in a joining font over `The Reading Room`) and a sun ray taken into the name.
+- The short Thai set is drawn with the symbols of `ORV-375-review-3`, so its counts before are of the same drawings.
+
+The right splits each step cost, in the order they were taken:
+
+| Step                                             | Ordinary | Pairs | Joining | Capitals | Short Thai | Q or J |
+| ------------------------------------------------ | -------- | ----- | ------- | -------- | ---------- | ------ |
+| A row the same from both ends, whatever the rest | 9        | 0     | 0       | 0        | 0          | 0      |
+| `RIVAL_HEIGHTS.most` from 4 to 6                 | 13       | 13    | 4       | 19       | 7          | 0      |
+| A name of three letters or more is wide          | 0        | 0     | 0       | 0        | 0          | 0      |
+| What lies within the letters' line is no symbol  | 7        | 6     | 4       | 0        | 0          | 0      |
+
+- Together 82 of 5,357 right splits (1.5%).
+- The 16 real drafts give the same kit byte for byte as `4313ba2d`, all 8 with a symbol split.
 
 `letters` is the height and the foot of the name's own letters without their tails, and null when the row that was read is not the name's: a badge read by its symbol, the holes of white letters, far too few or too many parts.
 
@@ -168,7 +187,11 @@ Work: fixed passes over the pixels, then over the bounded parts and points; curv
 - The safe answer has a price: a symbol whose parts stand nearer the name than each other (a fork and a knife, a sun far over its hill, drops side by side) gives the whole logo, and so does a Q or a J beside its symbol.
 - A part of the symbol can still take the place of a letter or a dot drawn joined, when it stands about as near the name as the rest of the symbol (`NEARER`): the dot of a wifi sign over `Tiffin` in Times New Roman.
 - A row of like shapes over a name whose letters all join is read as the name, and the word as the symbol, when no name is given; with the name it is `not-clear`.
-- A name whose letters read the same from both ends in size (`OXO`, `ดดด`) beside a wide symbol, or one of parts side by side, is `not-clear`.
+- A name of one line whose letters read the same from both ends in size (`OXO`, `noon`, `ดดด`) is `not-clear`, whatever its symbol.
+- A symbol no higher than the letters that stands within their line, such as a small dot set beside the name, is `not-clear`.
+- A name of three narrow letters or more that is under 1.6 letter heights wide is `not-clear`.
+- **Dots and marks under 21 pixels** in a picture of 1,024 (`DIRT`) are dropped before any split, so a very small line loses the dots of its i, and a whole logo loses them as well. A split with such a line is given, with the line short of its dots.
+- A part of the symbol can still be left with a name of two lines when a whole word of one line is in the symbol as one joined part and the other line holds nearly all the letters (`Nine` in a joining font over `The Reading Room`). A sun ray, or a like small piece beside the line, can still be taken into the name.
 - A short line of letters of unlike heights beside a far larger drawing (`Joy` in large letters over a long line that begins with it) is not told as a row, and can stay in the symbol with a sure split.
 - The last question needs the written name. Without one the picture is read as before.
 - A name written as one word and set in two lines (a long Thai name broken in two) is `not-clear`.
