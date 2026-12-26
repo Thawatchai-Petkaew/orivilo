@@ -918,7 +918,8 @@ const SIZE_BASE = 24;
 /** A heading row on a phone: its times of this, in the phone column. */
 const PHONE_BASE = 15;
 const PHONE_ROW = 288;
-const SIZE_WIDTH = 900;
+/** A reading or heading row of page 32: its 914 units, less the 5 percent wider letters take. */
+const SIZE_WIDTH = 868;
 const THAI = /[\u0E00-\u0E7F]/;
 const langOf = (text: string): "th" | "en" => (THAI.test(text) ? "th" : "en");
 const sampleOf = (script: BookScript) => (script === "latin" ? "Aa" : "กข");

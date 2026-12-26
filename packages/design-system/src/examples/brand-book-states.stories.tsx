@@ -10,8 +10,13 @@ import {
   type BookFixture,
   brandFixture,
   CLINIC,
+  DRAFT,
+  BARE,
+  FIVE_MAKERS,
+  SIX_MAKERS,
   LATIN_ALONE,
   LONG_IDEA_ENGLISH,
+  LONG,
   LONG_NAME,
   MARKED_NAME,
   NAME_IN_IDEA,
@@ -688,3 +693,90 @@ export const CutWithNoClamp: Story = {
     await expect(found).toMatch(/"one line of words that runs " is cut with no sign/);
   },
 };
+
+/** Page 24 in English while the typefaces wait: its last note stays off the row at the foot (F01). */
+export const DraftScriptsEnglish = audit(DRAFT, ["thaiLatin"], "en", "sheet", async (root) => {
+  const page = sheetIn(root, "thaiLatin");
+  const note = unitsOf(held([...page.querySelectorAll(".rules2 .t16")].at(-1)));
+  const row = unitsOf(held(page.querySelector("[data-book-row]")));
+  await expect(note.top + note.height).toBeLessThanOrEqual(row.top);
+});
+
+/** Page 25 with five and six kinds of maker: the closing line keeps to its column (F02). */
+const closing =
+  (kinds: number) =>
+  async (root: HTMLElement): Promise<void> => {
+    const page = sheetIn(root, "notTested");
+    await expect(page.querySelectorAll("[data-book-maker]")).toHaveLength(kinds);
+    const end = unitsOf(held(page.querySelector("p.at.up")));
+    const measured = unitsOf(held(page.querySelector(".made > .t16 > :last-child")));
+    const sources = unitsOf(held(page.querySelector(".made > .from")));
+    await expect(end.right).toBeLessThanOrEqual(sources.left);
+    await expect(end.top).toBeGreaterThanOrEqual(measured.top + measured.height + 30);
+  };
+export const FiveMakers = audit(FIVE_MAKERS, ["notTested"], "th", "sheet", closing(5));
+export const FiveMakersEnglish = audit(FIVE_MAKERS, ["notTested"], "en", "sheet", closing(5));
+export const SixMakers = audit(SIX_MAKERS, ["notTested"], "th", "sheet", closing(6));
+export const SixMakersEnglish = audit(SIX_MAKERS, ["notTested"], "en", "sheet", closing(6));
+
+/** Page 15 with no pick yet: the note under the columns stands apart from every brief (F03). */
+export const DraftHistoryEnglish = audit(DRAFT, ["history"], "en");
+
+/** Page 18 in English: the last "who" line stands off the row at the foot as its own text (S01). */
+export const DraftWhyEnglish = audit(DRAFT, ["why"], "en", "sheet", async (root) => {
+  const page = sheetIn(root, "why");
+  const middleOf = (el: Element) => unitsOf(el).top + unitsOf(el).height / 2;
+  const who = held(page.querySelector('[data-book-reason="3"] p:last-child'));
+  const row = held(page.querySelector("[data-book-row]"));
+  // Lines of the reason stand 31 apart.
+  await expect(middleOf(row) - middleOf(who)).toBeGreaterThanOrEqual(34);
+});
+
+/** Page 14: the label of the picture stands well under the logo of the last cell (S02). */
+const labelClear = async (root: HTMLElement) => {
+  const page = sheetIn(root, "doNot");
+  const last = held([...page.querySelectorAll("[data-book-case] .mid")].at(-1));
+  const inks = [...last.querySelectorAll("path")].map((path) => unitsOf(path));
+  const label = unitsOf(held(page.querySelector(".foot .made-by")));
+  const lowest = Math.max(...inks.map((ink) => ink.top + ink.height));
+  await expect(label.top - lowest).toBeGreaterThanOrEqual(19.5);
+};
+export const DoNotLabelClear = audit(TEA, ["doNot"], "th", "sheet", labelClear);
+
+/** Page 15 on a phone with no logo yet is as pale at its head as all over (S03). */
+export const NoLogoHistoryPhone = audit(BARE, ["history", "doNot"], "th", "phone", async (root) => {
+  const headOf = (id: BookSheetId) =>
+    getComputedStyle(held(sheetIn(root, id).querySelector(".head"))).backgroundColor;
+  await expect(headOf("history")).toBe(headOf("doNot"));
+});
+
+/**
+ * A page with every letter .03 em wider, about 5 percent, as another system may draw it: nothing
+ * leaves its field or stands on another word (ORV-361 R3-1).
+ */
+const widened = (
+  fixture: BookFixture,
+  id: BookSheetId,
+  locale: Locale,
+  form: Form = "sheet",
+): Story => ({
+  render: () => (
+    <>
+      <style>{".bk-page, .bk-page * { letter-spacing: 0.03em !important }"}</style>
+      <Pages fixture={fixture} ids={[id]} locale={locale} form={form} />
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    await expectPagesRead(canvasElement, form, 1);
+  },
+});
+export const WideLettersScripts = widened(LONG, "thaiLatin", "en");
+export const WideLettersDoNotPhone = widened(ONE_WORD_NAME, "doNot", "th", "phone");
+
+/** On a phone a Latin name with a low letter keeps off the Thai label under it (ORV-361 R3-3). */
+export const NameOverLabelPhone = audit(NIGHT, ["logoIdea"], "th", "phone", async (root) => {
+  const figure = held(sheetIn(root, "logoIdea").querySelector(".sum figure"));
+  const name = held(figure.querySelector(".big")).getBoundingClientRect();
+  const label = held(figure.querySelector("figcaption")).getBoundingClientRect();
+  await expect(label.top - name.bottom).toBeGreaterThanOrEqual(2);
+});

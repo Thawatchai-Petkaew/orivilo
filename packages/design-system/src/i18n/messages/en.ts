@@ -838,7 +838,7 @@ export const en: Messages = {
         brief: "Asked for",
         picked: "Picked",
         carried: "Used for now",
-        note: "Every picture is an AI draft. The ones not picked are not the brand's logo.",
+        note: "All are AI drafts. Only the picked one is the logo.",
         older: "A draft from an earlier round",
       },
       colour: {
@@ -945,7 +945,7 @@ export const en: Messages = {
         weight: "The same weight in both scripts",
         weightNote: "Bold beside bold, regular beside regular.",
         marks: "Room for Thai marks",
-        marksNote: "Line height 1.47 in headings, 1.7 in reading text.",
+        marksNote: "1.47 in headings, 1.7 in reading text.",
         two: "Two weights",
         twoNote: "Headings bold, reading text regular.",
         lines: "Line height",
