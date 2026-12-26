@@ -1,6 +1,6 @@
 ---
 issue: ORV-372
-spec: docs/specs/ORV-372/spec.md v2.4
+spec: docs/specs/ORV-372/spec.md v2.5
 design: docs/specs/ORV-372/design.md
 adr: docs/adr/0009-ai-through-openrouter.md and docs/adr/0018-image-generation-provider.md, one addition each, proposed in section 7
 version: 2.5

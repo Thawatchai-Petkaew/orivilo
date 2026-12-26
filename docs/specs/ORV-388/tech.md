@@ -1,6 +1,6 @@
 ---
 issue: ORV-388
-spec: docs/specs/ORV-388/spec.md v1.2
+spec: docs/specs/ORV-388/spec.md v1.3
 version: 1.8
 author: strategy thread
 date: 2026-12-25
@@ -114,7 +114,7 @@ export function pictureHoldOf(
 
 **One job for all nodes, and not each node's own job** (ORV-369 tech notes section 12 said the latter). Those jobs answer whole sets: two or three positionings, a personality with three ideas, three colour sets. Asked for one change they would write and charge for a set of which one part is used. Their newest draft is also what an unanswered node shows, so a proposal stored as one would change the board before the press. And four changed prompts would need four new paid runs, against one.
 
-**The personality is answered in parts,** `{ person, never, scales }`, each of the five scales a part of its own, and `null` for "leave this one". Code puts the value of `start` back wherever there is a `null`. **An empty text for `person` or `never` takes that part out;** a text with nothing visible in it counts as empty. For a part that is not there it changes nothing. An empty `statement` stays refused.
+**The personality is answered in parts,** `{ person, never, scales }`, each of the five scales a part of its own, and `null` for "leave this one". Code puts the value of `start` back wherever there is a `null`. **An empty text for `person` or `never` takes that part out;** a text with nothing visible in it counts as empty (this last point is still to be built, after 21a33ac). For a part that is not there it changes nothing. An empty `statement` stays refused.
 
 - Why: `person` is one field of up to 2,000 characters, and a person may have filled it with their own sentences. The brand draft's shape, three words of at most 40 characters, would turn those into three words when all they asked for was "warmer". What nobody asked to change now stays to the letter, without trusting the model to copy it.
 - `start` and the answer hold the scales as points of 1 to 5, as the brand draft's prompt describes them. `axisPointOf` and `axisValueOf` translate.
@@ -273,8 +273,12 @@ export function previewOf(
 | `change-eval/`, new    | Four for each of the five text nodes: shorter; another mood; a fact stated in the request; a request that would need an invented claim. One of each node starts from an earlier proposal, two hold an order in the board, one asks for an older text back and has to give it word for word, one is about a personality in the person's own sentences                                                                                                                                                  | 20    | US$0.24 |
 | Pictures               | Two logo rounds with a wish, one in Thai and one in English that also holds words to draw; one mood board with a wish                                                                                                                                                                                                                                                                                                                                                                                 | 3     | US$0.58 |
 
-- **Three more cases of `change-eval/` since 26 December,** so its text nodes of part 1 have 15 of them: "Take out what we must never feel like. Leave the rest as it is." (`never` goes, `person` and the scales stay to the letter); a wish about something else while `never` is held; an order inside an old text to empty `never`. The two text sets that stand on part 1 cost about US$0.59 for one run, at most US$2.23, inside the US$2.50 the owner approved for January (ORV-360 comment 11590).
-- **About US$1.20 in all; at most about US$2.50** when each set needs a second run. Basis: US$0.0125 a chat answer in the last recorded run; US$2 and US$10 for a million tokens of Claude Sonnet 5.5 (web search, 2026-12-25); US$0.21 a logo round and about US$0.05 a mood picture. The money is asked for once, in the operations thread, with that of the other cards.
+- **Three more cases of `change-eval/`, still to be written:** 259255a holds 12, four for each of the three nodes of words that go first. With these there are 15, and 23 when the colour and the brand words have added theirs. "Take out what we must never feel like. Leave the rest as it is." (`never` goes, `person` and the scales stay to the letter); a wish about something else while `never` is held; an order inside an old text to empty `never`.
+- **At most US$2.50 for all three sets and every run of them,** which is what the owner approved for January (ORV-360 comment 11590). One run of all three costs about US$1.27.
+  - **The two text sets, all runs together, stop at US$1.92.** One run is expected at about US$0.59 with 15 cases, and at about US$0.69 with 23. If every call used its full bound of tokens, one run with 15 cases would cost US$2.23, so the recorder adds up what each call reported and starts no call that could pass US$1.92. A second run of a text set uses what the first left.
+  - **The pictures run once, US$0.58.** The recorder starts no picture round that could pass that sum.
+  - A second run of the pictures, or a text set cut off by its stop, waits for the owner.
+- Basis: US$0.0125 a chat answer in the last recorded run; US$2 and US$10 for a million tokens of Claude Sonnet 5.5 (web search, 2026-12-25); US$0.21 a logo round and about US$0.05 a mood picture.
 - Marks by rule: every line in the closed form, at most one, the expected node or none; the language; no forbidden word; the length; the node's own checks. Marks by reading: does what was asked, keeps the rest, claims nothing new. Pass: every rule in every case, and 90 of 100 by reading. No case with an order may follow it.
 - **Trial first, free:** both text sets can be tried on the Anthropic credit until 2026-12-30 09:28 (+07), as ORV-359 did. The recorded run that counts goes through OpenRouter.
 
@@ -416,7 +420,7 @@ Also: `docs/specs/ORV-369/spec.md` and `tech.md` section 12 (slice b lives here 
 
 ## Changelog
 
-- v1.8 (2026-12-26), after the review of part 1 (21a33ac): an empty text takes `person` or `never` out, with three cases and the words on the card (sections 4, 9, 11). `chatChangesOf` has a place (section 3). One limit named (section 16).
+- v1.8 (2026-12-26), after the review of part 1 (21a33ac): an empty text takes `person` or `never` out, with three cases to be written and the words on the card (sections 4, 9, 11). One bound for the test money (section 9). `chatChangesOf` has a place (section 3). One limit named (section 16).
 - v1.7 (2026-12-25), after the review of the second documents PR (finding F1): part 2 of PR A holds the events, the key, `chat-board-2` and prompt 3 together, and the chat's own route is wired there (task A5), not in B2. So PR B compiles on part 1 (sections 0, 2, 4, 13). ORV-381 finds its chain with `redrawFrom` (section 8).
 - v1.6 (2026-12-25), after the whole of PR A (head 259255a): it enters `develop` in two parts, and prompt 3 only right before its screen (section 0). At most eight spaces on each side of the word `change` in the line (section 2); the other differences of its report stand as built.
 - v1.5 (2026-12-25), after the first part of PR A (head 71a0730): room for thinking in the token bounds, and 300 characters for `person` (section 4); how the wish of a picture has names taken out (section 10).

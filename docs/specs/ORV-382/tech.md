@@ -1,6 +1,6 @@
 ---
 issue: ORV-382
-spec: docs/specs/ORV-382/spec.md v2.2
+spec: docs/specs/ORV-382/spec.md v2.3
 design: docs/specs/ORV-382/design.md
 adr: none new. ADR 0002 (one door to the data), ADR 0015 decisions 7, 9 and 10
 version: 2.3

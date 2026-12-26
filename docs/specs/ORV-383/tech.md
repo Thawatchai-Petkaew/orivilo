@@ -1,6 +1,6 @@
 ---
 issue: ORV-383
-spec: docs/specs/ORV-383/spec.md v2.4
+spec: docs/specs/ORV-383/spec.md v2.5
 design: docs/specs/ORV-383/design.md
 adr: docs/adr/0015-standards-and-required-controls.md (decision 11) and docs/adr/0018-image-generation-provider.md, one addition each, proposed in section 8
 version: 2.5
@@ -54,7 +54,7 @@ Read on `feature/ORV-374-run-on-board` at `cc2dcc7`. **Section 0 of `docs/specs/
 | GIF, TIFF, AVIF, SVG with the three readers only; HTML; a JPEG cut in half; an HTML file with a JPEG's first bytes  | All refused. Without step 3 the GIF and the SVG are read, so step 3 is needed as well as step 1                 |
 | A PNG of 169 KB that opens to 54 million pixels                                                                     | Refused before it is opened                                                                                     |
 | 12 million pixels, 2.2 MB                                                                                           | 0.63 MB in 0.8 seconds                                                                                          |
-| 49 million pixels: a progressive JPEG with 100 scans; an interlaced PNG of 16 bits, see-through, stored on its side | 2.7 seconds and about 320 MB; 3.7 seconds and 511 MB, the worst that still gets in (measured on the code of U1) |
+| 49 million pixels: a progressive JPEG with 100 scans; an interlaced PNG of 16 bits, see-through, stored on its side | 2.7 seconds and about 320 MB; 3.7 seconds and 511 MB (measured on the code of U1; the worst is under the table) |
 | **A PNG of 204 KB with four packed texts**                                                                          | About 850 MB of memory without step 2, nothing to measure with it. Ten such texts would end a function of 2 GB  |
 | **A JPEG of 4.0 MB with 1,200 scans, no rule of the format broken**                                                 | 20 seconds without step 2, and the 10 second timer did not stop it. Refused in 3 milliseconds with it           |
 | Photo-like noise at 2,048 x 2,048                                                                                   | 3.1 MB                                                                                                          |
