@@ -610,3 +610,22 @@ export const ORANGE_ALONE = colourAlone("#FF6A00");
 export const ONE_WORD_NAME = brandFixture("tea", {
   with: { name: "Wanderlustcoffeeroasters" },
 });
+
+/** A Thai name with a mark over or under most letters, on a pale main colour. */
+export const MARKED_NAME = brandFixture("tea", {
+  with: { name: "น้ำเต้าหู้ป้าศรี", hex: "#F4B6C2" },
+});
+/** An English core idea that one more word on a line would carry off the page. */
+export const LONG_IDEA_ENGLISH = brandFixture("tea", {
+  with: {
+    idea: "Good breakfast delivered warm to every classroom before the first bell rings, with menus",
+  },
+});
+/** The core idea opens with the brand's own name of two words. */
+export const NAME_IN_IDEA = brandFixture("tea", {
+  with: {
+    name: "Riverside Bookkeeping",
+    idea: "Riverside Bookkeeping keeps it clear",
+    statement: "Riverside Bookkeeping helps small families in Bangkok start each day calm",
+  },
+});

@@ -38,6 +38,11 @@ const NAME_UNITS = 14.4;
 /** A label names two at most; the rest are counted. */
 const LABEL_NAMES = 2;
 const LINE = 17;
+/** Two lines of which one is Thai stand as far apart as the marks of Sarabun ask. */
+const THAI_LINE = 26;
+const THAI = /[\u0E00-\u0E7F]/;
+/** A system may draw a name this much wider than the font says; its room is counted shorter. */
+const WIDER = 1.05;
 /** A label this far to the top or the bottom (the cosine of its hue) grows away from the ring. */
 const AWAY = 0.5;
 const GREY_Y = 524;
@@ -100,9 +105,10 @@ export type BookRing = {
   dots: Array<Point & { hex: string }>;
   /**
    * The names of the dots, outside the ring: two at most in one label, each on its own line from
-   * `y` down, then `more` counted. A name over 16 letters, or over its room, is shortened.
+   * `y` down, `line` apart, then `more` counted. A name over 16 letters, or over its room, is
+   * shortened.
    */
-  labels: Array<Point & { anchor: BookAnchor; names: string[]; more: number }>;
+  labels: Array<Point & { anchor: BookAnchor; names: string[]; more: number; line: number }>;
   /** The brands with no hue, under the ring, three at most. */
   greys: Array<Point & { hex: string; name: string; textX: number }>;
   /** Where the rest of the brands with no hue are counted. */
@@ -138,22 +144,33 @@ function labelOf(group: readonly Placed[]) {
   const before = point.x - BOOK_RING_BOX.x;
   const after = BOOK_RING_BOX.x + BOOK_RING_BOX.width - point.x;
   const room = anchor === "start" ? after : anchor === "end" ? before : 2 * Math.min(before, after);
-  const names = group.slice(0, LABEL_NAMES).map((o) => fitted(o.name, room));
-  const more = group.length - names.length;
-  const lines = names.length + (more > 0 ? 1 : 0);
-  const wide = Math.max(...names.map(widthOf), more > 0 ? MORE_WIDTH : 0);
   const up = Math.cos((hue * Math.PI) / 180);
-  const rise = up > AWAY ? lines - 1 : up < -AWAY ? 0 : (lines - 1) / 2;
-  const y = round(point.y - rise * LINE);
+  const stacked = (shown: number) => {
+    const names = group.slice(0, shown).map((o) => fitted(o.name, room / WIDER));
+    const more = group.length - names.length;
+    const lines = names.length + (more > 0 ? 1 : 0);
+    const line = names.some((name) => THAI.test(name)) ? THAI_LINE : LINE;
+    const rise = up > AWAY ? lines - 1 : up < -AWAY ? 0 : (lines - 1) / 2;
+    const y = round(point.y - rise * line);
+    return { names, more, line, y, bottom: y + (lines - 1) * line + LINE / 2 };
+  };
+  const full = stacked(LABEL_NAMES);
+  // Thai lines stand further apart. A label they would carry over the top of the ring's box, or so
+  // far down that the row under it leaves the box, names one and counts one more.
+  const out =
+    full.y - LINE / 2 < BOOK_RING_BOX.y ||
+    full.bottom > BOOK_RING_BOX.y + BOOK_RING_BOX.height - LINE - 1;
+  const { names, more, line, y, bottom } = full.line === THAI_LINE && out ? stacked(1) : full;
+  const wide = Math.max(...names.map(widthOf), more > 0 ? MORE_WIDTH : 0);
   const left =
     anchor === "start" ? point.x : anchor === "end" ? point.x - wide : point.x - wide / 2;
   const span: Span = {
     left,
     right: left + wide,
     top: y - LINE / 2,
-    bottom: y + (lines - 0.5) * LINE,
+    bottom,
   };
-  return { label: { x: point.x, y, anchor, names, more }, span };
+  return { label: { x: point.x, y, anchor, names, more, line }, span };
 }
 
 /** The labels of the groups; two that would stand on each other become one. */

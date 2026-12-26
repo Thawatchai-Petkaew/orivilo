@@ -292,6 +292,11 @@ const leadingOf = (text: string): number => (isThai(text) ? 1.42 : 1.12);
 const CUT_LEADING = 1.5;
 /** A little less than the line, so a rounding never pushes a word over it. */
 const LINE_SHARE = 0.985;
+/**
+ * Large English has no lines of the record to hold it, and a system may draw it 5 percent wider
+ * than the font says, so it is counted a line that much shorter.
+ */
+const ENGLISH_SHARE = 0.945;
 /** A note is held to its lines, so it takes more room for the rounding. */
 const NOTE_SHARE = 0.95;
 
@@ -457,7 +462,7 @@ export const BOOK_PAGE_BOXES = {
     phoneWidth: 124,
     phoneHeight: 84,
     face: "reading",
-    lead: 1.5,
+    lead: 1.8,
   },
   /** The name inside a small field: two lines sooner than cut. */
   nameBar: { steps: [27, 24, 21, 18, 16], width: 290, height: 66, phoneHeight: 300 },
@@ -487,13 +492,13 @@ function highOf(phrases: readonly BookPhrase[] | null): boolean {
 
 /**
  * `book-lead-1`: how far the lines of large type stand apart. Thai takes what the marks of that
- * text need, up and down, between 1.2 and 1.42.
+ * text need, up and down, between 1.2 and 1.47, the most any mark of Anuphan asks.
  */
 export function bookLeadOf(text: string): number {
   if (!isThai(text)) return 1.12;
   const up = TONE_ON_VOWEL.test(text) ? 1.11 : /[ใไโ]/.test(text) ? 0.93 : 0.87;
   const down = /[\u0E38-\u0E3A]/.test(text) ? 0.3 : /[ญฐฎฏฤฦ]/.test(text) ? 0.23 : 0.02;
-  return Math.min(1.42, Math.max(1.2, Math.round((up + down + 0.06) * 100) / 100));
+  return Math.min(1.47, Math.max(1.2, Math.round((up + down + 0.06) * 100) / 100));
 }
 
 /** A stretch of this many em or less stands on one line: on the sheet, and on a phone. */
@@ -529,7 +534,8 @@ function fit(
   { steps, width, height, lead, face, stretchEm }: Measure,
 ): Fit {
   const widthOf = (part: string) => bookWidthOf(part, face);
-  const roomAt = (size: number) => (width / size) * LINE_SHARE;
+  const share = phrases === null ? ENGLISH_SHARE : LINE_SHARE;
+  const roomAt = (size: number) => (width / size) * share;
   let whole: (em: number) => boolean;
   let linesAt: (size: number) => number;
   if (phrases === null) {
@@ -792,7 +798,7 @@ export function bookNote(
     text,
     lang: isThai(text) ? "th" : "en",
     size: step[0],
-    leading: 1.65,
+    leading: 1.8,
     phoneSize: null,
     maxLines: step[1],
     cut: !reads(step),
@@ -814,7 +820,10 @@ export function bookWordRow(text: string): BookText[] | null {
   if (parts === undefined) return null;
   const widths = parts.map((part) => bookWidthOf(part, "heading"));
   const total = widths.reduce((sum, width) => sum + width, ROW_GAP * (parts.length - 1));
-  const size = ROW_STEPS.find((step) => total * step <= BOOK_PAGE_BOXES.sentence.width);
+  // A row never wraps, so it is counted a little short for a system that draws letters wider.
+  const size = ROW_STEPS.find(
+    (step) => total * step <= BOOK_PAGE_BOXES.sentence.width * ENGLISH_SHARE,
+  );
   if (size === undefined) return null;
   // One size on the phone too: the first at which the widest word fits its column.
   const widest = Math.max(...widths);
