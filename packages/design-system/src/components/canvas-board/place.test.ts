@@ -135,6 +135,7 @@ const card = (id: string, stage: string): PlaceNode => ({ id, stage, width: 320,
 describe("placeBoard on today's 13 nodes", () => {
   const placed = placeBoard(BOARD_13);
 
+<<<<<<< 2c983807
   // With the rooms measured on the built bodies (2026-12-25).
   it("puts each node where the rule puts it", () => {
     expect(placed.at).toEqual({
@@ -180,6 +181,26 @@ describe("placeBoard on today's 13 nodes", () => {
     ]);
   });
 
+=======
+  it("puts each node where the tried rule put it", () => {
+    expect(placed.at).toEqual({
+      situation: { x: 0, y: 864 },
+      "business-core": { x: 416, y: 1072 },
+      audience: { x: 416, y: 648 },
+      "competitive-frame": { x: 416, y: 328 },
+      positioning: { x: 832, y: 696 },
+      "identity-frame": { x: 1248, y: 312 },
+      architecture: { x: 1248, y: 1016 },
+      name: { x: 1664, y: 880 },
+      "core-idea": { x: 1664, y: 464 },
+      "logo-type": { x: 2080, y: 936 },
+      "logo-mark": { x: 2496, y: 792 },
+      color: { x: 2080, y: 0 },
+      typography: { x: 2080, y: 368 },
+    });
+  });
+
+>>>>>>> feature/ORV-369-canvas-chat
   it("says where each column stands and which linked cards are in it, top to bottom", () => {
     const column = (x: number, ...ids: string[]) => ({ x, width: 320, ids });
     expect(placed.columns).toEqual([
@@ -209,6 +230,7 @@ describe("placeBoard on today's 13 nodes", () => {
     const heights = Object.entries(placed.ways).map(([link, ways]) => [link, ways.map((w) => w.y)]);
     // A card of 240 in a column of 320 has a first stretch of its own, at its port's height.
     expect(Object.fromEntries(heights)).toEqual({
+<<<<<<< 2c983807
       "situation>architecture": [1488, 1488],
       "positioning>name": [952],
       "architecture>name": [1096],
@@ -219,6 +241,18 @@ describe("placeBoard on today's 13 nodes", () => {
       "competitive-frame>color": [32, 32, 32],
       "identity-frame>color": [344],
       "identity-frame>typography": [376],
+=======
+      "situation>architecture": [1448, 1448],
+      "positioning>name": [912],
+      "architecture>name": [1048],
+      "positioning>core-idea": [800],
+      "architecture>logo-type": [1048, 1184],
+      "core-idea>logo-mark": [824],
+      "logo-type>logo-mark": [968],
+      "competitive-frame>color": [32, 32, 32],
+      "identity-frame>color": [176],
+      "identity-frame>typography": [344],
+>>>>>>> feature/ORV-369-canvas-chat
     });
   });
 
@@ -436,8 +470,11 @@ describe("placeBoard holds its ceiling whatever the links are", () => {
       28,
     ],
     // The ceiling falls while the order is being bettered.
+<<<<<<< 2c983807
     // An earlier start was better than the one in hand when the ceiling falls: it stands.
     ["10 nodes with every pair linked", packed(10, () => true), 45, 62],
+=======
+>>>>>>> feature/ORV-369-canvas-chat
     ["13 nodes with every pair linked", packed(13, () => true), 78, 395],
     // The ceiling falls while the long links are laid for the first time.
     ["25 nodes with every pair linked", packed(25, () => true), 300, 14_674],
@@ -447,8 +484,12 @@ describe("placeBoard holds its ceiling whatever the links are", () => {
     "places %s, without a fault",
     (_, board, links, kept) => {
       const placed = placeBoard(board);
+<<<<<<< 2c983807
       expect(placed.work.comparisons).toBeLessThanOrEqual(17_000_000);
       expect(MOST_COMPARISONS).toBe(17_000_000);
+=======
+      expect(placed.work.comparisons).toBeLessThanOrEqual(MOST_COMPARISONS);
+>>>>>>> feature/ORV-369-canvas-chat
       expect(Object.values(placed.inputs).flat()).toHaveLength(links);
       expect(placed.columns.flatMap((c) => c.ids)).toHaveLength(board.nodes.length);
       const { crossings, ...faults } = read(board, placed);

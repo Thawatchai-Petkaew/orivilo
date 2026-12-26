@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useReactFlow } from "@xyflow/react";
 import { useRef, useState, type ReactNode } from "react";
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, spyOn, userEvent, waitFor, within } from "storybook/test";
 import { commandById } from "../../commands/index";
 import { formatNumber } from "../../i18n/format";
 import { DEFAULT_LOCALE, isLocale, pick } from "../../i18n/locale";
@@ -2489,6 +2489,46 @@ export const MentionsSmallest: Story = {
 type Lang = "th" | "en";
 const WORDS = "half a sen";
 
+/**
+ * The clock the hold reads (`performance.now`), led by the play: it moves only by `lead`, so the
+ * time the machine takes between two presses does not count.
+ */
+function ledClock() {
+  let now = performance.now();
+  const spy = spyOn(performance, "now").mockImplementation(() => now);
+  return {
+    lead: (ms: number) => {
+      now += ms;
+    },
+    restore: () => spy.mockRestore(),
+  };
+}
+
+/** Presses and returns once the page has had `clicks` clicks: a tap's click can come late. */
+async function pressed(press: () => Promise<unknown>, clicks = 1) {
+  let had = 0;
+  const count = () => {
+    had += 1;
+  };
+  window.addEventListener("click", count, true);
+  try {
+    await press();
+    await waitFor(() => expect(had).toBe(clicks));
+  } finally {
+    window.removeEventListener("click", count, true);
+  }
+}
+
+/** A press, or a double one, with no time between its clicks as the hold reads it. */
+async function atOnce(press: () => Promise<unknown>, clicks: number) {
+  const clock = ledClock();
+  try {
+    await pressed(press, clicks);
+  } finally {
+    clock.restore();
+  }
+}
+
 interface PressContext {
   canvas: ReturnType<typeof within>;
   real: Awaited<ReturnType<typeof realUser>>;
@@ -2585,7 +2625,7 @@ const doubleSend = (lang: Lang, variant: "box" | "sidebar"): Story =>
       await userEvent.type(t.field(), chatFixtures.question);
       await pressable();
       await expect(t.send()).toHaveAttribute("type", "submit");
-      await press();
+      await atOnce(press, 2);
       await sleep(100);
       await expect(t.asked()).toBe(i + 1);
       await expect(t.aborted(i)).toBe(false);
@@ -2602,17 +2642,17 @@ const doubleSend = (lang: Lang, variant: "box" | "sidebar"): Story =>
 const stopByPointer = (lang: Lang, variant: "box" | "sidebar"): Story =>
   pressStory(lang, variant, async (t) => {
     const presses = [
-      () => t.real.click(t.stop()),
-      () => t.real.dblClick(t.stop()),
-      () => realTap(t.stop()),
-      () => realTap(t.stop(), 2),
+      { press: () => t.real.click(t.stop()), clicks: 1 },
+      { press: () => t.real.dblClick(t.stop()), clicks: 2 },
+      { press: () => realTap(t.stop()), clicks: 1 },
+      { press: () => realTap(t.stop(), 2), clicks: 2 },
     ];
-    for (const [i, press] of presses.entries()) {
+    for (const [i, { press, clicks }] of presses.entries()) {
       await t.ask();
       await userEvent.type(t.field(), WORDS);
       // Never a submit button, so no press on it can send the form.
       await expect(t.stop()).toHaveAttribute("type", "button");
-      await press();
+      await atOnce(press, clicks);
       await t.expectStopped(i + 1);
       await expect(t.field()).toHaveFocus();
     }
@@ -2647,22 +2687,27 @@ const pressAsItEnds = (lang: Lang, variant: "box" | "sidebar"): Story =>
   pressStory(lang, variant, async (t) => {
     await t.ask();
     await userEvent.type(t.field(), WORDS);
-    t.release();
-    await waitFor(() => expect(t.send()).toBeVisible(), { interval: 10 });
-    await t.real.click(t.send());
-    await sleep(250);
-    await realTap(t.send());
-    // More than 500 ms after the button came, less than 500 ms after the last press.
-    await sleep(250);
-    await t.real.click(t.send());
-    await sleep(100);
-    await expect(t.asked()).toBe(1);
-    await expect(t.field().value).toBe(WORDS);
-    await expect(t.field()).toHaveFocus();
-    await pressable();
-    await t.real.click(t.send());
-    await waitFor(() => expect(t.asked()).toBe(2));
-    await expect(t.field().value).toBe("");
+    const clock = ledClock();
+    try {
+      t.release();
+      await waitFor(() => expect(t.send()).toBeVisible(), { interval: 10 });
+      await pressed(() => t.real.click(t.send()));
+      clock.lead(300);
+      await pressed(() => realTap(t.send()));
+      // 600 ms after the button came, 300 ms after the last press.
+      clock.lead(300);
+      await pressed(() => t.real.click(t.send()));
+      await sleep(100);
+      await expect(t.asked()).toBe(1);
+      await expect(t.field().value).toBe(WORDS);
+      await expect(t.field()).toHaveFocus();
+      clock.lead(600);
+      await pressed(() => t.real.click(t.send()));
+      await waitFor(() => expect(t.asked()).toBe(2));
+      await expect(t.field().value).toBe("");
+    } finally {
+      clock.restore();
+    }
   });
 
 /**

@@ -1,4 +1,5 @@
 import { expect, userEvent } from "storybook/test";
+import { SCREENSHOT_LOCK } from "./screenshot-lock";
 
 /**
  * Shared play helpers that assert what the user sees (L-0018, ORV-108). A play that checks the one
@@ -150,13 +151,13 @@ async function pixelsOf(
 }
 
 /**
- * One screenshot of `el`, decoded to pixels. Vitest runs story files in parallel iframes and a
- * screenshot waits on the page, so concurrent shots starve each other. One lock across the iframes
- * takes them one at a time. It needs Vitest browser mode (see `inVitest`).
+ * One screenshot of `el`, decoded to pixels. A screenshot waits on the page, so the lock
+ * (`screenshot-lock.ts`) takes one picture at a time inside one file; story files run in browser
+ * contexts of their own and do not share it. It needs Vitest browser mode (see `inVitest`).
  */
 async function shoot(el: Element) {
   const { page } = await import("vitest/browser");
-  const shot = await navigator.locks.request("orivilo-screenshot", () =>
+  const shot = await navigator.locks.request(SCREENSHOT_LOCK, () =>
     page.screenshot({ element: el, save: false }),
   );
   return pixelsOf(shot);
@@ -457,7 +458,7 @@ function snapToGrid(el: HTMLElement | SVGElement) {
 /**
  * Asserts the rendered pixel at each probe point of each svg is the expected colour, within a
  * summed RGB difference of 12, from ONE screenshot of the nearest ancestor that holds all the svgs.
- * Each screenshot queues on the shared lock behind every other story file, so a play with many svgs
+ * Each screenshot costs a turn of the lock and a picture by the browser, so a play with many svgs
  * takes one shot rather than one per svg (ORV-118 R2). A box at a half pixel is painted snapped to
  * the grid but screenshotted from its floor, so the scope and then each svg are moved by less than
  * a pixel onto the grid first. Probe points are in `viewBox` units; they must sit wholly inside the
