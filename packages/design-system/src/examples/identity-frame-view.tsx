@@ -522,7 +522,7 @@ export function IdentityFrameView({
             {drafts || making ? (
               <div className="flex flex-wrap items-center gap-2">
                 <Button
-                  variant="intent"
+                  variant="primary"
                   data-choice="draft"
                   data-next-action=""
                   aria-disabled={inert}

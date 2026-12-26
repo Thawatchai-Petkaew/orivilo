@@ -712,6 +712,26 @@ export const en: Messages = {
     },
   },
   business: {
+    chat: {
+      nodeExplain: "Explain this to me",
+      nodeMissing: "What is missing here?",
+      nodeAffects: "What does this affect?",
+      brandSum: "Sum up my brand so far",
+      brandMissing: "What is my brand missing?",
+      brandClash: "Does anything clash?",
+      errors: {
+        timeout: "The answer took too long. Send it again.",
+        failed: "AI could not answer this time. Send it again.",
+        offline: "Could not connect. Check your internet, then send it again.",
+        limit: "You have reached the limit for questions. Send it again after {time}.",
+        cap: "This workspace has used its AI budget for this month. You can ask again next month.",
+        down: "AI cannot be asked right now. Wait a moment, then send it again.",
+        notSetUp:
+          "AI is not set up here, so you cannot ask yet. Tell the person who runs this site.",
+        signedOut: "You are signed out. Sign in in a new tab, then send it again.",
+        gone: "This project can no longer be opened. Go back to Your businesses.",
+      },
+    },
     list: {
       heading: "Your businesses",
       new: "Tell us about a business",

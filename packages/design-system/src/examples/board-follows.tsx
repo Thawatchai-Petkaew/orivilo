@@ -36,6 +36,7 @@ export function BoardFollows({
   aim,
   part,
   free,
+  still,
   list,
   quiet,
   covered,
@@ -47,6 +48,8 @@ export function BoardFollows({
   part: PartAim | null;
   /** What no part covers, in px of the board. */
   free: Box;
+  /** The same as if the chat's conversation were folded: a chat that opens moves nothing (V9). */
+  still: Box;
   /** The list of steps stands beside the board. */
   list: boolean;
   /** True while the screen puts focus back on a card: that focus moves nothing. */
@@ -61,14 +64,14 @@ export function BoardFollows({
   const flow = useReactFlow();
   const store = useStoreApi();
   const dom = useStore((s) => s.domNode);
-  const latest = useRef({ flow, aim, free, onPart, covered });
+  const latest = useRef({ flow, aim, free, still, onPart, covered });
   useLayoutEffect(() => {
-    latest.current = { flow, aim, free, onPart, covered };
+    latest.current = { flow, aim, free, still, onPart, covered };
   });
 
   const move = useCallback(
     (event: (cards: Card[]) => BoardEvent | null) => {
-      const { flow, free, covered } = latest.current;
+      const { flow, free, still, covered } = latest.current;
       const cards = cardsOf(store);
       const what = event(cards);
       if (what === null) return;
@@ -77,7 +80,7 @@ export function BoardFollows({
       const to = boardMove(what, {
         view,
         free,
-        still: free,
+        still,
         cards,
         name: (at) => (at < FAR_ZOOM ? FAR_NAME : 0),
       });
@@ -86,10 +89,10 @@ export function BoardFollows({
         return;
       }
       // Behind what covers the board nobody sees a glide, and focus comes back to a card in place.
-      const still = covered || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const atOnce = covered || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       // Linear: the smooth path zooms out on the way, and a move must keep its zoom.
       void flow
-        .setViewport(to, { duration: still ? 0 : MOVE_MS, interpolate: "linear" })
+        .setViewport(to, { duration: atOnce ? 0 : MOVE_MS, interpolate: "linear" })
         .then(() => {
           moving.current = false;
         });
@@ -137,8 +140,8 @@ export function BoardFollows({
   const screenWidth = useStore((s) => s.width);
   const screenHeight = useStore((s) => s.height);
   const was = useRef({
-    x: free.x,
-    w: free.w,
+    x: still.x,
+    w: still.w,
     width: screenWidth,
     height: screenHeight,
     seq: aim?.seq,
@@ -160,8 +163,8 @@ export function BoardFollows({
   useEffect(() => {
     const before = was.current;
     const now = {
-      x: free.x,
-      w: free.w,
+      x: still.x,
+      w: still.w,
       width: screenWidth,
       height: screenHeight,
       seq: aim?.seq,
@@ -188,7 +191,7 @@ export function BoardFollows({
       }
     }, SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [free.x, free.w, screenWidth, screenHeight, list, aim?.seq, dom, toCard, moving]);
+  }, [still.x, still.w, screenWidth, screenHeight, list, aim?.seq, dom, toCard, moving]);
 
   // V5: a card that takes focus from the keyboard is not left under a part.
   useEffect(() => {

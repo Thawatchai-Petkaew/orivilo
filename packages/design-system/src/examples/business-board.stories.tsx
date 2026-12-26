@@ -2165,7 +2165,7 @@ async function writtenPlay(canvasElement: HTMLElement, m: Messages) {
   const write = buttonOf(section, m.business.positioning.writeOwn);
   // The Intent Engine action takes the one lit button; Write my own is secondary beside it (design 5).
   await expect(write).toHaveAttribute("data-variant", "secondary");
-  await expect(choiceButton(section, "draft")).toHaveAttribute("data-variant", "intent");
+  await expect(choiceButton(section, "draft")).toHaveAttribute("data-variant", "primary");
   await userEvent.click(write);
   const field = textbox(section, m.business.positioning.writeOwn);
   await focusedIs(field);

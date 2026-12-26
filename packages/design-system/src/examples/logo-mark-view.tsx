@@ -699,7 +699,7 @@ export function LogoMarkView({
               )}
               <div className="flex flex-wrap items-center gap-2" data-row>
                 <Button
-                  variant="intent"
+                  variant="primary"
                   data-choice="draw"
                   data-next-action={
                     picked !== null || node.controls.includes("pick") ? undefined : ""

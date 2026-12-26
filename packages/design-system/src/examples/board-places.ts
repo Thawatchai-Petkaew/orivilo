@@ -144,12 +144,10 @@ const keysOf = (chat: ChatInput | undefined) =>
 export function placesOf(input: PlacesInput): Places {
   const { chat } = input;
   // A whole view reads the free part with the conversation folded and one line typed.
-  const still = lay(
-    chat
-      ? { ...input, chat: { ...chat, talk: false, box: chat.rest ?? chat.box, starters: null } }
-      : input,
-    true,
-  ).places.free;
+  const calm = chat
+    ? { ...input, chat: { ...chat, talk: false, box: chat.rest ?? chat.box, starters: null } }
+    : input;
+  const folded = lay(calm, true).places;
   let laid = lay(input, true);
   const { map, bottom } = laid.places;
   if (map !== null && bottom === "under") {
@@ -159,7 +157,7 @@ export function placesOf(input: PlacesInput): Places {
     const inSight = keysOf(chat) > 0 && map.y < input.h - keysOf(chat);
     if (cramped || inSight) laid = lay(input, false);
   }
-  return { ...laid.places, still };
+  return { ...laid.places, still: folded.free, overview: folded.overview };
 }
 
 function topRow(input: PlacesInput) {

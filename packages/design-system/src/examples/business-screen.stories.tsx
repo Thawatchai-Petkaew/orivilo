@@ -4,6 +4,8 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 import { DesignProfileBoundary } from "../boundary/DesignProfileBoundary";
 import { LocaleProvider } from "../i18n/LocaleProvider";
 import type { Locale } from "../i18n/locale";
+import { fill, messagesFor } from "../i18n/messages/index";
+import type { BoardChatControls } from "./board-chat";
 import { inVitest } from "../testing/visual-asserts";
 import { atWindow } from "../testing/window";
 import { BusinessBoardScreen } from "./business-board";
@@ -31,15 +33,47 @@ const OTHER_BRANDS = [1, 2, 3, 4, 5].map((n) => ({
 /** A play sends this to make the server stop taking the run's calls. */
 const REFUSE = "orv-story-refuse";
 
+const MODEL = "Claude Sonnet 5.5";
+
+/** A made-up answer that names two nodes. No model is asked. */
+const madeUp = (locale: Locale): BoardChatControls => ({
+  model: MODEL,
+  onAsk: async function* () {
+    const parts = [
+      locale === "th" ? "คำตอบตัวอย่าง เริ่มจาก " : "A made-up answer. Start from ",
+      { node: "audience" },
+      " ",
+      { node: "positioning" },
+    ];
+    yield { text: "", basis: "ai", nodeIds: ["audience", "positioning"], parts };
+  },
+});
+
+/** A call that never gets through: the line is the host's. */
+const failingChat: BoardChatControls = {
+  model: MODEL,
+  // eslint-disable-next-line require-yield
+  onAsk: async function* () {
+    throw new Error("down");
+  },
+  failureLine: () => messagesFor("th").business.chat.errors.down,
+};
+
 function Host({
   long = false,
   moment,
   locale = "th",
+  chat,
 }: {
   long?: boolean;
   moment?: RunMoment;
   locale?: Locale;
+  /** The chat's answers: made up, or none at all. Absent, the screen has no box. */
+  chat?: "answers" | "fails";
 }) {
+  const [asks] = useState(() =>
+    chat === undefined ? undefined : chat === "fails" ? failingChat : madeUp(locale),
+  );
   const [mode, setMode] = useState<"dark" | "light">("dark");
   const [halted, setHalted] = useState<"refused" | null>(null);
   useEffect(() => {
@@ -56,6 +90,7 @@ function Host({
           view={long ? { ...THAI_VIEW, projectName: LONG_BRAND } : view}
           signInHref="/account"
           listHref="/business"
+          chat={asks}
           brands={long ? OTHER_BRANDS : undefined}
           onLanguage={long ? () => {} : undefined}
           guidebookHref="/business/fixture/guidebook"
@@ -139,6 +174,7 @@ const PARTS = [
   ".ds-controls",
   ".react-flow__minimap",
   ".react-flow__attribution",
+  '[data-board-place="chat"] .ds-chat__card:not([hidden])',
 ];
 
 /** Every floating part that meets another or leaves the screen, by the drawn boxes. */
@@ -831,6 +867,250 @@ export const TheEnglishRowsAreOneHeight: Story = {
           rows.map((r) => `${r.dataset["pathNode"]} ${first}`),
         );
       });
+    });
+  },
+};
+
+// ----- the chat's box on the board (ORV-385 rows 1 to 12) -----
+
+const chatPlace = (root: ParentNode) => one(root, '[data-board-place="chat"]');
+const region = (root: HTMLElement, lang: Locale) =>
+  within(root).getByRole("region", { name: messagesFor(lang).chat.title });
+const field = (root: ParentNode) =>
+  chatPlace(root).querySelector("textarea") as HTMLTextAreaElement;
+const chip = (root: ParentNode) => textOf(one(chatPlace(root), ".ds-chat__subject .ds-tag__label"));
+const talk = (root: ParentNode) => root.querySelector<HTMLElement>(".ds-chat__conversation");
+const talkOpen = (root: ParentNode) => (talk(root)?.getClientRects().length ?? 0) > 0;
+const drawn = (el: Element) => el.getBoundingClientRect();
+const nameButton = (root: ParentNode, lang: Locale, id: "audience" | "positioning") =>
+  within(one(root, ".ds-chat__named")).getByRole("button", {
+    name: fill(messagesFor(lang).business.next.open, {
+      node: nodeTitle(messagesFor(lang), id),
+    }),
+  });
+
+async function openNodeCard(root: HTMLElement, id: string) {
+  card(root, id).focus({ preventScroll: true });
+  await userEvent.keyboard("{Enter}");
+  await waitFor(() => expect(panel(root)).not.toBeNull());
+}
+
+async function ask(root: HTMLElement, words: string) {
+  await userEvent.click(field(root));
+  await userEvent.type(field(root), `${words}{Enter}`);
+  await waitFor(() => expect(root.querySelector(".ds-chat__named")).not.toBeNull());
+}
+
+/** Row 1: one box at the foot, about the whole brand, with the model named; nothing meets it. */
+async function atRest(root: HTMLElement, lang: Locale) {
+  const m = messagesFor(lang);
+  await ready(root);
+  await atWindow(1280, 800, async () => {
+    await rest(root);
+    const box = one(region(root, lang), ".ds-chat__composer");
+    await expect(chip(root)).toBe(m.chat.brand);
+    await expect(textOf(one(root, ".ds-chat__notice"))).toBe(
+      fill(m.chat.noticeModel, { model: MODEL }),
+    );
+    // Row 11: an empty box and no conversation.
+    await expect(field(root).value).toBe("");
+    await expect(talk(root)).toBeNull();
+    const screen = drawn(one(root, "[data-board-screen]"));
+    await expect(Math.abs(screen.bottom - drawn(box).bottom - 12)).toBeLessThanOrEqual(1);
+    await waitFor(() => expect(clashes(root)).toEqual([]));
+  });
+}
+const chatStory = (locale: Locale, play: (root: HTMLElement) => Promise<void>): Story => ({
+  args: { chat: "answers", locale },
+  play: ({ canvasElement }) => play(canvasElement),
+});
+export const TheBoxAtTheFoot: Story = chatStory("th", (root) => atRest(root, "th"));
+export const TheBoxAtTheFootEnglish: Story = chatStory("en", (root) => atRest(root, "en"));
+
+/** Row 2: the chip follows the open node; taking it off leaves the node open. */
+async function followsTheNode(root: HTMLElement, lang: Locale) {
+  const m = messagesFor(lang);
+  await ready(root);
+  await atWindow(1280, 800, async () => {
+    await openNodeCard(root, "verbal");
+    await waitFor(() => expect(chip(root)).toBe(nodeTitle(m, "verbal")));
+    await expect(one(chatPlace(root), ".ds-chat__subject .ds-chat__mark svg")).not.toBeNull();
+    // A button that has just come takes no press for 500 ms.
+    await new Promise((done) => setTimeout(done, 600));
+    await userEvent.click(within(chatPlace(root)).getByRole("button", { name: m.chat.scopeOff }));
+    await expect(chip(root)).toBe(m.chat.brand);
+    await expect(panel(root)).not.toBeNull();
+    await new Promise((done) => setTimeout(done, 600));
+    await userEvent.click(
+      within(chatPlace(root)).getByRole("button", {
+        name: fill(m.chat.scopeBack, { title: nodeTitle(m, "verbal") }),
+      }),
+    );
+    await expect(chip(root)).toBe(nodeTitle(m, "verbal"));
+    field(root).focus();
+    // Escape in the field concerns the chat: the node stays open.
+    await userEvent.keyboard("{Escape}");
+    await expect(panel(root)).not.toBeNull();
+    one(root, "[data-step-panel] [role=region]").focus();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(panel(root)).toBeNull());
+    await expect(chip(root)).toBe(m.chat.brand);
+  });
+}
+export const TheChipFollowsTheNode: Story = chatStory("th", (root) => followsTheNode(root, "th"));
+export const TheChipFollowsTheNodeEnglish: Story = chatStory("en", (root) =>
+  followsTheNode(root, "en"),
+);
+
+/** Rows 3 to 6: the board stays, a name opens its node, and Escape folds before it closes. */
+async function aName(root: HTMLElement, lang: Locale) {
+  const m = messagesFor(lang);
+  await ready(root);
+  await atWindow(1280, 800, async () => {
+    await rest(root);
+    const before = view(root);
+    await ask(root, "hello");
+    await rest(root);
+    await expect(view(root)).toBe(before);
+    await expect(talkOpen(root)).toBe(true);
+    await waitFor(() => expect(clashes(root)).toEqual([]));
+    await userEvent.click(nameButton(root, lang, "audience"));
+    await waitFor(() => expect(panel(root)).not.toBeNull());
+    await waitFor(() => expect(chip(root)).toBe(nodeTitle(m, "audience")));
+    await rest(root);
+    await expect(talkOpen(root)).toBe(true);
+    const at = drawn(card(root, "audience"));
+    const over = drawn(talk(root) as HTMLElement);
+    await expect(at.bottom, "the card stands over the conversation").toBeLessThanOrEqual(over.top);
+    await expect(at.top).toBeGreaterThan(drawn(one(root, "[data-board-brand]")).bottom);
+    await expect(at.right).toBeLessThanOrEqual(drawn(panel(root) as HTMLElement).left);
+    await waitFor(() => expect(clashes(root)).toEqual([]));
+    // Row 5: the next question says what it was about.
+    await ask(root, "again");
+    await waitFor(() => expect(root.querySelectorAll(".ds-chat__question")).toHaveLength(2));
+    const asked = [...root.querySelectorAll<HTMLElement>(".ds-chat__about")].map(textOf);
+    await expect(asked).toEqual([
+      m.chat.aboutBrand,
+      fill(m.chat.aboutNode, { title: nodeTitle(m, "audience") }),
+    ]);
+    // Row 6: Escape in the chat folds it and leaves the node open.
+    field(root).focus();
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(talkOpen(root)).toBe(false));
+    await expect(panel(root)).not.toBeNull();
+    await userEvent.click(one(chatPlace(root), ".ds-chat__unfold"));
+    await waitFor(() => expect(talkOpen(root)).toBe(true));
+  });
+}
+export const ANameOpensItsNode: Story = chatStory("th", (root) => aName(root, "th"));
+export const ANameOpensItsNodeEnglish: Story = chatStory("en", (root) => aName(root, "en"));
+
+/** Row 4: closing the node puts the focus back on the name that was pressed. */
+export const ClosingGoesBackToTheName: Story = chatStory("th", async (root) => {
+  await ready(root);
+  await atWindow(1280, 800, async () => {
+    await ask(root, "hello");
+    const name = nameButton(root, "th", "positioning");
+    await userEvent.click(name);
+    await waitFor(() => expect(panel(root)).not.toBeNull());
+    await waitFor(() => expect(panel(root)?.contains(document.activeElement)).toBe(true));
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(panel(root)).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(name));
+  });
+});
+
+/** Row 9 and design D5 at a narrow window: the line that says why, and the conversation over the board. */
+export const AFailureSaysWhy: Story = {
+  args: { chat: "fails" },
+  play: async ({ canvasElement: root }) => {
+    await ready(root);
+    await atWindow(768, 1024, async () => {
+      await rest(root);
+      const headline = () => root.querySelector("[data-next-step-headline]");
+      await expect(headline()).not.toBeNull();
+      await userEvent.click(field(root));
+      await userEvent.type(field(root), "hello{Enter}");
+      await waitFor(() =>
+        expect(textOf(one(root, ".ds-chat__failure p"))).toBe(
+          messagesFor("th").business.chat.errors.down,
+        ),
+      );
+      await expect(textOf(one(root, ".ds-chat__question .ds-chat__text"))).toBe("hello");
+      // D5: under 1024 px the next step leaves the line while the conversation is open.
+      await waitFor(() => expect(headline()).toBeNull());
+    });
+  },
+};
+
+/** Row 10: every window keeps the parts apart, with the conversation open and with a node. */
+export const TheOpenChatMeetsNothing: Story = chatStory("th", async (root) => {
+  await ready(root);
+  await ask(root, "hello");
+  await apartAt(
+    root,
+    [
+      [360, 780],
+      [1024, 768],
+      [1280, 800],
+      [1440, 900],
+    ],
+    () => rest(root),
+  );
+});
+
+/** Row 10: under 1024 px a named node covers the board, and closing it comes back to the chat. */
+export const ANameUnderANarrowWindow: Story = chatStory("th", async (root) => {
+  await ready(root);
+  await atWindow(768, 1024, async () => {
+    await ask(root, "hello");
+    const name = nameButton(root, "th", "audience");
+    await userEvent.click(name);
+    const dialog = await within(document.body).findByRole("dialog");
+    await userEvent.keyboard("{Escape}");
+    await waitFor(() => expect(dialog.isConnected).toBe(false));
+    await expect(talkOpen(root)).toBe(true);
+    await waitFor(() => expect(document.activeElement).toBe(name));
+  });
+});
+
+/** A stand-in for the part of the window a phone's keyboard leaves. */
+const phoneView = Object.assign(new EventTarget(), { height: 0, offsetTop: 0 });
+/** Row 10: at 360 px the box clears the zoom bar, and over a keyboard it stands 8 px on it. */
+export const OverAPhonesKeyboard: Story = {
+  args: { chat: "answers" },
+  beforeEach: () => {
+    const real = window.visualViewport;
+    Object.defineProperty(window, "visualViewport", { configurable: true, value: phoneView });
+    return () =>
+      Object.defineProperty(window, "visualViewport", { configurable: true, value: real });
+  },
+  play: async ({ canvasElement: root }) => {
+    await ready(root);
+    await atWindow(360, 780, async () => {
+      phoneView.height = window.innerHeight;
+      await rest(root);
+      const box = () => drawn(one(root, ".ds-chat__composer"));
+      const bar = () => drawn(one(root, ".ds-controls"));
+      await expect(box().width).toBe(336);
+      await expect(box().bottom).toBeLessThanOrEqual(bar().top - 7.5);
+      const barWas = bar().top;
+      await userEvent.click(field(root));
+      phoneView.height = window.innerHeight - 336;
+      phoneView.dispatchEvent(new Event("resize"));
+      const screenTop = drawn(one(root, "[data-board-screen]")).top;
+      await waitFor(() =>
+        expect(Math.abs(screenTop + 780 - 336 - 8 - box().bottom)).toBeLessThanOrEqual(1),
+      );
+      await expect(bar().top).toBe(barWas);
+      await userEvent.type(field(root), "hello{Enter}");
+      await waitFor(() => expect(talkOpen(root)).toBe(true));
+      await expect(document.activeElement).toBe(field(root));
+      await expect(drawn(talk(root) as HTMLElement).top).toBeGreaterThanOrEqual(screenTop + 56);
+      await expect(drawn(talk(root) as HTMLElement).bottom).toBeLessThanOrEqual(box().top - 7.5);
+      phoneView.height = window.innerHeight;
+      phoneView.dispatchEvent(new Event("resize"));
+      await waitFor(() => expect(box().bottom).toBeLessThanOrEqual(bar().top - 7.5));
     });
   },
 };

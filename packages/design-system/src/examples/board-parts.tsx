@@ -33,6 +33,7 @@ import {
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { isLocale, type Locale, LOCALE_NAMES, LOCALES } from "../i18n/locale";
 import { fill } from "../i18n/messages/index";
+import { useChatSize } from "./board-chat";
 import type { ListStage } from "./board-list";
 import { type Box, mapFits, type Places, placesOf } from "./board-places";
 import { formatSavedAt } from "./business-text";
@@ -318,8 +319,20 @@ export interface BoardFrameProps {
    * tell it from whether the window has room for the map's button.
    */
   bar?: { w: number; h: number } | ((mapButton: boolean) => { w: number; h: number }) | undefined;
-  /** The chat's place; empty, the board shows through and takes the pointer. */
-  chat?: ReactNode | undefined;
+  /**
+   * The chat's box and what opens over it (ORV-385). Absent, the place is empty: the board shows
+   * through and takes the pointer.
+   */
+  chat?:
+    | {
+        /** The person has the conversation open. */
+        open: boolean;
+        /** What a phone's keyboard takes from the foot, and how far the phone shows below the top. */
+        keys: number;
+        scrolled: number;
+        render: (places: Places) => ReactNode;
+      }
+    | undefined;
   /** The canvas, which fills the frame; `places` says what of it is free. */
   children: (places: Places, size: { w: number; h: number }) => ReactNode;
 }
@@ -368,6 +381,8 @@ export function BoardFrame({
     (el) => (el.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0,
   );
 
+  const [chatRef, chatSize] = useChatSize();
+
   const [w = 0, h = 0] = (size ?? "").split(" ").map(Number);
   const high = (heights ?? "").split(" ").map(Number);
   const places =
@@ -385,6 +400,17 @@ export function BoardFrame({
           // Under 440 px the sums know its width: what is measured there is the icon alone.
           ...(bookW && w >= 440 ? { book: bookW } : {}),
           ...(panelW ? { panelW } : {}),
+          ...(chat
+            ? {
+                chat: {
+                  talk: chat.open,
+                  keys: chat.keys,
+                  scrolled: chat.scrolled,
+                  box: chatSize?.box ?? 86,
+                  rest: chatSize?.rest ?? 86,
+                },
+              }
+            : {}),
         });
   const line = places?.lines[0];
 
@@ -491,13 +517,23 @@ export function BoardFrame({
               {panel}
             </div>
           ) : null}
+          {/* Presses go through it: only the chat's cards take them (`recipes.css`). */}
           <div
-            className={`${FLOAT} flex-col justify-end`}
-            style={at(places.place)}
+            ref={chatRef}
+            className="pointer-events-none absolute z-(--ds-layer-float) flex flex-col justify-end"
+            style={at(
+              places.talk
+                ? {
+                    ...places.place,
+                    y: places.talk.y,
+                    h: places.place.y + places.place.h - places.talk.y,
+                  }
+                : places.place,
+            )}
             aria-hidden={chat ? undefined : true}
             data-board-place="chat"
           >
-            {chat}
+            {chat?.render(places)}
           </div>
         </>
       )}

@@ -2290,7 +2290,7 @@ async function draftPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) 
   await expect(choicesIn(v)).toEqual(["draft", "describe", "skip"]);
   const button = choiceIn(v, "draft");
   await expect(textOf(button)).toBe(m.business.draft.ask);
-  await expect(button.dataset["variant"]).toBe("intent");
+  await expect(button.dataset["variant"]).toBe("primary");
   await expect(choiceIn(v, "describe").dataset["variant"]).toBe("secondary");
   await userEvent.click(button);
   await userEvent.click(button);

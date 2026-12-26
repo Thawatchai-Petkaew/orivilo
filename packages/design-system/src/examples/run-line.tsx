@@ -197,6 +197,8 @@ export interface BoardLineOfProps {
   held?: RunHeld | undefined;
   /** The node of the open step: then the line speaks for the run only. */
   openNode?: string | undefined;
+  /** The line speaks for the run only, as with a node open: the chat has the room (ORV-385 D5). */
+  runOnly?: boolean | undefined;
   /** The next step's words where the step does not hold its usual act (D33). */
   nextWords?: string | undefined;
   guidebookHref?: string | undefined;
@@ -216,12 +218,12 @@ function mainActOf(state: RunLineState, held: RunHeld): "open" | "stop" | "go" |
 export function boardLineOf(
   m: Messages,
   locale: Locale,
-  { view, step, held, openNode, nextWords, guidebookHref }: BoardLineOfProps,
+  { view, step, held, openNode, runOnly, nextWords, guidebookHref }: BoardLineOfProps,
 ): LineSaid | null {
   const state = held === undefined ? null : runLineOf(view, step, held);
   const words = m.business.run;
   const next = m.business.next;
-  const beside = openNode !== undefined;
+  const beside = openNode !== undefined || runOnly === true;
   const openOf = (node: PathNodeId) => fill(next.open, { node: nodeTitle(m, node) });
 
   if (state === null || held === undefined) {
@@ -541,6 +543,8 @@ export interface SecondLineProps {
   view: BusinessView;
   held?: RunHeld | undefined;
   openNode?: string | undefined;
+  /** No offer, as with a node open (ORV-385 D5). */
+  runOnly?: boolean | undefined;
   /** Why a press was not taken, with the step it was for (D23). */
   failure?: { step: RunStepId; line: string } | undefined;
   /** The first line says what did not get through. */
@@ -560,6 +564,7 @@ export function useSecondLine({
   view,
   held,
   openNode,
+  runOnly,
   failure,
   said,
   busy = null,
@@ -600,7 +605,7 @@ export function useSecondLine({
   }
   if (failure !== undefined && failure.step !== openStep)
     return { tone: "danger", strong: failure.line, quiet: null, button: null };
-  if (openNode !== undefined || run.offer === null) return null;
+  if (openNode !== undefined || runOnly || run.offer === null) return null;
   if (run.state === "on" || run.state === "stopped") return null;
   const cost = fill(words.offerCost, { amount: formatUsd(run.offer.cents / 100, locale) });
   const press = { label: words.offer, loading: held.pending === "go", onPress: onOffer };

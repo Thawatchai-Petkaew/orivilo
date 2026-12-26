@@ -118,6 +118,7 @@ vi.mock("react", async (importOriginal) => {
 vi.mock("@orivilo/design-system", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@orivilo/design-system")>()),
   useMessages: () => messagesFor(seed.locale),
+  useLocale: () => seed.locale,
 }));
 const refresh = vi.hoisted(() => vi.fn());
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
@@ -157,6 +158,7 @@ vi.mock("./useBrandRun", () => ({
 }));
 
 const { ProjectBoard } = await import("./ProjectBoard");
+const { ChatStopped } = await import("../../../client/ask-chat");
 
 const PROJECT = "9a8b7c6d-1111-4222-8333-444455556666";
 const GUIDEBOOK = `/business/${PROJECT}/guidebook`;
@@ -219,9 +221,17 @@ type BoardFoundation = {
   onEnter: (request: unknown, from: string) => void;
   onDismiss: (step?: string) => void;
 };
+type ChatControls = {
+  model: string | undefined;
+  onAsk: (
+    request: { text: string; mentions: readonly string[]; scope?: string | null },
+    signal: AbortSignal,
+  ) => AsyncIterable<{ text: string }>;
+  failureLine: (cause: unknown) => string | undefined;
+};
 const BRANDS = [{ id: "b-2", name: "Second brand", href: "/business/b-2" }];
 /** The element `ProjectBoard` returns, with the hooks above: its props are what it asks the screen for. */
-const elementOf = (locale: "en" | "th") => {
+const elementOf = (locale: "en" | "th", chatModel?: string) => {
   seed.locale = locale;
   seed.states = 0;
   seed.transitions = 0;
@@ -232,6 +242,7 @@ const elementOf = (locale: "en" | "th") => {
     view: VIEW,
     logoSources: LOGO_SOURCES,
     projectId: PROJECT,
+    chatModel,
     guidebookHref: GUIDEBOOK,
     brands: BRANDS,
     errors: webMessages[locale].saved.errors,
@@ -249,6 +260,7 @@ const elementOf = (locale: "en" | "th") => {
     brands: unknown;
     theme?: { mode: string; onToggle: () => void };
     onLanguage: (locale: "en" | "th") => void;
+    chat: ChatControls;
   }>;
   expect(element.props.view).toBe(VIEW);
   // ORV-302: the wrapper passes the address of the guidebook to the screen as it is given.
@@ -1435,5 +1447,82 @@ describe("an entry of the brand words", () => {
         expect.objectContaining({ node, kind: "given", payload }),
       ),
     );
+  });
+});
+
+// ORV-385 rows 3, 5 and 9: what the wrapper gives the chat's box.
+describe("the chat", () => {
+  const answer = () =>
+    new Response(
+      [
+        { t: "start", pad: "" },
+        { t: "text", v: "Start at " },
+        { t: "node", id: "audience" },
+        { t: "end", cut: false },
+      ]
+        .map((event) => `${JSON.stringify(event)}\n`)
+        .join(""),
+    );
+  const asked = async (chat: ChatControls, text: string) => {
+    const snapshots: string[] = [];
+    const request = { text, mentions: [], scope: null };
+    for await (const reply of chat.onAsk(request, new AbortController().signal))
+      snapshots.push(reply.text);
+    return snapshots.at(-1);
+  };
+
+  it("hands the box the model's name from the page", () => {
+    expect(elementOf("en", "Claude Sonnet 5.5").chat.model).toBe("Claude Sonnet 5.5");
+  });
+
+  it("keeps one asker for the page, which names nodes in the language on screen", async () => {
+    const bodies: { projectId: string; earlier: unknown[] }[] = [];
+    vi.stubGlobal("fetch", async (_url: string, init: { body: string }) => {
+      bodies.push(JSON.parse(init.body));
+      return answer();
+    });
+    const first = await asked(elementOf("en").chat, "one");
+    const next = elementOf("th").chat;
+    for (const effect of seed.effects) effect();
+    const second = await asked(next, "two");
+    vi.unstubAllGlobals();
+    expect(first).toBe(`Start at ${messagesFor("en").business.node.audience}`);
+    expect(second).toBe(`Start at ${messagesFor("th").business.node.audience}`);
+    expect(bodies.map((body) => [body.projectId, body.earlier.length])).toEqual([
+      [PROJECT, 0],
+      [PROJECT, 1],
+    ]);
+  });
+
+  it.each([
+    ["TIMEOUT", "timeout"],
+    ["UPSTREAM_FAILED", "failed"],
+    ["OFFLINE", "offline"],
+    ["AI_SPEND_CAP", "cap"],
+    ["SERVICE_UNAVAILABLE", "down"],
+    ["AI_NOT_SET_UP", "notSetUp"],
+    ["UNAUTHENTICATED", "signedOut"],
+    ["FORBIDDEN", "gone"],
+    ["NOT_FOUND", "gone"],
+  ] as const)("says why it stopped with %s, in both languages", (code, key) => {
+    for (const locale of ["en", "th"] as const)
+      expect(elementOf(locale).chat.failureLine(new ChatStopped(code))).toBe(
+        messagesFor(locale).business.chat.errors[key],
+      );
+  });
+
+  it("names the clock time after which a limited question can be sent again", () => {
+    const retryAt = Date.parse("2026-12-26T07:05:00.000Z");
+    for (const locale of ["en", "th"] as const)
+      expect(elementOf(locale).chat.failureLine(new ChatStopped("RATE_LIMITED", retryAt))).toBe(
+        messagesFor(locale).business.chat.errors.limit.replace("{time}", "14:05"),
+      );
+  });
+
+  it("keeps the chat's own line for what it has no words for", () => {
+    const { failureLine } = elementOf("en").chat;
+    expect(failureLine(new ChatStopped("OTHER"))).toBeUndefined();
+    expect(failureLine(new ChatStopped("RATE_LIMITED"))).toBeUndefined();
+    expect(failureLine(new Error("secret"))).toBeUndefined();
   });
 });

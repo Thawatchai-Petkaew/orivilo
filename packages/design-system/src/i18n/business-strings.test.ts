@@ -640,6 +640,16 @@ const NODE_CARD_KEYS = ["business.color.noSignature"];
 /** The rules line under an offered colour of AI (ORV-376 sign-off V6). */
 const OFFERED_COLOUR_KEYS = ["business.color.byRuleRest"];
 
+/** The chat's starters and the lines for a question with no answer (ORV-385 design section 15). */
+const CHAT_KEYS = [
+  ...["nodeExplain", "nodeMissing", "nodeAffects", "brandSum", "brandMissing", "brandClash"].map(
+    (key) => `business.chat.${key}`,
+  ),
+  ...["timeout", "failed", "offline", "limit", "cap", "down", "notSetUp", "signedOut", "gone"].map(
+    (key) => `business.chat.errors.${key}`,
+  ),
+];
+
 describe("business catalog", () => {
   for (const locale of LOCALES) {
     const m = messagesFor(locale);
@@ -667,6 +677,7 @@ describe("business catalog", () => {
           ...PANEL_KEYS,
           ...DRAFT_KEYS,
           ...RUN_KEYS,
+          ...CHAT_KEYS,
         ].sort(),
       );
     });

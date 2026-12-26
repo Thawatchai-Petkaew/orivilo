@@ -487,6 +487,14 @@ describe("ORV-394: what the view of the whole brand keeps clear of", () => {
     expect(at(1100, 800).overview.under).toEqual([at(1100, 800).bar]);
   });
 
+  it("is read with the conversation folded, so the map that rides on it moves no whole view", () => {
+    const node = { panel: true } as const;
+    const open = at(1280, 800, { ...node, ...chat({ talk: true, rest: 86 }) });
+    const folded = at(1280, 800, { ...node, ...chat() });
+    expect(open.map?.y).toBeLessThan(folded.map?.y ?? 0);
+    expect(open.overview).toEqual(folded.overview);
+  });
+
   it("ends over the chat's place where there is a chat", () => {
     const f = at(1280, 800, chat());
     expect(f.overview.foot).toBe(f.place.y - 12);

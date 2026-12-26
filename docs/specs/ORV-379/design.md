@@ -220,7 +220,7 @@ A step the person asked for while the run has no say (ORV-374 D24) has the spinn
 
 Under 640 px, where two lines stand, the next step's leaves out its quiet words. The offer keeps its cost.
 
-**With a node open** the line speaks for the run only, as the run design says: no next step, no hand-over, no offer, no failure that the open step's own slot shows, and its buttons are secondary. With nothing to say there is no line, and the free part gets its room.
+**With a node open** the line speaks for the run only, as the run design says: no next step, no hand-over, no offer, no failure that the open step's own slot shows, and its buttons are secondary. With nothing to say there is no line, and the free part gets its room. Under 1024 px the line speaks for the run only also while the chat's conversation is open or a phone's keyboard is up (ORV-385 D5).
 
 The run's line is the page's one live status. Stop and go are one button in one place; when the line leaves with focus in it, focus goes where it goes today (`handOver`).
 

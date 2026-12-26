@@ -47,6 +47,7 @@ import {
   type ListRow,
   toldRow,
 } from "./board-list";
+import { askableNode, BoardChat, type BoardChatControls, useKeyboard } from "./board-chat";
 import {
   BoardBook,
   BoardBrand,
@@ -205,6 +206,8 @@ export interface BusinessBoardScreenProps {
   theme?: { mode: "dark" | "light"; onToggle: () => void } | undefined;
   /** Switches the language from the brand's menu. Absent, the menu has no language group. */
   onLanguage?: ((locale: Locale) => void) | undefined;
+  /** The chat about the brand (ORV-385): its box stands at the foot. Absent, there is none. */
+  chat?: BoardChatControls | undefined;
 }
 
 /** What the board's buttons of the run call. */
@@ -377,6 +380,7 @@ export function BusinessBoardScreen(props: BusinessBoardScreenProps) {
       brands={props.brands}
       theme={props.theme}
       onLanguage={props.onLanguage}
+      chat={props.chat}
     />
   );
 }
@@ -392,6 +396,7 @@ function ReadyBoard({
   brands,
   theme,
   onLanguage,
+  chat,
 }: {
   view: BusinessView;
   listHref: string;
@@ -403,6 +408,7 @@ function ReadyBoard({
   brands: BusinessBoardScreenProps["brands"];
   theme: BusinessBoardScreenProps["theme"];
   onLanguage: BusinessBoardScreenProps["onLanguage"];
+  chat: BusinessBoardScreenProps["chat"];
 }) {
   const m = useMessages();
   const locale = useLocale();
@@ -503,6 +509,12 @@ function ReadyBoard({
     const stored = readListChoice();
     if (stored !== null) setListChoice(stored);
   }, []);
+  // The chat's conversation and the chip on its box live as long as the page (ORV-385).
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chipOff, setChipOff] = useState(false);
+  const keyboard = useKeyboard(grid, chat !== undefined);
+  /** The button under an answer that opened the step: closing it gives the focus back. */
+  const namedFrom = useRef<HTMLElement | null>(null);
   /** Under `SIDE_FROM` the list covers the board, and only on a press. */
   const [coverList, setCoverList] = useState(false);
   const [part, setPart] = useState<PartAim | null>(null);
@@ -594,6 +606,8 @@ function ReadyBoard({
   const [framing, setFraming] = useState(true);
   const openStep = (from: StepAim["from"]) => (id: string) => {
     setFraming(false);
+    setChipOff(false);
+    namedFrom.current = null;
     setOpen((now) => ({ id, from, seq: (now?.seq ?? 0) + 1 }));
   };
   // Closing drops the last failure lines; typed text stays.
@@ -601,6 +615,7 @@ function ReadyBoard({
   const close = () => {
     returnTo.current = openId ?? null;
     setOpen(null);
+    setChipOff(false);
     setSlotPress(null);
     setKept(null);
     run?.onClosed?.(openId === undefined ? undefined : stepOfNode(openId));
@@ -612,6 +627,13 @@ function ReadyBoard({
   const focusCard = () => {
     const id = returnTo.current;
     returnTo.current = null;
+    const named = namedFrom.current;
+    namedFrom.current = null;
+    // Folded or gone, the button draws no box, and the card has the focus as from anywhere else.
+    if (named?.isConnected && named.getClientRects().length > 0) {
+      named.focus({ preventScroll: true });
+      return;
+    }
     const canvas = board.current?.querySelector<HTMLElement>(".ds-board");
     const card = board.current?.querySelector<HTMLElement>(`.react-flow__node[data-id="${id}"]`);
     if (!canvas || !card) return;
@@ -711,6 +733,8 @@ function ReadyBoard({
     if (event.isComposing || event.keyCode === 229) return;
     const target = event.target as Element;
     if (target !== document.body && !grid.current?.contains(target)) return;
+    // Escape inside the chat concerns the chat alone (ORV-385 design section 13).
+    if (target.closest('[data-board-place="chat"]')) return;
     if (target.closest('[role="menu"],[role="listbox"],[role="dialog"]:not([data-step-panel])'))
       return;
     const inList = target.closest("[data-board-list]") !== null;
@@ -932,6 +956,8 @@ function ReadyBoard({
     step,
     held: run === undefined ? undefined : said,
     openNode: openedId,
+    // Under 1024 px the next step would take the room of an open conversation or a keyboard's (D5).
+    runOnly: chat !== undefined && !side && (chatOpen || keyboard.keys > 0),
     nextWords,
     guidebookHref,
   };
@@ -940,6 +966,7 @@ function ReadyBoard({
     view,
     held: lineProps.held,
     openNode: openedId,
+    runOnly: lineProps.runOnly,
     failure: run?.failure,
     said: first,
     busy: run?.busy,
@@ -1049,6 +1076,30 @@ function ReadyBoard({
           },
         ]}
         list={side && listShown ? <BoardListCard {...listProps} onClose={closeList} /> : undefined}
+        chat={
+          chat === undefined
+            ? undefined
+            : {
+                open: chatOpen,
+                ...keyboard,
+                render: (places) => (
+                  <BoardChat
+                    chat={chat}
+                    places={places}
+                    open={chatOpen}
+                    onOpenChange={setChatOpen}
+                    scope={chipOff ? null : askableNode(openedId)}
+                    openNode={askableNode(openedId)}
+                    onScopeChange={(next) => setChipOff(next === null)}
+                    onOpenNode={(id) => {
+                      const pressed = document.activeElement as HTMLElement | null;
+                      openStep("list")(id);
+                      namedFrom.current = pressed;
+                    }}
+                  />
+                ),
+              }
+        }
         panel={
           side && openedId !== undefined ? (
             <StepSide
@@ -1066,7 +1117,8 @@ function ReadyBoard({
         }
       >
         {(places, size) => {
-          const { free, credit, overview } = places;
+          // A view of many cards reads the board as if the conversation were folded (design 2).
+          const { free, still, credit, overview } = places;
           // "Whole board" gives the view of the end of a run (ORV-394 design 1.7). A phone, where the
           // end is one card, keeps the board's own fit of every card.
           const wholeBoard: WholeView = (store) =>
@@ -1074,7 +1126,7 @@ function ReadyBoard({
               ? null
               : findView({
                   store,
-                  free,
+                  free: still,
                   overview,
                   ids: brandFrameIds(step, false, true) ?? [],
                   end: true,
@@ -1124,7 +1176,7 @@ function ReadyBoard({
                       mayMove={framing}
                       end={view.run?.state === "ended"}
                       failed={view.run?.steps.find((s) => s.state === "failed")?.id}
-                      free={free}
+                      free={still}
                       overview={overview}
                       screen={size}
                     />
@@ -1132,7 +1184,7 @@ function ReadyBoard({
                     <FrameWhole
                       step={step}
                       graph={frameGraph}
-                      free={free}
+                      free={still}
                       overview={overview}
                       screen={size}
                     />
@@ -1141,6 +1193,7 @@ function ReadyBoard({
                     aim={open}
                     part={part}
                     free={free}
+                    still={still}
                     list={side && listShown}
                     quiet={quietFocus}
                     covered={!side}

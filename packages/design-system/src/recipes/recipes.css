@@ -7667,6 +7667,11 @@ button.ds-tag__main {
   max-inline-size: 100%;
 }
 
+/* On the board screen the chat's place lets presses through where nothing of the chat is drawn. */
+[data-board-place="chat"] :is(.ds-chat__card, .ds-chat__starters li) {
+  pointer-events: auto;
+}
+
 /* The starters stand over the box, each on a ground of its own, and take no room from it. */
 .ds-chat[data-variant="box"] > .ds-chat__starters {
   position: absolute;

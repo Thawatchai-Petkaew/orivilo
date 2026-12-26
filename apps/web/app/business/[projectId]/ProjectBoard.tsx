@@ -1,18 +1,21 @@
 "use client";
 
-import { type Locale, useMessages } from "@orivilo/design-system";
+import { type Locale, useLocale, useMessages } from "@orivilo/design-system";
 import {
+  type BoardChatControls,
   type BoardFoundationControls,
   type BoardRunControls,
   BusinessBoardScreen,
   type BusinessBoardScreenProps,
   type ChoiceRequest,
+  formatBangkokClock,
   type FoundationId,
   type LogoDrawAnswer,
   type LogoMarkControls,
   type LogoPickAnswer,
   logoDrawAnswerOf,
   logoPickAnswerOf,
+  nodeTitle,
 } from "@orivilo/design-system/examples";
 import {
   type BusinessView,
@@ -25,6 +28,7 @@ import {
 } from "@orivilo/intent-engine";
 import { useRouter } from "next/navigation";
 import { startTransition as asTransition, useEffect, useRef, useState, useTransition } from "react";
+import { askChat, ChatStopped, type ChatStoppedCode } from "../../../client/ask-chat";
 import { setLocale } from "../../../i18n/actions";
 import type { WebMessages } from "../../../i18n/messages";
 import { errorLine, failureLines } from "../../../i18n/wait";
@@ -75,6 +79,8 @@ const NO_RUN: RunView = {
   offer: null,
 };
 
+type Messages = ReturnType<typeof useMessages>;
+
 type Labels = {
   errors: WebMessages["saved"]["errors"];
   wait: WebMessages["wait"];
@@ -86,6 +92,33 @@ type Entries = Partial<Record<FoundationId, EntryLast>>;
 
 const withoutStep = (all: Entries | null, step: FoundationId): Entries =>
   Object.fromEntries(Object.entries(all ?? {}).filter(([id]) => id !== step));
+
+/** The chat's line for each closed code; `OTHER` keeps the chat's own (ORV-385 row 9). */
+const CHAT_LINES = {
+  TIMEOUT: "timeout",
+  UPSTREAM_FAILED: "failed",
+  OFFLINE: "offline",
+  RATE_LIMITED: "limit",
+  AI_SPEND_CAP: "cap",
+  SERVICE_UNAVAILABLE: "down",
+  AI_NOT_SET_UP: "notSetUp",
+  UNAUTHENTICATED: "signedOut",
+  FORBIDDEN: "gone",
+  NOT_FOUND: "gone",
+  OTHER: null,
+} as const satisfies Record<ChatStoppedCode, keyof Messages["business"]["chat"]["errors"] | null>;
+
+/** Why there is no answer, in words; a limit names the time, so it is said only when one came. */
+function chatLineOf(m: Messages, locale: Locale, cause: unknown): string | undefined {
+  if (!(cause instanceof ChatStopped)) return undefined;
+  const key = CHAT_LINES[cause.code];
+  if (key === null) return undefined;
+  const line = m.business.chat.errors[key];
+  if (key !== "limit") return line;
+  if (cause.retryAt === null) return undefined;
+  const time = formatBangkokClock(new Date(cause.retryAt).toISOString(), locale);
+  return line.replace("{time}", time);
+}
 
 /** A rejected call has no answer to show. It is never retried: a server action has no idempotency key. */
 async function settle(call: () => Promise<Answered>): Promise<Last> {
@@ -213,11 +246,14 @@ type LogoCall<T> = { answer: T; refresh: boolean };
  * ORV-379: the theme button changes the shell's canvas theme, which keeps it on the device, and the
  * brand's menu switches the language through `setLocale`; a switch that fails leaves the board as it
  * is. The other brands come from the page.
+ * ORV-385: the chat's box gets the model's name from the page and one `askChat` for the open page,
+ * made at the first question, which holds the finished exchanges; a language switch keeps it.
  */
 export function ProjectBoard({
   view,
   logoSources,
   projectId,
+  chatModel,
   guidebookHref,
   brands,
   errors,
@@ -229,12 +265,13 @@ export function ProjectBoard({
   logoSources: Readonly<Record<string, string>>;
   projectId: string;
   /** The name of the model that answers the chat, for the line under its field (ORV-385). */
-  chatModel?: string;
+  chatModel?: string | undefined;
   guidebookHref: string;
   /** The person's other brands, newest first, for the brand's menu. */
   brands: NonNullable<BusinessBoardScreenProps["brands"]>;
 }) {
   const m = useMessages();
+  const locale = useLocale();
   const canvas = useCanvasTheme();
   const router = useRouter();
   const [last, setLast] = useState<Last | null>(null);
@@ -266,6 +303,20 @@ export function ProjectBoard({
 
   const [pressed, setPressed] = useState<Pressed | null>(null);
   const asking = useRef(false);
+  const chatAsk = useRef<ReturnType<typeof askChat> | null>(null);
+  // The words on screen now: a name in an answer is read at each snapshot.
+  const words = useRef(m);
+  useEffect(() => {
+    words.current = m;
+  });
+  const chat: BoardChatControls = {
+    model: chatModel,
+    onAsk: (request, signal) => {
+      chatAsk.current ??= askChat({ projectId, nodeTitle: (id) => nodeTitle(words.current, id) });
+      return chatAsk.current(request, signal);
+    },
+    failureLine: (cause) => chatLineOf(m, locale, cause),
+  };
   const onStep = async (step: RunStepId) => {
     if (asking.current) return;
     asking.current = true;
@@ -413,6 +464,7 @@ export function ProjectBoard({
               }
         }
         onLanguage={onLanguage}
+        chat={chat}
         run={
           {
             held: { halted: brand.halted, pending: brand.pending },
