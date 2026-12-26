@@ -10,6 +10,8 @@ import { describe, expect, it } from "vitest";
 import { LOCALES } from "../i18n/locale";
 import { BUSINESS_POSITIONS, BUSINESS_STAGES } from "./business-graph";
 import {
+  centreOn,
+  leastPanTo,
   type CardBox,
   frameIdsOf,
   nextStepOf,
@@ -1023,5 +1025,65 @@ describe("wholeCardView on the board's own positions", () => {
         );
       expect(ask()).toEqual(ask());
     });
+  });
+});
+
+// ----- ORV-367 design section 4: the board beside the panel (B1 and B2) -----
+
+/** A card of 320 by 200 board px whose label takes 24 screen px above it. */
+const OPENED_CARD = { id: "name", x: 1000, y: 500, w: 320, h: 200, label: 24 };
+const SIDE_PANE = { w: 600, h: 700 };
+/** The dock covers the pane's last 80 px. */
+const DOCK_COVER = 80;
+
+describe("leastPanTo (B1)", () => {
+  it("moves nothing when the card and its label are whole and clear of the dock", () => {
+    const view = { x: -900, y: -400, zoom: 1 };
+    expect(leastPanTo(OPENED_CARD, view, SIDE_PANE, DOCK_COVER)).toEqual(view);
+  });
+
+  it("pans only the axis that cuts the card, and only as far as the margin", () => {
+    // Left edge at 500, so the right edge is 820: 236 past 600 - 16.
+    const out = leastPanTo(OPENED_CARD, { x: -500, y: -400, zoom: 1 }, SIDE_PANE, DOCK_COVER);
+    expect(out).toEqual({ x: -736, y: -400, zoom: 1 });
+  });
+
+  it("lifts a card that the dock covers", () => {
+    // Bottom at 700, the dock starts at 620: up to 620 - 16.
+    const out = leastPanTo(OPENED_CARD, { x: -900, y: 0, zoom: 1 }, SIDE_PANE, DOCK_COVER);
+    expect(out).toEqual({ x: -900, y: -96, zoom: 1 });
+  });
+
+  it("brings the label back when it is above the pane", () => {
+    const out = leastPanTo(OPENED_CARD, { x: -900, y: -500, zoom: 1 }, SIDE_PANE, DOCK_COVER);
+    expect(out).toEqual({ x: -900, y: -460, zoom: 1 });
+  });
+
+  it("shows the start of a card wider than the pane", () => {
+    const out = leastPanTo(OPENED_CARD, { x: 0, y: -400, zoom: 1 }, { w: 300, h: 700 }, DOCK_COVER);
+    expect(out.x).toBe(-984);
+  });
+});
+
+describe("centreOn (B2)", () => {
+  it("puts the card with its label in the middle of the part above the dock", () => {
+    const out = centreOn(OPENED_CARD, SIDE_PANE, DOCK_COVER, 1);
+    expect(out.zoom).toBe(1);
+    expect(out.x + 1000 + 160).toBe(300);
+    // Label top 24 above the card: the pair is centred in 620 px.
+    expect(out.y + 500 - 24).toBe((620 - 224) / 2);
+  });
+
+  it.each([
+    [0.5, 0.8],
+    [0.9, 0.9],
+    [2, 1],
+  ])("holds the zoom %f between 0.8 and 1", (now, zoom) => {
+    expect(centreOn(OPENED_CARD, SIDE_PANE, DOCK_COVER, now).zoom).toBe(zoom);
+  });
+
+  it("zooms out further only when the card would not fit", () => {
+    const out = centreOn(OPENED_CARD, { w: 200, h: 700 }, DOCK_COVER, 1);
+    expect(out.zoom).toBeCloseTo((200 - 32) / 320, 5);
   });
 });

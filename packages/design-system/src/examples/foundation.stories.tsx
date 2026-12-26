@@ -27,6 +27,7 @@ import {
 } from "../testing/visual-asserts";
 import { foundationProject } from "./business-fixtures";
 import {
+  atWindow,
   en,
   expectFitsAt360,
   FixtureNote,
@@ -390,6 +391,73 @@ export const IdentitySkippedEnglish: Story = {
   render: hostedEnglish(open("en")),
   play: async ({ canvasElement }) => {
     await skippedPlay(canvasElement, en);
+  },
+};
+
+// ----- the scales in a row (ORV-367 design section 8) -----
+
+/**
+ * One row per scale: five points from edge to edge, each showing its digit and named "n of 5", with
+ * the low word at the start and the high word at the end under the row, hidden from a screen reader.
+ */
+async function expectScaleRows(v: HTMLElement, m: Messages) {
+  for (const axis of PERSONALITY_AXES) {
+    const scale = scaleOf(v, axis);
+    const radios = radiosOf(scale);
+    const group = scale.querySelector('[role="radiogroup"]') as HTMLElement;
+    const tops = radios.map((r) => r.getBoundingClientRect().top);
+    await expect(Math.max(...tops) - Math.min(...tops), `${axis}: one row`).toBeLessThanOrEqual(
+      0.5,
+    );
+    const rows = [...group.querySelectorAll<HTMLElement>(".ds-radio")];
+    const box = group.getBoundingClientRect();
+    const start = (rows[0] as HTMLElement).getBoundingClientRect().left;
+    const end = (rows[4] as HTMLElement).getBoundingClientRect().right;
+    await expect(Math.abs(start - box.left), `${axis}: start edge`).toBeLessThanOrEqual(0.5);
+    await expect(Math.abs(end - box.right), `${axis}: end edge`).toBeLessThanOrEqual(0.5);
+    await expect(Math.abs(box.width - scale.getBoundingClientRect().width)).toBeLessThanOrEqual(
+      0.5,
+    );
+    for (const [i, radio] of radios.entries()) {
+      await expect(radio).toHaveAccessibleName(pointLine(m, i + 1));
+      const shown = (rows[i] as HTMLElement).querySelector("label [aria-hidden]") as HTMLElement;
+      await expect(shown).toBeVisible();
+      await expect(textOf(shown)).toBe(String(i + 1));
+    }
+    const ends = scale.querySelector("[data-ends]") as HTMLElement;
+    await expect(ends).toHaveAttribute("aria-hidden", "true");
+    const [low, high] = [...ends.children] as [HTMLElement, HTMLElement];
+    await expect(textOf(low)).toBe(m.business.axis[axis].low);
+    await expect(textOf(high)).toBe(m.business.axis[axis].high);
+    await expect(Math.abs(low.getBoundingClientRect().left - box.left)).toBeLessThanOrEqual(0.5);
+    await expect(Math.abs(high.getBoundingClientRect().right - box.right)).toBeLessThanOrEqual(0.5);
+    await expect(low.getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      Math.max(...radios.map((r) => r.getBoundingClientRect().bottom)),
+    );
+    await expect(checkedIn(scale)).toBe(0);
+  }
+}
+
+async function scaleRowsPlay(canvasElement: HTMLElement, m: Messages) {
+  const v = viewOf(canvasElement);
+  await userEvent.click(buttonOf(v, m.business.identity.describe));
+  await atWindow(1280, 800, () => expectScaleRows(v, m));
+  await atWindow(360, 800, async () => {
+    await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
+    await expectScaleRows(v, m);
+  });
+}
+
+export const IdentityScaleRows: Story = {
+  render: hosted("th", open("th")),
+  play: async ({ canvasElement }) => {
+    await scaleRowsPlay(canvasElement, th);
+  },
+};
+export const IdentityScaleRowsEnglish: Story = {
+  render: hostedEnglish(open("en")),
+  play: async ({ canvasElement }) => {
+    await scaleRowsPlay(canvasElement, en);
   },
 };
 

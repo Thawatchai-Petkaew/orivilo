@@ -63,7 +63,7 @@ vi.mock("react", async (importOriginal) => {
         : ([
             seed.entered,
             (next: unknown) => {
-              seed.entered = next;
+              seed.entered = typeof next === "function" ? next(seed.entered) : next;
             },
           ] as const);
     },
@@ -154,12 +154,12 @@ type Controls = {
   onDraft: () => void;
   onDismiss: () => void;
 };
-type FoundationControls = {
+type Outcome = { problems: { path: string; kind: string }[] | null; failure: string | undefined };
+type BoardFoundation = {
   pending: "saving" | null;
-  problems: { path: string; kind: string }[] | null;
-  failure: string | undefined;
-  onEnter: (request: unknown) => void;
-  onDismiss: () => void;
+  outcomes: Partial<Record<string, Outcome>>;
+  onEnter: (request: unknown, from: string) => void;
+  onDismiss: (step?: string) => void;
 };
 /** The element `ProjectBoard` returns, with the hooks above: its props are what it asks the screen for. */
 const elementOf = (locale: "en" | "th") => {
@@ -180,7 +180,7 @@ const elementOf = (locale: "en" | "th") => {
     view: unknown;
     guidebookHref: string;
     positioning: Controls;
-    foundation: FoundationControls;
+    foundation: BoardFoundation;
     logo: LogoControls;
   }>;
   expect(element.props.view).toBe(VIEW);
@@ -611,7 +611,22 @@ describe("a pick or an edit", () => {
 });
 
 // ORV-291 T22 (spec rows 3 and 10): the foundation entries at the wrapper.
-const foundationOf = (locale: "en" | "th"): FoundationControls => elementOf(locale).foundation;
+const boardOf = (locale: "en" | "th") => elementOf(locale).foundation;
+/** What one step of the board reads: the step of the last entry asked, unless a test names one. */
+let lastStep = "identity-frame";
+const foundationOf = (locale: "en" | "th", step = lastStep) => {
+  const board = boardOf(locale);
+  return {
+    pending: board.pending,
+    problems: board.outcomes[step]?.problems ?? null,
+    failure: board.outcomes[step]?.failure,
+    onEnter: (request: unknown, from = (request as { node: string }).node) => {
+      lastStep = from;
+      board.onEnter(request, from);
+    },
+    onDismiss: () => board.onDismiss(step),
+  };
+};
 const AXES = { playful: 25, expressive: 75, structured: 50, warm: 0, premium: 100 };
 const given = (payload: Record<string, unknown> = {}) => ({
   node: "identity-frame",
@@ -880,6 +895,44 @@ describe("a foundation entry that was saved or refused", () => {
     foundationOf("en").onDismiss();
     expect(foundationOf("en").problems).toBeNull();
     expect(enterFoundation).toHaveBeenCalledTimes(1);
+  });
+});
+
+// ORV-367 design 5: an outcome is kept until its own step cancels or the panel closes.
+describe("the outcome of each step", () => {
+  const rejected = async (request: unknown) => {
+    enterFoundation.mockRejectedValue(new Error("network"));
+    enter("en", request);
+    await seed.enteringRun;
+  };
+  const name = { node: "name", kind: "given", payload: { name: "Kiln" } };
+
+  it("stays while another step saves, and while another step is dismissed", async () => {
+    await rejected(name);
+    enterFoundation.mockResolvedValue({ ok: true, value: {} });
+    enter("en", given());
+    await seed.enteringRun;
+    expect(foundationOf("en", "name").failure).toBe(webMessages.en.saved.errors.failed);
+    expect(foundationOf("en", "identity-frame").failure).toBeUndefined();
+    boardOf("en").onDismiss("identity-frame");
+    expect(foundationOf("en", "name").failure).toBeDefined();
+    boardOf("en").onDismiss("name");
+    expect(foundationOf("en", "name").failure).toBeUndefined();
+  });
+
+  it("goes for every step when the panel closes", async () => {
+    await rejected(name);
+    await rejected(given());
+    boardOf("en").onDismiss();
+    expect(boardOf("en").outcomes).toEqual({});
+  });
+
+  it("belongs to the step that asked, not to the entry's node", async () => {
+    enterFoundation.mockRejectedValue(new Error("network"));
+    boardOf("en").onEnter(name, "color");
+    await seed.enteringRun;
+    expect(foundationOf("en", "color").failure).toBeDefined();
+    expect(foundationOf("en", "name").failure).toBeUndefined();
   });
 });
 

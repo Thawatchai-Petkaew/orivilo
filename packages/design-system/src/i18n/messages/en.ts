@@ -1077,6 +1077,15 @@ export const en: Messages = {
         identity: "Visual identity",
       },
     },
+    panel: {
+      label: "Step panel",
+      allSteps: "All steps",
+      stepOf: "Step {n} of {total}",
+      back: "Back to the board",
+      unsavedCard: "Text not saved",
+      unsavedRail: "Not saved",
+      enlarge: "See draft {n} large",
+    },
     next: {
       title: "Next step",
       open: "Open {node}",

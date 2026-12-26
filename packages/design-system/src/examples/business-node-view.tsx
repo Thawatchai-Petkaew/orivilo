@@ -28,6 +28,7 @@ import {
 import { formatNumber } from "../i18n/format";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
 import { fill, type Messages } from "../i18n/messages/index";
+import { Phrases } from "./color-view";
 import { Notice } from "./brand-report";
 import {
   belowFloorLine,
@@ -95,6 +96,12 @@ export interface PositioningControls {
   onDismiss?: (() => void) | undefined;
   editor: PositioningEditor;
   onEditor: (next: PositioningEditor) => void;
+  /**
+   * The drafted option the last choice named, held by the board, so a failure stays in that
+   * option's tile after the step was left.
+   */
+  chosen?: 1 | 2 | 3 | null | undefined;
+  onChosen?: ((option: 1 | 2 | 3 | null) => void) | undefined;
 }
 
 export interface BusinessNodeViewProps {
@@ -220,7 +227,7 @@ function PositioningSection({
   const root = useRef<HTMLDivElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [pressed, setPressed] = useState<Pressed | null>(null);
-  const [shown, setShown] = useState<"required" | "too-long" | null>(null);
+  const [shown, setShown] = useState<"required" | "too-long" | null>(controls?.problem ?? null);
   const [seen, setSeen] = useState(controls?.problem);
   const [focus, setFocus] = useState<FocusTarget | null>(null);
   const passed = gate.gate === "given" || gate.gate === "confirmed";
@@ -296,6 +303,8 @@ function PositioningSection({
 
   const choose = (choice: ChoiceRequest) => {
     if (controls === undefined || busy) return;
+    const named = "option" in choice ? choice.option : undefined;
+    controls.onChosen?.(items.find((i) => i.n === named)?.n ?? null);
     controls.onChoose(choice);
   };
   const agree = () => {
@@ -346,6 +355,9 @@ function PositioningSection({
     controls?.onDraft?.();
   };
   const inert = busy || undefined;
+  // A failed pick or agree of a drafted option is said in its tile; any other, under the controls.
+  const failedOption =
+    controls?.failure === undefined ? undefined : items.find((i) => i.n === controls.chosen)?.n;
 
   const offers = (control: PositioningView["controls"][number]) => gate.controls.includes(control);
   // `primary` only where no engine action and no option is offered (design section 5, "One primary").
@@ -449,7 +461,7 @@ function PositioningSection({
                   key={item.n}
                   data-option={item.n}
                   title={
-                    <div className="flex min-w-0 flex-col gap-1">
+                    <div className="flex min-w-0 flex-col gap-1" data-next-subject="">
                       {open && editor !== null ? (
                         <Field label={name} error={fieldError}>
                           <Textarea
@@ -524,6 +536,19 @@ function PositioningSection({
                           ) : null}
                         </div>
                       ) : null}
+                      {/* Mounted with the tile and empty, so the line is spoken once. */}
+                      {controls === undefined || passed ? null : (
+                        <div role="alert">
+                          {failedOption !== item.n || controls.failure === undefined ? null : (
+                            <p
+                              className="mt-2 text-body-sm text-pretty break-words text-feedback-danger-fg"
+                              data-step-failure=""
+                            >
+                              <Phrases text={controls.failure} />
+                            </p>
+                          )}
+                        </div>
+                      )}
                     </div>
                   }
                 />
@@ -580,14 +605,14 @@ function PositioningSection({
           )}
           <div role="status">
             {controls.stopped === undefined ? null : (
-              <div className="mt-3">
+              <div className="mt-3" data-step-failure="">
                 <Notice variant="info" text={stoppedLine(m, controls.stopped)} live="off" />
               </div>
             )}
           </div>
           <div role="alert">
-            {controls.failure === undefined ? null : (
-              <div className="mt-3">
+            {controls.failure === undefined || failedOption !== undefined ? null : (
+              <div className="mt-3" data-step-failure="">
                 <Notice variant="danger" text={controls.failure} live="off" />
               </div>
             )}

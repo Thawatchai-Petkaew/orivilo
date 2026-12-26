@@ -36,7 +36,11 @@ export function NameView({
   const heading = useRef<HTMLHeadingElement>(null);
   const row = useRef<HTMLDivElement>(null);
   const editorBox = useRef<HTMLDivElement>(null);
-  const [problem, setProblem] = useState<EntryProblem["kind"] | null>(null);
+  // A view drawn again shows the refusal it was drawn without.
+  const [problem, setProblem] = useState<EntryProblem["kind"] | null>(() => {
+    const named = controls?.problems?.find((p) => p.path === "payload.name");
+    return named === undefined ? null : named.kind === "too-long" ? "too-long" : "required";
+  });
   const [focus, setFocus] = useState<{ on: Focus } | null>(null);
   const [seen, setSeen] = useState(controls?.problems);
   const [wasGiven, setWasGiven] = useState(node.state === "given");
@@ -131,7 +135,8 @@ export function NameView({
             <Button
               variant="primary"
               data-choice="save"
-              loading={busy}
+              loading={busy && !controls.elsewhere}
+              aria-disabled={controls.elsewhere}
               loadingLabel={m.business.positioning.saving}
               onClick={save}
             >

@@ -38,7 +38,8 @@ import type { FoundationControls } from "./foundation-view";
 /**
  * The Brand personality view and its editor (ORV-291 design section 6, `identity-frame-1`). Two
  * optional answers in the person's own words, then five scales of five points, each named by its two
- * ends. No point is chosen when the editor opens: a point is a value only when the person chose it.
+ * ends. Each scale of the editor is one row, the low word under its start and the high word under its
+ * end. No point is chosen when the editor opens: a point is a value only when the person chose it.
  * The given view shows each point as its words ("4 of 5"), never a drawn scale, which would read as a
  * rating. Save checks on the client first (`checkEntry`), so an unchosen scale and an answer past its
  * bound make no call; Cancel saves nothing and returns focus to the control that opened the editor.
@@ -106,7 +107,7 @@ export function IdentityFrameView({
   const row = useRef<HTMLDivElement>(null);
   const editorBox = useRef<HTMLDivElement>(null);
   const [pressed, setPressed] = useState<"save" | "skip" | null>(null);
-  const [shown, setShown] = useState<EntryProblem[]>([]);
+  const [shown, setShown] = useState<EntryProblem[]>(controls?.problems ?? []);
   const [seen, setSeen] = useState(controls?.problems);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [wasGiven, setWasGiven] = useState(node.state === "given");
@@ -260,6 +261,8 @@ export function IdentityFrameView({
                   {/* Controlled from the first render, with no point: never `defaultValue`, never a preset. */}
                   <RadioGroup
                     size="md"
+                    orientation="horizontal"
+                    className="w-full justify-between"
                     value={point === undefined ? "" : String(point)}
                     onValueChange={(value) => {
                       without(axisPath(axis));
@@ -273,17 +276,27 @@ export function IdentityFrameView({
                       <RadioGroupItem
                         key={n}
                         value={String(n)}
-                        label={fill(m.business.identity.point, { n })}
-                        description={
-                          n === 1
-                            ? m.business.axis[axis].low
-                            : n === 5
-                              ? m.business.axis[axis].high
-                              : undefined
+                        // The digit is what shows; the whole "n of 5" stays the radio's name.
+                        label={
+                          <span className="relative">
+                            <span aria-hidden="true">{n}</span>
+                            <span className="sr-only">
+                              {fill(m.business.identity.point, { n })}
+                            </span>
+                          </span>
                         }
                       />
                     ))}
                   </RadioGroup>
+                  {/* The question above names both ends, so a screen reader skips these. */}
+                  <div
+                    aria-hidden="true"
+                    className="flex justify-between gap-3 text-body-sm text-text-secondary"
+                    data-ends
+                  >
+                    <span className="min-w-0">{m.business.axis[axis].low}</span>
+                    <span className="min-w-0 text-end">{m.business.axis[axis].high}</span>
+                  </div>
                 </Field>
               </div>
             );

@@ -44,7 +44,7 @@ export function CoreIdeaView({
   const row = useRef<HTMLDivElement>(null);
   const editorBox = useRef<HTMLDivElement>(null);
   const [pressed, setPressed] = useState<"save" | "skip" | null>(null);
-  const [shown, setShown] = useState<EntryProblem[]>([]);
+  const [shown, setShown] = useState<EntryProblem[]>(controls?.problems ?? []);
   const [seen, setSeen] = useState(controls?.problems);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [wasGiven, setWasGiven] = useState(node.gate === "given");
