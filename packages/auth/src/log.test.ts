@@ -62,9 +62,13 @@ describe("the closed lists", () => {
       "business/openProject",
       "business/choosePositioning",
       "business/draftPositioning",
+      "business/draftBrand",
       "business/enterFoundation",
       "business/drawLogoDrafts",
       "business/pickLogoDraft",
+      "business/runStep",
+      "business/setRun",
+      "business/readRun",
       "api/logo-drafts",
       "account/signInWithGoogle",
       "account/signOut",
@@ -110,6 +114,28 @@ describe("the closed lists", () => {
         "spend-cap",
         "unavailable",
         "save-failed",
+      ],
+      // ORV-362 tech notes section 9: the eight of a drafted positioning and `stored-invalid`.
+      // ORV-368 tech notes section 10: how a claimed step ended, and an end that could not be saved.
+      "brand-run": [
+        "done",
+        "ai-failed",
+        "ai-not-configured",
+        "ai-rate-limited",
+        "ai-spend-cap",
+        "failed",
+        "save-failed",
+      ],
+      "brand-draft": [
+        "drafted",
+        "refused",
+        "failed",
+        "not-configured",
+        "limited",
+        "spend-cap",
+        "unavailable",
+        "save-failed",
+        "stored-invalid",
       ],
       // ORV-339 T19: the nine things that can happen to a round of logo drafts, and the three that
       // can happen to one object in the private bucket, in the tech notes' order (section 6.6).

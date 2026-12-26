@@ -7,11 +7,15 @@
 //
 //   node --env-file=.env.recorder scripts/probe/openrouter-interpret-record.mjs
 //
+// With `--provider=anthropic` (ORV-359) the run goes to Anthropic directly and writes only the
+// summary at `--out`, never the fixture; it needs `--confirm`. See ./anthropic-direct.mjs.
+//
 // The fixture file is written with JSON.stringify (orv160-recorder-output). A recording is a model
 // answer to a hostile brief, so it is untrusted data: stored, never followed, run or pasted.
 import { register } from "node:module";
 import { writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseDirectArgs, runDirect } from "./anthropic-direct.mjs";
 
 // The engine is TypeScript with extensionless imports; the hook lets plain node load it.
 register("./ts-resolve-hook.mjs", import.meta.url);
@@ -89,11 +93,43 @@ function answeredModel(seen) {
   }
 }
 
+/** One case through the engine's adapter: the raw text of the answer and the outcome word. */
+async function readCase(text, model, complete) {
+  let raw = null;
+  const outcome = await interpretBrief(
+    llmInterpreter(model, async (request) => {
+      raw = await complete(request);
+      return raw;
+    }),
+    { text },
+  );
+  return { raw, outcome: outcome.ok ? "ok" : outcome.error };
+}
+
 /**
  * Records one answer per case into the fixture file. Returns the exit code: 1 when the key is
- * missing (nothing is called, nothing is written), 0 once the file is written.
+ * missing or a flag is refused (nothing is called, nothing is written), 0 once the file is written.
  */
-export async function record({ env, fetch, fixturePath, write }) {
+export async function record({ argv = [], env, fetch, fixturePath, write }) {
+  const caseIds = CASES.map((c) => c.id);
+  const plan = parseDirectArgs(argv, caseIds, MODEL);
+  if (plan.error) {
+    write(plan.error);
+    return 1;
+  }
+  if (plan.provider === "anthropic") {
+    return runDirect({
+      plan,
+      env,
+      fetch,
+      write,
+      job: "interpret",
+      cases: CASES,
+      sonnetEstimate: 7458,
+      maxTokens: 2000,
+      runCase: async ({ text }, complete, model) => (await readCase(text, model, complete)).outcome,
+    });
+  }
   const apiKey = env.OPENROUTER_API_KEY;
   if (typeof apiKey !== "string" || apiKey === "") {
     write("OPENROUTER_API_KEY is not set; no call made.");
@@ -109,17 +145,9 @@ export async function record({ env, fetch, fixturePath, write }) {
       fetch: tapFetch(fetch, seen),
       signal: () => AbortSignal.timeout(ABORT_MS),
     });
-    let raw = null;
     const started = performance.now();
-    const outcome = await interpretBrief(
-      llmInterpreter(MODEL, async (request) => {
-        raw = await complete(request);
-        return raw;
-      }),
-      { text },
-    );
+    const { raw, outcome: result } = await readCase(text, MODEL, complete);
     const durationMs = Math.round(performance.now() - started);
-    const result = outcome.ok ? "ok" : outcome.error;
     entries.push({ id, text, model: answeredModel(seen), date, raw, outcome: result, durationMs });
     write(`${id}: ${result} in ${durationMs} ms`);
   }
@@ -134,6 +162,7 @@ export async function record({ env, fetch, fixturePath, write }) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   process.exit(
     await record({
+      argv: process.argv.slice(2),
       env: process.env,
       fetch: globalThis.fetch,
       fixturePath: DEFAULT_FIXTURE,

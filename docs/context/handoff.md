@@ -16,7 +16,7 @@ The plan and its order live in the artifact [ORIVILO Master Plan](https://claude
 - **Base first:** base components get variant depth where a variant has a functional meaning, following the build order in `docs/specs/ORV-64/audit.md` section D.
 - **Branches:** delete a branch, its local copy and its worktree once its PR is merged or closed; only `main` and `develop` live on (AGENTS.md).
 - **Copy:** every UI string in Thai and English from the locale catalog; no middot and no em dash anywhere.
-- **Progress doc:** the owner follows the work in the Claude Doc "ORIVILO ความคืบหน้าแผนหลัก" (https://claude.ai/artifact/WiTsC13it9yESkFiRU7wL7). Update it after every story and every release batch: status counts from Jira, the core component plan table, and the owner's checklist. Jira, the artifact ORIVILO Master Plan and `master-plan.md` stay the sources; the doc is their view.
+- **Where the owner follows the work:** the artifact ORIVILO Master Plan, and the cards in Jira. The owner retired the progress doc (https://claude.ai/artifact/WiTsC13it9yESkFiRU7wL7) on 2026-12-22 and its useful parts moved to the plan; do not update it.
 - **Secrets:** environment variables only. Never commit `.env*`, never paste keys in chat.
 
 ## Done recently
@@ -71,7 +71,7 @@ The loop is complete and on staging: slices A1 to A3, B (ORV-93), C1 (ORV-95), C
 
 Two guard rails read the records before work moves on. `merge-guard` (ORV-95) blocks a merge or a push into `develop` or `main` without a qa approve, a reviewer approve, a passing gate and green checks for the head. `g3-check` (ORV-98) blocks a Jira move to "G3 PR review" until the PR is merged into `develop` and its records hold. Both are guard rails for agents that follow the rules, not a boundary against a session that sets out to defeat them (L-0012); their Honest limits are in `docs/specs/ORV-95/spec.md` and `docs/specs/ORV-98/spec.md`.
 
-- **ORV-97, owner only:** GitHub rulesets on `develop` and `main` are the planned server-side boundary. On this private repo on the free plan they return HTTP 403 (ORV-97 comment 10110); the owner chooses GitHub Pro or a public repo. Even then they hold only against a session credential that cannot administer the repo, with no bypass actor that matches it.
+- **ORV-97, done by the owner on 2026-10-25:** GitHub rulesets on `develop` and `main` are the server-side boundary (comment 10179). The owner made the repo public for them, because on the free plan a private repo has none; a public repo also runs GitHub Actions for free. Both need GitHub Actions' green `check` and have no bypass actor. They hold only against a session credential that cannot administer the repo, and they do not read the `merge-guard` records.
 - **Follow-ups:** ORV-94 (the `merge-guard` hook-timeout gap, the stories file path in row 24's stderr, the 300-character cut case in row 35) and ORV-96 (a Bash call that writes a record without naming `.orivilo` in its text).
 
 Metrics: `node scripts/ovl/metrics.mjs collect|report|session|due` (spec `docs/specs/ORV-87/spec.md`); the `ovl` skill step 5 runs the improvement loop after each merge.
@@ -80,7 +80,7 @@ The first improvement run (2026-10-24, ORV-91) produced `docs/lessons/L-0008-rec
 
 ## Next, in order
 
-The order of the work is section 6 of `docs/plans/master-plan.md`: horizons A to D, approved by the owner on 2026-12-07. The owner's decisions, decided and open, are its section 7. The list that stood here was the order of 2026-10-24.
+The work of the moment is section 1 of `docs/plans/master-plan.md`: the MVP on the canvas, in three rounds (the owner, 2026-12-24, ORV-360 comment 11487). The order after it is section 6: horizons A to D, approved by the owner on 2026-12-07. The owner's decisions, decided and open, are section 9. The list that stood here was the order of 2026-10-24.
 
 ## Set up a machine
 

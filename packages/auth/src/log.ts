@@ -26,9 +26,13 @@ export const ROUTES = [
   "business/openProject",
   "business/choosePositioning",
   "business/draftPositioning",
+  "business/draftBrand",
   "business/enterFoundation",
   "business/drawLogoDrafts",
   "business/pickLogoDraft",
+  "business/runStep",
+  "business/setRun",
+  "business/readRun",
   "api/logo-drafts",
   "account/signInWithGoogle",
   "account/signOut",
@@ -78,6 +82,29 @@ export const STEP_OUTCOMES = {
     "limited",
     "spend-cap",
     "unavailable",
+    "save-failed",
+  ],
+  // ORV-362: what happened to the draft of a personality and core ideas, and a saved draft that no
+  // longer parses, which reads as no draft.
+  "brand-draft": [
+    "drafted",
+    "refused",
+    "failed",
+    "not-configured",
+    "limited",
+    "spend-cap",
+    "unavailable",
+    "save-failed",
+    "stored-invalid",
+  ],
+  // ORV-368: how a claimed step of the run ended, and an end that could not be saved.
+  "brand-run": [
+    "done",
+    "ai-failed",
+    "ai-not-configured",
+    "ai-rate-limited",
+    "ai-spend-cap",
+    "failed",
     "save-failed",
   ],
   // ORV-339: what happened to a round of logo drafts, after the frame was read.

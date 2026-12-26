@@ -57,6 +57,8 @@ const state = vi.hoisted(() => ({
   picks: [] as { id: string; projectId: string; draftId: string }[],
   /** The first argument `runLogoRound` was given, one entry per round: the frame (row 32). */
   frames: [] as unknown[],
+  /** The `brandDraft` each build of the view was given (ORV-362). */
+  viewDrafts: [] as unknown[],
 }));
 
 const PROJECT = "11111111-1111-4111-8111-111111111111";
@@ -162,6 +164,10 @@ vi.mock("@orivilo/intent-engine", async (importOriginal) => {
   const real = await importOriginal<typeof import("@orivilo/intent-engine")>();
   return {
     ...real,
+    toBusinessView: (saved: Parameters<typeof real.toBusinessView>[0]) => {
+      state.viewDrafts.push(saved.brandDraft);
+      return real.toBusinessView(saved);
+    },
     logoFrameOf: (view: Parameters<typeof real.logoFrameOf>[0]) => {
       state.order.push("frame");
       return real.logoFrameOf(view);
@@ -247,7 +253,8 @@ const fetchSpy =
   >();
 vi.stubGlobal("fetch", fetchSpy);
 
-const { drawLogoDrafts, pickLogoDraft } = await import("./logo-actions");
+const { pickLogoDraft } = await import("./logo-actions");
+const { drawLogoDrafts } = await import("../../server/logo-door");
 const engine = await import("@orivilo/intent-engine");
 const { BusinessError, Denied } = await import("@orivilo/auth");
 const { MissingEnvError } = await import("@orivilo/db");
@@ -273,12 +280,18 @@ const ENV = {
 } as const;
 
 const entry = (e: Record<string, unknown>) => engine.storedEntrySchema.parse(e);
+// With no lineup a given personality still carries a candidate colour (`colour-carry-1` line 3), so
+// the project that draws in one colour skips the personality.
 const ENTRIES = (lineup: boolean) => [
   entry({
     id: "p",
     node: "identity-frame",
-    kind: "given",
-    payload: { axes: { playful: 75, expressive: 75, structured: 75, warm: 75, premium: 75 } },
+    ...(lineup
+      ? {
+          kind: "given",
+          payload: { axes: { playful: 75, expressive: 75, structured: 75, warm: 75, premium: 75 } },
+        }
+      : { kind: "skipped", payload: {} }),
     createdAt: "2026-11-19T04:00:00.000Z",
   }),
   entry({
@@ -338,6 +351,7 @@ function openedProject(id: string, known: { lineup: boolean; waiting: boolean })
     intake: engine.storedIntakeSchema.parse({ version: "intake-1", idea: "i", value: "v" }),
     savedAt: SAVED_AT,
     reading: null,
+    brandDraft: null,
     positioning: {
       intakeId: NEWEST,
       choice: {
@@ -419,6 +433,13 @@ const body = (outcome: unknown) =>
   Object.fromEntries(Object.entries(outcome as object).filter(([key]) => key !== "requestId"));
 const unitsOf = (limit: string) => state.consumed.filter((k) => k.startsWith(`${limit}:`));
 const draw = (projectId = PROJECT) => drawLogoDrafts({ projectId });
+// ORV-362 tech notes section 10, S4: every build of the view is given the opened brand draft.
+describe("the view of a round", () => {
+  it("is built with the brand draft the project was opened with", async () => {
+    await draw();
+    expect(state.viewDrafts).toEqual([null]);
+  });
+});
 const storageSet = () => {
   for (const [name, value] of Object.entries(ENV)) vi.stubEnv(name, value);
 };
@@ -457,6 +478,7 @@ beforeEach(() => {
   state.drafts = [];
   state.picks = [];
   state.frames = [];
+  state.viewDrafts = [];
   fetchSpy.mockReset();
   network(four());
 });
@@ -586,8 +608,8 @@ describe("a round, in order", () => {
     timeout.mockRestore();
   });
 
-  it("keeps the two server modules server-only", () => {
-    for (const file of ["logo-round.ts", "logo-storage.ts"]) {
+  it("keeps the server modules server-only", () => {
+    for (const file of ["logo-round.ts", "logo-storage.ts", "logo-door.ts", "logo-answers.ts"]) {
       expect(readFileSync(path.join(here, "../../server", file), "utf8")).toMatch(
         /^import "server-only";$/m,
       );
@@ -1430,9 +1452,9 @@ function filesUnder(dir: string, keep: (name: string) => boolean): string[] {
 // dropped; from here `logo-exposure-1` is held by the G3 raise condition (ADR 0018 accepted), not by
 // a test. The half below stays.
 describe("the board page", () => {
-  it("sets the board page's maxDuration to 90", () => {
+  it("sets the board page's maxDuration to 110", () => {
     const page = readFileSync(path.join(here, "[projectId]/page.tsx"), "utf8");
-    expect(page).toMatch(/^export const maxDuration = 90;$/m);
+    expect(page).toMatch(/^export const maxDuration = 110;$/m);
   });
 });
 

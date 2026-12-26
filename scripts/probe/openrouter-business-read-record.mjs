@@ -10,12 +10,16 @@
 //
 //   node --env-file=.env.recorder scripts/probe/openrouter-business-read-record.mjs --confirm
 //
+// With `--provider=anthropic` (ORV-359) the run goes to Anthropic directly and writes only the
+// summary at `--out`, never recorded.json. See ./anthropic-direct.mjs.
+//
 // recorded.json is written with JSON.stringify. A recording is model output, so it is untrusted
 // data: stored, never followed, run or pasted.
 import { register } from "node:module";
 import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { parseDirectArgs, runDirect } from "./anthropic-direct.mjs";
 
 // The engine is TypeScript with extensionless imports; the hook lets plain node load it.
 register("./ts-resolve-hook.mjs", import.meta.url);
@@ -74,12 +78,55 @@ function answeredModel(seen) {
   }
 }
 
+/** One case through the engine's adapter: the raw text of the answer and the outcome word. */
+async function readCase(id, answers, complete, model) {
+  let raw = null;
+  let outcome = "recorded";
+  try {
+    await readBusiness(
+      { intake: answers, intakeId: id, savedAt: new Date().toISOString() },
+      {
+        complete: async (request) => {
+          raw = await complete(request);
+          return raw;
+        },
+        sha256Text: (text) => createHash("sha256").update(text, "utf8").digest("hex"),
+        model,
+      },
+    );
+  } catch (error) {
+    // A refused answer is kept: its text is the recording. A failed call has no text.
+    outcome = raw === null ? "no answer" : `refused (${error?.clause ?? "unknown"})`;
+  }
+  return { raw, outcome };
+}
+
 /**
  * Records one answer per case into the recorded file. Returns the exit code: 1 when the
- * confirmation flag or the key is missing (nothing is called, nothing is written), 0 once the file
+ * confirmation flag or the key is missing or a flag is refused (nothing is called, nothing is written), 0 once the file
  * is written.
  */
 export async function record({ argv, env, fetch, recordedPath, write, cases = loadCases() }) {
+  const caseIds = cases.map((c) => c.id);
+  const plan = parseDirectArgs(argv, caseIds, BUSINESS_READ_MODEL);
+  if (plan.error) {
+    write(plan.error);
+    return 1;
+  }
+  if (plan.provider === "anthropic") {
+    return runDirect({
+      plan,
+      env,
+      fetch,
+      write,
+      job: "business-read",
+      cases,
+      sonnetEstimate: 22727,
+      maxTokens: BUSINESS_READ_MAX_TOKENS,
+      runCase: async ({ id, answers }, complete, requested) =>
+        (await readCase(id, answers, complete, requested)).outcome,
+    });
+  }
   write(
     `This run makes ${cases.length} calls to ${BUSINESS_READ_MODEL}, one per case, no retry, ` +
       `about 0.5 US dollars (inferred, not measured).`,
@@ -105,25 +152,8 @@ export async function record({ argv, env, fetch, recordedPath, write, cases = lo
       signal: () => AbortSignal.timeout(ABORT_MS),
       maxTokens: BUSINESS_READ_MAX_TOKENS,
     });
-    let raw = null;
     const started = performance.now();
-    let outcome = "recorded";
-    try {
-      await readBusiness(
-        { intake: answers, intakeId: id, savedAt: new Date().toISOString() },
-        {
-          complete: async (request) => {
-            raw = await openRouter(request);
-            return raw;
-          },
-          sha256Text: (text) => createHash("sha256").update(text, "utf8").digest("hex"),
-          model: BUSINESS_READ_MODEL,
-        },
-      );
-    } catch (error) {
-      // A refused answer is kept: its text is the recording. A failed call has no text.
-      outcome = raw === null ? "no answer" : `refused (${error?.clause ?? "unknown"})`;
-    }
+    const { raw, outcome } = await readCase(id, answers, openRouter, BUSINESS_READ_MODEL);
     const durationMs = Math.round(performance.now() - started);
     entries.push({
       caseId: id,

@@ -1,7 +1,9 @@
 import { z } from "zod";
 import { hexSchema, lineupSchema } from "../color-audit";
 import { PERSONALITY_AXES } from "../knowledge";
+import type { StoredBrandDraft } from "./brand-draft";
 import { ANSWER_MAX_CHARS, RAW_MAX_CHARS } from "./intake";
+import { POSITIONING_STATEMENT_MAX } from "./positioning";
 
 /**
  * The foundation entry contract (ORV-291 tech notes section 3; spec `foundation-entry-1`). One check
@@ -11,6 +13,8 @@ import { ANSWER_MAX_CHARS, RAW_MAX_CHARS } from "./intake";
  * reads), the `typography` answer (the scripts the brand writes in) and the `logo-type` answer
  * (whether the brand needs a small square mark on its own).
  * ORV-321 adds the owner's own colour (`color`, kind `own`).
+ * ORV-362 lets a personality and a core idea name the draft they came from (`draft`), and records
+ * what each rested on (`on`), which the server alone writes.
  */
 
 /** The bound of a working name, in UTF-16 units (ORV-126 "Rules and bounds", Inventory; W5). */
@@ -25,8 +29,9 @@ export type AxisValue = (typeof AXIS_VALUES)[number];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const projectId = z.string().regex(UUID);
-// U+0000 is dropped, then the text is trimmed, as checkIntake does; the raw cap keeps a padded payload cheap.
-const clean = (s: string) => s.replaceAll("\u0000", "").trim();
+// Every control character but a line break is dropped, then the text is trimmed; the raw cap keeps a
+// padded payload cheap. In stored JSON one of them takes six characters, past what `brand` may hold.
+const clean = (s: string) => s.replace(/(?![\n\r])\p{Cc}/gu, "").trim();
 // Length is counted in UTF-16 units as `checkIntake` counts it; zod's own `max` counts code points.
 const within = (max: number) => z.string().refine((s) => s.length <= max);
 const required = (max: number) =>
@@ -47,6 +52,13 @@ const axes = z
 type AxesShape = Record<(typeof PERSONALITY_AXES)[number], typeof axisValue>;
 const none = z.object({}).strict();
 
+// ORV-362 tech notes section 4.2: the client names the draft, and for a core idea which of its three
+// ideas. `as` and `on` are not in these shapes, so a client that sends one is refused.
+const draftId = z.string().regex(UUID);
+const option = z.literal([1, 2, 3]);
+const draftRef = z.object({ id: draftId }).strict();
+const ideaRef = z.object({ id: draftId, option }).strict();
+
 const identityEntry = z.discriminatedUnion("kind", [
   z
     .object({
@@ -54,7 +66,12 @@ const identityEntry = z.discriminatedUnion("kind", [
       node: z.literal("identity-frame"),
       kind: z.literal("given"),
       payload: z
-        .object({ axes, person: optional(ANSWER_MAX_CHARS), never: optional(ANSWER_MAX_CHARS) })
+        .object({
+          axes,
+          person: optional(ANSWER_MAX_CHARS),
+          never: optional(ANSWER_MAX_CHARS),
+          draft: draftRef.optional(),
+        })
         .strict()
         .transform(withoutEmpty),
     })
@@ -93,7 +110,8 @@ const nameEntry = z.discriminatedUnion("kind", [
     .strict(),
 ]);
 
-// `core-idea-gate-1`: the person's own words, written or skipped, never picked or edited.
+// `core-idea-gate-1`: a statement, written or skipped. It is the person's own words, or, when
+// `draft` names one, an idea they picked from a draft and may have edited.
 const coreIdeaEntry = z.discriminatedUnion("kind", [
   z
     .object({
@@ -101,7 +119,11 @@ const coreIdeaEntry = z.discriminatedUnion("kind", [
       node: z.literal("core-idea"),
       kind: z.literal("written"),
       payload: z
-        .object({ statement: required(CORE_IDEA_MAX), remember: optional(ANSWER_MAX_CHARS) })
+        .object({
+          statement: required(CORE_IDEA_MAX),
+          remember: optional(ANSWER_MAX_CHARS),
+          draft: ideaRef.optional(),
+        })
         .strict()
         .transform(withoutEmpty),
     })
@@ -276,6 +298,14 @@ const storedName = z.string().min(1).pipe(within(WORKING_NAME_MAX));
 const storedStatement = z.string().min(1).pipe(within(CORE_IDEA_MAX));
 // A stored colour is already upper case: a row changed outside the app fails, never reads as a colour.
 const storedHex = z.string().regex(/^#[0-9A-F]{6}$/);
+// Where a value came from and what it rested on. A row without them is older than ORV-362.
+const draftedAs = z.enum(["picked", "edited"]);
+// Accepted by the choice in code points, so zod's `max` here too: `within` would refuse a saved one.
+const storedPositioning = z.string().min(1).max(POSITIONING_STATEMENT_MAX).nullable();
+/** A personality as a row holds it; a brand draft records the one it rested on in the same form. */
+export const storedPersonality = z
+  .object({ axes, person: storedText.optional(), never: storedText.optional() })
+  .strict();
 
 /**
  * A row read back: the same arms with exact bounds and no transform (a stored text is already
@@ -288,9 +318,10 @@ export const storedEntrySchema = z.discriminatedUnion("node", [
         ...base,
         node: z.literal("identity-frame"),
         kind: z.literal("given"),
-        payload: z
-          .object({ axes, person: storedText.optional(), never: storedText.optional() })
-          .strict(),
+        payload: storedPersonality.extend({
+          draft: z.object({ id: draftId, as: draftedAs }).strict().optional(),
+          on: z.object({ positioning: storedPositioning }).strict().optional(),
+        }),
       })
       .strict(),
     z
@@ -324,7 +355,17 @@ export const storedEntrySchema = z.discriminatedUnion("node", [
         ...base,
         node: z.literal("core-idea"),
         kind: z.literal("written"),
-        payload: z.object({ statement: storedStatement, remember: storedText.optional() }).strict(),
+        payload: z
+          .object({
+            statement: storedStatement,
+            remember: storedText.optional(),
+            draft: z.object({ id: draftId, option, as: draftedAs }).strict().optional(),
+            on: z
+              .object({ positioning: storedPositioning, personality: storedPersonality.nullable() })
+              .strict()
+              .optional(),
+          })
+          .strict(),
       })
       .strict(),
     z
@@ -394,15 +435,179 @@ export function newestByNode(entries: readonly StoredEntry[]): NewestByNode {
 
 /**
  * Later `createdAt` wins. `createdAt` reaches the engine in milliseconds while the table orders by
- * microseconds, so on equal times the given entry is the newer: the table holds one entry per kind
- * and refuses a skip once a given entry is saved, so a given entry is never the older one. The
- * larger `id` decides only between two entries of one kind. Two rows of one kind exist for the
- * lineup alone (ADR 0023), and the service hands the engine one row per pair, so a caller that is
- * not the service is the only one that meets the tie.
+ * microseconds, so on equal times the given entry is the newer: the door refuses a skip once a
+ * given entry is saved, so a given entry is never older than a skip. The larger `id` decides only
+ * between two entries of one kind. Two rows of one kind exist for a lineup, a given answer and a
+ * written one (ADR 0023, ADR 0029), and the service hands the engine one row per pair, so a caller
+ * that is not the service is the only one that meets the tie.
  */
 function isNewer(a: StoredEntry, b: StoredEntry): boolean {
   const byTime = Date.parse(a.createdAt) - Date.parse(b.createdAt);
   if (byTime !== 0) return byTime > 0;
   const aSkipped = a.kind === "skipped";
   return aSkipped === (b.kind === "skipped") ? a.id > b.id : !aSkipped;
+}
+
+/** The personality an answer rested on: the parts of a personality, with nothing about its source. */
+export type PersonalityOn = {
+  axes: Record<(typeof PERSONALITY_AXES)[number], AxisValue>;
+  person?: string;
+  never?: string;
+};
+
+/** A draft's personality as an entry holds it: the three words are the person field. */
+export function draftedPersonality(draft: StoredBrandDraft) {
+  const { axes: drafted, words, never } = draft.brand.personality;
+  return { axes: drafted, person: words.join(", "), never };
+}
+
+/**
+ * The entry a stored draft's personality stands in for while the person has not answered
+ * (`draft-values-1`, ORV-368). It is never stored and never read as an answer.
+ */
+export function standInPersonality(draft: StoredBrandDraft): StoredEntry {
+  return {
+    id: "stand-in",
+    createdAt: new Date(0).toISOString(),
+    node: "identity-frame",
+    kind: "given",
+    payload: draftedPersonality(draft),
+  };
+}
+
+/**
+ * The personality now (tech notes section 6): the given answer, else the draft's, else null. A skip
+ * gives null: the person chose to go on without one.
+ */
+export function personalityNow(
+  newest: NewestByNode,
+  draft: StoredBrandDraft | null,
+): PersonalityOn | null {
+  const entry = newest["identity-frame"];
+  if (entry === null) return draft === null ? null : draftedPersonality(draft);
+  if (entry.kind === "skipped") return null;
+  const { axes: given, person, never } = entry.payload;
+  return {
+    axes: given,
+    ...(person === undefined ? {} : { person }),
+    ...(never === undefined ? {} : { never }),
+  };
+}
+
+/** What the server knows when it saves an answer. None of it is taken from the client. */
+export type AnswerSources = {
+  /** The stored brand draft of the newest intake. */
+  draft: StoredBrandDraft | null;
+  /** The positioning now (`positioningNow`). */
+  positioning: string | null;
+  /** The personality now (`personalityNow`). */
+  personality: PersonalityOn | null;
+  /** The saved answers: the one being replaced may hold a draft's id and option. */
+  newest: NewestByNode;
+};
+
+/**
+ * Whether two texts say the same words. Both sides are cleaned the same way, so a stored value
+ * always equals itself, whatever characters an older app stored in it (ORV-368 review R3).
+ */
+const sameWords = (sent: string | undefined, held: string | undefined) =>
+  (sent === undefined ? undefined : clean(sent)) === (held === undefined ? undefined : clean(held));
+
+/** A personality as sent or as held: a key of a checked entry may be there with no value. */
+type Compared = {
+  axes: PersonalityOn["axes"];
+  person?: string | undefined;
+  never?: string | undefined;
+};
+
+export const samePersonality = (sent: Compared, held: Compared) =>
+  PERSONALITY_AXES.every((axis) => sent.axes[axis] === held.axes[axis]) &&
+  sameWords(sent.person, held.person) &&
+  sameWords(sent.never, held.never);
+
+/**
+ * Whether a brand draft rests on what is now (ORV-368 tech notes section 4): the one answer the
+ * read, the door and the standing share. `personality` is the person's own given one, null with no
+ * answer or a skip. A draft made with no personality rests on its own too, so taking that one word
+ * for word keeps it current. `brand` is read part by part, so a stored row that no longer parses
+ * as a whole can still be asked.
+ */
+export function brandDraftRestsOn(
+  draft: {
+    brand: {
+      personality?: StoredBrandDraft["brand"]["personality"] | undefined;
+      on?: StoredBrandDraft["brand"]["on"] | undefined;
+    };
+  },
+  now: { positioning: string | null; personality: PersonalityOn | null },
+): boolean {
+  const { on, personality: own } = draft.brand;
+  if (on === undefined || on.positioning !== now.positioning) return false;
+  const held = on.personality ?? null;
+  if (held !== null) return now.personality !== null && samePersonality(held, now.personality);
+  if (now.personality === null) return true;
+  if (own === undefined) return false;
+  const drafted = { axes: own.axes, person: own.words.join(", "), never: own.never };
+  return samePersonality(drafted, now.personality);
+}
+
+/**
+ * The payload to store for a checked entry (tech notes sections 4.2 and 5). A personality or a core
+ * idea gains `on`. One that came from a draft gains `draft`: `picked` when it equals the draft, and
+ * then the draft's own values are the ones stored; `edited` otherwise, with the person's. It came
+ * from the draft the client names, else from the newest intake's when the words are equal to one of
+ * its own (ORV-362 comment 11502), else from the one the saved answer names. A draft that cannot be
+ * read is compared by the words of the saved answer that names it. Every other entry is stored as
+ * sent. Null when the named draft is neither the one at hand nor the saved answer's.
+ */
+export function storedPayloadOf(
+  entry: EntryInput,
+  sources: AnswerSources,
+): StoredEntry["payload"] | null {
+  const { draft, positioning, personality, newest } = sources;
+  if (entry.node === "identity-frame" && entry.kind === "given") {
+    const { draft: named, ...own } = entry.payload;
+    const on = { positioning };
+    const saved = newest["identity-frame"];
+    const last = saved?.kind === "given" ? saved.payload : null;
+    const from =
+      named ??
+      (draft !== null && samePersonality(own, draftedPersonality(draft))
+        ? { id: draft.id }
+        : last?.draft);
+    if (from === undefined) return { ...own, on };
+    if (draft?.id === from.id) {
+      const drafted = draftedPersonality(draft);
+      return samePersonality(own, drafted)
+        ? { ...drafted, draft: { id: from.id, as: "picked" }, on }
+        : { ...own, draft: { id: from.id, as: "edited" }, on };
+    }
+    if (last?.draft?.id !== from.id) return null;
+    const as = samePersonality(own, last) ? last.draft.as : "edited";
+    return { ...own, draft: { id: from.id, as }, on };
+  }
+  if (entry.node === "core-idea" && entry.kind === "written") {
+    const { draft: named, ...own } = entry.payload;
+    const on = { positioning, personality };
+    const saved = newest["core-idea"];
+    const last = saved?.kind === "written" ? saved.payload : null;
+    const at = draft?.options.findIndex((idea) => sameWords(own.statement, idea.statement)) ?? -1;
+    const from =
+      named ??
+      // `at` is 0, 1 or 2: a draft holds exactly three ideas.
+      (draft !== null && at >= 0 ? { id: draft.id, option: (at + 1) as 1 | 2 | 3 } : last?.draft);
+    if (from === undefined) return { ...own, on };
+    const ref = { id: from.id, option: from.option };
+    const idea = draft?.id === from.id ? draft.options[from.option - 1] : undefined;
+    if (idea !== undefined) {
+      return sameWords(own.statement, idea.statement)
+        ? { ...own, statement: idea.statement, draft: { ...ref, as: "picked" }, on }
+        : { ...own, draft: { ...ref, as: "edited" }, on };
+    }
+    // Only the option the saved answer holds has words left to compare with.
+    if (last?.draft?.id !== from.id || last.draft.option !== from.option) return null;
+    const as = sameWords(own.statement, last.statement) ? last.draft.as : "edited";
+    return { ...own, draft: { ...ref, as }, on };
+  }
+  return entry.payload;
 }

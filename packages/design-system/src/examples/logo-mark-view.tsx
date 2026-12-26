@@ -2,16 +2,30 @@
 
 import type { FoundationNode, LogoFrameReady } from "@orivilo/intent-engine";
 import {
+  type Dispatch,
   Fragment,
   type ReactNode,
   type RefObject,
+  type SetStateAction,
+  useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
-import { Alert, Button, Panel, Skeleton, SkeletonGroup } from "../components/index";
+import {
+  Alert,
+  Badge,
+  Button,
+  Dialog,
+  DialogContent,
+  Panel,
+  Skeleton,
+  SkeletonGroup,
+} from "../components/index";
 import { useLocale, useMessages } from "../i18n/LocaleProvider";
+import { focusArrived } from "./foundation-parts";
 import { fill } from "../i18n/messages/index";
 import { FIELD_NOTE, phraseParts } from "./business-text";
 import { PhraseSpans, Phrases } from "./color-view";
@@ -22,6 +36,7 @@ import {
   logoEstimateLines,
   logoFrameRows,
   logoStopLines,
+  nextColourLine,
 } from "./logo-mark-text";
 
 /**
@@ -56,6 +71,22 @@ export interface LogoMarkControls {
    */
   onPick: (draftId: string) => Promise<LogoPickAnswer>;
 }
+
+/** A round or a pick in flight and how the last one ended. A round costs money, so it outlives the view. */
+export interface LogoRun {
+  drawing: boolean;
+  picking: boolean;
+  answer: LogoDrawAnswer | null;
+  /** The draft whose last pick was not stored; one line in the view at most (design 7.1, P1). */
+  pickFailed: string | null;
+}
+export const LOGO_IDLE: LogoRun = {
+  drawing: false,
+  picking: false,
+  answer: null,
+  pickFailed: null,
+};
+export type LogoRunState = [LogoRun, Dispatch<SetStateAction<LogoRun>>];
 
 const LABELS = "flex min-w-0 flex-col gap-2";
 
@@ -185,25 +216,97 @@ export function DraftImageBox({
   );
 }
 
-/** A draft's image: loading until the `img` fires `load`, failed when it fires `error`. */
-export function DraftImage({ src, alt }: { src: string | undefined; alt: string }) {
-  const image = useRef<HTMLImageElement>(null);
+/** How one draft's image stands: loading until the `img` fires `load`, failed when it fires `error`. */
+function useDraftImage(src: string | undefined) {
+  const imageRef = useRef<HTMLImageElement>(null);
   const [status, setStatus] = useState<DraftImageStatus>(src === undefined ? "failed" : "loading");
   // An image that was in the cache or arrived before this view took its handlers has already settled.
   useEffect(() => {
-    const img = image.current;
+    const img = imageRef.current;
     if (img?.complete && img.hasAttribute("src"))
       setStatus(img.naturalWidth > 0 ? "loaded" : "failed");
   }, []);
+  return {
+    status,
+    imageRef,
+    onLoad: () => setStatus("loaded"),
+    onError: () => setStatus("failed"),
+  };
+}
+
+export function DraftImage({ src, alt }: { src: string | undefined; alt: string }) {
+  return <DraftImageBox {...useDraftImage(src)} src={src} alt={alt} />;
+}
+
+/** The picture to show large and the button that asked for it, where focus goes back. */
+type Enlarged = { n: number; src: string; alt: string; from: HTMLElement };
+type Enlarge = (picture: Enlarged) => void;
+
+/**
+ * A draft's image that opens large (ORV-367 row 6). The button lies over the whole image, so the
+ * focus line and its halo stand on the picture's edge. A picture that did not load is not a button.
+ */
+function DraftPicture({
+  n,
+  src,
+  alt,
+  onEnlarge,
+}: {
+  n: number;
+  src: string | undefined;
+  alt: string;
+  onEnlarge: Enlarge;
+}) {
+  const m = useMessages();
+  const image = useDraftImage(src);
   return (
-    <DraftImageBox
-      status={status}
-      src={src}
-      alt={alt}
-      imageRef={image}
-      onLoad={() => setStatus("loaded")}
-      onError={() => setStatus("failed")}
-    />
+    <div className="relative min-w-0 self-start">
+      <DraftImageBox {...image} src={src} alt={alt} />
+      {image.status === "failed" || src === undefined ? null : (
+        <button
+          type="button"
+          className="absolute inset-0 cursor-zoom-in"
+          aria-label={fill(m.business.panel.enlarge, { n })}
+          aria-haspopup="dialog"
+          data-enlarge=""
+          onClick={(event) => onEnlarge({ n, src, alt, from: event.currentTarget })}
+        />
+      )}
+    </div>
+  );
+}
+
+/**
+ * The large picture, for looking only. One for the whole view, outside every tile's `Panel`, since
+ * the ladder of `uil-layer-1` reaches through a portal. The square is the panel's width or its
+ * height, the smaller, so a long label above it never pushes it out of the window.
+ */
+function PictureViewer({ picture, onClose }: { picture: Enlarged | null; onClose: () => void }) {
+  const m = useMessages();
+  const last = useRef(picture);
+  if (picture !== null) last.current = picture;
+  return (
+    <Dialog open={picture !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
+      {picture === null ? null : (
+        <DialogContent
+          size="viewer"
+          title={fill(m.business.logoMark.draft, { n: picture.n })}
+          description={<Phrases text={m.business.logoMark.draftLabel} />}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            last.current?.from.focus();
+          }}
+        >
+          <Panel className="flex min-h-0 flex-1 flex-col">
+            <div className="flex min-h-0 w-full flex-1 justify-center [container-type:size]">
+              <div className="size-[min(100cqw,100cqh)]">
+                <DraftImage src={picture.src} alt={picture.alt} />
+              </div>
+            </div>
+          </Panel>
+        </DialogContent>
+      )}
+    </Dialog>
   );
 }
 
@@ -214,7 +317,10 @@ export function FrameRows({ frame }: { frame: LogoFrameReady }) {
     <dl className="grid min-w-0 grid-cols-1 gap-x-4 gap-y-3 @[44rem]:grid-cols-2">
       {logoFrameRows(m, frame).map((row) => (
         <div key={row.id} className="flex min-w-0 flex-col gap-1" data-frame-row={row.id}>
-          <dt className={FIELD_NOTE}>{row.label}</dt>
+          <dt className={`${FIELD_NOTE} flex flex-wrap items-center gap-2`}>
+            {row.label}
+            {row.drafted ? <Badge size="sm">{m.business.logoMark.frame.draft}</Badge> : null}
+          </dt>
           <dd className="text-body-md">
             {row.own ? (
               <bdi className="block whitespace-pre-wrap">{row.text}</bdi>
@@ -268,7 +374,11 @@ function Draft({
   busy,
   failed,
   onPick,
+  onEnlarge,
+  carried,
 }: {
+  /** The picture that goes on until the person picks one (ORV-374). */
+  carried: boolean;
   /** The first draft shown: its pick button is the one the board's next step points at. */
   first: boolean;
   n: number;
@@ -280,20 +390,24 @@ function Draft({
   /** The last pick of this draft was not stored (design 7.1, P1). */
   failed: boolean;
   onPick: ((draftId: string) => void) | undefined;
+  onEnlarge: Enlarge;
 }) {
   const m = useMessages();
   const nameId = useId();
   return (
     <li className="flex min-w-0">
-      <Panel className="min-w-0 flex-1" data-draft={n} data-draft-id={draftId}>
-        <h3 id={nameId} className={FIELD_NOTE}>
-          {fill(m.business.logoMark.draft, { n })}
-        </h3>
+      <Panel className="min-w-0 flex-1" data-draft={n} data-draft-id={draftId} data-next-subject="">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 id={nameId} className={FIELD_NOTE}>
+            {fill(m.business.logoMark.draft, { n })}
+          </h3>
+          {carried ? <Badge size="sm">{m.business.mark.carried}</Badge> : null}
+        </div>
         <div
           className="grid min-w-0 grid-cols-1 gap-2 @max-[34rem]:grid-cols-[7.5rem_minmax(0,1fr)] @max-[34rem]:items-start @max-[34rem]:gap-x-3"
           data-draft-body
         >
-          <DraftImage src={src} alt={logoDraftAlt(m, n, name)} />
+          <DraftPicture n={n} src={src} alt={logoDraftAlt(m, n, name)} onEnlarge={onEnlarge} />
           <DraftLabels modelId={modelId} tile />
         </div>
         {onPick === undefined ? null : (
@@ -302,7 +416,10 @@ function Draft({
             {/* Mounted with the tile and empty, so the line is spoken once when it arrives (P4). */}
             <div role="alert" data-pick-failure>
               {failed ? (
-                <p className="mt-2 text-body-sm text-pretty break-words text-feedback-danger-fg">
+                <p
+                  className="mt-2 text-body-sm text-pretty break-words text-feedback-danger-fg"
+                  data-step-failure=""
+                >
                   <Phrases text={m.business.logoMark.errors.pickFailed} />
                 </p>
               ) : null}
@@ -332,11 +449,13 @@ function PickedPanel({
   round,
   name,
   src,
+  onEnlarge,
 }: {
   pick: Pick;
   round: Round | null;
   name: string;
   src: string | undefined;
+  onEnlarge: Enlarge;
 }) {
   const m = useMessages();
   const n = (round === null ? null : placeOf(round, pick.draftId)) ?? pick.variation + 1;
@@ -346,7 +465,7 @@ function PickedPanel({
     <Panel className="@container min-w-0" data-picked data-draft={n} data-draft-id={pick.draftId}>
       <h3 className={FIELD_NOTE}>{fill(m.business.logoMark.draft, { n })}</h3>
       <div className="grid min-w-0 grid-cols-1 gap-3 @[36rem]:grid-cols-[15rem_minmax(0,1fr)] @[36rem]:gap-x-4">
-        <DraftImage src={src} alt={logoDraftAlt(m, n, name)} />
+        <DraftPicture n={n} src={src} alt={logoDraftAlt(m, n, name)} onEnlarge={onEnlarge} />
         <div className="flex min-w-0 flex-col gap-2">
           <p className="text-body-md">
             <Phrases text={m.business.logoMark.picked} />
@@ -371,33 +490,47 @@ function PickedPanel({
   );
 }
 
-/** Is the node's own first frame, the ready one, where colour is decided now but the round was one colour? */
+/**
+ * Is colour decided now where the round was one colour? A colour the frame of now still drafts is not
+ * decided (ORV-368 review R2).
+ */
 const colourDecidedSince = (frame: LogoMarkNode["frame"], shown: LogoFrameReady | null) =>
   shown !== null &&
   shown.madeWithout.includes("color") &&
   frame.status === "ready" &&
-  !frame.madeWithout.includes("color");
+  !frame.madeWithout.includes("color") &&
+  frame.drafts?.includes("color") !== true;
 
 export function LogoMarkView({
   node,
   logo,
+  run,
   top,
+  slotDraws = false,
+  drawingNow = false,
 }: {
+  /** A round over a picked logo is being drawn (ORV-374 D35). */
+  drawingNow?: boolean | undefined;
   node: LogoMarkNode;
   logo?: LogoMarkControls | undefined;
+  run?: LogoRunState | undefined;
   /** The heading and the head every node view shares, which sit above this node's own parts. */
   top: ReactNode;
+  /** The slot above offers the next round, or one is being made. */
+  slotDraws?: boolean | undefined;
 }) {
   const m = useMessages();
   const locale = useLocale();
   const root = useRef<HTMLDivElement>(null);
   const estimateId = useId();
-  const [drawing, setDrawing] = useState(false);
-  const [picking, setPicking] = useState(false);
-  const [answer, setAnswer] = useState<LogoDrawAnswer | null>(null);
-  // The draft whose last pick was not stored; one line in the view at most (design 7.1, P1).
-  const [pickFailed, setPickFailed] = useState<string | null>(null);
+  const own = useState(LOGO_IDLE);
+  const [{ drawing, picking, answer, pickFailed }, setRun] = run ?? own;
+  const patch = useCallback(
+    (part: Partial<LogoRun>) => setRun((now) => ({ ...now, ...part })),
+    [setRun],
+  );
   const [focusRegion, setFocusRegion] = useState(0);
+  const [enlarged, setEnlarged] = useState<Enlarged | null>(null);
   const [seen, setSeen] = useState({
     round: node.round?.id ?? null,
     pick: node.pick?.draftId ?? null,
@@ -413,13 +546,19 @@ export function LogoMarkView({
     const newDrafts =
       roundNow !== seen.round && node.round !== null && node.round.drafts.length > 0;
     if (newDrafts || (pickNow !== null && pickNow !== seen.pick)) setFocusRegion((n) => n + 1);
-    if (roundNow !== seen.round) setAnswer(null);
-    setPickFailed(null);
   }
+  // A new round drops the last answer, and a new round or pick the failed pick.
+  const landed = useRef({ round: roundNow, pick: pickNow });
+  useLayoutEffect(() => {
+    const was = landed.current;
+    if (was.round === roundNow && was.pick === pickNow) return;
+    landed.current = { round: roundNow, pick: pickNow };
+    patch(was.round === roundNow ? { pickFailed: null } : { answer: null, pickFailed: null });
+  }, [roundNow, pickNow, patch]);
   useEffect(() => {
     if (focusRegion === 0) return;
     const region = root.current?.closest<HTMLElement>('[role="region"]');
-    region?.focus();
+    focusArrived(region);
     if (region) region.scrollTop = 0;
   }, [focusRegion]);
 
@@ -430,33 +569,31 @@ export function LogoMarkView({
   const sources = logo?.sources ?? {};
 
   const draw = () => {
-    if (logo === undefined || drawing) return;
-    setDrawing(true);
-    setAnswer(null);
-    setPickFailed(null);
+    if (logo === undefined || drawing || drawingNow) return;
+    patch({ drawing: true, answer: null, pickFailed: null });
     void logo
       .onDraw()
       .catch((): LogoDrawAnswer => ({ kind: "unavailable" }))
-      .then(setAnswer)
-      .finally(() => setDrawing(false));
+      .then((result) => patch({ answer: result }))
+      .finally(() => patch({ drawing: false }));
   };
   const choose = (draftId: string) => {
     if (logo === undefined || busy) return;
     // The line clears at the press, so a second failure is put in again and spoken again (P5).
-    setPickFailed(null);
-    setPicking(true);
+    patch({ pickFailed: null, picking: true });
     void logo
       .onPick(draftId)
       .catch((): LogoPickAnswer => ({ kind: "failed" }))
       .then((result) => {
-        if (result.kind === "failed") setPickFailed(draftId);
+        if (result.kind === "failed") patch({ pickFailed: draftId });
       })
-      .finally(() => setPicking(false));
+      .finally(() => patch({ picking: false }));
   };
 
   const asked = logo !== undefined;
   const mayPick = asked && node.controls.includes("pick");
-  const mayDraw = asked && node.controls.includes("draw");
+  // The engine takes `draw` away while the round runs; over a pick the button stays and loads.
+  const mayDraw = asked && !slotDraws && (node.controls.includes("draw") || drawingNow);
   const partial =
     round !== null && round.returned > 0 && round.returned < round.requested ? round : null;
   // A stored round that returned nothing reads as a failed round after a reload, as the answer does at once.
@@ -466,8 +603,12 @@ export function LogoMarkView({
       : round !== null && round.returned === 0
         ? ({ kind: "failed" } as const)
         : null;
-  const stopLines = stop === null ? null : logoStopLines(m, locale, stop);
+  const stopLines = stop === null ? null : logoStopLines(m, stop);
+  // Over a picked logo only this visit's answer is scrolled to; a stored line stays where it is.
+  const scrollToStop = picked === null || (answer !== null && answer.kind !== "drawn");
+  const stopMark = scrollToStop ? "" : undefined;
   const estimate = mayDraw ? logoEstimateLines(m, locale) : null;
+  const nextColour = nextColourLine(m, node);
   const grid = round === null ? [] : round.drafts.filter((d) => d.id !== picked?.draftId);
 
   return (
@@ -498,7 +639,13 @@ export function LogoMarkView({
             </div>
           )}
           {picked === null ? null : (
-            <PickedPanel pick={picked} round={round} name={name} src={sources[picked.draftId]} />
+            <PickedPanel
+              pick={picked}
+              round={round}
+              name={name}
+              src={sources[picked.draftId]}
+              onEnlarge={setEnlarged}
+            />
           )}
           {grid.length === 0 || round === null ? null : (
             <ul
@@ -508,7 +655,7 @@ export function LogoMarkView({
               {grid.map((d, i) => (
                 <Draft
                   key={d.id}
-                  first={i === 0}
+                  first={i === 0 && picked === null}
                   n={placeOf(round, d.id) ?? d.variation + 1}
                   draftId={d.id}
                   modelId={round.modelId}
@@ -517,6 +664,8 @@ export function LogoMarkView({
                   busy={busy}
                   failed={pickFailed === d.id}
                   onPick={mayPick ? choose : undefined}
+                  carried={picked === null && node.drafted?.draftId === d.id}
+                  onEnlarge={setEnlarged}
                 />
               ))}
             </ul>
@@ -543,12 +692,19 @@ export function LogoMarkView({
                   <Phrases text={estimate.note} />
                 </p>
               </div>
+              {nextColour === undefined ? null : (
+                <p className="text-body-sm" data-next-colour>
+                  <Phrases text={nextColour} />
+                </p>
+              )}
               <div className="flex flex-wrap items-center gap-2" data-row>
                 <Button
                   variant="intent"
                   data-choice="draw"
-                  data-next-action={node.controls.includes("pick") ? undefined : ""}
-                  loading={drawing}
+                  data-next-action={
+                    picked !== null || node.controls.includes("pick") ? undefined : ""
+                  }
+                  loading={drawing || drawingNow}
                   loadingLabel={m.business.logoMark.drawing}
                   // Inert while a pick is in flight, as every pick is inert while a draw is
                   // (`logo-pick-1`, design V9): the Button blocks the press of an inert control.
@@ -559,21 +715,9 @@ export function LogoMarkView({
                   {round === null ? m.business.logoMark.draw : m.business.logoMark.drawAgain}
                 </Button>
               </div>
-              <div role="status">
-                {stopLines === null || stopLines.variant !== "info" ? null : (
-                  <div className="mt-1">
-                    <Alert
-                      variant="info"
-                      live="off"
-                      title={<TitlePhrases text={stopLines.title} />}
-                      description={stopLines.description}
-                    />
-                  </div>
-                )}
-              </div>
               <div role="alert">
-                {stopLines === null || stopLines.variant !== "danger" ? null : (
-                  <div className="mt-1">
+                {stopLines === null ? null : (
+                  <div className="mt-1" data-step-failure={stopMark}>
                     <Alert
                       variant="danger"
                       live="off"
@@ -593,6 +737,7 @@ export function LogoMarkView({
           )}
         </div>
       )}
+      <PictureViewer picture={enlarged} onClose={() => setEnlarged(null)} />
     </div>
   );
 }

@@ -10,6 +10,7 @@ import {
 } from "./foundation-marks";
 import type { BusinessNodeId } from "./place";
 import type {
+  AnswerBy,
   BusinessNodeState,
   BusinessView,
   FoundationNode,
@@ -106,7 +107,10 @@ export const DONE_STATES = [
   "picked",
 ] as const satisfies readonly GuidebookStateKey[];
 
-/** Who or what made a done item. `ai-draft-picked`: the person picked one of an AI's drafts. */
+/**
+ * Who or what made a done item. `ai-draft-picked`: the person picked one of an AI's drafts, and may
+ * have edited it; the value's label says which.
+ */
 export type GuidebookMethod = "person" | "rule" | "ai-draft-picked";
 
 type ColorOpen = Extract<ColorOutcome["signatureOpen"], { why: "bothCrowded" }>;
@@ -139,12 +143,14 @@ export type GuidebookValue =
       person: string | null;
       never: string | null;
       axes: Array<{ axis: PersonalityAxis; value: AxisValue; point: AxisPoint }>;
+      /** Whose the answer is: the person's own, or a draft's picked or edited. */
+      by: AnswerBy;
     }
   | { id: "architecture"; derived: DerivedArchitecture }
   | { id: "name"; name: string }
   | {
       id: "core-idea";
-      statement: { text: string; label: "business.positioning.by.own" };
+      statement: { text: string } & AnswerBy;
       remember: string | null;
     }
   | { id: "logo-type"; decision: LogoTypeOutcome }
@@ -217,6 +223,9 @@ export type Guidebook = {
 };
 
 const HYPOTHESIS: Partial<Record<GuidebookItemId, GuidebookHypothesisKey>> = GUIDEBOOK_HYPOTHESIS;
+
+const methodOf = (by: AnswerBy): GuidebookMethod =>
+  by.label === "business.positioning.by.own" ? "person" : "ai-draft-picked";
 
 const isDone = (state: GuidebookStateKey): boolean =>
   (DONE_STATES as readonly GuidebookStateKey[]).includes(state);
@@ -303,16 +312,17 @@ function identityItem(view: BusinessView): GuidebookItem {
     questions: askedWhileOpen("identity-frame", node.state),
   };
   const made: Made | null =
-    node.axes === null
+    node.axes === null || node.by === null
       ? null
       : {
-          method: node.state === "derived" ? "rule" : "person",
+          method: methodOf(node.by),
           rules: [],
           value: {
             id: "identity-frame",
             person: node.person,
             never: node.never,
             axes: node.axes.map((a) => ({ ...a })),
+            by: { ...node.by },
           },
         };
   return itemOf(lines, made);
@@ -361,7 +371,7 @@ function coreIdeaItem(view: BusinessView): GuidebookItem {
     node.statement === null
       ? null
       : {
-          method: "person",
+          method: methodOf(node.statement),
           rules: [],
           value: {
             id: "core-idea",

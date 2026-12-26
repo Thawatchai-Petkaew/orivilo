@@ -67,10 +67,14 @@ export function createReadPorts(deps?: { lookup?: Lookup }): ReadPorts {
             // A new socket for each request, so a socket made for another address never answers.
             agent: false,
             // Always the address the engine checked; the host name stays the name for SNI and the
-            // certificate. Node calls this with `all: true`; the plain form is answered too.
+            // certificate. Node calls this with `all: true`; the plain form is answered too. The
+            // answer comes in the next tick: a connect error that comes back at once would else fire
+            // before Node listens on the socket, and end the process (ORV-386).
             lookup: ((_host: string, opts: { all?: boolean }, cb: (...args: unknown[]) => void) => {
-              if (opts.all) cb(null, [{ address: r.address, family }]);
-              else cb(null, r.address, family);
+              process.nextTick(() => {
+                if (opts.all) cb(null, [{ address: r.address, family }]);
+                else cb(null, r.address, family);
+              });
             }) as https.RequestOptions["lookup"],
           };
           const send = target.protocol === "https:" ? https.request : http.request;

@@ -10,6 +10,7 @@ import {
   LOGO_TYPE,
   NAME,
   PERSONALITY,
+  PERSONALITY_SKIPPED,
   project,
   TYPOGRAPHY,
 } from "./guidebook-fixtures";
@@ -111,11 +112,14 @@ const scoresSchema = z
   .strict();
 type Scores = z.infer<typeof scoresSchema>;
 
-/** The frames of the table in `logo-eval-1`, each built from the `DONE` fixture's entries. */
+/**
+ * The frames of the table in `logo-eval-1`, each built from the `DONE` fixture's entries. A frame
+ * with no colour has its personality skipped: with one, `colour-carry-1` (ORV-368) names a family.
+ */
 const view = (name: string, appIcon: boolean, lineup: boolean) =>
   toBusinessView(
     project("agreed", [
-      PERSONALITY(),
+      lineup ? PERSONALITY() : PERSONALITY_SKIPPED(),
       ARCHITECTURE(false),
       NAME(name),
       IDEA("written"),

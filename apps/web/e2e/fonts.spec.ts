@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 /**
  * ORV-275 rows 5 and 11: the home page loads its fonts from its own origin, Inter among them, and
  * its heading and text follow the type contract. The `h1` (`text-display-md`) and an `h2`
- * (`text-heading-sm`) are heading styles, Inter before Anuphan; a paragraph is body text, Inter
+ * of /workspace are heading styles, Inter before Anuphan; a paragraph is body text, Inter
  * before Sarabun. Nothing in `apps/web` sets a family: the design system's tokens do.
  */
 
@@ -45,8 +45,10 @@ for (const scheme of SCHEMES) {
           .first()
           .evaluate((el) => getComputedStyle(el).fontFamily);
       expect(await stack("h1")).toMatch(/^Inter, Anuphan,/);
-      expect(await stack("h2")).toMatch(/^Inter, Anuphan,/);
       expect(await stack("p")).toMatch(/^Inter, Sarabun,/);
+      // ORV-365: the home page holds no `h2`, so the second heading style is read at /workspace.
+      await page.goto("/workspace");
+      expect(await stack("h2")).toMatch(/^Inter, Anuphan,/);
     } finally {
       await context.close();
     }

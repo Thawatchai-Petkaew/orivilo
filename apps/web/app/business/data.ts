@@ -6,6 +6,7 @@ import {
   businessService,
   Denied,
   type Ended,
+  type OpenedProject,
   type ProjectSummary,
   type Route,
   requestIdOf,
@@ -78,6 +79,28 @@ export type ProjectLoad =
   { access: "ready"; view: BusinessView; logo: LogoImages } | Withheld | { access: "not-found" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * What the screens show of an opened project, the run and its events among it (ORV-368). The page
+ * and `runStep` read this one view, so a step is claimed only on what the person is shown.
+ */
+export function viewOfOpened(opened: OpenedProject): BusinessView {
+  return toBusinessView({
+    project: {
+      id: opened.project.id,
+      name: opened.project.name,
+      createdAt: opened.savedAt.toISOString(),
+    },
+    intake: opened.intake,
+    reading: opened.reading,
+    positioning: opened.positioning,
+    brandDraft: opened.brandDraft,
+    draftModels: opened.draftModels,
+    foundation: opened.foundation,
+    logo: opened.logo,
+    run: opened.run,
+  });
+}
 
 /**
  * The shared door: session, approved list, then the work. `fn` gets the request's headers and the
@@ -178,18 +201,7 @@ export async function loadProject(id: string): Promise<ProjectLoad> {
       }
       try {
         const opened = await businessService(accessDeps()).open(h, workspaceId, id);
-        const view = toBusinessView({
-          project: {
-            id: opened.project.id,
-            name: opened.project.name,
-            createdAt: opened.savedAt.toISOString(),
-          },
-          intake: opened.intake,
-          reading: opened.reading,
-          positioning: opened.positioning,
-          foundation: opened.foundation,
-          logo: opened.logo,
-        });
+        const view = viewOfOpened(opened);
         return {
           value: { access: "ready", view, logo: logoImagesOf(opened.logo) },
           ending: { level: "info", outcome: "ok" },

@@ -171,6 +171,7 @@ export const CLASSIFICATION = {
     adapterVersion: "internal", // record
     promptVersion: "internal", // record
     options: "personal", // free-text
+    brand: "personal", // free-text
     createdBy: "personal", // user-ref
     createdAt: "internal", // record
   },
@@ -182,6 +183,20 @@ export const CLASSIFICATION = {
     statement: "personal", // free-text
     draftId: "internal", // row-key
     option: "internal", // record
+    createdBy: "personal", // user-ref
+    createdAt: "internal", // record
+  },
+  businessRunEvent: {
+    id: "internal", // row-key
+    workspaceId: "internal", // workspace-key
+    intakeId: "internal", // row-key
+    kind: "internal", // record
+    steps: "internal", // record
+    step: "internal", // record
+    by: "internal", // record
+    claimId: "internal", // row-key
+    outcome: "internal", // record
+    retryAt: "internal", // record
     createdBy: "personal", // user-ref
     createdAt: "internal", // record
   },

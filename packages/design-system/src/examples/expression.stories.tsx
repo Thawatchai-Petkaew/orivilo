@@ -37,7 +37,17 @@ import {
   textOf,
   th,
 } from "./business-story-helpers";
-import { crowdedLine, nodeTitle, scriptsWord, styleWord } from "./business-text";
+import {
+  canvasWord,
+  crowdedLine,
+  familyWord,
+  foundationFieldLabel,
+  logoTypeWord,
+  neutralWord,
+  nodeTitle,
+  scriptsWord,
+  styleWord,
+} from "./business-text";
 import {
   allDecided,
   asksAppIcon,
@@ -110,6 +120,7 @@ import {
   lineupEntry,
   nameEntry,
 } from "./foundation-fixtures";
+import { runFixture } from "./run-fixtures";
 import { type FoundationEditor, FoundationNodeView } from "./foundation-view";
 import { fiveFamiliesFixture, iconFixture, REFUSED_FIXTURES } from "./fixtures/image-fixtures";
 
@@ -509,12 +520,15 @@ async function partlyPlay(canvasElement: HTMLElement, m: Messages) {
   const node = dataOf(partly("th"));
   await expectState(v, "partly", m.business.state.partly);
   await expect(fieldKeys(v)).toEqual(["signature", "neutral", "canvas", "lineup"]);
-  // The signature waits for the lineup, and says how many colours wait with it (design A14): the
+  // The colour that goes on is a candidate of the personality, marked as not compared (ORV-374 D5).
+  // The signature's own roles wait for the lineup, and the line says how many (design A14): the
   // roles the palette lacks, 35 less the 20 of the greys and the background.
   // The owner's colour control closes the signature field, a secondary button (design B3).
   await expect(linesOf(fieldOf(v, "signature"))).toEqual([
     m.business.field.signature,
-    m.business.color.waitsForLineup,
+    familyWord(m, node.carried?.family ?? "lime"),
+    m.business.mark.assumedColorOwn,
+    m.business.mark.notCompared,
     fill(m.business.color.palette.signatureRolesOpen, { count: "15" }),
     m.business.color.own.give,
   ]);
@@ -1910,7 +1924,9 @@ async function paletteWaitsPlay(canvasElement: HTMLElement, m: Messages) {
   const sig = fieldOf(v, "signature");
   await expect(linesOf(sig)).toEqual([
     m.business.field.signature,
-    c.waitsForLineup,
+    familyWord(m, node.carried?.family ?? "lime"),
+    m.business.mark.assumedColorOwn,
+    m.business.mark.notCompared,
     fill(c.palette.signatureRolesOpen, { count: "15" }),
     c.own.give,
   ]);
@@ -3956,13 +3972,15 @@ async function typographyDecidedPlay(canvasElement: HTMLElement, m: Messages) {
   await expect(row[0]?.dataset["variant"]).toBe("primary");
   // The question is the group's name, so the Scripts heading is not shown twice.
   await expect(v.querySelector('[data-field="scripts"] h3')).toBeNull();
+  // Before the answer the rules' families stand as a draft (ORV-374): no reason and no rule line.
+  // `scripts-draft-1`: the Thai project's text holds Thai letters, so it drafts both scripts.
   for (const field of ["readingFace", "displayFace"] as const) {
-    await expect(linesOf(fieldOf(v, field))).toEqual([
-      m.business.field[field],
-      m.business.state.empty,
-    ]);
+    await expect(facesOf(v, field)).toHaveLength(m === th ? 2 : 1);
   }
-  await expect(v.querySelector("[data-labels], [data-face], [data-marks], [data-ask]")).toBeNull();
+  await expect(textOf(v.querySelector("[data-decision-foot]") as Element)).toBe(
+    m.business.mark.assumed,
+  );
+  await expect(v.querySelector("[data-because], [data-marks], [data-ask]")).toBeNull();
 
   await userEvent.click(scriptsRadioOf(v, m, "thai-latin"));
   await expect(checkedIn(v)).toBe(1);
@@ -4590,13 +4608,13 @@ async function logoDecidePlay(canvasElement: HTMLElement, m: Messages, yes: bool
   await expect(row[0]?.dataset["variant"]).toBe("primary");
   // The question is the group's name, so the Small square mark heading is not shown twice.
   await expect(v.querySelector('[data-field="appIcon"] h3')).toBeNull();
+  // Before the answer the rules' type stands as a draft (ORV-374): no reason and no rule line.
   await expect(linesOf(fieldOf(v, "logoType"))).toEqual([
     m.business.field.logoType,
-    m.business.state.empty,
+    m.business.logoType.symbolPlusName,
+    m.business.mark.assumed,
   ]);
-  await expect(
-    v.querySelector("[data-labels], [data-name-length], [data-marks], [data-ask]"),
-  ).toBeNull();
+  await expect(v.querySelector("[data-name-length], [data-marks], [data-ask]")).toBeNull();
 
   await userEvent.click(appIconRadioOf(v, m, yes));
   await expect(checkedIn(v)).toBe(1);
@@ -4829,13 +4847,18 @@ async function logoWaitsPlay(canvasElement: HTMLElement, m: Messages) {
     await expect(checkedIn(v)).toBe(0);
     await expect(rowButtonsOf(v).map(textOf)).toEqual([m.business.architecture.save]);
     await expect(rowButtonsOf(v)[0]?.dataset["variant"]).toBe("primary");
+    // The form's name stands in while Name is open, so only that project has a type to draft.
     await expect(linesOf(fieldOf(v, "logoType"))).toEqual([
       m.business.field.logoType,
-      m.business.state.empty,
+      ...(name === "waits-name"
+        ? [
+            // The run drafts a symbol with the name for every brand, a short name too.
+            m.business.logoType.symbolPlusName,
+            m.business.mark.assumed,
+          ]
+        : [m.business.state.empty]),
     ]);
-    await expect(
-      v.querySelector("[data-labels], [data-name-length], [data-marks], [data-ask]"),
-    ).toBeNull();
+    await expect(v.querySelector("[data-name-length], [data-marks], [data-ask]")).toBeNull();
   }
 
   const answered = logoAt(canvasElement, "waits-answered");
@@ -4863,7 +4886,8 @@ async function logoWaitsPlay(canvasElement: HTMLElement, m: Messages) {
   ]);
   await expect(linesOf(fieldOf(unanswered, "logoType"))).toEqual([
     m.business.field.logoType,
-    m.business.state.empty,
+    m.business.logoType.symbolPlusName,
+    m.business.mark.assumed,
   ]);
   const decided = logoAt(canvasElement, "decided-readonly");
   await expectLogoDecided(decided, m, {
@@ -5992,5 +6016,212 @@ export const ColorLineupImage414: Story = {
   render: narrowHost("th", partly("th"), "light", 414),
   play: async ({ canvasElement }) => {
     await imageNarrowPlay(canvasElement, 414);
+  },
+};
+
+// ----- the drafted values of the rule-made nodes (ORV-374, ORV-368 design section 7) -----
+
+/**
+ * The run has ended and nobody answered: each value the rules drafted stands where the settled one
+ * stands, `business.mark.assumed` in place of the reason, and no answer is chosen for the person.
+ */
+function DraftedHost({ locale, nodeId }: { locale: Lang; nodeId: ExpressionNodeId }) {
+  return (
+    <LocaleProvider locale={locale}>
+      <Host locale={locale} nodeId={nodeId} initial={runFixture(locale, "done")} />
+    </LocaleProvider>
+  );
+}
+
+const draftedNode = <Id extends ExpressionNodeId>(locale: Lang, id: Id) =>
+  runFixture(locale, "done").foundation.find((n) => n.id === id) as Extract<
+    FoundationNode,
+    { id: Id }
+  >;
+
+async function draftedLogoTypePlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
+  const v = viewOf(canvasElement, "logo-type");
+  const drafted = draftedNode(locale, "logo-type").drafted;
+  if (drafted === null) throw new Error("fixture: no drafted logo type");
+  await expect(linesOf(fieldOf(v, "logoType"))).toEqual([
+    foundationFieldLabel(m, "logoType"),
+    logoTypeWord(m, drafted.type),
+    m.business.mark.assumed,
+  ]);
+  await expect(v.querySelectorAll('[role="radio"]')).toHaveLength(2);
+  await expect(v.querySelectorAll('[aria-checked="true"]')).toHaveLength(0);
+  await expect(textOf(v.querySelector("[data-labels]") as Element)).toContain(
+    m.business.label.byRule,
+  );
+}
+
+async function draftedColorPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
+  const v = viewOf(canvasElement, "color");
+  const node = draftedNode(locale, "color");
+  const { drafted, carried } = node;
+  if (drafted?.neutral == null || drafted.canvas === null || carried === null) {
+    throw new Error("fixture: no drafted colour");
+  }
+  // The colour that goes on was compared with nobody, and says so.
+  await expect(carried.compared).toBe(false);
+  // The last block of the signature field is the owner's own colour control, as before.
+  await expect(linesOf(fieldOf(v, "signature")).slice(0, 4)).toEqual([
+    foundationFieldLabel(m, "signature"),
+    familyWord(m, carried.family),
+    m.business.mark.assumedColor,
+    m.business.mark.notCompared,
+  ]);
+  await expect(linesOf(fieldOf(v, "neutral"))).toEqual([
+    foundationFieldLabel(m, "neutral"),
+    neutralWord(m, drafted.neutral.value),
+  ]);
+  await expect(linesOf(fieldOf(v, "canvas"))).toEqual([
+    foundationFieldLabel(m, "canvas"),
+    canvasWord(m, drafted.canvas.value),
+  ]);
+  await expect(textOf(v.querySelector("[data-labels]") as Element)).toContain(
+    m.business.label.byRule,
+  );
+  await expect(giveOf(v)).not.toBeNull();
+}
+
+async function draftedTypographyPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
+  const v = viewOf(canvasElement, "typography");
+  const drafted = draftedNode(locale, "typography").drafted;
+  if (drafted === null) throw new Error("fixture: no drafted typography");
+  for (const [field, faces] of [
+    ["readingFace", drafted.reading],
+    ["displayFace", drafted.display],
+  ] as const) {
+    await expect(
+      [...fieldOf(v, field).querySelectorAll("[data-value]")].map((el) => textOf(el)),
+    ).toEqual(faces.map((face) => face.family));
+  }
+  await expect(v.querySelectorAll("[data-because]")).toHaveLength(0);
+  await expect(textOf(v.querySelector("[data-decision-foot]") as Element)).toBe(
+    m.business.mark.assumed,
+  );
+  await expect(v.querySelectorAll('[role="radio"]')).toHaveLength(TYPOGRAPHY_SCRIPTS.length);
+  await expect(v.querySelectorAll('[aria-checked="true"]')).toHaveLength(0);
+}
+
+/**
+ * D5: the personality is the person's own and no competitors' colours are given. The colour that
+ * goes on, the one the card shows, stands in the panel too.
+ */
+function CarriedHost({ locale }: { locale: Lang }) {
+  return (
+    <LocaleProvider locale={locale}>
+      <Host locale={locale} nodeId="color" initial={runFixture(locale, "nameLeft")} />
+    </LocaleProvider>
+  );
+}
+
+async function carriedColorPlay(canvasElement: HTMLElement, m: Messages, locale: Lang) {
+  const v = viewOf(canvasElement, "color");
+  const node = runFixture(locale, "nameLeft").foundation.find((n) => n.id === "color");
+  if (node?.id !== "color" || node.drafted !== null || node.carried?.from !== "candidate") {
+    throw new Error("fixture: not the person's personality with a candidate colour");
+  }
+  await expect(linesOf(fieldOf(v, "signature")).slice(0, 4)).toEqual([
+    foundationFieldLabel(m, "signature"),
+    familyWord(m, node.carried.family),
+    m.business.mark.assumedColorOwn,
+    m.business.mark.notCompared,
+  ]);
+  await expect(giveOf(v)).not.toBeNull();
+}
+
+export const ColorCarriedOwnPersonality: Story = {
+  name: "Colour, carried on from the person's own personality",
+  render: () => <CarriedHost locale="th" />,
+  play: async ({ canvasElement }) => {
+    await carriedColorPlay(canvasElement, th, "th");
+  },
+};
+export const ColorCarriedOwnPersonalityEnglish: Story = {
+  name: "Colour, carried on from the person's own personality, English",
+  render: () => <CarriedHost locale="en" />,
+  play: async ({ canvasElement }) => {
+    await carriedColorPlay(canvasElement, en, "en");
+  },
+};
+
+export const LogoTypeDrafted: Story = {
+  name: "Logo type, drafted by the rules",
+  render: () => <DraftedHost locale="th" nodeId="logo-type" />,
+  play: async ({ canvasElement }) => {
+    await draftedLogoTypePlay(canvasElement, th, "th");
+  },
+};
+
+export const LogoTypeDraftedEnglish: Story = {
+  name: "Logo type, drafted by the rules, English",
+  render: () => <DraftedHost locale="en" nodeId="logo-type" />,
+  play: async ({ canvasElement }) => {
+    await draftedLogoTypePlay(canvasElement, en, "en");
+  },
+};
+
+export const ColorDrafted: Story = {
+  name: "Colour, drafted by the rules",
+  render: () => <DraftedHost locale="th" nodeId="color" />,
+  play: async ({ canvasElement }) => {
+    await draftedColorPlay(canvasElement, th, "th");
+  },
+};
+
+export const ColorDraftedEnglish: Story = {
+  name: "Colour, drafted by the rules, English",
+  render: () => <DraftedHost locale="en" nodeId="color" />,
+  play: async ({ canvasElement }) => {
+    await draftedColorPlay(canvasElement, en, "en");
+  },
+};
+
+export const TypographyDrafted: Story = {
+  name: "Typography, drafted by the rules",
+  render: () => <DraftedHost locale="th" nodeId="typography" />,
+  play: async ({ canvasElement }) => {
+    await draftedTypographyPlay(canvasElement, th, "th");
+  },
+};
+
+export const TypographyDraftedEnglish: Story = {
+  name: "Typography, drafted by the rules, English",
+  render: () => <DraftedHost locale="en" nodeId="typography" />,
+  play: async ({ canvasElement }) => {
+    await draftedTypographyPlay(canvasElement, en, "en");
+  },
+};
+
+/** The questions are answered and an earlier step is still a draft: the note says what waits. */
+const answeredAheadPlay = async (canvasElement: HTMLElement, m: Messages) => {
+  for (const [id, field] of [
+    ["logo-type", "logoType"],
+    ["color", "signature"],
+    ["color", "neutral"],
+    ["color", "canvas"],
+    ["typography", "readingFace"],
+  ] as const) {
+    const v = viewOf(canvasElement, id);
+    await expect(fieldOf(v, field)).not.toBeNull();
+    const notes = [...v.querySelectorAll("[data-assumed]")].map((el) => textOf(el));
+    await expect(notes.length, `${id} has a note`).toBeGreaterThan(0);
+    await expect(new Set(notes), id).toEqual(new Set([m.business.mark.before]));
+  }
+};
+
+export const DraftedAnswered: Story = {
+  name: "Answered, waiting for an earlier step",
+  render: () => (
+    <>
+      {(["logo-type", "color", "typography"] as const).map((id) => (
+        <Host key={id} locale="th" nodeId={id} initial={runFixture("th", "answeredAhead")} />
+      ))}
+    </>
+  ),
+  play: async ({ canvasElement }) => {
+    await answeredAheadPlay(canvasElement, th);
   },
 };

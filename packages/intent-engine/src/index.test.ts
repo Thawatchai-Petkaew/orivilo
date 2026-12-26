@@ -26,3 +26,32 @@ describe("no image request in the exports", () => {
     expect(names).toContain(name);
   });
 });
+
+// ORV-362: the app's door calls the job through the engine's index.
+describe("the brand-draft exports", () => {
+  it.each(["draftBrand", "brandDraftSchema", "checkBrandDraftAgainst", "BrandDraftRefused"])(
+    "exports %s",
+    (name) => {
+      expect(Object.keys(engine)).toContain(name);
+    },
+  );
+});
+
+// ORV-368 (`run-steps-1`): the app reads the run through the index.
+describe("the run in the exports", () => {
+  it.each([
+    "RUN_STEPS",
+    "runStepStateOf",
+    "runViewOf",
+    "runEstimate",
+    "draftValuesOf",
+    "standingsOf",
+    "carriedLogoOf",
+    "colourCarryOf",
+    "stepOffered",
+    "runStepHeld",
+    "brandDraftRestsOn",
+  ])("exports %s", (name) => {
+    expect(Object.keys(engine)).toContain(name);
+  });
+});

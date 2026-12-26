@@ -201,24 +201,35 @@ export function entryOf(request: EntryRequest): StoredEntry {
   if (request.node === "core-idea") {
     // The server stores the trimmed statement and the answer, and no answer when it is blank.
     const remember = request.kind === "written" ? request.payload.remember?.trim() : undefined;
-    return request.kind === "skipped"
-      ? coreIdeaSkippedEntry
-      : coreIdeaEntry(request.payload.statement.trim(), remember === "" ? undefined : remember);
+    if (request.kind === "skipped") return coreIdeaSkippedEntry;
+    const entry = coreIdeaEntry(
+      request.payload.statement.trim(),
+      remember === "" ? undefined : remember,
+    );
+    const ref = request.payload.draft;
+    // The stub holds no draft, so it says picked for any named one.
+    return ref && entry.kind === "written"
+      ? ({
+          ...entry,
+          payload: { ...entry.payload, draft: { ...ref, as: "picked" } },
+        } as StoredEntry)
+      : entry;
   }
   if (request.node === "competitive-frame") return lineupEntry(request.payload.lineup);
   if (request.node === "typography") return scriptsEntry(request.payload.scripts);
   if (request.node === "logo-type") return logoTypeEntry(request.payload.appIcon);
   // The server stores the hex in upper case (`own-colour-1`); the stub does the same.
   if (request.node === "color") return ownColorEntry(request.payload.hex);
-  return request.kind === "skipped"
-    ? skippedEntry
-    : {
-        id: "entry-given",
-        createdAt: SAVED_AT,
-        node: "identity-frame",
-        kind: "given",
-        payload: request.payload,
-      };
+  if (request.kind === "skipped") return skippedEntry;
+  // The server alone writes `as`, from the stored draft. The stub holds no draft, so it says picked.
+  const { draft, ...payload } = request.payload;
+  return {
+    id: "entry-given",
+    createdAt: SAVED_AT,
+    node: "identity-frame",
+    kind: "given",
+    payload: draft ? { ...payload, draft: { ...draft, as: "picked" } } : payload,
+  };
 }
 
 /**
