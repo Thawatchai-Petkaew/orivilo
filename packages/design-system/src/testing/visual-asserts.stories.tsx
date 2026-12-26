@@ -24,6 +24,7 @@ import {
   measureInkCentre,
   resolvedColor,
 } from "./visual-asserts";
+import { currentStory, SCREENSHOT_LOCK } from "./screenshot-lock";
 
 const meta = {
   title: "Foundations/Visual asserts",
@@ -1024,5 +1025,36 @@ export const BoardChromeClear: Story = {
     await expect(() => expectBoardChromeClear(under)).toThrow(/"Badge" is -?\d+\.\d px from/);
     await expect(expectBoardChromeClear(clear)).toBe(1);
     await expect(expectBoardChromeClear(clear, 0, "[role=status]")).toBe(0);
+  },
+};
+
+/**
+ * The real lock and the running story as Vitest names it (ORV-391): a request made while another
+ * story's turn is still open fails at once. An upgrade of Vitest that changes where the running
+ * story is kept, or a lock request that no longer goes through `screenshot-lock.ts`, turns this red.
+ */
+export const ScreenshotLockHeld: Story = {
+  render: () => <p>Screenshot lock</p>,
+  play: async () => {
+    if (!inVitest) return; // the running story is Vitest's
+    const story = currentStory();
+    await expect(story?.name).toBe("Screenshot Lock Held");
+    let free = () => {};
+    let held: Promise<unknown> = Promise.resolve();
+    await new Promise<void>((granted) => {
+      held = navigator.locks.request(SCREENSHOT_LOCK, () => {
+        granted();
+        return new Promise<void>((done) => (free = done));
+      });
+    });
+    // The same turn, asked for as a later story: the worker names another one for this one call.
+    const state = (window as unknown as { __vitest_worker__: { current: unknown } })
+      .__vitest_worker__;
+    state.current = { name: "A later story" };
+    const later = navigator.locks.request(SCREENSHOT_LOCK, () => "granted");
+    state.current = story;
+    await expect(later).rejects.toThrow('still held by the story "Screenshot Lock Held"');
+    free();
+    await held;
   },
 };
